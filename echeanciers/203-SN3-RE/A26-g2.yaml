@@ -7,11 +7,11 @@ intro: Les numéros de section renvoient au manuel Physique XXI 3 – Ondes et p
 meetings:
 - day: lundi
   kind: labo
-  hours: 2
+  hours: 3
   room: D-324
 - day: vendredi
   kind: theorie
-  hours: 3
+  hours: 2
   room: B-202
 sessions:
 - kind: theorie

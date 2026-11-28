@@ -271,7 +271,7 @@ function ScheduleEditor({ plan, edit, calendars, onCalendar, onDelete }: {
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader title="Horaire de la semaine" description="Les jours de cours, leur durée et leur type. Une séance de labo se place sur une période de labo." />
+        <CardHeader title="Horaire de la semaine" description="Les jours de cours, leur durée et leur type. Une séance de labo se place sur une période de labo ; elle peut aussi couvrir de la théorie : inscrivez les notions et le laboratoire dans la même séance." />
         <CardBody className="space-y-2">
           {plan.meetings.map((m, i) => (
             <div key={i} className="grid grid-cols-[1fr_auto] items-end gap-2 sm:grid-cols-[8rem_auto_5rem_1fr_auto]">
