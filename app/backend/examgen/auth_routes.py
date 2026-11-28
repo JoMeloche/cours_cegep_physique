@@ -374,7 +374,15 @@ def put_share(payload: dict[str, Any] = Body(...)):
     try:
         u = _sharer()
         target = _str(payload, "target", 400)
-        if target != "*":
+        if target.startswith("lab:"):
+            from .api import own_lib
+            from .labs import LabError, LabStore
+            course, _, name = target[4:].partition("/")
+            try:
+                LabStore(own_lib().root).get(course, name)
+            except (FileNotFoundError, LabError) as exc:
+                raise AuthError(404, "Laboratoire introuvable dans votre banque") from exc
+        elif target != "*" and not sharing.is_prefixed_target(target):
             from .api import own_lib
             try:
                 own_lib().get(target)

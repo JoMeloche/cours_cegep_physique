@@ -19,6 +19,13 @@ from .library import Library
 from .model import Question
 
 SUFFIX = "__p"
+# Other things a teacher can share, as "<kind>:<course>/<name>" (e.g. "lab:203-SN3-RE/transferts_chaleur").
+PREFIXED_TARGETS = {"cours", "lab", "quiz"}
+
+
+def is_prefixed_target(target: str) -> bool:
+    kind, sep, rest = target.partition(":")
+    return bool(sep) and kind in PREFIXED_TARGETS and rest.count("/") == 1
 
 
 def shared_id(qid: str, owner_id: int) -> str:
@@ -48,7 +55,7 @@ def my_shares(owner: auth.User) -> list[dict[str, Any]]:
 def set_share(owner: auth.User, target: str, audience: str, user_ids: list[int]) -> dict[str, Any]:
     if audience not in {"all", "users"}:
         raise auth.AuthError(400, "Audience invalide")
-    if target != "*" and target.count("/") != 2:
+    if target != "*" and not is_prefixed_target(target) and target.count("/") != 2:
         raise auth.AuthError(400, "Question invalide")
     s = auth.store()
     ids = sorted({int(u) for u in user_ids if int(u) != owner.id})
