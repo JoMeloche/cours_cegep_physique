@@ -1,5 +1,18 @@
 Un wagon de montagnes russes de \qty{\v{m}}{kg} part du repos à une hauteur de \qty{\v{h}}{m} au-dessus du bas d'une boucle verticale de rayon \qty{\v{R}}{m}. On néglige tout frottement.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-0.8,-0.25) rectangle (8.5,0);
+    \draw (-0.8,0) -- (8.5,0);
+    \draw (0,4) to[out=-70,in=180] (5,0) -- (8.3,0);
+    \draw (5,1.3) circle (1.3);
+    \draw[fill=gray!45] (-0.1,4) rectangle (0.45,4.35);
+    \fill (5,1.3) circle (1.5pt);
+    \draw[thin] (5,1.3) -- node[above,font=\small] {\qty{\v{R}}{m}} (6.3,1.3);
+    \draw[thin,|-|] (-0.5,0) -- node[left] {\small\qty{\v{h}}{m}} (-0.5,4);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez la vitesse du wagon au sommet de la boucle.
     \item Déterminez la force normale exercée par le rail sur le wagon au sommet de la boucle.

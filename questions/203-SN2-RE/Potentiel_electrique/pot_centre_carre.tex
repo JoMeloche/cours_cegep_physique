@@ -1,5 +1,22 @@
 Les coins d'un carré de \qty{\v{a}}{cm} de côté sont occupés par quatre charges ponctuelles : $+q$, $+q$, $-q$ et $-2q$, avec $q = \qty{\v{q}}{\nano\coulomb}$.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[thin] (0,0) rectangle (2.5,2.5);
+    \draw[thin,dashed] (0,0) -- (2.5,2.5); \draw[thin,dashed] (0,2.5) -- (2.5,0);
+    \fill (1.25,1.25) circle (1.5pt) node[right=3pt] {\small centre};
+    \draw[fill=gray!50] (0,2.5) circle (0.15);
+    \node[above left=3pt] at (0,2.5) {$+q$};
+    \draw[fill=gray!50] (2.5,2.5) circle (0.15);
+    \node[above right=3pt] at (2.5,2.5) {$+q$};
+    \draw[fill=gray!50] (2.5,0) circle (0.15);
+    \node[below right=3pt] at (2.5,0) {$-q$};
+    \draw[fill=gray!50] (0,0) circle (0.15);
+    \node[below left=3pt] at (0,0) {$-2q$};
+    \draw[thin,|-|] (0,-0.75) -- node[below] {\small\qty{\v{a}}{cm}} (2.5,-0.75);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Quelle est la distance entre le centre du carré et chacun des coins ?
     \item Quel est le potentiel électrique au centre du carré ?

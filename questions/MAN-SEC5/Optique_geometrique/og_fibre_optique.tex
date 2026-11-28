@@ -1,5 +1,17 @@
 Une fibre optique est formée d'un cœur en verre d'indice \num{\v{n1}} entouré d'une gaine d'indice \num[minimum-decimal-digits=2]{\fpeval{\v{n1} - \v{dn}}}. La lumière est guidée dans le cœur par réflexion totale interne. La vitesse de la lumière dans le vide est de \qty{3.00e8}{m/s}.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[gray!12] (0,-1) rectangle (9,1);
+    \fill[gray!30] (0,-0.6) rectangle (9,0.6);
+    \draw (0,-1) -- (9,-1); \draw (0,1) -- (9,1);
+    \draw[thin] (0,-0.6) -- (9,-0.6); \draw[thin] (0,0.6) -- (9,0.6);
+    \draw[-{Stealth[length=2.5mm]}] (-0.8,-0.3) -- (0,0) -- (1.6,0.6) -- (4.8,-0.6) -- (8,0.6) -- (8.53,0.4);
+    \node[right,font=\small] at (9.1,0) {cœur : $n = \num{\v{n1}}$};
+    \node[right,font=\small] at (9.1,0.8) {gaine : $n = \num[minimum-decimal-digits=2]{\fpeval{\v{n1} - \v{dn}}}$};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez l'angle critique à la frontière entre le cœur et la gaine. Pourquoi la gaine doit-elle avoir un indice plus petit que le cœur ?
     \item Déterminez la vitesse de la lumière dans le cœur.

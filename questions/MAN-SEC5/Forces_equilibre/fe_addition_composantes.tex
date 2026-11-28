@@ -1,5 +1,20 @@
 Deux cordes tirent sur un anneau fixé à une bouée. La première exerce une force de \qty{\v{F1}}{N} orientée à \qty{\v{a1}}{\degree} au nord de l'est. La seconde exerce une force de \qty{\v{F2}}{N} orientée à \qty{\v{a2}}{\degree} au nord de l'ouest.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[thin] (-3,0) -- (3,0) node[right] {\small E};
+    \draw[thin] (0,-0.8) -- (0,2.8) node[above] {\small N};
+    \node[left,font=\small] at (-3,0) {O};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- (\v{a1}:2.6) node[right] {\small\qty{\v{F1}}{N}};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- (180-\v{a2}:2.2) node[left] {\small\qty{\v{F2}}{N}};
+    \draw[thin] (1.2,0) arc (0:\v{a1}:1.2);
+    \path (0,0) ++({\v{a1}/2}:1.6) node {\small\ang{\v{a1}}};
+    \draw[thin] (-1,0) arc (180:180-\v{a2}:1);
+    \path (0,0) ++({180-\v{a2}/2}:1.45) node {\small\ang{\v{a2}}};
+    \fill (0,0) circle (2pt);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez les composantes est-ouest ($x$) et nord-sud ($y$) de la force résultante.
     \item Déterminez la grandeur de la force résultante.

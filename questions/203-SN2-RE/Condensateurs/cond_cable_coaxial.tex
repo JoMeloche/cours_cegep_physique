@@ -1,5 +1,18 @@
 Un câble coaxial de \qty{\v{L}}{m} de longueur est formé d'un conducteur central de \qty{\v{ra}}{mm} de rayon entouré d'une gaine conductrice cylindrique de \qty{\v{rb}}{mm} de rayon intérieur. L'espace entre les deux est rempli d'air. On applique une différence de potentiel de \qty{\v{V}}{V} entre les deux conducteurs.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[fill=gray!30] (0,0) circle (1.6);
+    \draw[fill=white] (0,0) circle (1.4);
+    \draw[fill=gray!60] (0,0) circle (0.4);
+    \draw[thin,-{Stealth[length=2mm]}] (0,0) -- node[below,font=\small] {$r_a$} (-0.4,0);
+    \draw[thin,-{Stealth[length=2mm]}] (0,0) -- (40:1.4);
+    \node[font=\small] at (40:0.95) {$r_b$};
+    \node[right,align=left,font=\small] at (2,0.3) {$r_a = \qty{\v{ra}}{mm}$\\$r_b = \qty{\v{rb}}{mm}$};
+    \node[right,font=\small] at (2,-0.6) {coupe transversale};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Quelle est la capacité du câble ?
     \item Quelle est la charge portée par le conducteur central ?

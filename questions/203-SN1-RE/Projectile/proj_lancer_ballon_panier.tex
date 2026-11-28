@@ -1,5 +1,19 @@
 Un joueur de basketball lance le ballon à \qty{\v{v0}}{m/s} à \ang{\v{th}} au-dessus de l'horizontale. Le ballon quitte ses mains à \qty{\v{h0}}{m} du sol. On néglige la résistance de l'air.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-0.6,-0.25) rectangle (6,0);
+    \draw (-0.6,0) -- (6,0);
+    \fill[gray!60] (0,1.6) circle (0.13);
+    \draw[-{Stealth[length=3mm]}] (0,1.6) -- node[pos=1,above left] {\small\qty{\v{v0}}{m/s}} ++(\v{th}:1.4);
+    \draw[thin,dashed] (0,1.6) -- (1.5,1.6);
+    \draw[thin] (0,1.6) ++(0.9,0) arc (0:\v{th}:0.9);
+    \path (0,1.6) ++({\v{th}/2}:1.2) node {\small\ang{\v{th}}};
+    \draw[thin,dashed] (0,1.6) parabola bend (2.4,3.6) (4.8,1.6);
+    \draw[thin,|-|] (-0.4,0) -- node[left] {\small\qty{\v{h0}}{m}} (-0.4,1.6);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Combien de temps le ballon met-il pour atteindre le sommet de sa trajectoire ?
     \item À quelle hauteur au-dessus du sol se trouve ce sommet ?

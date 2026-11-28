@@ -1,5 +1,16 @@
 Deux charges positives $q_1 = \qty{\v{q1}}{\micro\coulomb}$ et $q_2 = \qty{\v{q2}}{\micro\coulomb}$ sont fixées à \qty{\v{d}}{cm} l'une de l'autre. On veut placer une troisième charge $Q = \qty{\v{Q}}{nC}$ sur la droite qui les relie.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[thin] (-0.8,0) -- (5.8,0);
+    \draw[fill=gray!50] (0,0) circle (0.15);
+    \node[above=3pt] at (0,0) {$q_1$};
+    \draw[fill=gray!50] (5,0) circle (0.15);
+    \node[above=3pt] at (5,0) {$q_2$};
+    \draw[thin,|-|] (0,-0.5) -- node[below] {\small\qty{\v{d}}{cm}} (5,-0.5);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Sans calcul, expliquez pourquoi la position d'équilibre de $Q$ doit se trouver entre les deux charges.
     \item À quelle distance de $q_1$ faut-il placer $Q$ pour que la force résultante sur elle soit nulle ?

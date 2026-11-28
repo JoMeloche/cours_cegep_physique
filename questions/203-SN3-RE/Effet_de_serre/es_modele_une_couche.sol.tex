@@ -1,6 +1,21 @@
 \providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
 \providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
 \providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[gray!20] (0,2.2) rectangle (8,2.6);
+    \draw (0,2.2) -- (8,2.2); \draw (0,2.6) -- (8,2.6);
+    \fill[pattern=north east lines] (0,-0.25) rectangle (8,0);
+    \draw (0,0) -- (8,0);
+    \node[right,font=\small] at (8.1,2.4) {atmosphère, $T_{\text{atm}}$};
+    \node[right,font=\small] at (8.1,0) {sol, $T_{\text{sol}}$};
+    \node[font=\small] at (4,4.6) {espace};
+    \draw[-{Stealth[length=2.5mm]},very thick] (1,4.2) -- node[pos=0.25,right] {\small$\frac{S(1-a)}{4}$} (1,0.05);
+    \draw[-{Stealth[length=2.5mm]},very thick] (3.3,0.05) -- node[right] {\small$\sigma T_{\text{sol}}^4$} (3.3,2.2);
+    \draw[-{Stealth[length=2.5mm]},very thick] (5.6,2.6) -- node[right] {\small$\sigma T_{\text{atm}}^4$} (5.6,4.2);
+    \draw[-{Stealth[length=2.5mm]},very thick] (6.6,2.2) -- node[right] {\small$\sigma T_{\text{atm}}^4$} (6.6,0.05);
+\end{tikzpicture}
+\end{center}
 \subsubsection*{Question a) Température de l'atmosphère}
 Vue de l'espace, seule l'atmosphère rayonne vers l'extérieur ; elle doit évacuer toute la puissance solaire absorbée :
 \[ \sigma T_{\text{atm}}^4 = \frac{S(1-a)}{4} = \Res{\v{S}*(1 - \v{al})/4}{W/m^2} \implies T_{\text{atm}} = \left(\frac{\Val{\v{S}*(1 - \v{al})/4}}{\num{5.67e-8}}\right)^{1/4} = \Res{(\v{S}*(1 - \v{al})/(4*5.67e-8))^0.25}{K} \]

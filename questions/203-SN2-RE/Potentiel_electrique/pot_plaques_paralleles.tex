@@ -1,5 +1,15 @@
 Deux plaques parallèles sont séparées de \qty{\v{d}}{mm} et reliées à une pile qui maintient entre elles une différence de potentiel de \qty{\v{dV}}{V}. Un proton est lâché au repos contre la plaque positive ($e = \qty{1.602e-19}{C}$, $m_p = \qty{1.673e-27}{kg}$).
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[very thick] (0,0) -- (0,3); \draw[very thick] (3,0) -- (3,3);
+    \foreach \y in {0.4,1.1,1.8,2.5} { \node[left] at (0,\y) {\small$+$}; \node[right] at (3,\y) {\small$-$}; }
+    \fill (0.2,1.5) circle (2pt) node[above right] {\small$p^+$};
+    \draw[thin,|-|] (0,-0.4) -- node[below] {\small\qty{\v{d}}{mm}} (3,-0.4);
+    \node[above] at (1.5,3.05) {\small$\Delta V = \qty{\v{dV}}{V}$};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez le module du champ électrique entre les plaques.
     \item Déterminez le module de la force électrique sur le proton.

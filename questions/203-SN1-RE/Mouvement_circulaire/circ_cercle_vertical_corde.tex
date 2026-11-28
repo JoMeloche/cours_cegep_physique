@@ -1,5 +1,17 @@
 On fait tourner une pierre de \qty{\v{m}}{kg} dans un cercle vertical au bout d'une corde de \qty{\v{L}}{m}.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[thin,dashed] (0,0) circle (1.6);
+    \fill (0,0) circle (2pt);
+    \draw (0,0) -- node[right] {\small\qty{\v{L}}{m}} (0,1.6);
+    \draw[fill=gray!60] (0,1.6) circle (0.13);
+    \node[above=4pt] at (0,1.6) {\small sommet};
+    \node[below=2pt] at (0,-1.6) {\small bas};
+    \draw[-{Stealth[length=2.5mm]},thin] (1.9,-0.5) arc (-15:30:1.95);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Quelle est la vitesse minimale de la pierre au sommet du cercle pour que la corde reste tendue ?
     \item Au sommet, la pierre va à \qty{\v{vt}}{m/s}. Faites son diagramme des forces et déterminez la tension dans la corde.

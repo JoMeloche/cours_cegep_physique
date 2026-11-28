@@ -1,5 +1,22 @@
 Un skieur de \qty{\v{m}}{kg} entreprend la descente d'une pente rectiligne de \qty{\v{L}}{m} inclinée de \qty{\v{th}}{\degree} par rapport à l'horizontale, avec une vitesse initiale de \qty{\v{v0}}{m/s}. Le coefficient de frottement cinétique entre les skis et la neige est $\mu_c = \num{\v{mu}}$. On néglige la résistance de l'air.
 
+\begin{center}
+\begin{tikzpicture}[thick, scale=0.85]
+    \pgfmathsetmacro{\figH}{5*tan(\v{th})}
+    \pgfmathsetmacro{\figS}{5/cos(\v{th})}
+    \fill[pattern=north east lines] (-0.3,-0.25) rectangle (5.9,0);
+    \draw (-0.3,0) -- (5.9,0);
+    \draw[fill=gray!15] (0,0) -- (5,0) -- (5,\figH) -- cycle;
+    \draw[thin] (2.1,0) arc (0:\v{th}:2.1);
+    \node at ({\v{th}/2}:2.75) {\small\ang{\v{th}}};
+    \begin{scope}[rotate=\v{th}]
+        \draw[fill=gray!40] ({\figS-0.9},0) rectangle ({\figS-0.3},0.8);
+        \draw[-{Stealth[length=3mm]}] ({\figS-1.3},0.4) -- node[above,sloped] {\small\qty{\v{v0}}{m/s}} ({\figS-2.8},0.4);
+        \draw[thin,|-|] (0,1.5) -- node[above,sloped] {\small\qty{\v{L}}{m}} (\figS,1.5);
+    \end{scope}
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez le travail effectué par la gravité pendant la descente.
     \item Déterminez le travail effectué par la force de frottement pendant la descente.

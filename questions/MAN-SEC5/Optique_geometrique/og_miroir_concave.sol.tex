@@ -25,6 +25,46 @@
 \end{enumerate}
 
 \subsubsection*{Question c) Hauteur et caractéristiques}
+\begin{center}
+\begin{tikzpicture}[thick]
+    \pgfmathsetmacro{\fF}{\v{R}/2}
+    \pgfmathsetmacro{\fD}{\v{dob}}
+    \pgfmathsetmacro{\fH}{\v{ho}}
+    \pgfmathsetmacro{\fI}{1/(1/\fF - 1/\fD)}
+    \pgfmathsetmacro{\fHi}{-\fH*\fI/\fD}
+    \pgfmathsetmacro{\fA}{1.12*max(\fD,abs(\fI),abs(\fF))}
+    \pgfmathsetmacro{\sx}{4.8/\fA}
+    \pgfmathsetmacro{\sy}{1.9/max(\fH,abs(\fHi))}
+    \pgfmathsetmacro{\xq}{-\fI*\sx}
+    \pgfmathsetmacro{\yo}{\fH*\sy}
+    \pgfmathsetmacro{\yi}{\fHi*\sy}
+    \pgfmathsetmacro{\fK}{-\fA*\sx/\xq}
+    \pgfmathtruncatemacro{\fV}{\fI < 0}
+    \begin{scope}
+    \clip ({-\fA*\sx-0.4},-2.9) rectangle ({\fA*\sx+0.4},2.9);
+    \draw[thin] ({-\fA*\sx-0.4},0) -- ({\fA*\sx+0.4},0);
+    \draw[very thick,-{Stealth[length=2.5mm]}] ({-\fD*\sx},0) -- ({-\fD*\sx},\yo) node[above] {\small objet};
+    \draw[very thick,gray,-{Stealth[length=2.5mm]}] (\xq,0) -- (\xq,\yi);
+    \node[gray,font=\small] at (\xq,{\yi + ifthenelse(\yi > 0, 0.3, -0.3)}) {image};
+    \draw[thin] ({-\fD*\sx},\yo) -- node[pos=0.55,circle,draw,thin,fill=white,inner sep=0.5pt,font=\scriptsize] {1} (0,\yo) -- ({\xq*\fK},{\yo + (\yi-\yo)*\fK});
+    \draw[thin] ({-\fD*\sx},\yo) -- node[pos=0.55,circle,draw,thin,fill=white,inner sep=0.5pt,font=\scriptsize] {2} (0,0) -- ({\xq*\fK},{\yi*\fK});
+    \draw[thin] ({-\fD*\sx},\yo) -- node[pos=0.55,circle,draw,thin,fill=white,inner sep=0.5pt,font=\scriptsize] {3} (0,\yi) -- ({\xq*\fK},\yi);
+    \ifnum\fV=1
+      \draw[thin,dashed] (0,\yo) -- (\xq,\yi);
+      \draw[thin,dashed] (0,0) -- (\xq,\yi);
+      \draw[thin,dashed] (0,\yi) -- (\xq,\yi);
+    \fi
+    \end{scope}
+    \pgfmathtruncatemacro{\fC}{\fF > 0}
+    \ifnum\fC=1
+      \draw[very thick] (-0.3,2.5) .. controls (0,1) and (0,-1) .. (-0.3,-2.5);
+    \else
+      \draw[very thick] (0.3,2.5) .. controls (0,1) and (0,-1) .. (0.3,-2.5);
+    \fi
+    \draw[thin] ({-\fF*\sx},-0.1) -- ({-\fF*\sx},0.1) node[below=5pt] {\small$F$};
+    \node[font=\footnotesize,align=center] at (0,-3.25) {rayons : 1 parallèle à l'axe, 2 vers le sommet, 3 vers le foyer\\ échelle verticale agrandie};
+\end{tikzpicture}
+\end{center}
 \begin{enumerate}[label=\arabic*)]
     \item \textbf{Variables connues et recherchées :} $d_i = \Res{1/(2/\v{R} - 1/\v{dob})}{cm}$, $d_o = \qty{\v{dob}}{cm}$, $h_o = \qty{\v{ho}}{cm}$ ; variable recherchée : $h_i$
     \item \textbf{Équations pertinentes :}

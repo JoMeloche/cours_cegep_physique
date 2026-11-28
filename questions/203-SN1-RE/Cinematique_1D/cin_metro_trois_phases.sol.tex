@@ -1,6 +1,23 @@
 \providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
 \providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
 \subsubsection*{Question a) Vitesse maximale}
+\begin{center}
+\begin{tikzpicture}[thick]
+    \pgfmathsetmacro{\figVm}{\v{a1}*\v{t1}}
+    \pgfmathsetmacro{\figTt}{\v{t1}+\v{t2}+\figVm/\v{a3}}
+    \pgfmathsetmacro{\figSx}{7/\figTt}
+    \draw[-{Stealth[length=2.5mm]}] (0,0) -- (7.6,0) node[right] {\small$t$ (s)};
+    \draw[-{Stealth[length=2.5mm]}] (0,0) -- (0,3) node[above] {\small$v$ (m/s)};
+    \draw[very thick] (0,0) -- ({\v{t1}*\figSx},2.4) -- ({(\v{t1}+\v{t2})*\figSx},2.4) -- (7,0);
+    \draw[thin,dashed] (0,2.4) -- ({\v{t1}*\figSx},2.4);
+    \draw[thin,dashed] ({\v{t1}*\figSx},0) -- ({\v{t1}*\figSx},2.4);
+    \draw[thin,dashed] ({(\v{t1}+\v{t2})*\figSx},0) -- ({(\v{t1}+\v{t2})*\figSx},2.4);
+    \node[left] at (0,2.4) {\small$v_{\max}$};
+    \node[below] at ({\v{t1}*\figSx},0) {\small\v{t1}};
+    \node[below] at ({(\v{t1}+\v{t2})*\figSx},0) {\small\fpeval{\v{t1}+\v{t2}}};
+    \node[above right] at (7,0) {\small\fpeval{round(\v{t1}+\v{t2}+\v{a1}*\v{t1}/\v{a3},1)}};
+\end{tikzpicture}
+\end{center}
 \begin{enumerate}[label=\arabic*)]
     \item \textbf{Variables connues et recherchées :}
     \begin{itemize}[label= -]

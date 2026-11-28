@@ -1,5 +1,17 @@
 Une bobine rectangulaire de $N = \v{N}$ spires mesure \qty{\v{a}}{cm} sur \qty{\v{b}}{cm}. Elle est parcourue par un courant de \qty{\v{I}}{A} et placée dans un champ magnétique uniforme de \qty{\v{B}}{T}. La normale au plan de la bobine fait un angle de \qty{\v{th}}{\degree} avec le champ.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \foreach \y in {0.3,1,1.7,2.4} \draw[thin,-{Stealth[length=2mm]}] (-1.8,\y) -- (2.8,\y);
+    \node[right] at (2.8,2.4) {\small$\vec{B}$};
+    \draw[line width=2.5pt] (0.5,1.35) ++({\v{th}+90}:1.2) -- ++({\v{th}-90}:2.4);
+    \node[below] at (0.5,-0.1) {\small bobine (vue de côté)};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0.5,1.35) -- ++(\v{th}:1.4) node[above] {\small$\hat{n}$};
+    \draw[thin] (0.5,1.35) ++(0.8,0) arc (0:\v{th}:0.8);
+    \path (0.5,1.35) ++({\v{th}/2}:1.15) node[fill=white,inner sep=1pt] {\small\ang{\v{th}}};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez le moment magnétique de la bobine.
     \item Déterminez le moment de force exercé sur la bobine.

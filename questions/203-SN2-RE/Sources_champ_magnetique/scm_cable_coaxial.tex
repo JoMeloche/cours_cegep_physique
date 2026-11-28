@@ -1,5 +1,17 @@
 Un câble coaxial est formé d'un conducteur central plein de rayon $a = \qty{\v{a}}{mm}$, parcouru par un courant de \qty{\v{I}}{A} uniformément réparti dans sa section, et d'une gaine conductrice mince de rayon $b = \qty{\v{b}}{mm}$ qui ramène le même courant en sens inverse. ($\mu_0 = 4\pi \times \qty{e-7}{T.m/A}$)
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[very thick] (0,0) circle (1.6);
+    \draw[fill=gray!40] (0,0) circle (0.55);
+    \draw[thin,-{Stealth[length=2mm]}] (0,0) -- (-0.55,0) node[above left=-1pt,font=\small] {$a$};
+    \draw[thin,-{Stealth[length=2mm]}] (0,0) -- (45:1.6);
+    \node[font=\small] at (52:1.15) {$b$};
+    \node[right,align=left,font=\small] at (2,0.4) {conducteur central : $I$ sortant\\gaine : $I$ entrant};
+    \node[right,font=\small] at (2,-0.5) {coupe transversale};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item À l'aide du théorème d'Ampère, déterminez le champ magnétique à \qty{\v{r1}}{mm} de l'axe (dans le conducteur central).
     \item Déterminez le champ magnétique à \qty{\v{r2}}{mm} de l'axe (entre le conducteur central et la gaine).

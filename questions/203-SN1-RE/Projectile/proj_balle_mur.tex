@@ -1,5 +1,22 @@
 Un enfant lance une balle depuis une hauteur de \qty{\v{y0}}{m} avec une vitesse de \qty{\v{v0}}{m/s} à \ang{\v{th}} au-dessus de l'horizontale, en direction d'un mur vertical situé à \qty{\v{D}}{m} devant lui. On néglige la résistance de l'air.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-0.5,-0.25) rectangle (6.5,0);
+    \draw (-0.5,0) -- (6.5,0);
+    \fill (0,1) circle (2.5pt);
+    \draw[-{Stealth[length=3mm]}] (0,1) -- node[pos=1,above left] {\small\qty{\v{v0}}{m/s}} ++(\v{th}:1.4);
+    \draw[thin,dashed] (0,1) -- (1.5,1);
+    \draw[thin] (0,1) ++(0.9,0) arc (0:\v{th}:0.9);
+    \path (0,1) ++({\v{th}/2}:1.2) node {\small\ang{\v{th}}};
+    \draw[thin,dashed] (0,1) parabola bend (3.2,3) (6,1.9);
+    \fill[pattern=north east lines] (6,0) rectangle (6.3,3.6);
+    \draw (6,0) -- (6,3.6);
+    \draw[thin,|-|] (-0.4,0) -- node[left] {\small\qty{\v{y0}}{m}} (-0.4,1);
+    \draw[thin,|-|] (0,-0.5) -- node[below] {\small\qty{\v{D}}{m}} (6,-0.5);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Combien de temps la balle met-elle pour atteindre le mur ?
     \item À quelle hauteur au-dessus du sol frappe-t-elle le mur ?

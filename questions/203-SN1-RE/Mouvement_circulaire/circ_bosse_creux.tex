@@ -1,5 +1,17 @@
 Une voiture de \qty{\v{m}}{kg} roule à \qty{\v{vk}}{km/h} sur une route vallonnée. Le sommet d'une bosse et le fond d'un creux ont tous deux un rayon de courbure de \qty{\v{r}}{m}.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] plot[domain=0:7,smooth,samples=60] (\x,{0.8*sin(\x/7*360)}) -- (7,-1.3) -- (0,-1.3) -- cycle;
+    \draw plot[domain=0:7,smooth,samples=60] (\x,{0.8*sin(\x/7*360)});
+    \draw[fill=gray!40] (1.4,0.8) rectangle (2.1,1.15);
+    \node[above] at (1.75,1.2) {\small bosse};
+    \node[below] at (5.25,-1.35) {\small creux};
+    \draw[thin,dashed] (5.25,-0.8) -- node[right] {\small\qty{\v{r}}{m}} (5.25,0.9);
+    \node[right] at (7.1,0) {\small\qty{\v{vk}}{km/h}};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Faites le diagramme des forces de la voiture au sommet de la bosse et déterminez la force normale.
     \item Déterminez la force normale au fond du creux.

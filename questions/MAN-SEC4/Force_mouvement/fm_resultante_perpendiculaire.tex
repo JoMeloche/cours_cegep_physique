@@ -1,5 +1,18 @@
 Deux personnes tirent sur une caisse posée sur une glace sans frottement. La première exerce une force de \qty{\v{F1}}{N} vers l'est et la seconde une force de \qty{\v{F2}}{N} vers le nord.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[fill=gray!25] (-0.4,-0.4) rectangle (0.4,0.4);
+    \draw[-{Stealth[length=2.5mm]},very thick] (0.4,0) -- (2.4,0) node[right] {\small\qty{\v{F1}}{N}};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0.4) -- (0,2.2) node[above] {\small\qty{\v{F2}}{N}};
+    \begin{scope}[shift={(-2.2,1.4)}]
+    \draw[thin,-{Stealth[length=2mm]}] (0,0) -- (0,0.6) node[above] {\scriptsize N};
+    \draw[thin,-{Stealth[length=2mm]}] (0,0) -- (0.6,0) node[right] {\scriptsize E};
+    \end{scope}
+    \node[font=\small] at (0,-0.8) {vue de dessus};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez la grandeur de la force résultante.
     \item Déterminez l'orientation de la force résultante, en degrés par rapport à l'est.

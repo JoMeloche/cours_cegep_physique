@@ -1,5 +1,24 @@
 Un haut-parleur placé dans une salle émet un son pur de \qty{\v{f}}{Hz} vers une porte ouverte de \qty{\v{larg}}{m} de largeur. Dans le corridor, loin de la porte, on mesure l'intensité sonore en fonction de l'angle par rapport à l'axe de la porte. La vitesse du son est de \qty{\v{v}}{m/s}.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-3,0) rectangle (-0.8,0.25);
+    \fill[pattern=north east lines] (0.8,0) rectangle (3,0.25);
+    \draw (-3,0) -- (-0.8,0) -- (-0.8,0.25) -- (-3,0.25);
+    \draw (3,0) -- (0.8,0) -- (0.8,0.25) -- (3,0.25);
+    \draw[thin,|-|] (-0.8,-0.35) -- node[below] {\small\qty{\v{larg}}{m}} (0.8,-0.35);
+    \draw[fill=gray!45] (-0.4,-2.32) rectangle (-0.15,-1.88);
+    \draw[fill=gray!15] (-0.15,-2.22) -- (0.15,-2.48) -- (0.15,-1.72) -- (-0.15,-1.98) -- cycle;
+    \node[below,font=\small] at (0,-2.5) {\qty{\v{f}}{Hz}};
+    \draw[thin,dashed] (0,0.25) -- (0,3.6) node[above] {\small axe};
+    \draw[-{Stealth[length=2.5mm]}] (0,0.25) -- (55:3.4);
+    \draw[thin] (0,1.45) arc (90:55:1.2);
+    \node at (72:1.6) {\small$\theta$};
+    \node[font=\small] at (-2.2,-1.2) {salle};
+    \node[font=\small] at (-2.2,1.4) {corridor};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez la longueur d'onde du son.
     \item À quel angle de l'axe de la porte l'intensité sonore est-elle nulle pour la première fois ?

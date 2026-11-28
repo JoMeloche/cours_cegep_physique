@@ -1,5 +1,18 @@
 Un photon de \qty{\v{l0}}{pm} se propage selon l'axe des $x$ positifs et frappe un électron libre au repos. Le photon est diffusé à \qty{90}{\degree}, selon l'axe des $y$ positifs.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[thin,-{Stealth[length=2mm]}] (-3.2,0) -- (3,0) node[right] {$x$};
+    \draw[thin,-{Stealth[length=2mm]}] (0,-2.2) -- (0,2.8) node[above] {$y$};
+    \draw[decorate,decoration={snake,amplitude=0.9mm,segment length=2.6mm,post length=2.5mm},-{Stealth[length=2.5mm]},very thick] (-3,0.0) -- node[above=1mm] {\small\qty{\v{l0}}{pm}} (-0.2,0);
+    \draw[decorate,decoration={snake,amplitude=0.9mm,segment length=2.6mm,post length=2.5mm},-{Stealth[length=2.5mm]},very thick] (0,0.2) -- (0,2.4) node[right=1mm] {\small photon diffusé};
+    \draw[-{Stealth[length=2.5mm]},dashed,very thick] (0,0) -- (-40:2.4) node[right] {\small électron};
+    \draw[thin] (1,0) arc (0:-40:1);
+    \node at (-20:1.35) {\small$\phi$};
+    \fill[gray!70] (0,0) circle (0.12);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez le module de la quantité de mouvement du photon avant et après la collision.
     \item Par conservation de la quantité de mouvement, déterminez le module de la quantité de mouvement de l'électron après la collision.

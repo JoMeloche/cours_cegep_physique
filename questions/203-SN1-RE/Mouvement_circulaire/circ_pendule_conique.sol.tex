@@ -1,6 +1,18 @@
 \providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
 \providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
 \subsubsection*{Question a) Tension}
+\begin{center}
+\begin{tikzpicture}[thick]
+    \begin{scope}
+        \fill[gray!60] (0,0) circle (0.12);
+    \end{scope}
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({90+\v{th}}:2.0);
+    \path (0,0) ++({90+\v{th}}:2.42) node {$\vec{T}$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({-90}:1.5);
+    \path (0,0) ++({-90}:1.92) node {$m\vec{g}$};
+    \draw[-{Stealth[length=2.5mm]},thin,dashed] (0.4,-0.9) -- (-1.2,-0.9) node[left] {\small$\vec{a}_c$};
+\end{tikzpicture}
+\end{center}
 \begin{enumerate}[label=\arabic*)]
     \item \textbf{Variables connues et recherchées :}
     \begin{itemize}[label= -]

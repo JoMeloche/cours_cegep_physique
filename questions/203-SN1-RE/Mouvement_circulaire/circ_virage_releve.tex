@@ -1,5 +1,22 @@
 Un virage d'autoroute de \qty{\v{r}}{m} de rayon est relevé d'un angle de \ang{\v{th}}. Il est conçu pour qu'une voiture puisse le prendre sans aucun frottement (route glacée). On considère une voiture de \qty{\v{m}}{kg}.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \pgfmathsetmacro{\figH}{4*tan(\v{th})}
+    \fill[pattern=north east lines] (-0.3,-0.25) rectangle (4.6,0);
+    \draw (-0.3,0) -- (4.6,0);
+    \draw[fill=gray!15] (0,0) -- (4,0) -- (4,\figH) -- cycle;
+    \draw[thin] (2.1,0) arc (0:\v{th}:2.1);
+    \node at ({\v{th}/2}:2.7) {\small\ang{\v{th}}};
+    \begin{scope}[rotate=\v{th}]
+        \draw[fill=gray!45] (2.7,0.08) rectangle (3.9,0.55);
+        \draw[fill=white] (2.95,0.08) circle (0.08); \draw[fill=white] (3.65,0.08) circle (0.08);
+    \end{scope}
+    \draw[-{Stealth[length=2.5mm]},thin] (-0.4,1.2) -- (-1.8,1.2) node[left,align=center,font=\small] {centre du\\virage};
+    \node[right] at (4.1,0.5) {\small $r = \qty{\v{r}}{m}$};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Faites le diagramme des forces de la voiture et déterminez la vitesse à laquelle elle doit rouler.
     \item Quel est le module de la force normale exercée par la route ?

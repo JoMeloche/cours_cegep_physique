@@ -1,5 +1,24 @@
 Deux cordes sont attachées bout à bout et tendues entre deux murs avec une tension de \qty{\v{F}}{N}. La corde 1 a une longueur de \qty{\v{L1}}{m} et une masse linéique de \qty{\v{mu1}}{g/m} ; la corde 2 a une longueur de \qty{\v{L2}}{m} et une masse linéique de \qty{\v{mu2}}{g/m}. Une impulsion est produite près du mur auquel est attachée la corde 1.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \pgfmathsetmacro{\figJ}{8*\v{L1}/(\v{L1}+\v{L2})}
+    \fill[pattern=north east lines] (-0.25,-0.6) rectangle (0,1.6);
+    \draw (0,-0.6) -- (0,1.6);
+    \fill[pattern=north east lines] (8,-0.6) rectangle (8.25,1.6);
+    \draw (8,-0.6) -- (8,1.6);
+    \draw[thin] (0,0.5) -- (0.4,0.5) .. controls (0.6,0.5) and (0.65,0.95) .. (0.8,0.95) .. controls (0.95,0.95) and (1,0.5) .. (1.2,0.5) -- (\figJ,0.5);
+    \draw[-{Stealth[length=2mm]}] (0.5,1.25) -- (1.2,1.25);
+    \draw[line width=2.4pt] (\figJ,0.5) -- (8,0.5);
+    \fill (\figJ,0.5) circle (2pt);
+    \node[above,font=\small] at ({(\figJ+1.2)/2},0.55) {1 : \qty{\v{mu1}}{g/m}};
+    \node[above,font=\small] at ({(\figJ+8)/2},0.6) {2 : \qty{\v{mu2}}{g/m}};
+    \draw[thin,|-|] (0,-0.1) -- node[below] {\small\qty{\v{L1}}{m}} (\figJ,-0.1);
+    \draw[thin,|-|] (\figJ,-0.1) -- node[below] {\small\qty{\v{L2}}{m}} (8,-0.1);
+    \node[font=\small] at (4,-1.1) {tension \qty{\v{F}}{N}};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez la vitesse de l'impulsion dans chacune des cordes.
     \item Combien de temps l'impulsion transmise prend-elle pour atteindre l'extrémité de la corde 2 ?

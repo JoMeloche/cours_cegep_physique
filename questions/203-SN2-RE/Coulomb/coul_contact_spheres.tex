@@ -1,5 +1,15 @@
 Deux petites sphères métalliques identiques portent des charges $q_1 = \qty{\v{q1}}{\micro\coulomb}$ et $q_2 = \qty{\v{q2}}{\micro\coulomb}$. Leurs centres sont séparés de \qty{\v{r}}{cm}.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[fill=gray!20] (0,0) circle (0.15);
+    \node[above=3pt] at (0,0) {$q_1$};
+    \draw[fill=gray!20] (4,0) circle (0.15);
+    \node[above=3pt] at (4,0) {$q_2$};
+    \draw[thin,|-|] (0,-0.55) -- node[below] {\small\qty{\v{r}}{cm}} (4,-0.55);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez le module de la force électrique entre les deux sphères. Est-elle attractive ou répulsive ?
     \item On met les sphères en contact, puis on les replace à la même distance. Quelle est la charge de chaque sphère après le contact ?

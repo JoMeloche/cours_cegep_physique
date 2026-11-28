@@ -1,5 +1,20 @@
 Quatre charges ponctuelles identiques $q = \qty{\v{q}}{\micro\coulomb}$ occupent les quatre coins d'un carré de \qty{\v{a}}{cm} de côté.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[thin] (0,0) rectangle (2.5,2.5);
+    \draw[fill=gray!50] (0,0) circle (0.15);
+    \node[below left=3pt] at (0,0) {$q$};
+    \draw[fill=gray!50] (2.5,0) circle (0.15);
+    \node[below right=3pt] at (2.5,0) {$q$};
+    \draw[fill=gray!50] (0,2.5) circle (0.15);
+    \node[above left=3pt] at (0,2.5) {$q$};
+    \draw[fill=gray!50] (2.5,2.5) circle (0.15);
+    \node[above right=3pt] at (2.5,2.5) {$q$};
+    \draw[thin,|-|] (0,-0.6) -- node[below] {\small\qty{\v{a}}{cm}} (2.5,-0.6);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez le module de la force exercée sur l'une des charges par une charge située sur un coin adjacent.
     \item Déterminez le module de la force exercée sur cette même charge par la charge située sur le coin opposé (en diagonale).

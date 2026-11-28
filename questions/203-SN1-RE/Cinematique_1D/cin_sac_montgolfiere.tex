@@ -1,5 +1,18 @@
 Une montgolfière monte verticalement à vitesse constante de \qty{\v{v0}}{m/s}. Lorsqu'elle se trouve à \qty{\v{h}}{m} au-dessus du sol, un passager lâche un sac de sable par-dessus bord. On néglige la résistance de l'air.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-1.5,-0.25) rectangle (2.5,0);
+    \draw (-1.5,0) -- (2.5,0);
+    \draw[fill=gray!15] (0,4.6) circle (0.9);
+    \draw (-0.6,3.95) -- (-0.25,3.35); \draw (0.6,3.95) -- (0.25,3.35);
+    \draw[fill=gray!45] (-0.3,3) rectangle (0.3,3.35);
+    \fill (0,2.8) circle (2pt) node[left=2pt] {\small sac};
+    \draw[-{Stealth[length=3mm]}] (1.3,3.5) -- node[right] {\small\qty{\v{v0}}{m/s}} (1.3,4.6);
+    \draw[thin,|-|] (-1.2,0) -- node[left] {\small\qty{\v{h}}{m}} (-1.2,3);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Quelle hauteur maximale le sac atteint-il au-dessus du sol ?
     \item Combien de temps après avoir été lâché le sac touche-t-il le sol ?

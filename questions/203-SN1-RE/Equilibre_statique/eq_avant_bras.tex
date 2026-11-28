@@ -1,5 +1,26 @@
 On tient une haltère de \qty{\v{m}}{kg} dans la main, l'avant-bras à l'horizontale et le bras vertical. Le biceps exerce une force verticale sur l'avant-bras à \qty{\v{d}}{cm} du coude. L'avant-bras a une masse de \qty{\v{mf}}{kg} et son centre de masse est à \qty{\v{Lc}}{cm} du coude. L'haltère est à \qty{\v{L}}{cm} du coude.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \pgfmathsetmacro{\figD}{0.15*\v{d}}
+    \pgfmathsetmacro{\figC}{0.15*\v{Lc}}
+    \pgfmathsetmacro{\figL}{0.15*\v{L}}
+    \draw[fill=gray!20] (-0.15,0) rectangle (0.15,2.6);
+    \node[left] at (-0.2,1.8) {\small bras};
+    \draw[fill=gray!35] (0,-0.13) rectangle (\figL,0.13);
+    \draw[fill=white] (0,0) circle (0.12);
+    \node[above left] at (-0.1,-0.6) {\small coude};
+    \draw[-{Stealth[length=3mm]}] (\figD,0.13) -- (\figD,1.5) node[right] {\small biceps};
+    \fill (\figC,0) circle (2pt);
+    \draw[fill=gray!60] ({\figL-0.15},-0.5) rectangle ({\figL+0.15},0.5);
+    \node[right] at ({\figL+0.2},0.35) {\small\qty{\v{m}}{kg}};
+    \node[above] at (\figC,0.15) {\small\qty{\v{mf}}{kg}};
+    \draw[thin,|-|] (0,-0.55) -- node[below] {\small\qty{\v{d}}{cm}} (\figD,-0.55);
+    \draw[thin,|-|] (0,-1.15) -- node[below] {\small\qty{\v{Lc}}{cm}} (\figC,-1.15);
+    \draw[thin,|-|] (0,-1.75) -- node[below] {\small\qty{\v{L}}{cm}} (\figL,-1.75);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez la force exercée par le biceps.
     \item Déterminez la force exercée par l'articulation du coude sur l'avant-bras (module et sens).

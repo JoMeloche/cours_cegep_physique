@@ -1,5 +1,18 @@
 Dans le manège « rotor », les passagers se tiennent dos à la paroi d'un cylindre vertical de \qty{\v{r}}{m} de rayon. Le cylindre tourne avec une période de \qty{\v{Tp}}{s}, puis le plancher s'abaisse : les passagers restent collés à la paroi. On considère une personne de \qty{\v{m}}{kg}.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw (-1.6,0) -- (-1.6,3); \draw (1.6,0) -- (1.6,3);
+    \draw (0,3) ellipse [x radius=1.6, y radius=0.3];
+    \draw (-1.6,0) arc (180:360:1.6 and 0.3);
+    \draw[thin,dashed] (0,-0.4) -- (0,3.6);
+    \draw[-{Stealth[length=2.5mm]},thin] (-0.5,3.75) arc (200:340:0.55 and 0.18);
+    \draw[fill=gray!50] (1.25,1.2) rectangle (1.55,2.3);
+    \draw[fill=gray!50] (1.4,2.5) circle (0.18);
+    \draw[thin,|-|] (0,0.6) -- node[below] {\small\qty{\v{r}}{m}} (1.6,0.6);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Quelle est la vitesse de la personne ?
     \item Faites son diagramme des forces et déterminez la force normale exercée par la paroi.

@@ -1,5 +1,24 @@
 Deux haut-parleurs identiques, placés face à face aux deux extrémités d'un long corridor, émettent le même son de \qty{\v{f}}{Hz}. Une étudiante marche à \qty{\v{vo}}{m/s} d'un haut-parleur vers l'autre. La vitesse du son est de \qty{\v{v}}{m/s}.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[thin] (-0.4,-0.2) -- (8.4,-0.2);
+    \draw[thin] (-0.4,1.6) -- (8.4,1.6);
+    \draw[fill=gray!45] (-0.25,0.48) rectangle (0,0.92);
+    \draw[fill=gray!15] (0,0.58) -- (0.3,0.32) -- (0.3,1.08) -- (0,0.82) -- cycle;
+    \draw[fill=gray!45] (8.25,0.48) rectangle (8,0.92);
+    \draw[fill=gray!15] (8,0.58) -- (7.7,0.32) -- (7.7,1.08) -- (8,0.82) -- cycle;
+    \draw[thick] (3,0.85) circle (0.13);
+    \draw[thick] (3,0.72) -- (3,0.25) -- (2.82,-0.2);
+    \draw[thick] (3,0.25) -- (3.18,-0.2);
+    \draw[thick] (2.78,0.55) -- (3.22,0.55);
+    \draw[-{Stealth[length=2.5mm]},very thick] (3.35,0.55) -- node[above] {\small\qty{\v{vo}}{m/s}} (4.6,0.55);
+    \node[font=\small] at (0.2,2) {HP 1};
+    \node[font=\small] at (7.8,2) {HP 2};
+    \node[font=\small] at (4,2) {chacun émet \qty{\v{f}}{Hz}};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Quelle fréquence perçoit-elle de la part du haut-parleur vers lequel elle marche ? Et de la part de celui qu'elle laisse derrière elle ?
     \item Quelle est la fréquence des battements qu'elle entend ?

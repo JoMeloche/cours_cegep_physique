@@ -1,5 +1,18 @@
 Un bloc de \qty{\v{m}}{kg} glisse à \qty{\v{v}}{m/s} sur une surface horizontale sans frottement et frappe un ressort horizontal de constante \qty{\v{k}}{N/m}, fixé à un mur.
 
+\begin{center}
+\begin{tikzpicture}[thick, spring/.style={decorate,decoration={coil,aspect=0.4,segment length=2.4mm,amplitude=2.5mm,pre length=2mm,post length=2mm}}]
+    \fill[pattern=north east lines] (-0.25,-0.25) rectangle (6,0);
+    \draw (-0.25,0) -- (6,0);
+    \fill[pattern=north east lines] (-0.25,0) rectangle (0,1.4);
+    \draw (0,0) -- (0,1.4);
+    \draw[spring] (0,0.4) -- (2.2,0.4);
+    \draw[fill=gray!40] (3.4,0) rectangle (4.4,0.8) node[midway] {\small\qty{\v{m}}{kg}};
+    \draw[-{Stealth[length=3mm]}] (4.3,1.1) -- node[above] {\small\qty{\v{v}}{m/s}} (3.3,1.1);
+    \node[above] at (1.1,0.65) {\small\qty{\v{k}}{N/m}};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Quelle est la compression maximale du ressort ?
     \item Quel est le module de la force maximale exercée par le ressort sur le bloc ?

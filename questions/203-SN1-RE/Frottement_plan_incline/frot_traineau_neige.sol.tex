@@ -1,6 +1,22 @@
 \providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
 \providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
 \subsubsection*{Question a) Force normale}
+\begin{center}
+\begin{tikzpicture}[thick]
+    \begin{scope}
+        \draw[thin] (-1.9,-0.35) -- (1.9,-0.35);
+        \draw[fill=gray!25] (-0.35,-0.35) rectangle (0.35,0.35);
+    \end{scope}
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({90}:1.2);
+    \path (0,0) ++({90}:1.62) node {$\vec{n}$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({-90}:1.7);
+    \path (0,0) ++({-90}:2.12) node {$m\vec{g}$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({\v{th}}:1.8);
+    \path (0,0) ++({\v{th}}:2.22) node {$\vec{T}$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({180}:1.2);
+    \path (0,0) ++({180}:1.62) node {$\vec{f}_c$};
+\end{tikzpicture}
+\end{center}
 \begin{enumerate}[label=\arabic*)]
     \item \textbf{Variables connues et recherchées :}
     \begin{itemize}[label= -]

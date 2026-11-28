@@ -1,5 +1,19 @@
 Trois charges ponctuelles sont placées aux sommets d'un triangle équilatéral de \qty{\v{a}}{cm} de côté : $q_1 = \qty{\v{q1}}{\micro\coulomb}$, $q_2 = \qty{\v{q2}}{\micro\coulomb}$ et $q_3 = \qty{\v{q3}}{\micro\coulomb}$.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[thin] (0,0) -- (3,0) -- (1.5,2.598) -- cycle;
+    \fill (1.5,0.866) circle (1.5pt) node[right=2pt] {\small centre};
+    \draw[fill=gray!50] (0,0) circle (0.15);
+    \node[below left=3pt] at (0,0) {$q_1$};
+    \draw[fill=gray!50] (3,0) circle (0.15);
+    \node[below right=3pt] at (3,0) {$q_2$};
+    \draw[fill=gray!50] (1.5,2.598) circle (0.15);
+    \node[above=3pt] at (1.5,2.598) {$q_3$};
+    \draw[thin,|-|] (0,-0.75) -- node[below] {\small\qty{\v{a}}{cm}} (3,-0.75);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez l'énergie potentielle électrique totale du système des trois charges.
     \item Déterminez le potentiel électrique au centre du triangle (situé à $a/\sqrt{3}$ de chaque sommet).

@@ -1,5 +1,18 @@
 Une bille roule sur une table horizontale à \qty{\v{vx}}{m/s} et quitte le bord de la table, situé à \qty{\v{h}}{m} du plancher. On néglige la résistance de l'air et on prend $g = \qty{9.81}{m/s^2}$.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-0.5,-0.25) rectangle (6,0);
+    \draw (-0.5,0) -- (6,0);
+    \draw[fill=gray!20] (-0.5,2.4) rectangle (2,2.6);
+    \draw (0,2.4) -- (0,0); \draw (1.7,2.4) -- (1.7,0);
+    \fill[gray!70] (1.85,2.75) circle (0.15);
+    \draw[-{Stealth[length=2.5mm]},very thick] (2.1,2.75) -- node[above] {\small\qty{\v{vx}}{m/s}} (3.2,2.75);
+    \draw[thin,dashed] (2,2.75) .. controls (3.2,2.75) and (4.2,1.6) .. (4.6,0);
+    \draw[thin,|-|] (-1,0) -- node[left] {\small\qty{\v{h}}{m}} (-1,2.6);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Combien de temps la bille met-elle pour toucher le plancher ?
     \item À quelle distance horizontale du bord de la table touche-t-elle le plancher ?

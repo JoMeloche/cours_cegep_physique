@@ -1,5 +1,18 @@
 Une station de radio utilise deux antennes verticales séparées de \qty{\v{D}}{m}, alimentées en phase à la fréquence de \qty{\v{f}}{MHz}. On étudie l'intensité reçue loin des antennes, dans le plan horizontal, en fonction de l'angle $\theta$ mesuré par rapport à la médiatrice du segment qui relie les antennes.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[gray!70] (0,0.9) circle (0.12);
+    \fill[gray!70] (0,-0.9) circle (0.12);
+    \draw[thin,|-|] (-0.6,-0.9) -- node[left] {\small\qty{\v{D}}{m}} (-0.6,0.9);
+    \draw[thin,dashed] (0,0) -- (6,0) node[right] {\small médiatrice};
+    \draw[-{Stealth[length=2.5mm]}] (0,0) -- (32:5.5) node[right] {\small vers l'auditeur (loin)};
+    \draw[thin] (2,0) arc (0:32:2);
+    \node at (16:2.4) {\small$\theta$};
+    \node[font=\small,align=left] at (1.6,-1.6) {vue de dessus, antennes en phase à \qty{\v{f}}{MHz}};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez la longueur d'onde des ondes émises.
     \item À quel angle se trouve le premier maximum d'intensité après celui de la médiatrice ?

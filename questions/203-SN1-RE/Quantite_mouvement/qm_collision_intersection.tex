@@ -1,5 +1,21 @@
 À une intersection, une voiture de \qty{\v{m1}}{kg} roulant vers l'est à \qty{\v{v1}}{m/s} entre en collision avec une camionnette de \qty{\v{m2}}{kg} roulant vers le nord à \qty{\v{v2}}{m/s}. Les deux véhicules restent encastrés l'un dans l'autre après le choc.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[gray!15] (-3.5,-0.6) rectangle (2.5,0.6);
+    \fill[gray!15] (-0.6,-3) rectangle (0.6,2.5);
+    \draw[thin,dashed] (-3.5,0) -- (-0.6,0); \draw[thin,dashed] (0,-3) -- (0,-0.6);
+    \draw[fill=gray!50] (-2.9,-0.25) rectangle (-2.1,0.25);
+    \draw[-{Stealth[length=3mm]}] (-2,0) -- node[above] {\small\qty{\v{v1}}{m/s}} (-1,0);
+    \draw[fill=gray!70] (-0.3,-2.6) rectangle (0.3,-1.6);
+    \draw[-{Stealth[length=3mm]}] (0,-1.5) -- node[right] {\small\qty{\v{v2}}{m/s}} (0,-0.7);
+    \node[font=\small] at (-2.5,0.85) {voiture};
+    \node[font=\small,right] at (0.35,-2.4) {camionnette};
+    \draw[-{Stealth[length=2mm]}] (2.2,1.4) -- (2.9,1.4) node[right] {\small E};
+    \draw[-{Stealth[length=2mm]}] (2.2,1.4) -- (2.2,2.1) node[above] {\small N};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez le module de la vitesse des véhicules juste après la collision.
     \item Déterminez la direction de cette vitesse (angle par rapport à l'est, vers le nord).
