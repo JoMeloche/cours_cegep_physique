@@ -1,0 +1,15 @@
+title: 'Graphique de la vitesse d''un mouvement uniforme'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'À vitesse constante, la valeur de $v$ ne change pas avec le temps : le graphique $v(t)$ est horizontal. C''est le graphique de la position qui est une droite inclinée.'
+choices:
+  - 'Une droite qui monte'
+  - 'Une droite horizontale'
+  - 'Une courbe en forme de parabole'
+  - 'Une droite qui passe toujours par l''origine'

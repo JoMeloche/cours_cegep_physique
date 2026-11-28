@@ -1,0 +1,30 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+
+\subsubsection*{Question a) Résistance de l'ampoule 1}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P_1 = \qty{\v{P1}}{W}$ sous $\Delta V = \qty{120}{V}$ ; variable recherchée : $R_1$
+    \item \textbf{Équations pertinentes :} \[ P = \frac{(\Delta V)^2}{R} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ R_1 = \frac{(\Delta V)^2}{P_1} \]
+    \item \textbf{Résolution numérique :} \[ R_1 = \frac{(\num{120})^2}{\num{\v{P1}}} = \Res{120^2/\vsi{P1}}{\ohm} \]
+    \item \textbf{Réponse :} $R_1 = \mathbf{\Res{120^2/\vsi{P1}}{\ohm}}$
+\end{enumerate}
+
+\subsubsection*{Question b) Courant dans le circuit}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $R_1 = \Res{120^2/\v{P1}}{\ohm}$, $R_2 = 120^2/P_2 = \Res{120^2/\v{P2}}{\ohm}$, $\mathcal{E} = \qty{120}{V}$ ; variable recherchée : $I$
+    \item \textbf{Équations pertinentes :} en série, les résistances s'additionnent :\[ I = \frac{\mathcal{E}}{R_1 + R_2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ I = \frac{\num{120}}{\Val{120^2/\v{P1}} + \Val{120^2/\v{P2}}} = \Res{120/(120^2/\vsi{P1} + 120^2/\vsi{P2})}{A} \]
+    \item \textbf{Réponse :} $I = \mathbf{\Res{120/(120^2/\vsi{P1} + 120^2/\vsi{P2})}{A}}$
+\end{enumerate}
+
+\subsubsection*{Question c) Puissance réelle de l'ampoule 1}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I = \Res{120/(120^2/\v{P1} + 120^2/\v{P2})}{A}$, $R_1 = \Res{120^2/\v{P1}}{\ohm}$ ; variable recherchée : $P_1'$
+    \item \textbf{Équations pertinentes :} \[ P_1' = R_1\,I^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ P_1' = \Val{120^2/\v{P1}} \cdot (\Val{120/(120^2/\v{P1} + 120^2/\v{P2})})^2 = \Res{(120/(120^2/\vsi{P1} + 120^2/\vsi{P2}))^2*120^2/\vsi{P1}}{W} \]
+    \item \textbf{Réponse :} $P_1' = \mathbf{\Res{(120/(120^2/\vsi{P1} + 120^2/\vsi{P2}))^2*120^2/\vsi{P1}}{W}}$ : l'ampoule de plus faible puissance nominale brille le plus, car elle a la plus grande résistance.
+\end{enumerate}

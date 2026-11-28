@@ -1,0 +1,15 @@
+title: 'Masse d''une mole de molécules'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Une mole de n''importe quelle substance contient $\num{6.02e23}$ entités ; sa masse en grammes est égale à la masse molaire.'
+choices:
+  - 'Plus de molécules d''eau, car l''eau est plus légère'
+  - 'Le même nombre de molécules, soit une mole de chaque'
+  - 'Plus de molécules de $\mathrm{CO_2}$, car la masse est plus grande'
+  - 'On ne peut pas comparer des substances différentes'

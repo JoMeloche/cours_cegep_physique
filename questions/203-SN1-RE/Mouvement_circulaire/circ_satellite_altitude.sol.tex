@@ -1,0 +1,30 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+
+\subsubsection*{Question a) Rayon de l'orbite}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $R_T = \qty{6.37e6}{m}$, $h = \qty{\vsi{h}}{m}$ ; variable recherchée : $r$
+    \item \textbf{Équations pertinentes :} \[ r = R_T + h \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ r = \num{6.37e6} + \num{\vsi{h}} = \ResSci{6.37e6 + \vsi{h}}{m} \]
+    \item \textbf{Réponse :} $r = \mathbf{\ResSci{6.37e6 + \vsi{h}}{m}}$
+\end{enumerate}
+
+\subsubsection*{Question b) Vitesse orbitale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $r = \ResSci{6.37e6 + \vsi{h}}{m}$, $M_T = \qty{5.97e24}{kg}$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :} la gravitation fournit la force centripète :\[ \frac{G M_T m}{r^2} = \frac{m v^2}{r} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v = \sqrt{\frac{G M_T}{r}} \]
+    \item \textbf{Résolution numérique :} \[ v = \sqrt{\frac{\num{6.67e-11} \cdot \num{5.97e24}}{\Val{6.37e6 + \vsi{h}}}} = \Res{sqrt(6.67e-11*5.97e24/(6.37e6 + \vsi{h}))}{m/s} \]
+    \item \textbf{Réponse :} $v = \mathbf{\Res{sqrt(6.67e-11*5.97e24/(6.37e6 + \vsi{h}))}{m/s}}$
+\end{enumerate}
+
+\subsubsection*{Question c) Période}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $r = \ResSci{6.37e6 + \vsi{h}}{m}$, $v = \Res{sqrt(6.67e-11*5.97e24/(6.37e6 + \vsi{h}))}{m/s}$ ; variable recherchée : $T$
+    \item \textbf{Équations pertinentes :} \[ T = \frac{2\pi r}{v} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ T = \frac{2\pi \cdot \Val{6.37e6 + \vsi{h}}}{\Val{sqrt(6.67e-11*5.97e24/(6.37e6 + \vsi{h}))} \cdot \qty{60}{s/min}} = \Res{2*pi*(6.37e6 + \vsi{h})/sqrt(6.67e-11*5.97e24/(6.37e6 + \vsi{h}))/60}{min} \]
+    \item \textbf{Réponse :} $T = \mathbf{\Res{2*pi*(6.37e6 + \vsi{h})/sqrt(6.67e-11*5.97e24/(6.37e6 + \vsi{h}))/60}{min}}$
+\end{enumerate}

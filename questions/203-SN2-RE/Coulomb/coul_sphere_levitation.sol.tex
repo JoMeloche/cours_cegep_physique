@@ -1,0 +1,21 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+
+\subsubsection*{Question a) Force électrique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\vsi{m}}{kg}$, $g = \qty{9.81}{m/s^2}$, sphère immobile ; variable recherchée : $F_e$
+    \item \textbf{Équations pertinentes :} la sphère est en équilibre : la force électrique (vers le haut) compense son poids :\[ F_e - mg = 0 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ F_e = mg \]
+    \item \textbf{Résolution numérique :} \[ F_e = \num{\vsi{m}} \cdot \num{9.81} = \ResSci{\vsi{m}*9.81}{N} \]
+    \item \textbf{Réponse :} $F_e = \mathbf{\ResSci{\vsi{m}*9.81}{N}}$
+\end{enumerate}
+
+\subsubsection*{Question b) Hauteur d'équilibre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $Q = \qty{\v{Q}e-6}{C}$, $q = \qty{\v{q}e-9}{C}$, $F_e = \ResSci{\vsi{m}*9.81}{N}$ ; variable recherchée : $r$
+    \item \textbf{Équations pertinentes :} \[ F_e = \frac{k\,Q\,q}{r^2} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ r = \sqrt{\frac{k\,Q\,q}{F_e}} \]
+    \item \textbf{Résolution numérique :} \[ r = \sqrt{\frac{\num{8.99e9} \cdot \num{\v{Q}e-6} \cdot \num{\v{q}e-9}}{\Val{\vsi{m}*9.81}}} = \Res{sqrt(8.99e9*\vsi{Q}*\vsi{q}/(\vsi{m}*9.81))}{m} \]
+    \item \textbf{Réponse :} $r = \mathbf{\Res{sqrt(8.99e9*\vsi{Q}*\vsi{q}/(\vsi{m}*9.81))}{m}}$
+\end{enumerate}

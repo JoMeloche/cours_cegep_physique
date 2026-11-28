@@ -1,0 +1,18 @@
+title: 'Balle qui se loge dans un bloc relié à un ressort'
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  mb: {type: integer, min: 5, max: 20, step: 1, unit: g, si: 0.001, label: Masse de la balle}
+  v0: {type: integer, min: 200, max: 500, step: 10, unit: m/s, label: Vitesse de la balle}
+  M: {type: decimal, min: 1.0, max: 4.0, step: 0.5, unit: kg, label: Masse du bloc}
+  k: {type: integer, min: 200, max: 1500, step: 50, unit: N/m, label: Constante du ressort}
+constraints: []
+solution:
+  mode: manual
+  file: qm_balle_bloc_ressort.sol.tex
+  parts:
+    a: {expr: 'mb*v0/(mb + M)', unit: 'm/s', label: 'Vitesse après la collision'}
+    b: {expr: 'mb*v0/(mb + M)*sqrt((mb + M)/k)', unit: 'm', label: 'Compression maximale'}

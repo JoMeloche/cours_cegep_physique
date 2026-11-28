@@ -1,0 +1,15 @@
+title: 'Branchement d''un voltmètre idéal'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Le voltmètre mesure la tension entre deux points, donc en parallèle. Une résistance infinie empêche tout courant de le traverser : il ne perturbe pas le circuit.'
+choices:
+  - 'En série avec la résistance ; sa résistance interne est nulle'
+  - 'En parallèle avec la résistance ; sa résistance interne est nulle'
+  - 'En série avec la résistance ; sa résistance interne est infinie'
+  - 'En parallèle avec la résistance ; sa résistance interne est infinie'

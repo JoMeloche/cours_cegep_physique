@@ -1,0 +1,17 @@
+title: 'Petite sphère en lévitation au-dessus d''une charge'
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  m: {type: decimal, min: 0.5, max: 3.0, step: 0.1, unit: g, si: 0.001, label: Masse de la petite sphère}
+  q: {type: integer, min: 20, max: 80, step: 5, unit: \nano\coulomb, si: 1e-9, label: Charge de la petite sphère}
+  Q: {type: decimal, min: 0.5, max: 3.0, step: 0.1, unit: \micro\coulomb, si: 1e-6, label: Charge fixe}
+constraints: []
+solution:
+  mode: manual
+  file: coul_sphere_levitation.sol.tex
+  parts:
+    a: {expr: 'm*9.81', unit: 'N', label: 'Force électrique'}
+    b: {expr: 'sqrt(8.99e9*Q*q/(m*9.81))', unit: 'm', label: 'Hauteur d''équilibre'}

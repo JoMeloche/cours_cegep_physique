@@ -1,0 +1,15 @@
+title: 'Lumière blanche à travers un filtre rouge'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'La lumière blanche contient toutes les couleurs. Un filtre coloré est sélectif : il absorbe les fréquences des autres couleurs et transmet celles du rouge ; il ne crée pas de couleur.'
+choices:
+  - 'Le filtre ajoute du rouge à la lumière blanche'
+  - 'Le filtre change la fréquence de toutes les couleurs en rouge'
+  - 'Le filtre absorbe les autres couleurs et ne laisse passer que le rouge'
+  - 'L''écran absorbe toutes les couleurs sauf le rouge'

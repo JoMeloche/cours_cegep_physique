@@ -1,0 +1,15 @@
+title: 'Ballon frotté collé au mur'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Le ballon chargé repousse les charges de même signe et attire celles de signe contraire dans le mur : la surface la plus proche porte une charge opposée, d''où l''attraction.'
+choices:
+  - 'Le ballon chargé attire les charges de signe contraire à la surface du mur (induction)'
+  - 'Le mur est chargé du même signe que le ballon'
+  - 'Le ballon est devenu magnétique'
+  - 'Le frottement a rendu le ballon collant'

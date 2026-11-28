@@ -6,6 +6,10 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté / Added
+- 40 nouvelles questions (774 au total) : 203-SN1-RE 10, 203-SN2-RE 14, MAN-SEC4 8, MAN-SEC5 8.
+  40 new questions.
+
 ## [1.0.1] - 2026-11-28
 
 ### Ajouté / Added

@@ -1,0 +1,15 @@
+title: 'Rayon d''un électron et d''un proton dans le même champ'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: '$r = mv/(|q|B)$ : à même vitesse et même charge (en module), le rayon est proportionnel à la masse, et $m_p/m_e \approx 1840$.'
+choices:
+  - 'Les deux rayons sont égaux, car les charges ont la même grandeur'
+  - 'Le rayon de l''électron est environ 1840 fois plus grand'
+  - 'Le rayon du proton est environ 1840 fois plus grand'
+  - 'Le rayon du proton est environ 43 fois plus grand'

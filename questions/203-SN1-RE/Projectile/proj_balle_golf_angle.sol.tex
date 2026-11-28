@@ -1,0 +1,30 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+
+\subsubsection*{Question a) Hauteur maximale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_{0y} = v_0 \sin\theta = \Res{\v{v0}*sind(\v{th})}{m/s}$, $g = \qty{9.81}{m/s^2}$, $v_y = 0$ au sommet ; variable recherchée : $H$
+    \item \textbf{Équations pertinentes :} \[ v_y^2 = v_{0y}^2 - 2gH \]
+    \item \textbf{Isolation de la variable recherchée :} \[ H = \frac{v_{0y}^2}{2g} \]
+    \item \textbf{Résolution numérique :} \[ H = \frac{(\Val{\v{v0}*sind(\v{th})})^2}{2 \cdot \num{9.81}} = \Res{(\vsi{v0}*sind(\vsi{th}))^2/(2*9.81)}{m} \]
+    \item \textbf{Réponse :} $H = \mathbf{\Res{(\vsi{v0}*sind(\vsi{th}))^2/(2*9.81)}{m}}$
+\end{enumerate}
+
+\subsubsection*{Question b) Temps de vol}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_{0y} = \Res{\v{v0}*sind(\v{th})}{m/s}$, $y = 0$ au retour au sol ; variable recherchée : $t$
+    \item \textbf{Équations pertinentes :} \[ 0 = v_{0y}\,t - \tfrac{1}{2} g t^2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ t = \frac{2 v_{0y}}{g} \]
+    \item \textbf{Résolution numérique :} \[ t = \frac{2 \cdot \Val{\v{v0}*sind(\v{th})}}{\num{9.81}} = \Res{2*\vsi{v0}*sind(\vsi{th})/9.81}{s} \]
+    \item \textbf{Réponse :} $t = \mathbf{\Res{2*\vsi{v0}*sind(\vsi{th})/9.81}{s}}$
+\end{enumerate}
+
+\subsubsection*{Question c) Portée horizontale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_{0x} = v_0\cos\theta = \Res{\v{v0}*cosd(\v{th})}{m/s}$, $t = \Res{2*\v{v0}*sind(\v{th})/9.81}{s}$ ; variable recherchée : $R$
+    \item \textbf{Équations pertinentes :} \[ R = v_{0x}\,t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ R = \Val{\v{v0}*cosd(\v{th})} \cdot \Val{2*\v{v0}*sind(\v{th})/9.81} = \Res{\vsi{v0}*cosd(\vsi{th})*2*\vsi{v0}*sind(\vsi{th})/9.81}{m} \]
+    \item \textbf{Réponse :} $R = \mathbf{\Res{\vsi{v0}*cosd(\vsi{th})*2*\vsi{v0}*sind(\vsi{th})/9.81}{m}}$
+\end{enumerate}

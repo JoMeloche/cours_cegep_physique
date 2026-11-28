@@ -1,0 +1,15 @@
+title: 'Champ à l''intérieur d''un long solénoïde'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Dans un long solénoïde, $B = \mu_0 n I$ partout à l''intérieur, dirigé selon l''axe ; il ne dépend pas de la position dans la section.'
+choices:
+  - 'Uniforme et parallèle à l''axe du solénoïde'
+  - 'Nul, car les contributions des spires s''annulent'
+  - 'Maximal sur les spires et nul sur l''axe'
+  - 'Circulaire autour de l''axe du solénoïde'

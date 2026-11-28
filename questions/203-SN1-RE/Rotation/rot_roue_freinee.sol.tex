@@ -1,0 +1,30 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+
+\subsubsection*{Question a) Accélération angulaire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\tau = \qty{\v{tau}}{N.m}$, $I = \qty{\v{I}}{kg.m^2}$ ; variable recherchée : $\alpha$
+    \item \textbf{Équations pertinentes :} \[ \tau = I\alpha \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \alpha = \frac{\tau}{I} \]
+    \item \textbf{Résolution numérique :} \[ \alpha = \frac{\num{\v{tau}}}{\num{\v{I}}} = \Res{\vsi{tau}/\vsi{I}}{rad/s^2} \]
+    \item \textbf{Réponse :} $\alpha = \mathbf{\Res{\vsi{tau}/\vsi{I}}{rad/s^2}}$
+\end{enumerate}
+
+\subsubsection*{Question b) Durée du freinage}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\omega_0 = \qty{\v{w0}}{rad/s}$, $\omega = 0$, $\alpha = \Res{\v{tau}/\v{I}}{rad/s^2}$ ; variable recherchée : $t$
+    \item \textbf{Équations pertinentes :} \[ \omega = \omega_0 - \alpha t \]
+    \item \textbf{Isolation de la variable recherchée :} \[ t = \frac{\omega_0}{\alpha} \]
+    \item \textbf{Résolution numérique :} \[ t = \frac{\num{\v{w0}}}{\Val{\v{tau}/\v{I}}} = \Res{\vsi{w0}*\vsi{I}/\vsi{tau}}{s} \]
+    \item \textbf{Réponse :} $t = \mathbf{\Res{\vsi{w0}*\vsi{I}/\vsi{tau}}{s}}$
+\end{enumerate}
+
+\subsubsection*{Question c) Nombre de tours}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\omega_0 = \qty{\v{w0}}{rad/s}$, $\alpha = \Res{\v{tau}/\v{I}}{rad/s^2}$ ; variable recherchée : $N$
+    \item \textbf{Équations pertinentes :} \[ \omega^2 = \omega_0^2 - 2\alpha\,\Delta\theta \]
+    \item \textbf{Isolation de la variable recherchée :} \[ N = \frac{\Delta\theta}{2\pi} = \frac{\omega_0^2}{2\alpha \cdot 2\pi} \]
+    \item \textbf{Résolution numérique :} \[ N = \frac{(\num{\v{w0}})^2}{2 \cdot \Val{\v{tau}/\v{I}} \cdot 2\pi} = \Res{\vsi{w0}^2/(2*\vsi{tau}/\vsi{I})/(2*pi)}{tours} \]
+    \item \textbf{Réponse :} $N = \mathbf{\Res{\vsi{w0}^2/(2*\vsi{tau}/\vsi{I})/(2*pi)}{tours}}$
+\end{enumerate}

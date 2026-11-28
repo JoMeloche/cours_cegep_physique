@@ -1,0 +1,15 @@
+title: 'Objet au repos qui explose'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Les forces de l''explosion sont internes : la quantité de mouvement totale reste nulle, donc $\vec{p}_1 = -\vec{p}_2$. L''énergie cinétique, elle, augmente (énergie chimique libérée).'
+choices:
+  - 'Les deux morceaux ont la même vitesse'
+  - 'Le morceau le plus lourd a la plus grande quantité de mouvement'
+  - 'L''énergie cinétique totale est nulle'
+  - 'Les deux morceaux ont des quantités de mouvement de même module et de sens opposés'

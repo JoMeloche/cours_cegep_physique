@@ -1,0 +1,17 @@
+title: 'Deux caisses poussées ensemble'
+type: developpement
+points: 20
+time_min: 13
+difficulty: 2
+figures: []
+variables:
+  m1: {type: integer, min: 10, max: 40, step: 2, unit: kg, label: Masse de la caisse poussée}
+  m2: {type: integer, min: 5, max: 30, step: 1, unit: kg, label: Masse de la caisse devant}
+  F: {type: integer, min: 40, max: 200, step: 10, unit: N, label: Force de poussée}
+constraints: []
+solution:
+  mode: manual
+  file: dyn_deux_blocs_poussee.sol.tex
+  parts:
+    a: {expr: 'F/(m1 + m2)', unit: 'm/s^2', label: 'Accélération'}
+    b: {expr: 'm2*F/(m1 + m2)', unit: 'N', label: 'Force sur la seconde caisse'}

@@ -1,0 +1,18 @@
+title: 'Cycliste qui accélère'
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  m: {type: integer, min: 60, max: 100, step: 5, unit: kg, label: Masse du cycliste et du vélo}
+  vf: {type: integer, min: 6, max: 12, step: 1, unit: m/s, label: Vitesse finale}
+  t: {type: integer, min: 4, max: 10, step: 1, unit: s, label: Durée}
+constraints: []
+solution:
+  mode: manual
+  file: fm_velo_acceleration.sol.tex
+  parts:
+    a: {expr: 'vf/t', unit: 'm/s^2', label: 'Accélération'}
+    b: {expr: 'm*vf/t', unit: 'N', label: 'Force résultante'}
+    c: {expr: 'vf*t/2', unit: 'm', label: 'Distance parcourue'}

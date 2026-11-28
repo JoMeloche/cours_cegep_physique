@@ -1,0 +1,30 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+
+\subsubsection*{Question a) Distance de l'image}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $f = \qty{\v{f}}{mm}$, $d_o = \qty{\v{do}}{m} = \qty{\vsi{do}}{mm}$ ; variable recherchée : $d_i$
+    \item \textbf{Équations pertinentes :} \[ \frac{1}{f} = \frac{1}{d_o} + \frac{1}{d_i} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ d_i = \frac{1}{\frac{1}{f} - \frac{1}{d_o}} \]
+    \item \textbf{Résolution numérique :} \[ d_i = \frac{1}{\frac{1}{\num{\v{f}}} - \frac{1}{\num{\vsi{do}}}} = \Res{1/(1/\vsi{f} - 1/\vsi{do})}{mm} \]
+    \item \textbf{Réponse :} $d_i = \mathbf{\Res{1/(1/\vsi{f} - 1/\vsi{do})}{mm}}$
+\end{enumerate}
+
+\subsubsection*{Question b) Grandissement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d_i = \Res{1/(1/\v{f} - 1/\vsi{do})}{mm}$, $d_o = \qty{\vsi{do}}{mm}$ ; variable recherchée : $G$
+    \item \textbf{Équations pertinentes :} \[ G = -\frac{d_i}{d_o} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ G = -\frac{\Val{1/(1/\v{f} - 1/\vsi{do})}}{\num{\vsi{do}}} = \Res{-1/(1/\vsi{f} - 1/\vsi{do})/\vsi{do}}{} \]
+    \item \textbf{Réponse :} $G = \mathbf{\Res{-1/(1/\vsi{f} - 1/\vsi{do})/\vsi{do}}{}}$ : l'image est réelle, renversée et beaucoup plus petite que l'objet.
+\end{enumerate}
+
+\subsubsection*{Question c) Taille de l'image}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $h_o = \qty{\vsi{ho}}{mm}$, $G = \Val{-1/(1/\v{f} - 1/\vsi{do})/\vsi{do}}$ ; variable recherchée : $|h_i|$
+    \item \textbf{Équations pertinentes :} \[ G = \frac{h_i}{h_o} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ |h_i| = |G|\,h_o \]
+    \item \textbf{Résolution numérique :} \[ h_i = \Val{1/(1/\v{f} - 1/\vsi{do})/\vsi{do}} \cdot \num{\vsi{ho}} = \Res{\vsi{ho}/(\vsi{do}/\vsi{f} - 1)}{mm} \]
+    \item \textbf{Réponse :} $h_i = \mathbf{\Res{\vsi{ho}/(\vsi{do}/\vsi{f} - 1)}{mm}}$
+\end{enumerate}
