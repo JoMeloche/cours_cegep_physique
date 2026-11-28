@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["app/**", "questions/**", "figures/**", "exams/**", "calendars/**", "plans/**", "config.yaml", "docker-compose.yml", "tools/docker_smoke.py", ".github/workflows/docker.yml"]
+    paths: ["app/**", "questions/**", "figures/**", "exams/**", "calendars/**", "echeanciers/**", "config.yaml", "docker-compose.yml", "tools/docker_smoke.py", ".github/workflows/docker.yml"]
   pull_request:
     paths: ["app/**", "docker-compose.yml", "tools/docker_smoke.py", ".github/workflows/docker.yml"]
 

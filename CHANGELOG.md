@@ -7,12 +7,12 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté / Added
-- **Plan de cours** (nouvel écran) : le calendrier de la session (congés, journées qui suivent l'horaire d'un autre
+- **Échéancier** (nouvel écran) : le calendrier de la session (congés, journées qui suivent l'horaire d'un autre
   jour, période des examens finaux), l'horaire de la semaine d'un cours (jours, durée, théorie ou labo, local) et la
   liste des séances dans l'ordre. Chaque séance reçoit sa date ; l'aperçu de l'échéancier se met à jour à chaque
   modification et signale les séances de trop ou les périodes libres. Échéancier en PDF ; une séance d'examen ouvre
   l'écran Générer avec le cours, le numéro et la date. Exemple fourni : 203-SN3-RE, Automne 2026, groupe 2.
-  Course plans: semester calendar with holidays and day swaps, weekly schedule, ordered sessions -> dated plan + PDF.
+  Course schedule (échéancier): semester calendar with holidays and day swaps, weekly schedule, ordered sessions -> dated plan + PDF.
 
 ## [1.0.1] - 2026-11-28
 

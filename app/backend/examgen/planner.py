@@ -3,7 +3,7 @@ class sessions, turned into a dated day-to-day plan.
 
 Files in the library:
     calendars/<code>.yaml          e.g. calendars/A26.yaml, shared by every course of that semester
-    plans/<course>/<name>.yaml     e.g. plans/203-SN3-RE/A26-g2.yaml, one per course, semester and group
+    echeanciers/<course>/<name>.yaml  e.g. echeanciers/203-SN3-RE/A26-g2.yaml, one per course, semester and group
 
 The planner walks the semester one day at a time. A day off cancels the meetings that fall on it; a swapped
 day ("mercredi 25 novembre : horaire du lundi") runs another weekday's meetings instead of its own. Each
@@ -416,7 +416,7 @@ class PlanStore:
 
     def __init__(self, root: Path):
         self.calendars_dir = Path(root) / "calendars"
-        self.plans_dir = Path(root) / "plans"
+        self.plans_dir = Path(root) / "echeanciers"
 
     # calendars
     def calendar_codes(self) -> list[str]:

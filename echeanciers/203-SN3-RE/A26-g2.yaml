@@ -1,4 +1,4 @@
-# Plan de cours : l'horaire de la semaine et la liste des séances, dans l'ordre.
+# Échéancier : l'horaire de la semaine et la liste des séances, dans l'ordre.
 # Le logiciel place chaque séance à sa date selon le calendrier de la session (calendars/A26.yaml).
 calendar: A26
 title: Échéancier — Automne 2026 · Groupe 2

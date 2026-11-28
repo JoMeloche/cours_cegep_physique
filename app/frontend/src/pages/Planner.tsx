@@ -98,7 +98,7 @@ export default function Planner() {
       setPlan({ ...saved, course: plan.course, name: plan.name })
       setDirty({ plan: false, calendar: false })
       await refreshLists()
-      toast.success('Plan enregistré')
+      toast.success('Échéancier enregistré')
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
   }
 
@@ -109,7 +109,7 @@ export default function Planner() {
   }
 
   async function removePlan() {
-    if (!plan || !confirm(`Supprimer le plan ${plan.course} · ${plan.name} ?`)) return
+    if (!plan || !confirm(`Supprimer l'échéancier ${plan.course} · ${plan.name} ?`)) return
     await api.deleteCoursePlan(plan.course, plan.name)
     setPlan(null); setCalendar(null)
     const ps = await refreshLists()
@@ -130,14 +130,14 @@ export default function Planner() {
   return (
     <div>
       <PageHeader
-        title="Plan de cours"
+        title="Échéancier"
         subtitle="Décrivez l'horaire de la semaine et la liste des séances : chaque séance reçoit sa date selon le calendrier de la session."
         actions={<>
           <div className="w-64">
-            <Select aria-label="Plan" value={plan ? planKey(plan) : undefined} placeholder="Choisir un plan"
+            <Select aria-label="Échéancier" value={plan ? planKey(plan) : undefined} placeholder="Choisir un échéancier"
               onChange={(v) => { const [c, ...n] = v.split('/'); if (!isDirty || confirm('Abandonner les modifications non enregistrées ?')) open(c, n.join('/')) }}
               options={plans.filter((p) => !p.error).map((p) => ({ value: planKey(p), label: `${p.course} · ${p.name}` }))}
-              footer={<button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted cursor-pointer" onClick={() => setNewOpen(true)}><Plus className="h-4 w-4" />Nouveau plan</button>} />
+              footer={<button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted cursor-pointer" onClick={() => setNewOpen(true)}><Plus className="h-4 w-4" />Nouvel échéancier</button>} />
           </div>
           {plan && <>
             <Button variant="outline" onClick={makePdf} disabled={busy !== null}>
@@ -154,9 +154,9 @@ export default function Planner() {
         <div className="grid min-h-[50vh] place-items-center p-8 text-center">
           <div className="max-w-md">
             <CalendarDays className="mx-auto h-10 w-10 text-muted-foreground" />
-            <h2 className="mt-3 text-lg font-semibold">Aucun plan de cours</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Créez un plan pour un cours et une session : l'horaire de la semaine, puis les séances dans l'ordre.</p>
-            <Button className="mt-4" onClick={() => setNewOpen(true)}><Plus className="h-4 w-4" />Nouveau plan</Button>
+            <h2 className="mt-3 text-lg font-semibold">Aucun échéancier</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Créez un échéancier pour un cours et une session : l'horaire de la semaine, puis les séances dans l'ordre.</p>
+            <Button className="mt-4" onClick={() => setNewOpen(true)}><Plus className="h-4 w-4" />Nouvel échéancier</Button>
           </div>
         </div>
       ) : (
@@ -294,7 +294,7 @@ function ScheduleEditor({ plan, edit, calendars, onCalendar, onDelete }: {
           <Field label="Ligne sous le titre" className="sm:col-span-2"><Input value={plan.intro ?? ''} onChange={(e) => edit((p) => ({ ...p, intro: e.target.value }))} placeholder="Les numéros de section renvoient au manuel…" /></Field>
         </CardBody>
       </Card>
-      <Button variant="ghost" size="sm" className="text-danger" onClick={onDelete}><Trash2 className="h-4 w-4" />Supprimer ce plan</Button>
+      <Button variant="ghost" size="sm" className="text-danger" onClick={onDelete}><Trash2 className="h-4 w-4" />Supprimer cet échéancier</Button>
     </div>
   )
 }
@@ -305,7 +305,7 @@ function CalendarEditor({ cal, edit, plans }: { cal: SemesterCalendar; edit: (f:
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader title={`Calendrier ${cal.code}`} description={users > 1 ? `Partagé par ${users} plans : une modification les déplace tous.` : 'Les congés et changements d\'horaire de la session.'} />
+        <CardHeader title={`Calendrier ${cal.code}`} description={users > 1 ? `Partagé par ${users} échéanciers : une modification les déplace tous.` : 'Les congés et changements d\'horaire de la session.'} />
         <CardBody className="grid gap-3 sm:grid-cols-2">
           <Field label="Nom" className="sm:col-span-2"><Input value={cal.title ?? ''} onChange={(e) => edit((c) => ({ ...c, title: e.target.value }))} placeholder="Automne 2026" /></Field>
           <Field label="Début des cours"><Input type="date" value={cal.start} onChange={(e) => edit((c) => ({ ...c, start: e.target.value }))} /></Field>
@@ -351,7 +351,7 @@ function PlanPreview({ plan, schedule, error, courseLabel }: { plan: CoursePlan;
   return (
     <Card className="min-w-0 self-start xl:sticky xl:top-24">
       <CardHeader
-        title={<span className="flex flex-wrap items-center gap-2">Échéancier {schedule && <Badge tone="primary">{schedule.session}</Badge>}</span>}
+        title={<span className="flex flex-wrap items-center gap-2">Aperçu {schedule && <Badge tone="primary">{schedule.session}</Badge>}</span>}
         description={`${plan.course}${courseLabel ? ` · ${courseLabel}` : ''}${plan.group ? ` · groupe ${plan.group}` : ''}`}
         action={schedule && <div className="flex gap-1.5 text-xs">
           {(['theorie', 'labo'] as const).filter((k) => schedule.counts[k].slots || schedule.counts[k].sessions).map((k) => (
@@ -420,7 +420,7 @@ function NewPlanDialog({ open, onOpenChange, courses, calendars, onCreate }: {
   const name = `${calCode}${group ? `-g${group}` : ''}`
   const valid = course && /^[A-Za-z0-9_-]+$/.test(calCode) && /^[A-Za-z0-9_-]*$/.test(group)
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Nouveau plan de cours" description="Un plan par cours, session et groupe. Vous pourrez le dupliquer d'une session à l'autre.">
+    <Dialog open={open} onOpenChange={onOpenChange} title="Nouvel échéancier" description="Un échéancier par cours, session et groupe. Vous pourrez le dupliquer d'une session à l'autre.">
       <div className="space-y-3">
         <Field label="Cours"><Select value={course} onChange={setCourse} options={courses.map((c) => ({ value: c.code, label: c.full_title ? `${c.code} · ${c.full_title}` : c.code }))} /></Field>
         <Field label="Calendrier de la session">

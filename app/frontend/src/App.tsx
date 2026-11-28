@@ -16,7 +16,7 @@ import { useAuth } from '@/lib/auth'
 const nav = [
   { to: '/', label: 'Générer', icon: Sparkles, end: true },
   { to: '/library', label: 'Bibliothèque', icon: LibraryIcon },
-  { to: '/plans', label: 'Plan de cours', icon: CalendarDays },
+  { to: '/echeancier', label: 'Échéancier', icon: CalendarDays },
   { to: '/question/new', label: 'Importer', icon: PlusCircle },
   { to: '/exports', label: 'Examens produits', icon: FileText },
   { to: '/settings', label: 'Paramètres', icon: SettingsIcon },
@@ -138,7 +138,7 @@ export default function App() {
           <Route path="/library" element={<Library />} />
           <Route path="/question/new" element={<QuestionEditor />} />
           <Route path="/question/edit/*" element={<QuestionEditor />} />
-          <Route path="/plans" element={<Planner />} />
+          <Route path="/echeancier" element={<Planner />} />
           <Route path="/exports" element={<Exports />} />
           <Route path="/settings" element={<Settings />} />
           {isAdmin && <Route path="/admin" element={<Admin />} />}
