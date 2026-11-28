@@ -374,7 +374,17 @@ def put_share(payload: dict[str, Any] = Body(...)):
     try:
         u = _sharer()
         target = _str(payload, "target", 400)
-        if target != "*":
+        prefixed = sharing.split_target(target)
+        if prefixed and prefixed[0] == "cours":
+            from .api import own_lib
+            from .planner import PlanError, PlanStore
+            try:
+                found = PlanStore(own_lib().root).plan_path(prefixed[1], prefixed[2]).exists()
+            except PlanError:
+                found = False
+            if not found:
+                raise AuthError(404, "Échéancier introuvable dans votre banque")
+        elif target != "*" and not prefixed:
             from .api import own_lib
             try:
                 own_lib().get(target)
