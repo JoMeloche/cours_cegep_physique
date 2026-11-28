@@ -1,0 +1,17 @@
+title: 'Boussole déviée par un fil'
+type: developpement
+points: 20
+time_min: 13
+difficulty: 2
+figures: []
+variables:
+  I: {type: integer, min: 2, max: 20, step: 1, unit: A, label: Courant dans le fil}
+  r: {type: integer, min: 5, max: 30, step: 1, unit: cm, si: 0.01, label: Distance au fil}
+  BT: {type: integer, min: 15, max: 25, step: 1, unit: \micro\tesla, si: 1e-6, label: Composante horizontale du champ terrestre}
+constraints: []
+solution:
+  mode: manual
+  file: scm_fil_boussole.sol.tex
+  parts:
+    a: {expr: '2e-7*I/r', unit: 'T', label: 'Champ du fil'}
+    b: {expr: 'deg(atan(2e-7*I/r/BT))', unit: '°', label: 'Angle de déviation'}

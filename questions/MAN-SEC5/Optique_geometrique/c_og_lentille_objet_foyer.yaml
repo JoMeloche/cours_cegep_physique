@@ -1,0 +1,15 @@
+title: 'Objet placé au foyer d''une lentille convergente'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Avec $d_o = f$, on a $1/d_i = 1/f - 1/f = 0$ : l''image est rejetée à l''infini. C''est le principe du projecteur de phare.'
+choices:
+  - 'Au foyer de l''autre côté de la lentille'
+  - 'À deux fois la distance focale'
+  - 'Sur la lentille elle-même'
+  - 'Aucune image nette ne se forme : les rayons émergent parallèles'

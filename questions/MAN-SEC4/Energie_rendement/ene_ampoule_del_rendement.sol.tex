@@ -1,0 +1,30 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+
+\subsubsection*{Question a) Énergie lumineuse en une heure}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P = \qty{\v{Pi}}{W}$, $\Delta t = \qty{3600}{s}$, rendement = 5 \% ; variable recherchée : $E_{\mathrm{lum}}$
+    \item \textbf{Équations pertinentes :} \[ E_{\mathrm{lum}} = \text{rendement} \times P\,\Delta t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ E_{\mathrm{lum}} = \num{0.05} \cdot \num{\v{Pi}} \cdot \num{3600} = \Res{0.05*\vsi{Pi}*3600}{J} \]
+    \item \textbf{Réponse :} $E_{\mathrm{lum}} = \mathbf{\Res{0.05*\vsi{Pi}*3600}{J}}$
+\end{enumerate}
+
+\subsubsection*{Question b) Rendement de la DEL}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} lumière produite par seconde $= 0{,}05 \times \qty{\v{Pi}}{W} = \Res{0.05*\v{Pi}}{W}$, $P_{\mathrm{DEL}} = \qty{\v{Pd}}{W}$ ; variable recherchée : le rendement
+    \item \textbf{Équations pertinentes :} \[ \text{rendement} = \frac{\text{énergie utile}}{\text{énergie consommée}} \times 100 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ \text{rendement} = \frac{\Val{0.05*\v{Pi}}}{\num{\v{Pd}}} \times 100 = \Res{0.05*\vsi{Pi}/\vsi{Pd}*100}{\percent} \]
+    \item \textbf{Réponse :} $\text{rendement} = \mathbf{\Res{0.05*\vsi{Pi}/\vsi{Pd}*100}{\percent}}$
+\end{enumerate}
+
+\subsubsection*{Question c) Énergie économisée en un an}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P_i - P_{\mathrm{DEL}} = \qty{\v{Pi}}{W} - \qty{\v{Pd}}{W}$, $\Delta t = \v{h} \times 365$ h ; variable recherchée : $\Delta E$
+    \item \textbf{Équations pertinentes :} \[ \Delta E = (P_i - P_{\mathrm{DEL}})\,\Delta t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ \Delta E = \frac{\num{\v{Pi}} - \num{\v{Pd}}}{1000} \cdot \num{\v{h}} \cdot 365 = \Res{(\vsi{Pi} - \vsi{Pd})/1000*\vsi{h}*365}{kWh} \]
+    \item \textbf{Réponse :} $\Delta E = \mathbf{\Res{(\vsi{Pi} - \vsi{Pd})/1000*\vsi{h}*365}{kWh}}$
+\end{enumerate}

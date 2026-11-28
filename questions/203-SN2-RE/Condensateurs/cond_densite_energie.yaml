@@ -1,0 +1,18 @@
+title: 'Énergie stockée entre deux armatures'
+type: developpement
+points: 20
+time_min: 13
+difficulty: 2
+figures: []
+variables:
+  A: {type: integer, min: 50, max: 400, step: 10, unit: cm^2, si: 1e-4, label: Aire des armatures}
+  d: {type: decimal, min: 0.5, max: 3.0, step: 0.1, unit: mm, si: 0.001, label: Écartement}
+  V: {type: integer, min: 50, max: 500, step: 10, unit: V, label: Tension}
+constraints: []
+solution:
+  mode: manual
+  file: cond_densite_energie.sol.tex
+  parts:
+    a: {expr: '8.85e-12*A/d', unit: 'F', label: 'Capacité'}
+    b: {expr: '0.5*8.85e-12*A/d*V**2', unit: 'J', label: 'Énergie stockée'}
+    c: {expr: '0.5*8.85e-12*(V/d)**2', unit: 'J/m^3', label: 'Densité d''énergie'}

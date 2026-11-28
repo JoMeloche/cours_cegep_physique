@@ -1,0 +1,30 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+
+\subsubsection*{Question a) Énergie potentielle en haut}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{kg}$, $g = \qty{9.81}{N/kg}$, $h = \qty{\v{h}}{m}$ ; variable recherchée : $E_p$
+    \item \textbf{Équations pertinentes :} \[ E_p = m g h \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ E_p = \num{\v{m}} \cdot \num{9.81} \cdot \num{\v{h}} = \Res{\vsi{m}*9.81*\vsi{h}}{J} \]
+    \item \textbf{Réponse :} $E_p = \mathbf{\Res{\vsi{m}*9.81*\vsi{h}}{J}}$
+\end{enumerate}
+
+\subsubsection*{Question b) Énergie cinétique en bas}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{kg}$, $v = \qty{\v{v}}{m/s}$ ; variable recherchée : $E_k$
+    \item \textbf{Équations pertinentes :} \[ E_k = \tfrac{1}{2} m v^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ E_k = \tfrac{1}{2} \cdot \num{\v{m}} \cdot (\num{\v{v}})^2 = \Res{0.5*\vsi{m}*\vsi{v}^2}{J} \]
+    \item \textbf{Réponse :} $E_k = \mathbf{\Res{0.5*\vsi{m}*\vsi{v}^2}{J}}$
+\end{enumerate}
+
+\subsubsection*{Question c) Énergie perdue en chaleur}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $E_p = \Res{\v{m}*9.81*\v{h}}{J}$, $E_k = \Res{0.5*\v{m}*\v{v}^2}{J}$ ; variable recherchée : $E_{\mathrm{th}}$
+    \item \textbf{Équations pertinentes :} l'énergie mécanique qui manque au bas a été transformée en chaleur :\[ E_{\mathrm{th}} = E_p - E_k \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ E_{\mathrm{th}} = \Val{\v{m}*9.81*\v{h}} - \Val{0.5*\v{m}*\v{v}^2} = \Res{\vsi{m}*9.81*\vsi{h} - 0.5*\vsi{m}*\vsi{v}^2}{J} \]
+    \item \textbf{Réponse :} $E_{\mathrm{th}} = \mathbf{\Res{\vsi{m}*9.81*\vsi{h} - 0.5*\vsi{m}*\vsi{v}^2}{J}}$
+\end{enumerate}

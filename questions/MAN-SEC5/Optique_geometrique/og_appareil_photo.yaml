@@ -1,0 +1,18 @@
+title: 'Image formée dans un appareil photo'
+type: developpement
+points: 20
+time_min: 14
+difficulty: 2
+figures: []
+variables:
+  f: {type: integer, min: 35, max: 100, step: 5, unit: mm, label: Distance focale}
+  do: {type: decimal, min: 1.0, max: 5.0, step: 0.5, unit: m, si: 1000, label: Distance de l'objet}
+  ho: {type: decimal, min: 1.5, max: 2.0, step: 0.1, unit: m, si: 1000, label: Taille de la personne}
+constraints: []
+solution:
+  mode: manual
+  file: og_appareil_photo.sol.tex
+  parts:
+    a: {expr: '1/(1/f - 1/do)', unit: 'mm', label: 'Distance de l''image'}
+    b: {expr: '-1/(1/f - 1/do)/do', unit: '', label: 'Grandissement'}
+    c: {expr: 'ho/(do/f - 1)', unit: 'mm', label: 'Taille de l''image'}

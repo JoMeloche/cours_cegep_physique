@@ -1,0 +1,15 @@
+title: 'Pèse-personne dans un ascenseur qui démarre vers le haut'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Pour accélérer vers le haut, la force du pèse-personne doit dépasser le poids : $N - mg = ma$, donc $N = m(g + a) > mg$.'
+choices:
+  - 'Elle est plus grande que le poids de la personne'
+  - 'Elle est plus petite que le poids de la personne'
+  - 'Elle est égale au poids de la personne'
+  - 'Elle est nulle'

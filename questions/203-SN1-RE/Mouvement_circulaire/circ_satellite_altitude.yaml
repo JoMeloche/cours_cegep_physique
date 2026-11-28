@@ -1,0 +1,16 @@
+title: 'Satellite en orbite circulaire'
+type: developpement
+points: 20
+time_min: 14
+difficulty: 2
+figures: []
+variables:
+  h: {type: integer, min: 300, max: 2000, step: 50, unit: km, si: 1000, label: Altitude}
+constraints: []
+solution:
+  mode: manual
+  file: circ_satellite_altitude.sol.tex
+  parts:
+    a: {expr: '6.37e6 + h', unit: 'm', label: 'Rayon de l''orbite'}
+    b: {expr: 'sqrt(6.67e-11*5.97e24/(6.37e6 + h))', unit: 'm/s', label: 'Vitesse orbitale'}
+    c: {expr: '2*pi*(6.37e6 + h)/sqrt(6.67e-11*5.97e24/(6.37e6 + h))/60', unit: 'min', label: 'Période'}

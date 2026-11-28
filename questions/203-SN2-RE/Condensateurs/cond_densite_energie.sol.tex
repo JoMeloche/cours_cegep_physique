@@ -1,0 +1,30 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+
+\subsubsection*{Question a) Capacité}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $A = \qty{\vsi{A}}{m^2}$, $d = \qty{\vsi{d}}{m}$, $\varepsilon_0 = \qty{8.85e-12}{F/m}$ ; variable recherchée : $C$
+    \item \textbf{Équations pertinentes :} \[ C = \frac{\varepsilon_0 A}{d} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ C = \frac{\num{8.85e-12} \cdot \num{\vsi{A}}}{\num{\vsi{d}}} = \ResSci{8.85e-12*\vsi{A}/\vsi{d}}{F} \]
+    \item \textbf{Réponse :} $C = \mathbf{\ResSci{8.85e-12*\vsi{A}/\vsi{d}}{F}}$
+\end{enumerate}
+
+\subsubsection*{Question b) Énergie stockée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $C = \ResSci{8.85e-12*\vsi{A}/\vsi{d}}{F}$, $\Delta V = \qty{\v{V}}{V}$ ; variable recherchée : $U$
+    \item \textbf{Équations pertinentes :} \[ U = \tfrac{1}{2} C\,(\Delta V)^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ U = \tfrac{1}{2} \cdot \num{8.85e-12} \cdot \frac{\num{\vsi{A}}}{\num{\vsi{d}}} \cdot (\num{\v{V}})^2 = \ResSci{0.5*8.85e-12*\vsi{A}/\vsi{d}*\vsi{V}^2}{J} \]
+    \item \textbf{Réponse :} $U = \mathbf{\ResSci{0.5*8.85e-12*\vsi{A}/\vsi{d}*\vsi{V}^2}{J}}$
+\end{enumerate}
+
+\subsubsection*{Question c) Densité d'énergie}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $E = \Delta V / d = \Res{\v{V}/\vsi{d}}{V/m}$ ; variable recherchée : $u$
+    \item \textbf{Équations pertinentes :} la densité d'énergie d'un champ électrique est :\[ u = \tfrac{1}{2}\varepsilon_0 E^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ u = \tfrac{1}{2} \cdot \num{8.85e-12} \cdot (\Val{\v{V}/\vsi{d}})^2 = \Res{0.5*8.85e-12*(\vsi{V}/\vsi{d})^2}{J/m^3} \]
+    \item \textbf{Réponse :} $u = \mathbf{\Res{0.5*8.85e-12*(\vsi{V}/\vsi{d})^2}{J/m^3}}$. Vérification : $u \cdot A d = U$.
+\end{enumerate}

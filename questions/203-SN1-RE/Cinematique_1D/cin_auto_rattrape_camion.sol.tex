@@ -1,0 +1,30 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+
+\subsubsection*{Question a) Temps pour rattraper}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_c = \qty{\v{v}}{m/s}$, $a = \qty{\v{a}}{m/s^2}$, $v_0 = 0$ pour la voiture ; variable recherchée : $t$
+    \item \textbf{Équations pertinentes :} les deux véhicules ont la même position au même instant :\[ v_c\,t = \tfrac{1}{2} a t^2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ t = \frac{2 v_c}{a} \quad (t \neq 0) \]
+    \item \textbf{Résolution numérique :} \[ t = \frac{2 \cdot \num{\v{v}}}{\num{\v{a}}} = \Res{2*\vsi{v}/\vsi{a}}{s} \]
+    \item \textbf{Réponse :} $t = \mathbf{\Res{2*\vsi{v}/\vsi{a}}{s}}$
+\end{enumerate}
+
+\subsubsection*{Question b) Distance parcourue}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_c = \qty{\v{v}}{m/s}$, $t = \Res{2*\v{v}/\v{a}}{s}$ ; variable recherchée : $x$
+    \item \textbf{Équations pertinentes :} \[ x = v_c\,t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ x = \num{\v{v}} \cdot \Val{2*\v{v}/\v{a}} = \Res{2*\vsi{v}^2/\vsi{a}}{m} \]
+    \item \textbf{Réponse :} $x = \mathbf{\Res{2*\vsi{v}^2/\vsi{a}}{m}}$
+\end{enumerate}
+
+\subsubsection*{Question c) Vitesse de la voiture}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $a = \qty{\v{a}}{m/s^2}$, $t = \Res{2*\v{v}/\v{a}}{s}$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :} \[ v = v_0 + a t \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v = a t \]
+    \item \textbf{Résolution numérique :} \[ v = \num{\v{a}} \cdot \Val{2*\v{v}/\v{a}} = \Res{2*\vsi{v}}{m/s} \]
+    \item \textbf{Réponse :} $v = \mathbf{\Res{2*\vsi{v}}{m/s}}$ : exactement le double de celle du camion, quelle que soit l'accélération.
+\end{enumerate}

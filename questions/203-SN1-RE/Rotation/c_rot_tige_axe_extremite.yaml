@@ -1,0 +1,15 @@
+title: 'Moment d''inertie d''une tige selon l''axe'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$I_{\mathrm{centre}} = \tfrac{1}{12}ML^2$ et $I_{\mathrm{bout}} = \tfrac{1}{3}ML^2$ : la masse est en moyenne plus loin de l''axe à l''extrémité, et le rapport vaut 4.'
+choices:
+  - 'Autour de l''axe au centre, deux fois plus grand'
+  - 'Autour de l''axe à l''extrémité, quatre fois plus grand'
+  - 'Il est le même pour les deux axes'
+  - 'Autour de l''axe à l''extrémité, deux fois plus grand'

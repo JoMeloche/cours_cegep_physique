@@ -1,0 +1,17 @@
+title: 'Balle de golf frappée avec un angle'
+type: developpement
+points: 20
+time_min: 14
+difficulty: 2
+figures: []
+variables:
+  v0: {type: integer, min: 25, max: 60, step: 1, unit: m/s, label: Vitesse initiale}
+  th: {type: integer, min: 15, max: 60, step: 1, unit: \degree, label: Angle de lancement}
+constraints: []
+solution:
+  mode: manual
+  file: proj_balle_golf_angle.sol.tex
+  parts:
+    a: {expr: '(v0*sin(rad(th)))**2/(2*9.81)', unit: 'm', label: 'Hauteur maximale'}
+    b: {expr: '2*v0*sin(rad(th))/9.81', unit: 's', label: 'Temps de vol'}
+    c: {expr: 'v0*cos(rad(th))*2*v0*sin(rad(th))/9.81', unit: 'm', label: 'Portée horizontale'}

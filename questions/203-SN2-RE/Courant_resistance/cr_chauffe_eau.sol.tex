@@ -1,0 +1,30 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+
+\subsubsection*{Question a) Courant}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P = \qty{\vsi{P}}{W}$, $\Delta V = \qty{240}{V}$ ; variable recherchée : $I$
+    \item \textbf{Équations pertinentes :} \[ P = \Delta V\, I \]
+    \item \textbf{Isolation de la variable recherchée :} \[ I = \frac{P}{\Delta V} \]
+    \item \textbf{Résolution numérique :} \[ I = \frac{\num{\vsi{P}}}{\num{240}} = \Res{\vsi{P}/240}{A} \]
+    \item \textbf{Réponse :} $I = \mathbf{\Res{\vsi{P}/240}{A}}$
+\end{enumerate}
+
+\subsubsection*{Question b) Résistance}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P = \qty{\vsi{P}}{W}$, $\Delta V = \qty{240}{V}$ ; variable recherchée : $R$
+    \item \textbf{Équations pertinentes :} \[ P = \frac{(\Delta V)^2}{R} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ R = \frac{(\Delta V)^2}{P} \]
+    \item \textbf{Résolution numérique :} \[ R = \frac{(\num{240})^2}{\num{\vsi{P}}} = \Res{240^2/\vsi{P}}{\ohm} \]
+    \item \textbf{Réponse :} $R = \mathbf{\Res{240^2/\vsi{P}}{\ohm}}$
+\end{enumerate}
+
+\subsubsection*{Question c) Durée du chauffage}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{kg}$, $c = \qty{4186}{J/(kg.K)}$, $\Delta T = \qty{\v{dT}}{K}$, $P = \qty{\vsi{P}}{W}$ ; variable recherchée : $\Delta t$
+    \item \textbf{Équations pertinentes :} toute l'énergie électrique sert à chauffer l'eau :\[ P\,\Delta t = m\,c\,\Delta T \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \Delta t = \frac{m\,c\,\Delta T}{P} \]
+    \item \textbf{Résolution numérique :} \[ \Delta t = \frac{\num{\v{m}} \cdot \num{4186} \cdot \num{\v{dT}}}{\num{\vsi{P}}} = \Res{\vsi{m}*4186*\vsi{dT}/\vsi{P}}{s} \]
+    \item \textbf{Réponse :} $\Delta t = \mathbf{\Res{\vsi{m}*4186*\vsi{dT}/\vsi{P}}{s}}$, soit \Res{\v{m}*4186*\v{dT}/\vsi{P}/60}{min}.
+\end{enumerate}

@@ -1,0 +1,17 @@
+title: 'Pierre lancée horizontalement d''une falaise'
+type: developpement
+points: 20
+time_min: 13
+difficulty: 2
+figures: []
+variables:
+  h: {type: integer, min: 10, max: 60, step: 5, unit: m, label: Hauteur de la falaise}
+  v: {type: integer, min: 5, max: 20, step: 1, unit: m/s, label: Vitesse horizontale}
+constraints: []
+solution:
+  mode: manual
+  file: cin_balle_lancee_falaise.sol.tex
+  parts:
+    a: {expr: 'sqrt(2*h/9.81)', unit: 's', label: 'Durée de la chute'}
+    b: {expr: 'v*sqrt(2*h/9.81)', unit: 'm', label: 'Distance horizontale'}
+    c: {expr: '9.81*sqrt(2*h/9.81)', unit: 'm/s', label: 'Vitesse verticale à l''impact'}

@@ -1,0 +1,18 @@
+title: 'Potentiel d''une sphère conductrice'
+type: developpement
+points: 20
+time_min: 14
+difficulty: 2
+figures: []
+variables:
+  V0: {type: integer, min: 5, max: 50, step: 5, unit: kV, si: 1000, label: Potentiel de la sphère}
+  R: {type: integer, min: 5, max: 25, step: 1, unit: cm, si: 0.01, label: Rayon de la sphère}
+  r: {type: integer, min: 40, max: 120, step: 10, unit: cm, si: 0.01, label: Distance au centre}
+constraints: []
+solution:
+  mode: manual
+  file: pot_sphere_surface.sol.tex
+  parts:
+    a: {expr: 'V0*R/8.99e9', unit: 'C', label: 'Charge de la sphère'}
+    b: {expr: 'V0*R/r', unit: 'V', label: 'Potentiel à la distance donnée'}
+    c: {expr: '1.602e-19*(V0 - V0*R/r)', unit: 'J', label: 'Travail de l''agent extérieur'}
