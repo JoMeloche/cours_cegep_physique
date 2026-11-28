@@ -20,6 +20,7 @@
     "@uiw/react-codemirror": "^4.25.0",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
+    "katex": "^0.16.11",
     "lucide-react": "^0.540.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.1.0",

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
-  AlertTriangle, ArrowDown, ArrowUp, CalendarDays, Copy, FileDown, FlaskConical, GraduationCap, Loader2, Plus, Save,
+  AlertTriangle, ArrowDown, ArrowUp, CalendarDays, Copy, FileDown, FlaskConical, GraduationCap, ListChecks, Loader2, Plus, Save,
   Sparkles, Trash2, X,
 } from 'lucide-react'
 import { PageHeader } from '@/App'
@@ -140,6 +140,9 @@ export default function Planner() {
               footer={<button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted cursor-pointer" onClick={() => setNewOpen(true)}><Plus className="h-4 w-4" />Nouvel échéancier</button>} />
           </div>
           {plan && <>
+            <Link to={`/quiz?course=${encodeURIComponent(plan.course)}&plan=${encodeURIComponent(plan.name)}`}>
+              <Button variant="outline"><ListChecks className="h-4 w-4" />Quiz</Button>
+            </Link>
             <Button variant="outline" onClick={makePdf} disabled={busy !== null}>
               {busy === 'pdf' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}PDF
             </Button>
@@ -244,6 +247,14 @@ function SessionsEditor({ plan, edit, when, exams }: {
                 <Field label="Examen généré"><Select placeholder="Aucun" value={s.exam == null ? '' : String(s.exam)} onChange={(v) => set(i, { exam: v === '' ? null : v === 'final' ? 'final' : Number(v) })} options={examOptions} /></Field>
                 <Field label="À remettre"><Input value={(s.due ?? []).join(', ')} onChange={(e) => set(i, { due: e.target.value.split(',').map((x) => x.trimStart()) })} /></Field>
                 <Field label="Remarque"><Input value={s.note ?? ''} onChange={(e) => set(i, { note: e.target.value })} /></Field>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <ListChecks className="h-4 w-4 text-muted-foreground" />
+                {s.quiz
+                  ? <><span>Quiz :</span><Link className="font-medium text-primary hover:underline" to={`/quiz?course=${encodeURIComponent(plan.course)}&plan=${encodeURIComponent(plan.name)}&quiz=${encodeURIComponent(s.quiz)}`}>{s.quiz}</Link>
+                    <button className="text-xs text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => set(i, { quiz: undefined })}>retirer</button></>
+                  : r && s.kind !== 'final' ? <Link className="text-muted-foreground hover:text-primary" to={`/quiz?course=${encodeURIComponent(plan.course)}&plan=${encodeURIComponent(plan.name)}&session=${i}`}>Créer un quiz de préparation…</Link>
+                  : <span className="text-muted-foreground">Pas de quiz</span>}
               </div>
             </div>
           </Card>
@@ -388,6 +399,7 @@ function PlanPreview({ plan, schedule, error, courseLabel }: { plan: CoursePlan;
                       <td className="px-3 py-2">
                         {r.activity && <div className={cn(r.exam != null && 'font-semibold')}>{r.activity}</div>}
                         {r.due.length > 0 && <div className="text-xs text-muted-foreground">À remettre : {r.due.join(', ')}</div>}
+                        {r.session !== null && plan.sessions[r.session]?.quiz && <Link to={`/quiz?course=${encodeURIComponent(plan.course)}&plan=${encodeURIComponent(plan.name)}&quiz=${encodeURIComponent(plan.sessions[r.session].quiz!)}`} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"><ListChecks className="h-3 w-3" />Quiz de préparation</Link>}
                         {r.exam != null && <Link to={`/?course=${encodeURIComponent(plan.course)}&exam=${r.exam}&date=${r.date}`} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"><Sparkles className="h-3 w-3" />Générer l'examen</Link>}
                       </td>
                     </>}

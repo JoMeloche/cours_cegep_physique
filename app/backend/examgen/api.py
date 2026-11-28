@@ -686,6 +686,224 @@ def plan_pdf(payload: dict[str, Any] = Body(...)) -> dict[str, str]:
     return {"pdf": pid}
 
 
+# ------------------------------------------------------------------ quizzes (Moodle XML)
+from . import quiz as QZ  # noqa: E402
+from . import ics as ICS  # noqa: E402
+
+
+@app.exception_handler(QZ.QuizError)
+async def _quiz_error(_, exc: QZ.QuizError):
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+
+def _quizzes() -> QZ.QuizStore:
+    return QZ.QuizStore(lib().root)
+
+
+def _quiz_links(course: str) -> dict[str, list[dict[str, Any]]]:
+    """quiz name -> the échéancier sessions that use it, with their dates."""
+    st, out = _plans(), {}
+    for c, n in st.plan_ids():
+        if c != course:
+            continue
+        try:
+            plan = st.plan(c, n)
+            cal = st.calendar(plan.calendar)
+        except (PL.PlanError, ValueError, OSError):
+            continue
+        for slot in QZ.quiz_slots(cal, plan):
+            out.setdefault(slot.quiz, []).append(_slot_dict(n, slot))
+    return out
+
+
+def _slot_dict(plan_name: str, s: "QZ.QuizSlot") -> dict[str, Any]:
+    return {"plan": plan_name, "session": s.session, "date": s.date.isoformat(), "date_label": PL.date_short_fr(s.date),
+            "weekday": s.weekday, "week": s.week, "label": s.label, "topics": s.topics,
+            "opens": s.opens.isoformat(timespec="minutes"), "closes": s.closes.isoformat(timespec="minutes")}
+
+
+def _quiz_summary(q: "QZ.Quiz", links: dict[str, list]) -> dict[str, Any]:
+    return {"course": q.course, "name": q.name, "title": q.display_title, "n_questions": len(q.items),
+            "sessions": links.get(q.name, [])}
+
+
+@app.get("/api/quizzes")
+def list_quizzes(course: str = Query(...)) -> list[dict[str, Any]]:
+    st, links, out = _quizzes(), _quiz_links(course), []
+    for c, n in st.names(course):
+        try:
+            out.append(_quiz_summary(st.get(c, n), links))
+        except (QZ.QuizError, PL.PlanError, ValueError, OSError) as exc:
+            out.append({"course": c, "name": n, "title": n, "error": str(exc), "n_questions": 0, "sessions": []})
+    return out
+
+
+@app.get("/api/quizzes/{course}/{name}")
+def get_quiz(course: str, name: str) -> dict[str, Any]:
+    try:
+        q = _quizzes().get(course, name)
+    except FileNotFoundError:
+        raise HTTPException(404, "Quiz introuvable") from None
+    return {"course": q.course, "name": q.name, **q.to_dict(), "sessions": _quiz_links(course).get(q.name, [])}
+
+
+@app.put("/api/quizzes/{course}/{name}")
+def put_quiz(course: str, name: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    q = QZ.Quiz.from_dict(course, name, payload)
+    _quizzes().save(q)
+    attach = payload.get("attach")  # {"plan": "A26-g2", "session": 4}: link the quiz to that session
+    if isinstance(attach, dict) and attach.get("plan") is not None and attach.get("session") is not None:
+        st = _plans()
+        plan = st.plan(course, PL.check_code(attach["plan"]))
+        i = int(attach["session"])
+        if not 0 <= i < len(plan.sessions):
+            raise HTTPException(422, "Séance introuvable")
+        for s in plan.sessions:  # one session per quiz in a given échéancier
+            if s.extra.get("quiz") == q.name:
+                s.extra.pop("quiz")
+        plan.sessions[i].extra["quiz"] = q.name
+        st.save_plan(plan)
+    return get_quiz(course, q.name)
+
+
+@app.delete("/api/quizzes/{course}/{name}")
+def delete_quiz(course: str, name: str) -> dict[str, bool]:
+    st = _plans()
+    for c, n in st.plan_ids():  # unlink it from the échéanciers first
+        if c != course:
+            continue
+        try:
+            plan = st.plan(c, n)
+        except (PL.PlanError, ValueError, OSError):
+            continue
+        changed = False
+        for s in plan.sessions:
+            if s.extra.get("quiz") == name:
+                s.extra.pop("quiz")
+                changed = True
+        if changed:
+            st.save_plan(plan)
+    return {"deleted": _quizzes().delete(course, name)}
+
+
+@app.post("/api/quizzes/suggest")
+def suggest_questions(payload: dict[str, Any] = Body(...)) -> list[dict[str, Any]]:
+    kinds = ("conceptuel", "developpement") if payload.get("numeric") else ("conceptuel",)
+    qs = QZ.suggest(lib(include_shared=True), str(payload.get("course") or ""), [str(t) for t in payload.get("topics") or []],
+                    int(payload.get("n") or 4), kinds=kinds, exclude=set(payload.get("exclude") or []))
+    return [q.summary() for q in qs]
+
+
+@app.post("/api/quizzes/preview")
+def preview_quiz(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """The quiz as students will see it in Moodle (HTML with LaTeX for MathJax, images inline)."""
+    course = str(payload.get("course") or "")
+    q = QZ.Quiz.from_dict(course, payload.get("name") or "apercu", payload)
+    L = lib(include_shared=True)
+    figs = QZ.M.Figures(L.figures_dir, L.template("preamble.tex"), inline=True, latex_cfg=L.config.get("latex") or {})
+    rendered, skipped = QZ.render_quiz(L, q, QZ.M.Builder(figs, tolerance=q.tolerance / 100))
+    out = []
+    for r, grade in rendered:
+        item: dict[str, Any] = {"kind": r.kind, "name": r.name, "html": r.text, "source": r.source, "grade": grade,
+                                "note": r.note, "warnings": r.warnings}
+        if r.kind == "multichoice":
+            item["answers"] = [{"html": a, "correct": f > 0} for f, a in r.answers]
+            item["feedback"] = r.feedback
+        elif r.kind == "calculated":
+            item["formula"] = r.formula
+            item["sets"] = len(next(iter(r.datasets.values()), []))
+            item["example"] = {w: col[0] for w, col in r.datasets.items()}
+            # show the first value set, as one student would see it
+            item["html"] = re.sub(r"\{([A-Za-z][\w]*)\}", lambda m: (QZ.M.T.number_text(QZ.M._num(item["example"][m.group(1)]), math_mode=False)
+                                  if m.group(1) in item["example"] else m.group(0)), r.text)
+        elif r.kind == "numerical":
+            item["answer"] = r.answer
+        out.append(item)
+    return {"questions": out, "skipped": skipped, "intro_html": QZ.intro_html(q.intro)}
+
+
+def _export_quizzes(course: str, names: list[str], plan: str) -> tuple[list["QZ.Quiz"], dict[str, Any]]:
+    st = _quizzes()
+    if plan:
+        p = _plans().plan(course, PL.check_code(plan))
+        cal = _plans().calendar(p.calendar)
+        slots = QZ.quiz_slots(cal, p)
+        names = names or list(dict.fromkeys(s.quiz for s in slots))
+    else:
+        slots = []
+    names = names or [n for _, n in st.names(course)]
+    quizzes = []
+    for n in names:
+        try:
+            quizzes.append(st.get(course, n))
+        except FileNotFoundError:
+            raise HTTPException(404, f"Quiz introuvable : {n}") from None
+    return quizzes, {s.quiz: s for s in slots}
+
+
+def _category_root(course: str, plan: str) -> str:
+    return "top/" + " ".join(x for x in ("Quiz", course, plan) if x)
+
+
+@app.get("/api/quizzes/{course}/export/report")
+def quiz_export_report(course: str, names: str = "", plan: str = "") -> dict[str, Any]:
+    """What the Moodle XML file will hold, and the settings to give each quiz activity in Moodle."""
+    quizzes, slots = _export_quizzes(course, [n for n in names.split(",") if n], plan)
+    rep = QZ.export_moodle(lib(include_shared=True), quizzes, category_root=_category_root(course, plan))
+    settings = []
+    for q in quizzes:
+        s = slots.get(q.name)
+        opens = q.opens or (s.opens.isoformat(timespec="minutes") if s else "")
+        closes = q.closes or (s.closes.isoformat(timespec="minutes") if s else "")
+        settings.append({"name": q.name, "title": q.display_title, "category": f"{q.display_title} [{q.name}]",
+                         "opens": opens, "closes": closes, "date_label": PL.date_short_fr(s.date) if s else "",
+                         "week": s.week if s else None, "intro_html": QZ.intro_html(q.intro), "intro": q.intro})
+    return {"questions": rep.questions, "calculated": rep.calculated, "fixed": rep.fixed, "skipped": rep.skipped,
+            "warnings": rep.warnings, "category_root": _category_root(course, plan), "quizzes": settings}
+
+
+@app.get("/api/quizzes/{course}/export/moodle.xml")
+def quiz_export_xml(course: str, names: str = "", plan: str = ""):
+    quizzes, slots = _export_quizzes(course, [n for n in names.split(",") if n], plan)
+    infos = {q.name: QZ.intro_html(q.intro) for q in quizzes}
+    rep = QZ.export_moodle(lib(include_shared=True), quizzes, category_root=_category_root(course, plan), infos=infos)
+    from fastapi.responses import Response
+    label = "_".join(x for x in (course, plan or (quizzes[0].name if len(quizzes) == 1 else "")) if x)
+    return Response(rep.xml, media_type="application/xml",
+                    headers={"Content-Disposition": f'attachment; filename="quiz_{label}.xml"'})
+
+
+@app.post("/api/plans/{course}/{name}/quizzes/auto")
+def auto_quizzes(course: str, name: str, payload: dict[str, Any] = Body(default={})) -> dict[str, Any]:
+    """Create a « Préparation au cours » quiz for every class session of the échéancier that has none yet."""
+    st = _plans()
+    plan = st.plan(course, name)
+    cal = st.calendar(plan.calendar)
+    kinds = tuple(k for k in (payload.get("kinds") or ["theorie"]) if k in PL.KINDS) or ("theorie",)
+    made, notes = QZ.build_prep_quizzes(lib(include_shared=True), _quizzes(), cal, plan,
+                                        n_questions=max(1, min(10, int(payload.get("n_questions") or 4))),
+                                        kinds=kinds, numeric=bool(payload.get("numeric")))
+    st.save_plan(plan)
+    return {"created": [q.name for q in made], "notes": notes}
+
+
+@app.get("/api/plans/{course}/{name}/calendar.ics")
+def plan_ics(course: str, name: str):
+    st = _plans()
+    plan = st.plan(course, name)
+    cal = st.calendar(plan.calendar)
+    quizzes = {}
+    for _, n in _quizzes().names(course):
+        try:
+            quizzes[n] = _quizzes().get(course, n).display_title
+        except (QZ.QuizError, OSError, ValueError):
+            pass
+    from fastapi.responses import Response
+    body = ICS.plan_ics(cal, plan, quiz_titles=quizzes)
+    return Response(body, media_type="text/calendar",
+                    headers={"Content-Disposition": f'attachment; filename="{course}_{name}.ics"'})
+
+
 # ------------------------------------------------------------------ static UI
 _STATIC = Path(os.environ.get("EXAMGEN_STATIC", Path(__file__).parent / "static"))
 if (_STATIC / "index.html").exists():

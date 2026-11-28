@@ -25,3 +25,4 @@ iftex
 infwarerr
 ltxcmds
 pdftexcmds
+dvisvgm
