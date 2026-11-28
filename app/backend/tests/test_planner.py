@@ -1,0 +1,119 @@
+"""Semester calendar + weekly schedule + list of sessions -> a dated day-to-day plan."""
+import datetime as dt
+import os
+import shutil
+
+import pytest
+from fastapi.testclient import TestClient
+
+from conftest import copy_library
+from examgen import planner as PL
+
+D = dt.date
+
+
+def cal(**kw):
+    base = {"start": "2026-08-20", "end": "2026-12-11",
+            "days_off": [{"date": "2026-09-07", "label": "Fête du travail"}],
+            "swaps": [{"date": "2026-09-10", "follows": "lundi"}],
+            "final_exams": {"start": "2026-12-14", "end": "2026-12-18"}}
+    return PL.Calendar.from_dict("A26", {**base, **kw})
+
+
+def plan(sessions, meetings=None):
+    return PL.CoursePlan.from_dict("203-SN3-RE", "g2", {
+        "calendar": "A26",
+        "meetings": meetings or [{"day": "lundi", "kind": "labo", "hours": 2}, {"day": "ven", "kind": "theorie", "hours": 1.5}],
+        "sessions": sessions})
+
+
+def test_holiday_and_swap_move_the_monday_lab():
+    p = plan([{"kind": "labo", "activity": f"L{i}"} for i in range(1, 5)])
+    rows = PL.build_schedule(cal(), p).rows
+    labs = [r for r in rows if r.kind == "labo" and r.status == "class"]
+    assert [r.date for r in labs] == [D(2026, 8, 24), D(2026, 8, 31), D(2026, 9, 10), D(2026, 9, 14)]
+    assert labs[2].swap_label == "Horaire du lundi" and labs[2].number == 3
+    off = next(r for r in rows if r.status == "off")
+    assert off.date == D(2026, 9, 7) and off.label == "Fête du travail"
+
+
+def test_swap_cancels_the_days_own_class():
+    c = cal(swaps=[{"date": "2026-10-02", "follows": "lundi"}])
+    p = plan([{"kind": "theorie"}] * 3, meetings=[{"day": "vendredi", "kind": "theorie"}])
+    rows = PL.build_schedule(c, p).rows
+    r = next(r for r in rows if r.date == D(2026, 10, 2))
+    assert r.status == "cancelled" and "pas de cours" in r.label
+
+
+def test_counts_and_warnings():
+    p = plan([{"kind": "theorie"}] * 20 + [{"kind": "labo"}] * 3 + [{"kind": "final", "exam": "final"}])
+    s = PL.build_schedule(cal(), p)
+    assert s.counts["theorie"]["slots"] == 17 and s.counts["labo"]["slots"] == 16
+    assert any("de trop" in w for w in s.warnings) and any("libre" in w for w in s.warnings)
+    final = s.rows[-1]
+    assert final.status == "final" and final.date == D(2026, 12, 14) and final.end == D(2026, 12, 18)
+    assert sum(r.status == "free" for r in s.rows) == 13
+
+
+def test_validation():
+    with pytest.raises(PL.PlanError):
+        PL.Calendar.from_dict("X", {"start": "2026-12-01", "end": "2026-08-01"})
+    with pytest.raises(PL.PlanError):
+        plan([], meetings=[{"day": "blorp", "kind": "labo"}])
+    with pytest.raises(PL.PlanError):
+        plan([{"kind": "sieste"}])
+    with pytest.raises(PL.PlanError):
+        PL.check_code("../etc")
+    assert PL.weekday_index("Mercredi") == 2 and PL.weekday_index("thu") == 3
+    assert PL.hours_text(1.5) == "1,5 h" and PL.hours_text(2) == "2 h"
+
+
+def test_seed_plan_matches_the_a26_schedule(tmp_path):
+    root = copy_library(tmp_path / "lib")
+    st = PL.PlanStore(root)
+    p = st.plan("203-SN3-RE", "A26-g2")
+    s = PL.build_schedule(st.calendar(p.calendar), p)
+    assert s.warnings == []
+    by = {(r.date, r.kind): r for r in s.rows if r.status == "class"}
+    assert by[(D(2026, 9, 28), "labo")].number == 6       # Examen 1
+    assert p.sessions[by[(D(2026, 9, 28), "labo")].session].exam == 1
+    assert by[(D(2026, 12, 11), "theorie")].number == 15
+
+
+@pytest.fixture()
+def client(tmp_path, monkeypatch):
+    root = copy_library(tmp_path / "lib")
+    monkeypatch.setenv("EXAMGEN_AUTH", "0")
+    os.environ["EXAM_APP_HOME"] = str(root)
+    from examgen.api import app
+    return TestClient(app)
+
+
+def test_api_round_trip(client):
+    cals = client.get("/api/calendars").json()
+    assert any(c["code"] == "A26" and c["session"] == "A26" for c in cals)
+    c = client.get("/api/calendars/A26").json()
+    assert client.put("/api/calendars/H27", json={**c, "start": "2027-01-20", "end": "2027-05-20",
+                                                  "days_off": [], "swaps": [], "final_exams": None}).status_code == 200
+    p = client.get("/api/plans/203-SN3-RE/A26-g2").json()
+    p2 = {**p, "calendar": "H27"}
+    assert client.put("/api/plans/203-SN3-RE/H27-g2", json=p2).status_code == 200
+    assert client.delete("/api/calendars/H27").status_code == 409   # still used by a plan
+    sch = client.post("/api/plans/schedule", json={"plan": p2}).json()
+    assert sch["session"] == "H27" and sch["rows"][0]["date"] >= "2027-01-20"
+    bad = client.put("/api/plans/203-SN3-RE/x", json={**p, "calendar": "nope"})
+    assert bad.status_code == 422
+    assert client.put("/api/plans/203-SN3-RE/x", json={**p, "meetings": [{"day": "lundi", "kind": "nap"}]}).status_code == 422
+    assert client.get("/api/plans/../x").status_code in (404, 422)
+    assert client.delete("/api/plans/203-SN3-RE/H27-g2").json()["deleted"]
+    assert client.delete("/api/calendars/H27").json()["deleted"]
+
+
+@pytest.mark.skipif(not shutil.which("pdflatex"), reason="LaTeX absent")
+def test_plan_pdf(client):
+    p = client.get("/api/plans/203-SN3-RE/A26-g2").json()
+    p["sessions"][0]["topics"].append("Coûts & 100 % _ # {x} ~ ^ \\ $")   # escaped, not interpreted
+    r = client.post("/api/plans/pdf", json={"plan": p})
+    assert r.status_code == 200, r.text
+    pdf = client.get(f"/api/previews/{r.json()['pdf']}.pdf")
+    assert pdf.status_code == 200 and pdf.content[:4] == b"%PDF"

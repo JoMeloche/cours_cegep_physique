@@ -52,7 +52,7 @@ jobs:
         run: |
           lib="$RUNNER_TEMP/lib"
           mkdir -p "$lib"
-          cp -r questions figures exams config.yaml "$lib/"
+          cp -r questions figures exams calendars plans config.yaml "$lib/"
           sed -i "s/^school: ''/school: 'Cégep de test'/" "$lib/config.yaml"
           echo "EXAMGEN_TEST_LIB=$lib" >> "$GITHUB_ENV"
       - name: Validate every question

@@ -5,7 +5,7 @@ set -e
 here="$(cd "$(dirname "$0")" && pwd)"
 lib="$here/.."
 mkdir -p "$here/seed"
-for d in questions figures exams templates; do
+for d in questions figures exams templates calendars plans; do
   [ -d "$lib/$d" ] && cp -r "$lib/$d" "$here/seed/"
 done
 [ -f "$lib/config.yaml" ] && cp "$lib/config.yaml" "$here/seed/"

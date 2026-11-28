@@ -28,6 +28,7 @@ from .latex import LatexError, find_engine
 from .library import ExamDef, Library, exam_id
 from .model import NAME_RE, VREF_RE, Question, QuestionError
 from .opener import open_with_os
+from . import planner as PL
 from .solve import SolveError, solve_parts
 from .validate import validate_question
 
@@ -547,6 +548,142 @@ def open_path(payload: dict[str, str] = Body(...)) -> dict[str, bool]:
         p = p.parent
     open_with_os(str(p))
     return {"ok": True}
+
+
+# ------------------------------------------------------------------ course plans (calendar + day-to-day plan)
+@app.exception_handler(PL.PlanError)
+async def _plan_error(_, exc: PL.PlanError):
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+
+def _plans() -> PL.PlanStore:
+    return PL.PlanStore(lib().root)
+
+
+def _calendar_summary(c: PL.Calendar, cfg: dict[str, Any]) -> dict[str, Any]:
+    return {"code": c.code, "title": c.title, "start": c.start.isoformat(), "end": c.end.isoformat(),
+            "session": c.session or session_code(c.start, cfg.get("sessions"))}
+
+
+@app.get("/api/calendars")
+def list_calendars() -> list[dict[str, Any]]:
+    st, cfg, out = _plans(), lib().config, []
+    for code in st.calendar_codes():
+        try:
+            out.append(_calendar_summary(st.calendar(code), cfg))
+        except (PL.PlanError, ValueError, OSError) as exc:
+            out.append({"code": code, "error": str(exc)})
+    return out
+
+
+@app.get("/api/calendars/{code}")
+def get_calendar(code: str) -> dict[str, Any]:
+    try:
+        c = _plans().calendar(code)
+    except FileNotFoundError:
+        raise HTTPException(404, "Calendrier introuvable") from None
+    return {"code": c.code, **c.to_dict()}
+
+
+@app.put("/api/calendars/{code}")
+def put_calendar(code: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    c = PL.Calendar.from_dict(PL.check_code(code, "Calendrier"), payload)
+    _plans().save_calendar(c)
+    return {"code": c.code, **c.to_dict()}
+
+
+@app.delete("/api/calendars/{code}")
+def delete_calendar(code: str) -> dict[str, bool]:
+    st = _plans()
+    used = [f"{c}/{n}" for c, n in st.plan_ids() if _plan_calendar(st, c, n) == code]
+    if used:
+        raise HTTPException(409, "Ce calendrier sert aux plans : " + ", ".join(used))
+    return {"deleted": st.delete_calendar(code)}
+
+
+def _plan_calendar(st: PL.PlanStore, course: str, name: str) -> str:
+    try:
+        return st.plan(course, name).calendar
+    except (PL.PlanError, ValueError, OSError):
+        return ""
+
+
+@app.get("/api/plans")
+def list_plans() -> list[dict[str, Any]]:
+    st, out = _plans(), []
+    for course, name in st.plan_ids():
+        try:
+            p = st.plan(course, name)
+            out.append({"course": course, "name": name, "calendar": p.calendar, "title": p.title, "group": p.group,
+                        "n_sessions": len(p.sessions)})
+        except (PL.PlanError, ValueError, OSError) as exc:
+            out.append({"course": course, "name": name, "error": str(exc)})
+    return out
+
+
+@app.get("/api/plans/{course}/{name}")
+def get_plan(course: str, name: str) -> dict[str, Any]:
+    try:
+        p = _plans().plan(course, name)
+    except FileNotFoundError:
+        raise HTTPException(404, "Plan introuvable") from None
+    return {"course": p.course, "name": p.name, **p.to_dict()}
+
+
+@app.put("/api/plans/{course}/{name}")
+def put_plan(course: str, name: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    p = PL.CoursePlan.from_dict(course, name, payload)
+    st = _plans()
+    try:
+        st.calendar(p.calendar)
+    except FileNotFoundError:
+        raise HTTPException(422, f"Calendrier introuvable : {p.calendar}") from None
+    st.save_plan(p)
+    return {"course": p.course, "name": p.name, **p.to_dict()}
+
+
+@app.delete("/api/plans/{course}/{name}")
+def delete_plan(course: str, name: str) -> dict[str, bool]:
+    return {"deleted": _plans().delete_plan(course, name)}
+
+
+def _plan_and_calendar(payload: dict[str, Any]) -> tuple[PL.CoursePlan, PL.Calendar]:
+    """A plan as edited on screen (maybe unsaved) and its calendar (as edited, or the saved one)."""
+    pd = payload.get("plan") or {}
+    plan = PL.CoursePlan.from_dict(pd.get("course") or "", pd.get("name") or "plan", pd)
+    cd = payload.get("calendar")
+    if cd:
+        cal = PL.Calendar.from_dict(PL.check_code(cd.get("code") or plan.calendar, "Calendrier"), cd)
+    else:
+        try:
+            cal = _plans().calendar(plan.calendar)
+        except FileNotFoundError:
+            raise HTTPException(422, f"Calendrier introuvable : {plan.calendar}") from None
+    return plan, cal
+
+
+@app.post("/api/plans/schedule")
+def plan_schedule(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    plan, cal = _plan_and_calendar(payload)
+    return PL.schedule_payload(cal, plan, session_code(cal.start, lib().config.get("sessions")))
+
+
+@app.post("/api/plans/pdf")
+def plan_pdf(payload: dict[str, Any] = Body(...)) -> dict[str, str]:
+    """Compile the day-to-day plan; the PDF is served like a question preview."""
+    plan, cal = _plan_and_calendar(payload)
+    L = lib()
+    cfg = L.config
+    info = (cfg.get("courses") or {}).get(plan.course) or {}
+    from .generate import printed_code
+    plan_for_pdf = PL.CoursePlan(**{**plan.__dict__, "course": printed_code(plan.course, cfg)})
+    tex = PL.plan_tex(cal, plan_for_pdf, session_code(cal.start, cfg.get("sessions")),
+                      course_title=str(info.get("full_title") or info.get("title") or ""))
+    pid = uuid.uuid4().hex
+    wd = _PREVIEWS / _user_key() / pid
+    lcfg = cfg.get("latex") or {}
+    LX.compile_tex(tex, wd, "apercu", engine=lcfg.get("engine", "pdflatex"), engine_path=lcfg.get("path", ""), runs=2)
+    return {"pdf": pid}
 
 
 # ------------------------------------------------------------------ static UI

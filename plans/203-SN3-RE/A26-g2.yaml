@@ -1,0 +1,127 @@
+# Plan de cours : l'horaire de la semaine et la liste des séances, dans l'ordre.
+# Le logiciel place chaque séance à sa date selon le calendrier de la session (calendars/A26.yaml).
+calendar: A26
+title: Échéancier — Automne 2026 · Groupe 2
+group: '2'
+intro: Les numéros de section renvoient au manuel Physique XXI 3 – Ondes et physique moderne, 2e édition (Marc Séguin).
+meetings:
+- day: lundi
+  kind: labo
+  hours: 2
+  room: D-324
+- day: vendredi
+  kind: theorie
+  hours: 3
+  room: B-202
+sessions:
+- kind: theorie
+  topics:
+  - Présentation et plan de cours (40 minutes)
+  - 'Section 1.1 : les MHS'
+- kind: labo
+  topics:
+  - Calcul d’incertitudes
+  activity: 'Laboratoire 1 : oscillations libres (partie 1)'
+- kind: theorie
+  topics:
+  - 'Section 1.2 : dynamique du MHS'
+  - 'Section 1.4 : énergie d’un MHS'
+  - 'Section 1.5 (morceaux choisis) : fonctions trigonométriques inverses'
+- kind: labo
+  topics:
+  - 'Sections 1.8 et 1.11 : ondes mécaniques progressives; réflexion, transmission et superposition'
+  activity: 'Laboratoire 1 : oscillations libres (partie 2)'
+- kind: theorie
+  topics:
+  - 'Section 1.9 : ondes sinusoïdales progressives'
+  - 'Section 1.10 : puissance d’une onde sinusoïdale progressive'
+- kind: labo
+  topics:
+  - 'Section 1.12 : ondes stationnaires (partie 1)'
+  activity: 'Laboratoire 2 : corde vibrante (partie 1)'
+- kind: theorie
+  topics:
+  - 'Section 1.12 : ondes stationnaires (partie 2)'
+  - Révision
+- kind: labo
+  topics:
+  - Calcul d’incertitudes par méthode différentielle
+  activity: 'Laboratoire 2 : corde vibrante (partie 2)'
+- kind: theorie
+  topics:
+  - 'Section 1.13 : effet Doppler sonore'
+  - 'Section 1.14 : battements'
+- kind: labo
+  topics:
+  - 'Section 1.15 : intensité sonore'
+  activity: 'Laboratoire 3 : colonne d’air'
+- kind: theorie
+  topics:
+  - Révision
+- kind: labo
+  activity: Examen 1
+  exam: 1
+- kind: labo
+  topics:
+  - 'Section 3.1 : interférence'
+  - 'Sections 3.2 et 3.4 : interférence de Young et réseaux'
+- kind: theorie
+  topics:
+  - 'Section 3.8 : les pellicules minces'
+- kind: labo
+  topics:
+  - 'Section 3.10 : la polarisation'
+  activity: 'Laboratoire 4 : interférence de Young'
+- kind: theorie
+  topics:
+  - 'Sections 3.5 et 3.6 : diffraction et intensité de la figure de diffraction'
+- kind: labo
+  topics:
+  - 'Section 5.1 : photons et effet photoélectrique'
+  activity: 'Laboratoire 5 : diffraction par un cheveu'
+- kind: theorie
+  topics:
+  - 'Section 5.4 : onde de probabilité et principe d’incertitude'
+  - 'Section 5.5 : spectre de l’hydrogène'
+- kind: labo
+  activity: 'Laboratoire 6 : spectro'
+- kind: theorie
+  topics:
+  - Révision
+- kind: labo
+  activity: Examen 2
+  exam: 2
+- kind: theorie
+  topics:
+  - 'Section 5.6 : l’énergie nucléaire'
+  - 'Section 5.7 : datation radioactive (partie 1)'
+- kind: labo
+  topics:
+  - 'Section 5.7 : datation radioactive (partie 2)'
+  activity: 'Laboratoire 7 : désintégration radioactive'
+- kind: theorie
+  topics:
+  - 'Section 5.3 : spectre du corps noir'
+- kind: labo
+  topics:
+  - 'Section 6.1 : l’intensité du rayonnement reçu sur Terre'
+  activity: Présentations orales
+- kind: theorie
+  topics:
+  - 'Section 6.2 : l’effet de serre et le déséquilibre énergétique de la Terre'
+  activity: Présentations orales (si nécessaire)
+- kind: labo
+  topics:
+  - 'Section 6.3 : les flux d’énergie dans l’environnement'
+  activity: 'Laboratoire 8 : rayonnement'
+- kind: theorie
+  topics:
+  - 'Section 6.4 : le forçage radiatif et le climat du futur'
+- kind: labo
+  activity: Examen de laboratoire
+- kind: theorie
+  topics:
+  - Révision
+- kind: final
+  activity: Examen final
+  exam: final

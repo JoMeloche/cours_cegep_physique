@@ -71,6 +71,37 @@ export function exportZipUrl(course: string, name: string, which: 'all' | 'exams
   return `/api/exports/${encodeURIComponent(course)}/${encodeURIComponent(name)}.zip?which=${which}`
 }
 
+
+/* ---------- course plans: semester calendar + weekly schedule + sessions -> dated plan */
+export type Weekday = 'lundi' | 'mardi' | 'mercredi' | 'jeudi' | 'vendredi' | 'samedi' | 'dimanche'
+export type MeetingKind = 'theorie' | 'labo'
+export interface DayOff { date: string; end?: string; label?: string }
+export interface DaySwap { date: string; follows: Weekday; label?: string }
+export interface SemesterCalendar {
+  code: string; title?: string; session?: string; start: string; end: string
+  days_off: DayOff[]; swaps: DaySwap[]; final_exams?: { start: string; end: string } | null
+}
+export interface CalendarSummary { code: string; title?: string; start?: string; end?: string; session?: string; error?: string }
+export interface Meeting { day: Weekday; kind: MeetingKind; hours?: number; room?: string }
+export interface PlanSession {
+  kind: MeetingKind | 'final'; topics?: string[]; activity?: string; due?: string[]; exam?: ExamId | null; note?: string
+}
+export interface CoursePlan {
+  course: string; name: string; calendar: string; title?: string; group?: string; intro?: string
+  meetings: Meeting[]; sessions: PlanSession[]
+}
+export interface PlanSummary { course: string; name: string; calendar?: string; title?: string; group?: string; n_sessions?: number; error?: string }
+export interface ScheduleRow {
+  date: string; end: string | null; date_label: string; weekday: Weekday; week: number
+  status: 'class' | 'off' | 'cancelled' | 'free' | 'final'; kind: MeetingKind | 'final' | ''; number: number
+  slot_label: string; hours: number; hours_label: string; room: string; session: number | null
+  swap_label: string; label: string; topics: string[]; activity: string; due: string[]; exam: ExamId | null; note: string
+}
+export interface Schedule {
+  rows: ScheduleRow[]; warnings: string[]; session: string
+  counts: Record<MeetingKind, { slots: number; sessions: number }>
+}
+
 export class ApiError extends Error {
   constructor(message: string, public status: number, public data: unknown) { super(message) }
 }
@@ -147,6 +178,16 @@ export const api = {
   deleteExport: (course: string, name: string) => req<{ ok: boolean }>('DELETE', `/api/exports/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
   open: (path: string, reveal = false) => req<{ ok: boolean }>('POST', '/api/open', { path, reveal }),
   figures: () => req<string[]>('GET', '/api/figures'),
+  calendars: () => req<CalendarSummary[]>('GET', '/api/calendars'),
+  calendar: (code: string) => req<SemesterCalendar>('GET', `/api/calendars/${encodeURIComponent(code)}`),
+  saveCalendar: (c: SemesterCalendar) => req<SemesterCalendar>('PUT', `/api/calendars/${encodeURIComponent(c.code)}`, c),
+  deleteCalendar: (code: string) => req<{ deleted: boolean }>('DELETE', `/api/calendars/${encodeURIComponent(code)}`),
+  plans: () => req<PlanSummary[]>('GET', '/api/plans'),
+  coursePlan: (course: string, name: string) => req<CoursePlan>('GET', `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
+  saveCoursePlan: (p: CoursePlan) => req<CoursePlan>('PUT', `/api/plans/${encodeURIComponent(p.course)}/${encodeURIComponent(p.name)}`, p),
+  deleteCoursePlan: (course: string, name: string) => req<{ deleted: boolean }>('DELETE', `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
+  schedule: (plan: CoursePlan, calendar?: SemesterCalendar) => req<Schedule>('POST', '/api/plans/schedule', { plan, calendar }),
+  planPdf: (plan: CoursePlan, calendar?: SemesterCalendar) => req<{ pdf: string }>('POST', '/api/plans/pdf', { plan, calendar }),
   uploadFigure: async (file: File) => {
     const fd = new FormData(); fd.append('file', file)
     const r = await fetch('/api/figures', { method: 'POST', body: fd, headers: headersFor('POST', false) })

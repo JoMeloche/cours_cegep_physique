@@ -1,0 +1,568 @@
+"""Semester planning: a calendar (holidays, day swaps), a course's weekly meetings, and its ordered list of
+class sessions, turned into a dated day-to-day plan.
+
+Files in the library:
+    calendars/<code>.yaml          e.g. calendars/A26.yaml, shared by every course of that semester
+    plans/<course>/<name>.yaml     e.g. plans/203-SN3-RE/A26-g2.yaml, one per course, semester and group
+
+The planner walks the semester one day at a time. A day off cancels the meetings that fall on it; a swapped
+day ("mercredi 25 novembre : horaire du lundi") runs another weekday's meetings instead of its own. Each
+meeting is a slot of one kind (théorie or labo); sessions of that kind take the slots of that kind in order.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+WEEKDAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+WEEKDAYS_SHORT = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
+MONTHS_SHORT = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juill.", "août", "sept.", "oct.", "nov.", "déc."]
+KINDS = {"theorie": "Théorie", "labo": "Laboratoire"}
+KIND_SHORT = {"theorie": "Théo", "labo": "Labo"}
+CODE_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
+
+
+class PlanError(ValueError):
+    pass
+
+
+def check_code(code: str, what: str = "Nom") -> str:
+    code = str(code or "").strip()
+    if not CODE_RE.match(code):
+        raise PlanError(f"{what} invalide : {code!r} (lettres, chiffres, - et _ seulement)")
+    return code
+
+
+def weekday_index(day: Any) -> int:
+    """'lundi', 'Lun', 'monday', 0 … 6 -> 0 … 6 (Monday = 0)."""
+    if isinstance(day, int) and not isinstance(day, bool) and 0 <= day <= 6:
+        return day
+    t = str(day or "").strip().lower().rstrip(".")
+    english = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+    for i, (fr, en) in enumerate(zip(WEEKDAYS, english)):
+        if t and (fr.startswith(t) and len(t) >= 3 or en.startswith(t) and len(t) >= 3):
+            return i
+    raise PlanError(f"Jour de la semaine inconnu : {day!r}")
+
+
+def to_date(v: Any, what: str = "date") -> dt.date:
+    if isinstance(v, dt.datetime):
+        return v.date()
+    if isinstance(v, dt.date):
+        return v
+    try:
+        return dt.date.fromisoformat(str(v).strip()[:10])
+    except ValueError as exc:
+        raise PlanError(f"{what} invalide : {v!r} (format AAAA-MM-JJ)") from exc
+
+
+def date_short_fr(d: dt.date) -> str:
+    """'ven. 21 août'"""
+    day = "1er" if d.day == 1 else str(d.day)
+    return f"{WEEKDAYS_SHORT[d.weekday()]} {day} {MONTHS_SHORT[d.month - 1]}"
+
+
+def hours_text(h: float | None) -> str:
+    if not h:
+        return ""
+    whole, frac = divmod(round(float(h) * 60), 60)
+    if frac == 0:
+        return f"{whole} h"
+    if frac == 30 and whole:
+        return f"{whole},5 h"
+    return f"{whole} h {frac:02d}" if whole else f"{frac} min"
+
+
+def _text_list(v: Any) -> list[str]:
+    if v is None or v == "":
+        return []
+    if isinstance(v, str):
+        return [line.strip() for line in v.splitlines() if line.strip()]
+    return [str(x).strip() for x in v if str(x).strip()]
+
+
+# ------------------------------------------------------------------ calendar
+@dataclass
+class DayOff:
+    date: dt.date
+    end: dt.date | None = None    # inclusive; a range such as a reading week
+    label: str = ""
+
+    def covers(self, d: dt.date) -> bool:
+        return self.date <= d <= (self.end or self.date)
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"date": self.date.isoformat()}
+        if self.end and self.end != self.date:
+            out["end"] = self.end.isoformat()
+        if self.label:
+            out["label"] = self.label
+        return out
+
+
+@dataclass
+class Swap:
+    date: dt.date
+    follows: int                  # weekday whose schedule this day runs (0 = lundi)
+    label: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"date": self.date.isoformat(), "follows": WEEKDAYS[self.follows]}
+        if self.label:
+            out["label"] = self.label
+        return out
+
+
+@dataclass
+class Calendar:
+    code: str
+    title: str
+    start: dt.date
+    end: dt.date
+    days_off: list[DayOff] = field(default_factory=list)
+    swaps: list[Swap] = field(default_factory=list)
+    finals_start: dt.date | None = None
+    finals_end: dt.date | None = None
+    session: str = ""             # printed session code, e.g. A26 (derived from the start date when empty)
+
+    @classmethod
+    def from_dict(cls, code: str, d: dict[str, Any]) -> "Calendar":
+        d = d or {}
+        start = to_date(d.get("start"), "Début de session")
+        end = to_date(d.get("end"), "Fin de session")
+        if end < start:
+            raise PlanError("La fin de session précède le début")
+        if (end - start).days > 400:
+            raise PlanError("Une session ne peut pas durer plus d'un an")
+        offs = []
+        for o in d.get("days_off") or []:
+            o = o if isinstance(o, dict) else {"date": o}
+            day = to_date(o.get("date"), "Congé")
+            stop = to_date(o["end"], "Fin du congé") if o.get("end") else None
+            if stop and stop < day:
+                raise PlanError(f"Congé du {day} : la fin précède le début")
+            offs.append(DayOff(day, stop, str(o.get("label") or "").strip()))
+        swaps = []
+        for s in d.get("swaps") or []:
+            swaps.append(Swap(to_date(s.get("date"), "Changement d'horaire"), weekday_index(s.get("follows")),
+                              str(s.get("label") or "").strip()))
+        finals = d.get("final_exams") or {}
+        fs = to_date(finals["start"], "Début des examens finaux") if finals.get("start") else None
+        fe = to_date(finals["end"], "Fin des examens finaux") if finals.get("end") else fs
+        if fs and (fs < start or (fe and fe < fs) or (fs - end).days > 60):
+            raise PlanError("La période des examens finaux doit suivre le début de la session")
+        return cls(code=code, title=str(d.get("title") or "").strip(), start=start, end=end,
+                   days_off=sorted(offs, key=lambda o: o.date), swaps=sorted(swaps, key=lambda s: s.date),
+                   finals_start=fs, finals_end=fe, session=str(d.get("session") or "").strip())
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {}
+        if self.title:
+            out["title"] = self.title
+        if self.session:
+            out["session"] = self.session
+        out["start"] = self.start.isoformat()
+        out["end"] = self.end.isoformat()
+        out["days_off"] = [o.to_dict() for o in self.days_off]
+        out["swaps"] = [s.to_dict() for s in self.swaps]
+        if self.finals_start:
+            out["final_exams"] = {"start": self.finals_start.isoformat(),
+                                  "end": (self.finals_end or self.finals_start).isoformat()}
+        return out
+
+    def day_off(self, d: dt.date) -> DayOff | None:
+        return next((o for o in self.days_off if o.covers(d)), None)
+
+    def swap(self, d: dt.date) -> Swap | None:
+        return next((s for s in self.swaps if s.date == d), None)
+
+
+# ------------------------------------------------------------------ course plan
+@dataclass
+class Meeting:
+    day: int                      # 0 = lundi
+    kind: str = "theorie"         # theorie | labo
+    hours: float = 0.0
+    room: str = ""
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> "Meeting":
+        kind = str(d.get("kind") or "theorie").strip().lower()
+        kind = {"théorie": "theorie", "theo": "theorie", "théo": "theorie", "lab": "labo",
+                "laboratoire": "labo"}.get(kind, kind)
+        if kind not in KINDS:
+            raise PlanError(f"Type de période inconnu : {kind!r} (theorie ou labo)")
+        try:
+            hours = float(str(d.get("hours") or 0).replace(",", "."))
+        except ValueError as exc:
+            raise PlanError(f"Durée invalide : {d.get('hours')!r}") from exc
+        if not 0 <= hours <= 12:
+            raise PlanError(f"Durée invalide : {hours} h")
+        return cls(weekday_index(d.get("day")), kind, hours, str(d.get("room") or "").strip())
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"day": WEEKDAYS[self.day], "kind": self.kind}
+        if self.hours:
+            out["hours"] = int(self.hours) if float(self.hours).is_integer() else self.hours
+        if self.room:
+            out["room"] = self.room
+        return out
+
+
+@dataclass
+class Session:
+    kind: str = "theorie"         # theorie | labo | final (placed in the final-exam period)
+    topics: list[str] = field(default_factory=list)
+    activity: str = ""            # "Laboratoire 1 : oscillations libres", "Examen 1", …
+    due: list[str] = field(default_factory=list)   # what students hand in at this session
+    exam: int | str | None = None  # links the session to the exam generator (1, 2, …, "final")
+    note: str = ""
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> "Session":
+        d = d or {}
+        kind = str(d.get("kind") or "theorie").strip().lower()
+        kind = {"théorie": "theorie", "theo": "theorie", "théo": "theorie", "lab": "labo",
+                "laboratoire": "labo", "examen final": "final"}.get(kind, kind)
+        if kind not in {*KINDS, "final"}:
+            raise PlanError(f"Type de séance inconnu : {kind!r}")
+        exam = d.get("exam")
+        if exam not in (None, ""):
+            from .library import exam_id
+            try:
+                exam = exam_id(exam)
+            except ValueError as exc:
+                raise PlanError(str(exc)) from exc
+        else:
+            exam = None
+        return cls(kind, _text_list(d.get("topics")), str(d.get("activity") or "").strip(),
+                   _text_list(d.get("due")), exam, str(d.get("note") or "").strip())
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"kind": self.kind}
+        if self.topics:
+            out["topics"] = self.topics
+        if self.activity:
+            out["activity"] = self.activity
+        if self.due:
+            out["due"] = self.due
+        if self.exam is not None:
+            out["exam"] = self.exam
+        if self.note:
+            out["note"] = self.note
+        return out
+
+
+@dataclass
+class CoursePlan:
+    course: str
+    name: str
+    calendar: str
+    title: str = ""
+    group: str = ""
+    intro: str = ""               # a line under the title, e.g. which textbook the sections refer to
+    meetings: list[Meeting] = field(default_factory=list)
+    sessions: list[Session] = field(default_factory=list)
+
+    @classmethod
+    def from_dict(cls, course: str, name: str, d: dict[str, Any]) -> "CoursePlan":
+        d = d or {}
+        meetings = [Meeting.from_dict(m) for m in d.get("meetings") or []]
+        if len({(m.day, m.kind) for m in meetings}) != len(meetings):
+            raise PlanError("Deux périodes du même type le même jour : fusionnez-les en une seule")
+        return cls(course=check_code(course, "Cours"), name=check_code(name), calendar=check_code(d.get("calendar"), "Calendrier"),
+                   title=str(d.get("title") or "").strip(), group=str(d.get("group") or "").strip(),
+                   intro=str(d.get("intro") or "").strip(),
+                   meetings=sorted(meetings, key=lambda m: (m.day, m.kind)),
+                   sessions=[Session.from_dict(s) for s in d.get("sessions") or []])
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"calendar": self.calendar}
+        for k in ("title", "group", "intro"):
+            if getattr(self, k):
+                out[k] = getattr(self, k)
+        out["meetings"] = [m.to_dict() for m in self.meetings]
+        out["sessions"] = [s.to_dict() for s in self.sessions]
+        return out
+
+
+# ------------------------------------------------------------------ the dated plan
+@dataclass
+class Row:
+    date: dt.date
+    week: int
+    status: str                   # class | off | cancelled | free | final
+    kind: str = ""                # theorie | labo | final
+    number: int = 0               # Théo 3, Labo 5
+    hours: float = 0.0
+    room: str = ""
+    session: int | None = None    # index in plan.sessions
+    swap_label: str = ""          # "Horaire du lundi"
+    label: str = ""               # day-off label, or why the class is cancelled
+    end: dt.date | None = None    # final-exam period
+
+    def to_dict(self, plan: CoursePlan) -> dict[str, Any]:
+        s = plan.sessions[self.session] if self.session is not None else None
+        return {
+            "date": self.date.isoformat(), "end": self.end.isoformat() if self.end else None,
+            "date_label": date_short_fr(self.date), "weekday": WEEKDAYS[self.date.weekday()], "week": self.week,
+            "status": self.status, "kind": self.kind, "number": self.number,
+            "slot_label": (f"{KIND_SHORT[self.kind]} {self.number}" if self.kind in KIND_SHORT and self.number else
+                           "Examen final" if self.kind == "final" else ""),
+            "hours": self.hours, "hours_label": hours_text(self.hours), "room": self.room, "session": self.session,
+            "swap_label": self.swap_label, "label": self.label,
+            "topics": s.topics if s else [], "activity": s.activity if s else "", "due": s.due if s else [],
+            "exam": s.exam if s else None, "note": s.note if s else "",
+        }
+
+
+@dataclass
+class Schedule:
+    rows: list[Row]
+    warnings: list[str]
+    counts: dict[str, dict[str, int]]   # kind -> {"slots": n, "sessions": m}
+
+
+def week_number(cal: Calendar, d: dt.date) -> int:
+    """Week 1 = the week (Monday to Sunday) holding the first day of the semester."""
+    monday = cal.start - dt.timedelta(days=cal.start.weekday())
+    return (d - monday).days // 7 + 1
+
+
+def build_schedule(cal: Calendar, plan: CoursePlan) -> Schedule:
+    by_day: dict[int, list[Meeting]] = {}
+    for m in plan.meetings:
+        by_day.setdefault(m.day, []).append(m)
+
+    rows: list[Row] = []
+    slots: dict[str, list[Row]] = {k: [] for k in KINDS}
+    d = cal.start
+    while d <= cal.end:
+        own = by_day.get(d.weekday(), [])
+        off = cal.day_off(d)
+        sw = cal.swap(d)
+        if off:
+            if own or (sw and by_day.get(sw.follows)):
+                rows.append(Row(d, week_number(cal, d), "off", label=off.label or "Congé"))
+        elif sw and sw.follows != d.weekday():
+            runs = by_day.get(sw.follows, [])
+            follow_label = sw.label or f"Horaire du {WEEKDAYS[sw.follows]}"
+            for m in runs:
+                r = Row(d, week_number(cal, d), "class", m.kind, hours=m.hours, room=m.room, swap_label=follow_label)
+                rows.append(r)
+                slots[m.kind].append(r)
+            if own and not runs:
+                rows.append(Row(d, week_number(cal, d), "cancelled", label=f"{follow_label} : pas de cours"))
+        else:
+            for m in own:
+                r = Row(d, week_number(cal, d), "class", m.kind, hours=m.hours, room=m.room)
+                rows.append(r)
+                slots[m.kind].append(r)
+        d += dt.timedelta(days=1)
+
+    warnings: list[str] = []
+    counts: dict[str, dict[str, int]] = {}
+    queues: dict[str, list[int]] = {k: [] for k in KINDS}
+    finals: list[int] = []
+    for i, s in enumerate(plan.sessions):
+        (finals if s.kind == "final" else queues[s.kind]).append(i)
+    for kind, label in KINDS.items():
+        mine, q = slots[kind], queues[kind]
+        counts[kind] = {"slots": len(mine), "sessions": len(q)}
+        for n, r in enumerate(mine, start=1):
+            r.number = n
+            if n <= len(q):
+                r.session = q[n - 1]
+            else:
+                r.status = "free"
+        if q and not any(m.kind == kind for m in plan.meetings):
+            warnings.append(f"{len(q)} séance(s) de type {label.lower()}, mais l'horaire n'a aucune période de ce type.")
+        elif len(q) > len(mine):
+            extra = len(q) - len(mine)
+            warnings.append(f"{label} : {extra} séance(s) de trop. La session compte {len(mine)} période(s) "
+                            f"de {label.lower()} et le plan en prévoit {len(q)}.")
+        elif len(mine) > len(q) and q:
+            warnings.append(f"{label} : {len(mine) - len(q)} période(s) libre(s) en fin de session.")
+
+    if finals:
+        if not cal.finals_start:
+            warnings.append("Le plan prévoit un examen final, mais le calendrier n'a pas de période d'examens finaux.")
+        else:
+            for i in finals:
+                rows.append(Row(cal.finals_start, week_number(cal, cal.finals_start), "final", "final",
+                                session=i, end=cal.finals_end))
+
+    rank = {"off": 0, "cancelled": 0, "class": 1, "free": 1, "final": 2}
+    rows.sort(key=lambda r: (r.date, rank[r.status], r.kind != "theorie"))
+    if not plan.meetings:
+        warnings.append("Ajoutez au moins une période à l'horaire de la semaine.")
+    return Schedule(rows, warnings, counts)
+
+
+def schedule_payload(cal: Calendar, plan: CoursePlan, session_code: str) -> dict[str, Any]:
+    sch = build_schedule(cal, plan)
+    return {"rows": [r.to_dict(plan) for r in sch.rows], "warnings": sch.warnings, "counts": sch.counts,
+            "session": cal.session or session_code, "calendar": cal.to_dict()}
+
+
+# ------------------------------------------------------------------ storage
+class PlanStore:
+    """Calendars and course plans inside a library folder."""
+
+    def __init__(self, root: Path):
+        self.calendars_dir = Path(root) / "calendars"
+        self.plans_dir = Path(root) / "plans"
+
+    # calendars
+    def calendar_codes(self) -> list[str]:
+        if not self.calendars_dir.exists():
+            return []
+        return sorted(p.stem for p in self.calendars_dir.glob("*.yaml") if CODE_RE.match(p.stem))
+
+    def calendar(self, code: str) -> Calendar:
+        p = self.calendars_dir / f"{check_code(code, 'Calendrier')}.yaml"
+        if not p.exists():
+            raise FileNotFoundError(code)
+        return Calendar.from_dict(code, yaml.safe_load(p.read_text(encoding="utf-8")) or {})
+
+    def save_calendar(self, cal: Calendar) -> Path:
+        p = self.calendars_dir / f"{check_code(cal.code, 'Calendrier')}.yaml"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(yaml.safe_dump(cal.to_dict(), allow_unicode=True, sort_keys=False), encoding="utf-8")
+        return p
+
+    def delete_calendar(self, code: str) -> bool:
+        p = self.calendars_dir / f"{check_code(code, 'Calendrier')}.yaml"
+        if p.exists():
+            p.unlink()
+            return True
+        return False
+
+    # plans
+    def plan_ids(self) -> list[tuple[str, str]]:
+        if not self.plans_dir.exists():
+            return []
+        out = []
+        for p in sorted(self.plans_dir.glob("*/*.yaml")):
+            if CODE_RE.match(p.parent.name) and CODE_RE.match(p.stem):
+                out.append((p.parent.name, p.stem))
+        return out
+
+    def plan_path(self, course: str, name: str) -> Path:
+        return self.plans_dir / check_code(course, "Cours") / f"{check_code(name)}.yaml"
+
+    def plan(self, course: str, name: str) -> CoursePlan:
+        p = self.plan_path(course, name)
+        if not p.exists():
+            raise FileNotFoundError(f"{course}/{name}")
+        return CoursePlan.from_dict(course, name, yaml.safe_load(p.read_text(encoding="utf-8")) or {})
+
+    def save_plan(self, plan: CoursePlan) -> Path:
+        p = self.plan_path(plan.course, plan.name)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(yaml.safe_dump(plan.to_dict(), allow_unicode=True, sort_keys=False), encoding="utf-8")
+        return p
+
+    def delete_plan(self, course: str, name: str) -> bool:
+        p = self.plan_path(course, name)
+        if p.exists():
+            p.unlink()
+            return True
+        return False
+
+
+# ------------------------------------------------------------------ PDF
+_TEX_ESC = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$", "#": r"\#", "_": r"\_",
+            "{": r"\{", "}": r"\}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}"}
+
+
+def tex_escape(s: str) -> str:
+    return "".join(_TEX_ESC.get(c, c) for c in str(s))
+
+
+def _cell_lines(lines: list[str]) -> str:
+    return r"\newline ".join(tex_escape(x) for x in lines if x)
+
+
+def plan_tex(cal: Calendar, plan: CoursePlan, session_code: str, *, course_title: str = "", school: str = "") -> str:
+    """The day-to-day plan as a landscape LaTeX table, in the layout of a cégep « échéancier »."""
+    sch = build_schedule(cal, plan)
+    session = cal.session or session_code
+    left = tex_escape(" · ".join(x for x in (plan.course, course_title) if x))
+    title = tex_escape(plan.title or f"Échéancier — {cal.title or session}" + (f" · Groupe {plan.group}" if plan.group else ""))
+    meet = " • ".join(f"{WEEKDAYS[m.day].capitalize()} : {KINDS[m.kind].lower()}"
+                      + (f" ({hours_text(m.hours)})" if m.hours else "") + (f", {m.room}" if m.room else "")
+                      for m in plan.meetings)
+    body = []
+    last_week = None
+    for r in sch.rows:
+        s = plan.sessions[r.session] if r.session is not None else None
+        if last_week is not None and r.week != last_week:
+            body.append(r"\hline")
+        last_week = r.week
+        if r.status == "final":
+            when = f"Semaine {r.week}" + (f"\\newline {tex_escape(date_short_fr(r.date))} au {tex_escape(date_short_fr(r.end))}"
+                                          if r.end and r.end != r.date else "")
+            body.append(f"{when} & \\textbf{{Examen final}} & {_cell_lines(s.topics if s else [])} & "
+                        f"{tex_escape(s.activity if s and s.activity else 'Examen final')} & {tex_escape(s.note if s else '')} \\\\")
+            continue
+        date = tex_escape(date_short_fr(r.date))
+        if r.status in {"off", "cancelled"}:
+            body.append(f"{date} & \\textit{{Congé}} & \\multicolumn{{3}}{{l}}{{\\textit{{{tex_escape(r.label)}}}}} \\\\")
+            continue
+        slot = f"{KIND_SHORT[r.kind]} {r.number}"
+        if r.status == "free":
+            body.append(f"{date} & {slot} & \\textit{{Période libre}} & & {tex_escape(r.room)} \\\\")
+            continue
+        activity = [s.activity] if s and s.activity else []
+        if s and s.due:
+            activity.append("À remettre : " + ", ".join(s.due))
+        remark = [r.room] if r.room else []
+        if r.swap_label:
+            remark.append(r.swap_label)
+        if s and s.note:
+            remark.append(s.note)
+        act = _cell_lines(activity)
+        if s and s.exam is not None and s.activity:
+            act = r"\textbf{" + tex_escape(s.activity) + "}" + (r"\newline " + _cell_lines(activity[1:]) if activity[1:] else "")
+        body.append(f"{date} & {slot} & {_cell_lines(s.topics if s else [])} & {act} & {_cell_lines(remark)} \\\\")
+    warn = ""
+    if sch.warnings:
+        warn = r"\par\medskip{\small\color{red!70!black}" + r"\newline ".join(tex_escape(w) for w in sch.warnings) + "}"
+    return rf"""\documentclass[10pt]{{article}}
+\usepackage[T1]{{fontenc}}
+\usepackage[utf8]{{inputenc}}
+\usepackage{{lmodern}}
+\usepackage[french]{{babel}}
+\usepackage[landscape,margin=1.6cm,top=1.8cm]{{geometry}}
+\usepackage{{longtable,array}}
+\usepackage{{xcolor}}
+\makeatletter
+\def\ps@plan{{\def\@oddhead{{\small {left}\hfill {tex_escape(session)}}}\let\@evenhead\@oddhead
+  \def\@oddfoot{{\hfil\small\thepage\hfil}}\let\@evenfoot\@oddfoot}}
+\makeatother
+\pagestyle{{plan}}
+\setlength{{\parindent}}{{0pt}}
+\renewcommand{{\arraystretch}}{{1.35}}
+\begin{{document}}
+\begin{{center}}
+{{\Large\bfseries {title}}}\\[2pt]
+{"{" + r"\small " + tex_escape(plan.intro) + "}" + r"\\[2pt]" if plan.intro else ""}
+{{\small {tex_escape(meet)}}}
+\end{{center}}
+{warn}
+\begin{{longtable}}{{@{{}}>{{\raggedright}}p{{2.6cm}}>{{\raggedright}}p{{1.8cm}}>{{\raggedright}}p{{9.6cm}}>{{\raggedright}}p{{5.6cm}}>{{\raggedright\arraybackslash}}p{{3.6cm}}@{{}}}}
+\hline
+\textbf{{Date}} & \textbf{{Séance}} & \textbf{{Notions abordées}} & \textbf{{Laboratoire / évaluation}} & \textbf{{Local / remarque}} \\
+\hline
+\endhead
+{chr(10).join(body)}
+\hline
+\end{{longtable}}
+\end{{document}}
+"""
