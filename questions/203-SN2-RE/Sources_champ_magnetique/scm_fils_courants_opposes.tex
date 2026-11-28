@@ -1,5 +1,15 @@
 Deux longs fils rectilignes et parallèles, séparés de \qty{\v{d}}{cm}, transportent chacun un courant de \qty{\v{I}}{A}, en sens contraires.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw (0,0) circle (0.22); \fill (0,0) circle (0.06);
+    \draw (4,0) circle (0.22); \draw (3.85,-0.15) -- (4.15,0.15); \draw (3.85,0.15) -- (4.15,-0.15);
+    \node[above=4pt] at (0,0) {\small$I$ (sortant)}; \node[above=4pt] at (4,0) {\small$I$ (entrant)};
+    \fill (2,0) circle (1.5pt) node[above] {\small milieu};
+    \draw[thin,|-|] (0,-0.6) -- node[below] {\small\qty{\v{d}}{cm}} (4,-0.6);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Quel est le module du champ magnétique produit par un seul des fils au point situé à mi-chemin entre les deux ?
     \item Quel est le module du champ magnétique résultant en ce point ?

@@ -1,5 +1,27 @@
 Deux résistances $R_1 = \qty{\v{R1}}{\kilo\ohm}$ et $R_2 = \qty{\v{R2}}{\kilo\ohm}$ sont branchées en série sur une source idéale de \qty{\v{E}}{V}.
 
+\begin{center}
+\begin{tikzpicture}[thick, res/.style={decorate,decoration={zigzag,segment length=5pt,amplitude=4pt,pre length=0.4cm,post length=0.4cm}}]
+    \draw (0,0) -- (0,1.35);
+    \draw (-0.2,1.35) -- (0.2,1.35);
+    \draw (-0.4,1.65) -- (0.4,1.65);
+    \draw (0,1.65) -- (0,3);
+    \node[left] at (-0.45,1.5) {\qty{\v{E}}{V}};
+    \node at (0.55,1.85) {\small$+$};
+    \draw (0,3) -- (3,3);
+    \draw[res] (3,3) -- (3,1.5);
+    \draw[res] (3,1.5) -- (3,0);
+    \draw (3,0) -- (0,0);
+    \node[left] at (2.75,2.25) {$R_1$};
+    \node[left] at (2.75,0.75) {$R_2$};
+    \fill (3,1.5) circle (1.8pt); \fill (3,0) circle (1.8pt);
+    \draw[thin,dashed] (3,1.5) -- (4.5,1.5) -- (4.5,1.1);
+    \draw[thin,dashed] (3,0) -- (4.5,0) -- (4.5,0.4);
+    \draw[fill=white] (4.5,0.75) circle (0.35) node {\small V};
+    \node[right,font=\small] at (4.9,0.75) {voltmètre (partie c)};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Quel courant traverse le circuit ?
     \item Quelle est la différence de potentiel aux bornes de $R_2$ ?

@@ -1,5 +1,17 @@
 Un anneau mince de rayon $R = \qty{\v{R}}{cm}$ porte une charge $Q = \qty{\v{Q}}{nC}$ répartie uniformément. On s'intéresse au champ électrique sur l'axe de l'anneau.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[thick] (0,0) ellipse [x radius=0.45, y radius=1.5];
+    \draw[thin,dashed] (-1,0) -- (5,0) node[right] {\small axe};
+    \fill (0,0) circle (1.5pt);
+    \draw[thin,|-|] (-0.8,0) -- node[left] {\small\qty{\v{R}}{cm}} (-0.8,1.5);
+    \fill (3.5,0) circle (2pt) node[above] {\small$P$};
+    \draw[thin,|-|] (0,-0.45) -- node[below] {\small\qty{\v{z}}{cm}} (3.5,-0.45);
+    \node at (0.85,1.3) {\small$Q$};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez le module du champ électrique sur l'axe, à \qty{\v{z}}{cm} du centre de l'anneau.
     \item Quel est le champ électrique au centre de l'anneau ? Justifiez par la symétrie.

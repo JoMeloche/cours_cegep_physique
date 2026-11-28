@@ -1,5 +1,15 @@
 Deux longs fils rectilignes et parallèles sont séparés d'une distance $d = \qty{\v{d}}{cm}$. Ils sont parcourus dans le même sens par des courants $I_1 = \qty{\v{I1}}{A}$ et $I_2 = \qty{\v{I2}}{A}$. ($\mu_0 = 4\pi \times \qty{e-7}{T.m/A}$)
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw (0,0) circle (0.22); \fill (0,0) circle (0.06);
+    \draw (4,0) circle (0.22); \fill (4,0) circle (0.06);
+    \node[above=4pt] at (0,0) {\small$I_1$}; \node[above=4pt] at (4,0) {\small$I_2$};
+    \draw[thin,|-|] (0,-0.6) -- node[below] {\small\qty{\v{d}}{cm}} (4,-0.6);
+    \node[right,font=\small] at (4.5,0) {courants sortant de la page};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez la grandeur du champ magnétique au point situé à mi-chemin entre les deux fils.
     \item Déterminez la force par unité de longueur qu'exerce un fil sur l'autre. Est-elle attractive ou répulsive ?

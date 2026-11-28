@@ -1,5 +1,24 @@
 Un condensateur de capacité $C = \qty{\v{C}}{\micro\farad}$ est chargé sous une tension de \qty{\v{V0}}{V}. On le débranche de la source, puis, à $t = 0$, on le relie aux bornes d'une résistance $R = \qty{\v{R}}{\kilo\ohm}$.
 
+\begin{center}
+\begin{tikzpicture}[thick, res/.style={decorate,decoration={zigzag,segment length=5pt,amplitude=4pt,pre length=0.4cm,post length=0.4cm}}]
+    \draw (0,0) -- (0,1.35);
+    \draw (-0.4,1.65) -- (0.4,1.65);
+    \draw (-0.4,1.35) -- (0.4,1.35);
+    \draw (0,1.65) -- (0,3) -- (0.9,3);
+    \node[left] at (-0.5,1.5) {$C$};
+    \node at (0.6,1.9) {\small$+$}; \node at (0.6,1.1) {\small$-$};
+    \fill (0.9,3) circle (1.5pt);
+    \draw (0.9,3) -- ++(25:0.75);
+    \fill (1.65,3) circle (1.5pt);
+    \node[above] at (1.25,3.35) {\small$t = 0$};
+    \draw (1.65,3) -- (3.5,3);
+    \draw[res] (3.5,3) -- (3.5,0);
+    \node[right] at (3.75,1.5) {$R$};
+    \draw (3.5,0) -- (0,0);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez le courant dans la résistance juste après la fermeture du circuit.
     \item Après combien de temps la tension aux bornes du condensateur ne vaut-elle plus que \qty{\v{p}}{\percent} de sa valeur initiale ?

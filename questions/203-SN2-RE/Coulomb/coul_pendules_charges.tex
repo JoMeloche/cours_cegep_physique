@@ -1,5 +1,19 @@
 Deux petites boules identiques de \qty{\v{m}}{g} chacune sont suspendues au même point par des fils isolants de \qty{\v{L}}{cm}. On leur donne la même charge $q$ ; elles s'écartent et, à l'équilibre, chaque fil fait un angle de \qty{\v{th}}{\degree} avec la verticale.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-1,0) rectangle (1,0.25);
+    \draw (-1,0) -- (1,0);
+    \draw[thin,dashed] (0,0) -- (0,-3.3);
+    \draw (0,0) -- node[left] {\small\qty{\v{L}}{cm}} ({-90-\v{th}}:3.2) coordinate (A);
+    \draw (0,0) -- ({-90+\v{th}}:3.2) coordinate (B);
+    \draw[fill=gray!50] (A) circle (0.13); \draw[fill=gray!50] (B) circle (0.13);
+    \node[below] at (A) {\small$q$}; \node[below] at (B) {\small$q$};
+    \draw[thin] (0,-1.6) arc (-90:{-90+\v{th}}:1.6);
+    \path (0,0) ++({-90+\v{th}}:1.6) node[right] {\small\ang{\v{th}}};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez la distance entre les deux boules à l'équilibre.
     \item Faites le diagramme des forces sur une boule et déterminez le module de la force électrique.
