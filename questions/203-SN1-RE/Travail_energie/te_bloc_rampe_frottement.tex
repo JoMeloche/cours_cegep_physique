@@ -1,5 +1,18 @@
 Un bloc de \qty{\v{m}}{kg} est lâché du repos en haut d'une rampe sans frottement, à une hauteur de \qty{\v{h}}{m} au-dessus du sol. Au bas de la rampe, il glisse sur une surface horizontale rugueuse où le coefficient de frottement cinétique est $\mu_c = \num{\v{mu}}$.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-0.5,-0.25) rectangle (7.5,0);
+    \draw (-0.5,0) -- (7.5,0);
+    \fill[pattern=north east lines] (-0.5,0) -- (-0.5,2.5) -- (0,2.5) to[out=-80,in=180] (2.5,0) -- cycle;
+    \draw (-0.5,2.5) -- (0,2.5) to[out=-80,in=180] (2.5,0);
+    \draw[fill=gray!40] (-0.45,2.5) rectangle (0,2.9);
+    \fill[gray!35] (3,-0.08) rectangle (7.2,0.08);
+    \node[above] at (5.1,0.1) {\small rugueux, $\mu_c = \num{\v{mu}}$};
+    \draw[thin,|-|] (-0.85,0) -- node[left] {\small\qty{\v{h}}{m}} (-0.85,2.5);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez la vitesse du bloc au bas de la rampe.
     \item Déterminez la distance parcourue par le bloc sur la surface rugueuse avant de s'arrêter.

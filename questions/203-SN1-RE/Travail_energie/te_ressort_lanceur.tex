@@ -1,5 +1,20 @@
 Un jouet lance une bille verticalement vers le haut à l'aide d'un ressort vertical de constante \qty{\v{k}}{N/m}. Le ressort est comprimé de \qty{\v{x}}{cm} et la bille de \qty{\v{m}}{g} repose dessus. On lâche le ressort. On néglige la masse du ressort et la résistance de l'air.
 
+\begin{center}
+\begin{tikzpicture}[thick, spring/.style={decorate,decoration={coil,aspect=0.4,segment length=2.4mm,amplitude=2.5mm,pre length=2mm,post length=2mm}}]
+    \fill[pattern=north east lines] (-1,-0.25) rectangle (2,0);
+    \draw (-1,0) -- (2,0);
+    \draw[spring] (0,0) -- (0,1.6);
+    \draw[thick] (-0.45,1.6) -- (0.45,1.6);
+    \fill[gray!60] (0,1.8) circle (0.2); \draw (0,1.8) circle (0.2);
+    \node[right] at (0.3,1.9) {\small\qty{\v{m}}{g}};
+    \draw[thin,dashed] (-0.6,2.5) -- (1.4,2.5);
+    \node[right,font=\small] at (1.4,2.5) {longueur naturelle};
+    \draw[thin,|-|] (-0.8,1.6) -- node[left] {\small\qty{\v{x}}{cm}} (-0.8,2.5);
+    \node[right] at (0.4,0.8) {\small\qty{\v{k}}{N/m}};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez l'énergie potentielle élastique emmagasinée dans le ressort comprimé.
     \item Déterminez la vitesse de la bille au moment où elle quitte le ressort (ressort à sa longueur naturelle).

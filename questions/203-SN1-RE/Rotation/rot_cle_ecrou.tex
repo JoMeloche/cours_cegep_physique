@@ -1,5 +1,18 @@
 Pour desserrer un écrou rouillé, il faut un moment de force d'au moins \qty{\v{tau0}}{N.m}. Un mécanicien tire sur l'extrémité d'une clé de \qty{\v{L}}{cm} (mesurée depuis le centre de l'écrou) avec une force de \qty{\v{F}}{N} qui fait un angle de \qty{\v{th}}{\degree} avec le manche de la clé.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[fill=gray!40] (0:0.35) -- (60:0.35) -- (120:0.35) -- (180:0.35) -- (240:0.35) -- (300:0.35) -- cycle;
+    \draw[fill=gray!20] (0.3,-0.15) rectangle (4.5,0.15);
+    \fill (0,0) circle (1.5pt);
+    \draw[thin,dashed] (4.5,0) -- (5.6,0);
+    \draw[-{Stealth[length=3mm]}] (4.5,0) -- node[left,pos=0.8] {\small\qty{\v{F}}{N}} ++(\v{th}:1.8);
+    \draw[thin] (5.3,0) arc (0:\v{th}:0.8);
+    \path (4.5,0) ++({\v{th}/2}:1.2) node {\small\ang{\v{th}}};
+    \draw[thin,|-|] (0,-0.5) -- node[below] {\small\qty{\v{L}}{cm}} (4.5,-0.5);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez le moment de force exercé sur l'écrou. L'écrou se desserre-t-il ?
     \item Déterminez la force minimale à appliquer à l'extrémité de la clé, perpendiculairement au manche, pour desserrer l'écrou.

@@ -1,5 +1,18 @@
 Une caisse de \qty{\v{m}}{kg}, initialement au repos sur un plancher horizontal, est tirée par une corde qui exerce une force de \qty{\v{F}}{N} à \qty{\v{th}}{\degree} au-dessus de l'horizontale. Le coefficient de frottement cinétique entre la caisse et le plancher est $\mu_c = \num{\v{mu}}$. La caisse se déplace de \qty{\v{d}}{m}.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-0.5,-0.25) rectangle (5.5,0);
+    \draw (-0.5,0) -- (5.5,0);
+    \draw[fill=gray!40] (0,0) rectangle (1.6,1.1) node[midway] {\small\qty{\v{m}}{kg}};
+    \draw[thin,dashed] (1.6,0.55) -- ++(2,0);
+    \draw[-{Stealth[length=3mm]}] (1.6,0.55) -- node[above left,pos=0.8] {\small\qty{\v{F}}{N}} ++(\v{th}:2.4);
+    \draw[thin] (1.6,0.55) ++(1.1,0) arc (0:\v{th}:1.1);
+    \path (1.6,0.55) ++({\v{th}/2}:1.5) node {\small\ang{\v{th}}};
+    \draw[thin,-{Stealth[length=2.5mm]}] (0,-0.55) -- node[below] {\small\qty{\v{d}}{m}} (4,-0.55);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez le travail effectué par la corde.
     \item Déterminez le travail effectué par la force de frottement.

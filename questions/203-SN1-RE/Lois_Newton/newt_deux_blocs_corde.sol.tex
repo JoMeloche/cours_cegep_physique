@@ -3,6 +3,36 @@
 \providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
 
 \subsubsection*{Question a) Accélération}
+\begin{center}
+\begin{tikzpicture}[thick]
+    \node[font=\small\bfseries] at (0,2.95) {Bloc 1};
+    \begin{scope}
+        \draw[thin] (-1.9,-0.35) -- (1.9,-0.35);
+        \draw[fill=gray!25] (-0.35,-0.35) rectangle (0.35,0.35);
+    \end{scope}
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({90}:1.3);
+    \path (0,0) ++({90}:1.72) node {$\vec{n}$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({-90}:1.3);
+    \path (0,0) ++({-90}:1.72) node {$m_1\vec{g}$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({0}:1.3);
+    \path (0,0) ++({0}:1.72) node {$\vec{T}$};
+  \begin{scope}[shift={(5.5,0)}]
+    \node[font=\small\bfseries] at (0,2.95) {Bloc 2};
+    \begin{scope}
+        \draw[thin] (-1.9,-0.35) -- (1.9,-0.35);
+        \draw[fill=gray!25] (-0.35,-0.35) rectangle (0.35,0.35);
+    \end{scope}
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({90}:1.3);
+    \path (0,0) ++({90}:1.72) node {$\vec{n}$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({-90}:1.3);
+    \path (0,0) ++({-90}:1.72) node {$m_2\vec{g}$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({0}:1.7);
+    \path (0,0) ++({0}:2.12) node {$\vec{F}$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({180}:1.3);
+    \path (0,0) ++({180}:1.72) node {$\vec{T}$};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
 \begin{enumerate}[label=\arabic*)]
     \item \textbf{Variables connues et recherchées :} $m_1 = \qty{\v{m1}}{kg}$, $m_2 = \qty{\v{m2}}{kg}$, $F = \qty{\v{F}}{N}$ ; variable recherchée : $a$
     \item \textbf{Équations pertinentes :} les deux blocs ont la même accélération ; sur le système, seule $F$ est horizontale :\[ \sum F_x = (m_1 + m_2)\,a \implies F = (m_1 + m_2)\,a \]

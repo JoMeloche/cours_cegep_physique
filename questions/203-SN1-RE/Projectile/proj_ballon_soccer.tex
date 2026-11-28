@@ -1,5 +1,18 @@
 Une joueuse frappe un ballon posé au sol. Le ballon part avec une vitesse de \qty{\v{v0}}{m/s} à \ang{\v{th}} au-dessus de l'horizontale. Le terrain est horizontal et on néglige la résistance de l'air.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-0.5,-0.25) rectangle (7,0);
+    \draw (-0.5,0) -- (7,0);
+    \fill[gray!60] (0,0.15) circle (0.15);
+    \draw[-{Stealth[length=3mm]}] (0,0.15) -- node[pos=1,above left] {\small\qty{\v{v0}}{m/s}} ++(\v{th}:1.5);
+    \draw[thin,dashed] (0,0.15) -- (1.6,0.15);
+    \draw[thin] (0,0.15) ++(1,0) arc (0:\v{th}:1);
+    \path (0,0.15) ++({\v{th}/2}:1.35) node {\small\ang{\v{th}}};
+    \draw[thin,dashed] (0,0.15) parabola bend (3,2.3) (6,0.15);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Quelle hauteur maximale le ballon atteint-il ?
     \item Combien de temps le ballon reste-t-il dans les airs ?

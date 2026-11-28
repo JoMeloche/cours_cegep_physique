@@ -1,5 +1,18 @@
 Un avion de secours vole horizontalement à \qty{\v{vk}}{km/h} à une altitude de \qty{\v{h}}{m}. Il doit larguer un colis de vivres sur une petite île. On néglige la résistance de l'air.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-1,-0.25) rectangle (7,0);
+    \draw (-1,0) -- (7,0);
+    \draw[fill=gray!40] (-0.7,3.1) -- (0.6,3.1) to[out=0,in=0] (0.6,3.4) -- (-0.5,3.4) -- (-0.8,3.75) -- (-0.9,3.75) -- cycle;
+    \draw[-{Stealth[length=3mm]}] (0.9,3.25) -- node[above] {\small\qty{\v{vk}}{km/h}} (2,3.25);
+    \draw[thin,dashed] (0,3.05) parabola[bend at start] (5,0.15);
+    \draw[fill=gray!30] (4.3,0) arc (180:0:0.7 and 0.3);
+    \node[below] at (5,-0.3) {\small île};
+    \draw[thin,|-|] (-1.3,0) -- node[left] {\small\qty{\v{h}}{m}} (-1.3,3.1);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Combien de temps dure la chute du colis ?
     \item À quelle distance horizontale de l'île (avant de la survoler) le pilote doit-il larguer le colis ?

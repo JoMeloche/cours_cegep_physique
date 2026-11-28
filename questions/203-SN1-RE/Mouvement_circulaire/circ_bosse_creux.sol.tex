@@ -1,6 +1,30 @@
 \providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
 \providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
 \subsubsection*{Question a) Normale au sommet de la bosse}
+\begin{center}
+\begin{tikzpicture}[thick]
+    \node[font=\small\bfseries] at (0,2.95) {Sommet de la bosse};
+    \begin{scope}
+        \draw[fill=gray!25] (-0.35,-0.35) rectangle (0.35,0.35);
+    \end{scope}
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({90}:1.0);
+    \path (0,0) ++({90}:1.42) node {$\vec{n}$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({-90}:1.6);
+    \path (0,0) ++({-90}:2.02) node {$m\vec{g}$};
+    \draw[-{Stealth[length=2.5mm]},thin,dashed] (1,0.5) -- (1,-0.9) node[right] {\small$\vec{a}_c$};
+  \begin{scope}[shift={(5,0)}]
+    \node[font=\small\bfseries] at (0,2.95) {Fond du creux};
+    \begin{scope}
+        \draw[fill=gray!25] (-0.35,-0.35) rectangle (0.35,0.35);
+    \end{scope}
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({90}:1.9);
+    \path (0,0) ++({90}:2.32) node {$\vec{n}$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({-90}:1.4);
+    \path (0,0) ++({-90}:1.82) node {$m\vec{g}$};
+  \end{scope}
+    \draw[-{Stealth[length=2.5mm]},thin,dashed] (6,-0.6) -- (6,0.8) node[right] {\small$\vec{a}_c$};
+\end{tikzpicture}
+\end{center}
 \begin{enumerate}[label=\arabic*)]
     \item \textbf{Variables connues et recherchées :}
     \begin{itemize}[label= -]

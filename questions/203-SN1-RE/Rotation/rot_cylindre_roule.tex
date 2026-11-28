@@ -1,5 +1,19 @@
 Un cylindre plein de \qty{\v{m}}{kg} et de \qty{\v{R}}{cm} de rayon est lâché du repos en haut d'un plan incliné, à \qty{\v{h}}{m} au-dessus du bas. Il roule sans glisser ($I = \tfrac{1}{2}mR^2$).
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-0.3,-0.25) rectangle (5.6,0);
+    \draw (-0.3,0) -- (5.6,0);
+    \pgfmathsetmacro{\figH}{5*tan(22)}
+    \draw[fill=gray!15] (0,0) -- (5,0) -- (5,\figH) -- cycle;
+    \begin{scope}[rotate=22]
+        \draw[fill=gray!45] (4.4,0.45) circle (0.45);
+        \fill (4.4,0.45) circle (1.2pt);
+    \end{scope}
+    \draw[thin,|-|] (5.4,0) -- node[right] {\small\qty{\v{h}}{m}} (5.4,\figH);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez la vitesse du centre du cylindre au bas du plan.
     \item Déterminez la vitesse angulaire du cylindre au bas du plan.

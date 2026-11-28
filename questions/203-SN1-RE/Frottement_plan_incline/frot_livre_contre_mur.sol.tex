@@ -3,6 +3,21 @@
 \providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
 
 \subsubsection*{Question a) Force de frottement}
+\begin{center}
+\begin{tikzpicture}[thick]
+    \begin{scope}
+        \draw[fill=gray!25] (-0.35,-0.35) rectangle (0.35,0.35);
+    \end{scope}
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({180}:1.5);
+    \path (0,0) ++({180}:1.92) node {$\vec{F}$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({0}:1.5);
+    \path (0,0) ++({0}:1.92) node {$\vec{n}$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({90}:1.4);
+    \path (0,0) ++({90}:1.82) node {$\vec{f}_s$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({-90}:1.4);
+    \path (0,0) ++({-90}:1.82) node {$m\vec{g}$};
+\end{tikzpicture}
+\end{center}
 \begin{enumerate}[label=\arabic*)]
     \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{kg}$, $F = \qty{\v{F}}{N}$, le livre est immobile ; variable recherchée : $f_s$
     \item \textbf{Équations pertinentes :} à l'équilibre vertical, le frottement (vers le haut) compense le poids :\[ \sum F_y = f_s - mg = 0 \]

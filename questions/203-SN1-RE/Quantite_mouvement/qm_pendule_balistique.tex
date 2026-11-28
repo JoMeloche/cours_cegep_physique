@@ -1,5 +1,20 @@
 Pour mesurer la vitesse d'une balle de \qty{\v{mb}}{g}, on la tire horizontalement dans un bloc de bois de \qty{\v{M}}{kg} suspendu à des cordes (pendule balistique). La balle reste logée dans le bloc, et l'ensemble remonte d'une hauteur de \qty{\v{h}}{cm}.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-1,3) rectangle (4,3.25);
+    \draw (-1,3) -- (4,3);
+    \draw[thin] (0.8,3) -- (0.8,0.9); \draw[thin] (2.2,3) -- (2.2,0.9);
+    \draw[fill=gray!40] (0.6,0) rectangle (2.4,0.9) node[midway] {\small\qty{\v{M}}{kg}};
+    \draw[thin,dashed] (0.8,3) -- (1.75,1.45); \draw[thin,dashed] (2.2,3) -- (3.15,1.45);
+    \draw[thin,dashed] (1.55,0.55) rectangle (3.35,1.45);
+    \fill (-1.6,0.45) circle (2pt);
+    \draw[-{Stealth[length=3mm]}] (-1.5,0.45) -- node[above] {\small\qty{\v{mb}}{g}} (0.4,0.45);
+    \draw[thin,|-|] (3.7,0) -- node[right] {\small\qty{\v{h}}{cm}} (3.7,0.55);
+    \draw[thin,dashed] (2.4,0) -- (3.9,0);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez la vitesse de l'ensemble bloc + balle juste après l'impact.
     \item Déterminez la vitesse de la balle juste avant l'impact.

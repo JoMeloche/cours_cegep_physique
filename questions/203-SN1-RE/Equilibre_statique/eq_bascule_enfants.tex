@@ -1,5 +1,19 @@
 Une bascule est formée d'une planche uniforme de \qty{4.0}{m} et de \qty{\v{M}}{kg} posée en son centre sur un pivot. Un enfant de \qty{\v{m1}}{kg} s'assoit à \qty{\v{d1}}{m} du pivot. Un second enfant, de \qty{\v{m2}}{kg}, s'assoit de l'autre côté.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \pgfmathsetmacro{\figA}{-1.5*\v{d1}}
+    \draw[fill=gray!20] (-0.4,-1) -- (0,0) -- (0.4,-1) -- cycle;
+    \fill[pattern=north east lines] (-1,-1.25) rectangle (1,-1);
+    \draw[fill=gray!40] (-3,0) rectangle (3,0.15);
+    \draw[fill=gray!60] ({\figA-0.3},0.15) rectangle ({\figA+0.3},0.95) node[midway] {\small$m_1$};
+    \draw[fill=gray!60] (1.9,0.15) rectangle (2.4,0.8) node[midway] {\small$m_2$};
+    \draw[thin,|-|] (\figA,1.25) -- node[above] {\small\qty{\v{d1}}{m}} (0,1.25);
+    \draw[thin,|-|] (0,1.25) -- node[above] {\small$x$ ?} (2.15,1.25);
+    \draw[thin,|-|] (-3,-1.6) -- node[below] {\small\qty{4.0}{m}} (3,-1.6);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item À quelle distance du pivot le second enfant doit-il s'asseoir pour que la bascule soit en équilibre horizontal ?
     \item Quelle force le pivot exerce-t-il alors sur la planche ?

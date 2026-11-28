@@ -1,5 +1,21 @@
 On lance un bloc vers le haut d'un plan incliné à \ang{\v{th}} avec une vitesse initiale de \qty{\v{v0}}{m/s}. Le coefficient de frottement cinétique entre le bloc et le plan est de \num{\v{mu}}. Après s'être arrêté, le bloc redescend.
 
+\begin{center}
+\begin{tikzpicture}[thick, scale=0.85]
+    \pgfmathsetmacro{\figH}{4.5*tan(\v{th})}
+    \pgfmathsetmacro{\figS}{4.5/cos(\v{th})}
+    \fill[pattern=north east lines] (-0.3,-0.25) rectangle (5.4,0);
+    \draw (-0.3,0) -- (5.4,0);
+    \draw[fill=gray!15] (0,0) -- (4.5,0) -- (4.5,\figH) -- cycle;
+    \draw[thin] (2.1,0) arc (0:\v{th}:2.1);
+    \node at ({\v{th}/2}:2.75) {\small\ang{\v{th}}};
+    \begin{scope}[rotate=\v{th}]
+        \draw[fill=gray!40] (0.9,0) rectangle (1.8,0.6);
+        \draw[-{Stealth[length=3mm]}] (1.9,0.3) -- node[above,sloped] {\small\qty{\v{v0}}{m/s}} (3.4,0.3);
+    \end{scope}
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Quel est le module de l'accélération du bloc pendant la montée ?
     \item Quelle distance le bloc parcourt-il le long du plan avant de s'arrêter ?

@@ -1,5 +1,21 @@
 Une masse de \qty{\v{m}}{kg} est attachée à un fil de \qty{\v{L}}{m}. On écarte le pendule de \qty{\v{th0}}{\degree} par rapport à la verticale, puis on le lâche sans vitesse initiale. On néglige la résistance de l'air.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-1,0) rectangle (1,0.25);
+    \draw (-1,0) -- (1,0);
+    \draw[thin,dashed] (0,0) -- (0,-3.5);
+    \draw (0,0) -- node[above right] {\small\qty{\v{L}}{m}} ({-90+\v{th0}}:3.2) coordinate (M);
+    \draw[fill=gray!60] (M) circle (0.13);
+    \draw[thin] (0,-1.2) arc (-90:{-90+\v{th0}}:1.2);
+    \path (0,0) ++({-90+\v{th0}/2}:1.55) node {\small\ang{\v{th0}}};
+    \draw[thin,dashed] (0,0) -- ({-90-\v{th1}}:3.2) coordinate (P);
+    \draw[thin,dashed] (P) circle (0.13);
+    \draw[thin] (0,-2) arc (-90:{-90-\v{th1}}:2);
+    \path (0,0) ++({-90-\v{th1}}:2) node[left] {\small\ang{\v{th1}}};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez la vitesse de la masse au point le plus bas de sa trajectoire.
     \item Déterminez la tension dans le fil au point le plus bas.

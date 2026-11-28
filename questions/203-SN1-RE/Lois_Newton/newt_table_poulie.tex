@@ -1,5 +1,20 @@
 Un bloc de \qty{\v{m1}}{kg} repose sur une table horizontale sans frottement. Il est relié par une corde horizontale, qui passe sur une poulie idéale fixée au bord de la table, à un bloc suspendu de \qty{\v{m2}}{kg}. Le système part du repos.
 
+\begin{center}
+\begin{tikzpicture}[thick, scale=0.9]
+    \fill[pattern=north east lines] (-0.3,-0.25) rectangle (4,0);
+    \draw (-0.3,0) -- (4,0);
+    \draw[thick] (4,0) -- (4,-2.6);
+    \fill[pattern=north east lines] (-0.3,-0.25) rectangle (4,0);
+    \draw[fill=gray!20] (0.8,0) rectangle (2.2,0.9) node[midway] {\small\qty{\v{m1}}{kg}};
+    \draw (4.25,0.25) circle (0.25);
+    \draw (2.2,0.5) -- (4.25,0.5);
+    \draw (4.5,0.25) -- (4.5,-1.2);
+    \draw[fill=gray!20] (4.05,-1.2) rectangle (4.95,-2.0) node[midway] {\small$m_2$};
+    \node[right] at (4.95,-1.6) {\small\qty{\v{m2}}{kg}};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Faites le diagramme des forces de chaque bloc et déterminez l'accélération du système.
     \item Quelle est la tension dans la corde ?

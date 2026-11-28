@@ -1,5 +1,21 @@
 Pour mesurer les coefficients de frottement entre une gomme à effacer et une planche de \qty{\v{L}}{m}, on incline lentement la planche. La gomme, placée en haut de la planche, commence à glisser lorsque l'inclinaison atteint \ang{\v{thc}}. On garde ensuite cet angle. Le coefficient de frottement cinétique est de \num{\v{mu}}.
 
+\begin{center}
+\begin{tikzpicture}[thick, scale=0.85]
+    \pgfmathsetmacro{\figH}{4.5*tan(\v{thc})}
+    \pgfmathsetmacro{\figS}{4.5/cos(\v{thc})}
+    \fill[pattern=north east lines] (-0.3,-0.25) rectangle (5.4,0);
+    \draw (-0.3,0) -- (5.4,0);
+    \draw[fill=gray!15] (0,0) -- (4.5,0) -- (4.5,\figH) -- cycle;
+    \draw[thin] (2.1,0) arc (0:\v{thc}:2.1);
+    \node at ({\v{thc}/2}:2.75) {\small\ang{\v{thc}}};
+    \begin{scope}[rotate=\v{thc}]
+        \draw[fill=gray!40] ({\figS-0.9},0) rectangle ({\figS-0.2},0.35);
+        \draw[thin,|-|] (0,0.85) -- node[above,sloped] {\small\qty{\v{L}}{m}} (\figS,0.85);
+    \end{scope}
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez le coefficient de frottement statique.
     \item Quelle est l'accélération de la gomme une fois qu'elle glisse ?
