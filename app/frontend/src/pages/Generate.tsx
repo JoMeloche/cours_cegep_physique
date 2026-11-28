@@ -17,7 +17,7 @@ import {
   type QuestionSummary,
 } from '@/lib/api'
 import { cn, durationText, examLabel, fileBaseName, frNumber, isoDate, sessionCode } from '@/lib/utils'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '@/lib/auth'
 
 const DURATIONS = [60, 75, 90, 105, 120, 135, 150, 165, 180, 210, 240]
@@ -50,14 +50,22 @@ export default function Generate() {
   const [desktop, setDesktop] = useState(false)
   const { state: auth } = useAuth()
   const [includeShared, setIncludeShared] = useState(false)
+  const location = useLocation()
 
   useEffect(() => {
     Promise.all([api.config(), api.courses(), api.health()]).then(([cfg, cs, h]) => {
       setConfig(cfg); setCourses(cs); setDesktop(h.desktop)
       setProfessor(cfg.default_professor || cfg.professors[0] || '')
       setNVersions(cfg.default_versions || 3)
-      const withQ = cs.find((c) => c.topics.length) ?? cs[0]
+      // opened from a course plan: /?course=203-SN3-RE&exam=1&date=2026-09-28
+      const q = new URLSearchParams(location.search)
+      const wanted = cs.find((c) => c.code === q.get('course'))
+      const withQ = wanted ?? cs.find((c) => c.topics.length) ?? cs[0]
       if (withQ) setCourse(withQ.code)
+      const ex = q.get('exam')
+      if (wanted && ex) setExamNumber(ex === 'final' ? 'final' : Math.max(1, Number(ex) || 1))
+      const m = q.get('date')?.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+      if (m) setDate(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])))
     }).catch((e) => toast.error(e.message))
   }, [])
 
