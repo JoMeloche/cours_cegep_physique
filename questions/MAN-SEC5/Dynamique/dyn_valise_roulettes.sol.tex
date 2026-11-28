@@ -3,6 +3,20 @@
 \providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
 
 \subsubsection*{Question a) Composante horizontale}
+\begin{center}
+\begin{tikzpicture}[thick]
+    \begin{scope}
+        \draw[thin] (-1.9,-0.35) -- (1.9,-0.35);
+        \draw[fill=gray!25] (-0.35,-0.35) rectangle (0.35,0.35);
+    \end{scope}
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({90}:1.3);
+    \path (0,0) ++({90}:1.72) node {$\vec{n}$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({-90}:1.6);
+    \path (0,0) ++({-90}:2.02) node {$m\vec{g}$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({\v{th}}:1.8);
+    \path (0,0) ++({\v{th}}:2.22) node {$\vec{F}$};
+\end{tikzpicture}
+\end{center}
 \begin{enumerate}[label=\arabic*)]
     \item \textbf{Variables connues et recherchées :} $F = \qty{\v{F}}{N}$, $\theta = \ang{\v{th}}$ ; variable recherchée : $F_x$
     \item \textbf{Équations pertinentes :} \[ F_x = F \cos\theta \]

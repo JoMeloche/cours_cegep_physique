@@ -13,6 +13,22 @@
 \end{enumerate}
 
 \subsubsection*{Question b) Angle du câble}
+\begin{center}
+\begin{tikzpicture}[thick]
+    \begin{scope}
+        \fill[gray!60] (0,0) circle (0.12);
+    \end{scope}
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({90+atan(\v{F}/(\v{m}*9.81))}:1.8);
+    \path (0,0) ++({90+atan(\v{F}/(\v{m}*9.81))}:2.22) node {$\vec{T}$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({-90}:1.5);
+    \path (0,0) ++({-90}:1.92) node {$m\vec{g}$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({0}:1.3);
+    \path (0,0) ++({0}:1.72) node {$\vec{F}_{\text{vent}}$};
+    \draw[thin,dashed] (0,0) -- (0,1.9);
+    \draw[thin] (0,1.1) arc (90:{90+atan(\v{F}/(\v{m}*9.81))}:1.1);
+    \path (0,0) ++({90+atan(\v{F}/(\v{m}*9.81))/2}:1.45) node {\small$\theta$};
+\end{tikzpicture}
+\end{center}
 \begin{enumerate}[label=\arabic*)]
     \item \textbf{Variables connues et recherchées :} $F_v = \qty{\v{F}}{N}$ (horizontale), $F_g = \Res{\v{m}*9.81}{N}$ ; variable recherchée : $\theta$ (avec la verticale)
     \item \textbf{Équations pertinentes :} à l'équilibre, $T\sin\theta = F_v$ et $T\cos\theta = F_g$, donc

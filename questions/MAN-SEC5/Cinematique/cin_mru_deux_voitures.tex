@@ -1,5 +1,18 @@
 Deux voitures se trouvent sur une route droite, séparées de \qty{\v{D}}{km}. À $t = \qty{0}{s}$, elles partent l'une vers l'autre : la voiture A roule à une vitesse constante de \qty{\v{vA}}{km/h} et la voiture B, à une vitesse constante de \qty{\v{vB}}{km/h}.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[thin] (-0.6,0) -- (8.6,0);
+    \draw[fill=gray!30] (0,0.1) rectangle (1.1,0.5); \draw[fill=gray!30] (0.2,0.5) rectangle (0.85,0.8);
+    \draw[fill=gray!30] (6.9,0.1) rectangle (8,0.5); \draw[fill=gray!30] (7.15,0.5) rectangle (7.8,0.8);
+    \node[above] at (0.55,0.85) {\small A};
+    \node[above] at (7.45,0.85) {\small B};
+    \draw[-{Stealth[length=2.5mm]},very thick] (1.3,0.4) -- node[above] {\small\qty{\v{vA}}{km/h}} (2.8,0.4);
+    \draw[-{Stealth[length=2.5mm]},very thick] (6.7,0.4) -- node[above] {\small\qty{\v{vB}}{km/h}} (5.2,0.4);
+    \draw[thin,|-|] (0.55,-0.4) -- node[below] {\small\qty{\v{D}}{km}} (7.45,-0.4);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Après combien de minutes les deux voitures se croisent-elles ?
     \item À quelle distance du point de départ de la voiture A se croisent-elles ?

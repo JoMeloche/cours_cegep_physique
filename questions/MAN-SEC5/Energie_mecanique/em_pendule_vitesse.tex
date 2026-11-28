@@ -1,5 +1,19 @@
 Une boule de démolition de \qty{\v{m}}{kg} est suspendue à un câble de \qty{\v{L}}{m}. On l'écarte jusqu'à ce que le câble fasse un angle de \ang{\v{th}} avec la verticale, puis on la lâche sans vitesse initiale. On néglige le frottement et on prend $g = \qty{9.81}{m/s^2}$.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-1.2,0) rectangle (1.2,0.25);
+    \draw (-1.2,0) -- (1.2,0);
+    \draw[thin,dashed] (0,0) -- (0,-3.6);
+    \draw (0,0) -- (-90+\v{th}:3.6);
+    \fill[gray!70] (-90+\v{th}:3.6) circle (0.25);
+    \draw[thin,dashed,gray] (0,-3.6) circle (0.25);
+    \draw[thin] (0,-1.2) arc (-90:{-90+\v{th}}:1.2);
+    \path (0,0) ++({-90+\v{th}/2}:1.25) node[below] {\small\ang{\v{th}}};
+    \path (0,0) ++({-90+\v{th}}:1.9) node[right] {\small\qty{\v{L}}{m}};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item De quelle hauteur la boule est-elle soulevée par rapport à son point le plus bas ?
     \item Quelle est sa vitesse au point le plus bas ?

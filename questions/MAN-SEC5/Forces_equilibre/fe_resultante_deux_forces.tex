@@ -1,5 +1,18 @@
 Deux enfants tirent sur une caisse posée sur une patinoire, où le frottement est négligeable. Le premier tire vers l'est avec une force de \qty{\v{F1}}{N} et le second tire vers le nord avec une force de \qty{\v{F2}}{N}.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[fill=gray!25] (-0.4,-0.4) rectangle (0.4,0.4);
+    \draw[-{Stealth[length=2.5mm]},very thick] (0.4,0) -- (2.4,0) node[right] {\small\qty{\v{F1}}{N}};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0.4) -- (0,2.2) node[above] {\small\qty{\v{F2}}{N}};
+    \begin{scope}[shift={(-2.2,1.4)}]
+    \draw[thin,-{Stealth[length=2mm]}] (0,0) -- (0,0.6) node[above] {\scriptsize N};
+    \draw[thin,-{Stealth[length=2mm]}] (0,0) -- (0.6,0) node[right] {\scriptsize E};
+    \end{scope}
+    \node[font=\small] at (0,-0.8) {vue de dessus};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez la grandeur de la force résultante qui agit sur la caisse.
     \item Déterminez l'orientation de la force résultante, mesurée à partir de l'est vers le nord.

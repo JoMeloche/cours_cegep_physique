@@ -1,5 +1,18 @@
 Une enfant tire un traîneau de \qty{\v{m}}{kg} sur une surface enneigée horizontale avec une corde horizontale. La force exercée par la corde est de \qty{\v{F}}{N} et le coefficient de frottement cinétique entre le traîneau et la neige est de \num{\v{mu}}. Le traîneau part du repos. On prend $g = \qty{9.81}{m/s^2}$.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-0.5,-0.25) rectangle (6.5,0);
+    \draw (-0.5,0) -- (6.5,0);
+    \draw[fill=gray!25] (1,0.1) rectangle (3,0.75);
+    \draw (0.7,0.45) .. controls (0.8,0.05) .. (1.2,0.03) -- (3.2,0.03);
+    \draw[thin] (3,0.45) -- (4.4,0.45);
+    \draw[-{Stealth[length=2.5mm]},very thick] (4.4,0.45) -- (5.5,0.45) node[right] {\small\qty{\v{F}}{N}};
+    \node[font=\small] at (2,0.42) {\qty{\v{m}}{kg}};
+    \node[font=\small] at (2,-0.55) {$\mu_c = \num{\v{mu}}$};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Faites le diagramme des forces du traîneau et déterminez la force normale.
     \item Déterminez la force de frottement.

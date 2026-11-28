@@ -1,5 +1,19 @@
 Deux charges positives sont fixées sur une règle : $q_1 = +\qty{\v{q1}}{\micro C}$ à la position \qty{0}{cm} et $q_2 = +\qty{\v{q2}}{\micro C}$ à la position \qty{\v{d}}{cm}. On place une troisième charge $q_3 = +\qty{\v{q3}}{\micro C}$ entre les deux, à \qty{\v{x}}{cm} de $q_1$. La constante de Coulomb est $k = \qty{8.99e9}{N.m^2/C^2}$.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \pgfmathsetmacro{\sx}{8/\v{d}}
+    \draw[fill=gray!10] (-0.4,-0.55) rectangle ({8+0.4},-0.15);
+    \foreach \t in {0,0.1,...,1.001} \draw[thin] ({8*\t},-0.15) -- ({8*\t},-0.3);
+    \draw[fill=gray!50] (0,0.15) circle (0.15) node[above=5pt] {\small$q_1$};
+    \draw[fill=gray!50] (8,0.15) circle (0.15) node[above=5pt] {\small$q_2$};
+    \draw[fill=white] ({\v{x}*\sx},0.15) circle (0.15) node[above=5pt] {\small$q_3$};
+    \node[below,font=\small] at (0,-0.6) {\qty{0}{cm}};
+    \node[below,font=\small] at ({\v{x}*\sx},-0.6) {\qty{\v{x}}{cm}};
+    \node[below,font=\small] at (8,-0.6) {\qty{\v{d}}{cm}};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez la grandeur et l'orientation de la force exercée par $q_1$ sur $q_3$.
     \item Déterminez la grandeur et l'orientation de la force exercée par $q_2$ sur $q_3$.

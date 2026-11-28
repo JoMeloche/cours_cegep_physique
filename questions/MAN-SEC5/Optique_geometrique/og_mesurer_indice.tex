@@ -1,5 +1,23 @@
 Au laboratoire, une élève dirige un rayon laser depuis l'air ($n = \num{1.00}$) vers la surface d'un liquide inconnu. Elle mesure un angle d'incidence de \qty{\v{th1}}{\degree} et un angle de réfraction de \qty{\v{th2}}{\degree}. La vitesse de la lumière dans le vide est de \qty{3.00e8}{m/s}.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[gray!20] (-3,-2.4) rectangle (3,0);
+    \draw (-3,0) -- (3,0);
+    \draw[thin,dashed] (0,2.4) -- (0,-2.4);
+    \node[right,font=\small] at (-3,1.9) {air};
+    \node[right,font=\small] at (-3,-1.9) {liquide};
+    \draw[-{Stealth[length=2.5mm]}] (90+\v{th1}:2.6) -- (0,0);
+    \draw[-{Stealth[length=2.5mm]}] (0,0) -- (-90+\v{th2}:2.4);
+    \draw[thin] (0,1.1) arc (90:90+\v{th1}:1.1);
+    \pgfmathtruncatemacro{\fs}{\v{th1} < 50}
+    \ifnum\fs=1 \path (0,0) ++({98+\v{th1}}:1.1) node[anchor=east] {\small\ang{\v{th1}}};
+    \else \path (0,0) ++({90+\v{th1}/2}:0.72) node {\small\ang{\v{th1}}}; \fi
+    \draw[thin] (0,-1.1) arc (-90:-90+\v{th2}:1.1);
+    \path (0,0) ++({-82+\v{th2}}:1.1) node[anchor=west] {\small\ang{\v{th2}}};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez l'indice de réfraction du liquide.
     \item Déterminez la vitesse de la lumière dans le liquide.

@@ -24,6 +24,20 @@
 \end{enumerate}
 
 \subsubsection*{Question c) Force normale}
+\begin{center}
+\begin{tikzpicture}[thick]
+    \begin{scope}
+        \draw[thin] (-1.9,-0.35) -- (1.9,-0.35);
+        \draw[fill=gray!25] (-0.35,-0.35) rectangle (0.35,0.35);
+    \end{scope}
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({90}:1.3);
+    \path (0,0) ++({90}:1.72) node {$\vec{n}$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({-90}:1.6);
+    \path (0,0) ++({-90}:2.02) node {$m\vec{g}$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- ++({\v{th}}:1.8);
+    \path (0,0) ++({\v{th}}:2.22) node {$\vec{F}$};
+\end{tikzpicture}
+\end{center}
 \begin{enumerate}[label=\arabic*)]
     \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{kg}$, $g = \qty{9.81}{N/kg}$, $F_y = \Res{\v{F}*sind(\v{th})}{N}$ ; variable recherchée : $F_N$
     \item \textbf{Équations pertinentes :} le traîneau ne décolle pas et ne s'enfonce pas, donc les forces verticales s'annulent :

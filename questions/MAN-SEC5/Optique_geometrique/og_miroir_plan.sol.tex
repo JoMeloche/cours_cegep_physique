@@ -14,6 +14,31 @@
 \end{enumerate}
 
 \subsubsection*{Question b) Hauteur minimale du miroir}
+\begin{center}
+\begin{tikzpicture}[thick]
+    \pgfmathsetmacro{\sy}{3.6/\v{H}}
+    \pgfmathsetmacro{\feye}{(\v{H}-10)*\sy}
+    \pgfmathsetmacro{\ftop}{\v{H}*\sy}
+    \fill[pattern=north east lines] (-3.6,-0.25) rectangle (3.6,0);
+    \draw (-3.6,0) -- (3.6,0);
+    \draw[very thick] (-2.4,0) -- (-2.4,\ftop);
+    \fill (-2.4,\feye) circle (1.8pt) node[left] {\small œil};
+    \draw[very thick,gray,dashed] (2.4,0) -- (2.4,\ftop);
+    \fill[gray] (2.4,\feye) circle (1.8pt);
+    \draw[line width=2pt] (0,{\feye/2}) -- (0,{(\ftop+\feye)/2});
+    \draw[thin] (0,-0.1) -- (0,{\ftop+0.4});
+    \draw[thin] (-2.4,\feye) -- (0,{(\ftop+\feye)/2});
+    \draw[thin,dashed] (0,{(\ftop+\feye)/2}) -- (2.4,\ftop);
+    \draw[thin] (-2.4,\ftop) -- (0,{(\ftop+\feye)/2});
+    \draw[thin] (-2.4,\feye) -- (0,{\feye/2});
+    \draw[thin,dashed] (0,{\feye/2}) -- (2.4,0);
+    \draw[thin] (-2.4,0) -- (0,{\feye/2});
+    \draw[thin,|-|] (0.35,{\feye/2}) -- node[right] {\small$H/2$} (0.35,{(\ftop+\feye)/2});
+    \node[below,font=\small] at (-2.4,-0.3) {personne};
+    \node[below,font=\small] at (2.4,-0.3) {image};
+    \node[below,font=\small] at (0,-0.3) {miroir};
+\end{tikzpicture}
+\end{center}
 \begin{enumerate}[label=\arabic*)]
     \item \textbf{Variables connues et recherchées :} $H = \qty{\v{H}}{cm}$ ; variable recherchée : $h_{\min}$
     \item \textbf{Équations pertinentes :} angle de réflexion = angle d'incidence. Le rayon qui va des pieds à l'œil se réfléchit à mi-hauteur entre les pieds et les yeux ; celui qui va du sommet de la tête à l'œil, à mi-hauteur entre la tête et les yeux. Le miroir doit couvrir l'espace entre ces deux points :
