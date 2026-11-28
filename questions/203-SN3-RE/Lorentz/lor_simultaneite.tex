@@ -1,5 +1,20 @@
 Deux éclairs frappent simultanément, selon une observatrice immobile sur le quai, les deux extrémités A (à l'arrière) et B (à l'avant) d'un quai séparées de \qty{\v{L}}{m}. Un train très rapide roule le long du quai, de A vers B, à $\num{\v{beta}}\,c$.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[fill=gray!25] (0,-0.35) rectangle (7,0);
+    \draw[fill=white] (0.9,0.12) rectangle (6.1,0.85);
+    \foreach \x in {1.4,2.4,3.4,4.4,5.4} \draw[thin] (\x,0.4) rectangle (\x+0.6,0.7);
+    \draw[-{Stealth[length=2.5mm]},very thick] (2.6,1.25) -- node[above] {\small$\num{\v{beta}}\,c$} (4.4,1.25);
+    \draw[thick,-{Stealth[length=2mm]}] (-0.15,2.2) -- (0.2,1.6) -- (-0.1,1.5) -- (0,0.05);
+    \draw[thick,-{Stealth[length=2mm]}] (6.85,2.2) -- (7.2,1.6) -- (6.9,1.5) -- (7,0.05);
+    \node[below] at (0,-0.4) {$A$};
+    \node[below] at (7,-0.4) {$B$};
+    \draw[thin,|-|] (0,-1.05) -- node[below] {\small\qty{\v{L}}{m}} (7,-1.05);
+    \node[font=\scriptsize] at (3.5,-0.18) {quai};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez le facteur de Lorentz du train.
     \item Selon un passager du train, les éclairs sont-ils simultanés ? Sinon, lequel frappe en premier, et quel est l'écart de temps entre les deux ?

@@ -3,6 +3,25 @@
 \providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
 \textbf{Déphasages :} un seul déphasage de $\lambda/2$ (réflexion air-savon). Frange brillante : $2ne = \left(m + \tfrac{1}{2}\right)\lambda$ ; film noir quand $e \to 0$.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[gray!12] (-0.4,0) rectangle (3.4,1);
+    \fill[white] (-0.4,-1) rectangle (3.4,0);
+    \draw (-0.4,1) -- (3.4,1);
+    \draw (-0.4,0) -- (3.4,0);
+    \node[left,font=\small] at (-0.5,1.8) {air ($n = 1$)};
+    \node[left,font=\small] at (-0.5,0.5) {savon ($n = \num{1.33}$)};
+    \node[left,font=\small] at (-0.5,-0.5) {air ($n = 1$)};
+    \draw[-{Stealth[length=2.5mm]}] (0,2.6) -- (1,1);
+    \draw[-{Stealth[length=2.5mm]}] (1,1) -- (2,2.6) node[above] {\small 1};
+    \draw[-{Stealth[length=2.5mm]}] (1,1) -- (1.5,0);
+    \draw[-{Stealth[length=2.5mm]}] (1.5,0) -- (2,1);
+    \draw[-{Stealth[length=2.5mm]}] (2,1) -- (3,2.6) node[above] {\small 2};
+    \draw[thin,|-|] (0.25,0) -- node[right] {\small$e$} (0.25,1);
+    \node[right,font=\small] at (3.5,1) {rayon 1 : déphasage de $\lambda/2$};
+    \node[right,font=\small] at (3.5,0) {rayon 2 : aucun déphasage};
+\end{tikzpicture}
+\end{center}
 \subsubsection*{Question a) Variation d'épaisseur entre deux franges}
 \begin{enumerate}[label=\arabic*)]
     \item \textbf{Variables connues et recherchées :}

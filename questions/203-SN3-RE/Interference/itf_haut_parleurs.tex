@@ -1,5 +1,19 @@
 Deux haut-parleurs branchés sur le même amplificateur émettent en phase le même son pur. Un auditeur se trouve à \qty{\v{r1}}{m} du premier haut-parleur et à \qty{\v{r2}}{m} du second. La vitesse du son est de \qty{\v{v}}{m/s}.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \coordinate (P) at (6,0);
+    \path (P) ++(160:{0.65*\v{r1}}) coordinate (A);
+    \path (P) ++(203:{0.65*\v{r2}}) coordinate (B);
+    \draw[thin] (A) -- node[above,sloped] {\small\qty{\v{r1}}{m}} (P);
+    \draw[thin] (B) -- node[below,sloped] {\small\qty{\v{r2}}{m}} (P);
+    \fill[gray!60] (A) circle (0.18); \fill[gray!60] (B) circle (0.18);
+    \node[left=4pt] at (A) {\small HP 1};
+    \node[left=4pt] at (B) {\small HP 2};
+    \fill (P) circle (2.5pt) node[right=3pt] {\small auditeur};
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez la différence de marche entre les deux ondes au point où se trouve l'auditeur.
     \item Quelle est la plus basse fréquence pour laquelle l'auditeur entend une interférence destructive ?

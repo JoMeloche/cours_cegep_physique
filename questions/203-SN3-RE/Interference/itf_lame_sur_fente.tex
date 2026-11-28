@@ -1,5 +1,22 @@
 Dans une expérience de Young, deux fentes séparées de \qty{\v{sep}}{mm} sont éclairées par une lumière de longueur d'onde \qty{\v{lam}}{nm}, et l'écran est à \qty{\v{L}}{m}. On recouvre une des fentes d'une mince lame de verre d'épaisseur \qty{\v{ep}}{\micro\metre} et d'indice de réfraction \num{\v{n}}. La figure d'interférence se déplace sur l'écran.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[gray!50] (-0.08,-1.8) rectangle (0.08,-0.7);
+    \fill[gray!50] (-0.08,-0.5) rectangle (0.08,0.5);
+    \fill[gray!50] (-0.08,0.7) rectangle (0.08,1.8);
+    \foreach \y in {-1.4,1.4} \draw[-{Stealth[length=2mm]}] (-1.8,\y) -- (-0.4,\y);
+    \node[above,font=\small] at (-1.1,1.45) {\qty{\v{lam}}{nm}};
+    \draw[fill=gray!15] (0.12,0.45) rectangle (0.32,0.95);
+    \draw[thin] (0.3,0.85) -- (1.1,1.6) node[right,font=\small] {lame : \qty{\v{ep}}{\micro\metre}, $n = \num{\v{n}}$};
+    \draw[thin,|-|] (-0.45,-0.6) -- node[left] {\small\qty{\v{sep}}{mm}} (-0.45,0.6);
+    \draw[very thick] (6,-1.8) -- (6,1.8) node[above] {\small écran};
+    \draw[thin,dashed] (0,0.6) -- (6,0.3);
+    \draw[thin,dashed] (0,-0.6) -- (6,0.3);
+    \draw[thin,|-|] (0,-2.2) -- node[below] {\small\qty{\v{L}}{m}} (6,-2.2);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item De combien le chemin optique de la lumière qui traverse la lame augmente-t-il par rapport au même trajet dans l'air ?
     \item De combien de franges la figure se déplace-t-elle ?

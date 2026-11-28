@@ -32,6 +32,15 @@
 \end{enumerate}
 
 \subsubsection*{Question c) Mode $n = \v{n}$}
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[thin,dashed] (0,0) -- (7,0);
+    \draw plot[domain=0:7,samples=120] (\x,{0.6*sin(\v{n}*180*\x/7)});
+    \draw[gray] plot[domain=0:7,samples=120] (\x,{-0.6*sin(\v{n}*180*\x/7)});
+    \fill (0,0) circle (2pt); \fill (7,0) circle (2pt);
+    \draw[thin,|-|] (0,-1) -- node[below] {\small$L = \qty{\v{L}}{cm} = \v{n}\,\lambda_{\v{n}}/2$} (7,-1);
+\end{tikzpicture}
+\end{center}
 \begin{enumerate}[label=\arabic*)]
     \item \textbf{Variables connues et recherchées :}
     \begin{itemize}[label= -]

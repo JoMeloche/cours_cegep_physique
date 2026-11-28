@@ -3,6 +3,25 @@
 \providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
 \textbf{Déphasages :} air-couche ($1 < \num{\v{nc}}$) : déphasage de $\lambda/2$ ; couche-verre ($\num{\v{nc}} > \num{1.52}$) : aucun déphasage. Il y a donc un seul déphasage de $\lambda/2$.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[gray!12] (-0.4,0) rectangle (3.4,1);
+    \fill[gray!30] (-0.4,-1) rectangle (3.4,0);
+    \draw (-0.4,1) -- (3.4,1);
+    \draw (-0.4,0) -- (3.4,0);
+    \node[left,font=\small] at (-0.5,1.8) {air ($n = 1$)};
+    \node[left,font=\small] at (-0.5,0.5) {couche ($n = \num{\v{nc}}$)};
+    \node[left,font=\small] at (-0.5,-0.5) {verre ($n = \num{1.52}$)};
+    \draw[-{Stealth[length=2.5mm]}] (0,2.6) -- (1,1);
+    \draw[-{Stealth[length=2.5mm]}] (1,1) -- (2,2.6) node[above] {\small 1};
+    \draw[-{Stealth[length=2.5mm]}] (1,1) -- (1.5,0);
+    \draw[-{Stealth[length=2.5mm]}] (1.5,0) -- (2,1);
+    \draw[-{Stealth[length=2.5mm]}] (2,1) -- (3,2.6) node[above] {\small 2};
+    \draw[thin,|-|] (0.25,0) -- node[right] {\small$e$} (0.25,1);
+    \node[right,font=\small] at (3.5,1) {rayon 1 : déphasage de $\lambda/2$};
+    \node[right,font=\small] at (3.5,0) {rayon 2 : aucun déphasage};
+\end{tikzpicture}
+\end{center}
 \subsubsection*{Question a) Épaisseur minimale}
 \begin{enumerate}[label=\arabic*)]
     \item \textbf{Variables connues et recherchées :}

@@ -2,6 +2,22 @@
 \providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
 \providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
 \subsubsection*{Question a) Longueur d'onde}
+\begin{center}
+\begin{tikzpicture}[thick]
+    \foreach \px/\d/\t in {0/1.2/1\textsuperscript{re}, 3.2/3.6/2\textsuperscript{e}} {
+        \begin{scope}[shift={(\px,0)}]
+        \fill[gray!25] (-0.45,0) rectangle (0.45,{5-\d});
+        \draw[thick] (-0.45,5) -- (-0.45,0) -- (0.45,0) -- (0.45,5);
+        \draw[thin] plot[domain=0:\d,samples=40] ({0.33*cos(75*\x)},{5-\x});
+        \draw[thin] plot[domain=0:\d,samples=40] ({-0.33*cos(75*\x)},{5-\x});
+        \node[below,font=\small] at (0,-0.1) {\t\ résonance};
+        \end{scope}}
+    \draw[thin,dashed] (0.5,3.8) -- (3.8,3.8);
+    \draw[thin,|-|] (4.0,3.8) -- node[right] {\small$\Delta L = \qty{\v{dL}}{cm} = \lambda/2$} (4.0,1.4);
+    \draw[thin,|-|] (-0.7,5) -- node[left] {\small$\lambda/4$} (-0.7,3.8);
+    \node[above,font=\small] at (1.6,5.1) {diapason : \qty{\v{f}}{Hz}};
+\end{tikzpicture}
+\end{center}
 La colonne d'air est fermée par l'eau (nœud) et ouverte en haut (ventre) : il y a résonance pour $L = \lambda/4, 3\lambda/4, 5\lambda/4, \dots$ Deux résonances successives diffèrent donc de $\lambda/2$.
 \[ \lambda = 2\,\Delta L = 2 \cdot \num{\vsi{dL}} = \Res{2*\vsi{dL}}{m} \]
 

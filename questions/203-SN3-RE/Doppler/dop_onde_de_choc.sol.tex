@@ -18,6 +18,26 @@ L'avion vole à \textbf{\Res{\v{M}*\v{v}}{m/s}}.
 \end{enumerate}
 
 \subsubsection*{Question c) Délai du bang}
+\begin{center}
+\begin{tikzpicture}[thick, scale=0.85]
+    \pgfmathsetmacro{\figA}{asin(1/\v{M})}
+    \pgfmathsetmacro{\figD}{2.5/tan(\figA)}
+    \fill[pattern=north east lines] (-1.5,-0.25) rectangle ({\figD+1},0);
+    \draw (-1.5,0) -- ({\figD+1},0);
+    \draw[thin,dashed] (0,2.5) -- (\figD,2.5);
+    \draw[thin,dotted] (0,0) -- (0,2.5);
+    \draw[thick] (\figD,2.5) -- ++({180+\figA}:{2.5/sin(\figA)});
+    \draw[thick] (\figD,2.5) -- ++({180-\figA}:{2.5/sin(\figA)+0.6});
+    \draw[thin] ({\figD-1.2},2.5) arc (180:{180+\figA}:1.2);
+    \path (\figD,2.5) ++({180+\figA/2}:1.65) node {\small$\theta$};
+    \fill[gray!70] (\figD,2.5) circle (0.12);
+    \draw[-{Stealth[length=2.5mm]},very thick] ({\figD+0.2},2.5) -- node[above] {\small$v_s$} ({\figD+1.2},2.5);
+    \node[above,font=\small] at (0,2.5) {au-dessus de $O$};
+    \draw[thin,|-|] (-0.6,0) -- node[left] {\small$h = \qty{\v{h}}{km}$} (-0.6,2.5);
+    \draw[thin,|-|] (0,-0.5) -- node[below] {\small$d = v_s\,\Delta t$} (\figD,-0.5);
+    \fill (0,0) circle (2pt) node[above left] {\small$O$};
+\end{tikzpicture}
+\end{center}
 \begin{enumerate}[label=\arabic*)]
     \item \textbf{Variables connues et recherchées :} $h = \qty{\vsi{h}}{m}$, $\theta = \Res{asind(1/\v{M})}{\degree}$, $v_s$ ; variable recherchée : $\Delta t$
     \item \textbf{Équations pertinentes :} le cône atteint l'observateur quand l'avion a parcouru une distance $d$ au-delà de la verticale, avec

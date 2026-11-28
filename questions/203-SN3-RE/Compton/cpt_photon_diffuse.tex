@@ -1,5 +1,18 @@
 Un photon X de longueur d'onde \qty{\v{l0}}{pm} entre en collision avec un électron libre initialement au repos. Le photon est diffusé à un angle de \qty{\v{th}}{\degree} par rapport à sa direction initiale.
 
+\begin{center}
+\begin{tikzpicture}[thick]
+    \pgfmathsetmacro{\figP}{atan(1/((1 + 2.426/\v{l0})*tan(\v{th}/2)))}
+    \draw[decorate,decoration={snake,amplitude=0.9mm,segment length=2.6mm,post length=2.5mm},-{Stealth[length=2.5mm]}] (-3,0) -- node[below=1.5mm] {\small$\lambda_0 = \qty{\v{l0}}{pm}$} (-0.2,0);
+    \draw[thin,dashed] (0,0) -- (2.6,0);
+    \draw[decorate,decoration={snake,amplitude=0.9mm,segment length=2.6mm,post length=2.5mm},-{Stealth[length=2.5mm]}] (0,0) -- (\v{th}:2.6) node[anchor={\v{th}+180}] {\small photon diffusé};
+    \draw[thin] (0.8,0) arc (0:\v{th}:0.8);
+    \node at ({\v{th}/2}:1.25) {\small\ang{\v{th}}};
+    \draw[-{Stealth[length=2.5mm]},dashed] (0,0) -- (-\figP:2.2) node[below right] {\small électron};
+    \fill[gray!70] (0,0) circle (0.12);
+\end{tikzpicture}
+\end{center}
+
 \begin{enumerate}[label=\alph*)]
     \item Déterminez le décalage de longueur d'onde du photon.
     \item Déterminez la longueur d'onde du photon diffusé.
