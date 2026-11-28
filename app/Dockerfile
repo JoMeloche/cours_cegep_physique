@@ -24,6 +24,8 @@ RUN pip install --no-cache-dir .
 COPY questions/ /app/seed/questions/
 COPY figures/ /app/seed/figures/
 COPY exams/ /app/seed/exams/
+COPY calendars/ /app/seed/calendars/
+COPY echeanciers/ /app/seed/echeanciers/
 COPY config.yaml /app/seed/config.yaml
 COPY app/docker-entrypoint.sh /usr/local/bin/
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh \

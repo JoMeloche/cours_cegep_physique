@@ -1,0 +1,24 @@
+# Calendrier de la session : congés et changements d'horaire. Tous les cours de la session s'en servent.
+# L'écran « Échéancier » modifie ce fichier.
+title: Automne 2026
+start: '2026-08-20'
+end: '2026-12-11'
+days_off:
+- date: '2026-09-07'
+  label: Fête du travail
+- date: '2026-10-05'
+  label: Pas de cours
+- date: '2026-10-12'
+  label: Journée d'encadrement
+- date: '2026-10-16'
+  label: Journée d'encadrement
+swaps:
+- date: '2026-09-10'
+  follows: lundi
+  label: Horaire du lundi
+- date: '2026-10-02'
+  follows: lundi
+  label: Horaire du lundi
+final_exams:
+  start: '2026-12-14'
+  end: '2026-12-18'
