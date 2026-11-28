@@ -12,7 +12,7 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 - Installation en une commande sur macOS et Linux : `curl -fsSL …/install.sh | sh` (aussi pour mettre à jour).
 - Figures TikZ dans 33 questions (plans inclinés, poulies, ressorts, pendules, circuits, lentille, miroir,
   fentes de Young…) ; les angles et valeurs affichés suivent les variables de chaque version.
-- Figures TikZ dans 78 questions de plus et schémas dans 44 solutions (diagrammes des forces, tracés de rayons,
+- Figures TikZ dans 76 questions de plus et schémas dans 43 solutions (diagrammes des forces, tracés de rayons,
   couches minces, cône de Mach, modes stationnaires…), tous calculés à partir des variables de chaque version.
 
 ## [1.0.0] - 2026-11-28
