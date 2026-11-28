@@ -6,6 +6,8 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [1.0.1] - 2026-11-28
+
 ### Ajouté / Added
 - Image Docker prête à l'emploi sur ghcr.io (Intel et ARM) : installation et mise à jour avec
   `docker compose pull && docker compose up -d`, sans cloner le projet ni construire l'image.
@@ -14,6 +16,19 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   fentes de Young…) ; les angles et valeurs affichés suivent les variables de chaque version.
 - Figures TikZ dans 76 questions de plus et schémas dans 43 solutions (diagrammes des forces, tracés de rayons,
   couches minces, cône de Mach, modes stationnaires…), tous calculés à partir des variables de chaque version.
+- Autant d'examens que nécessaire par cours (plus seulement 1 à 3) et un **examen final** qui pige dans tous les
+  thèmes du cours ; chaque examen peut recevoir un titre sur la copie (ex. « Examen de mi-session ») ou être retiré.
+  Any number of exams per course, a final exam, custom exam titles. CLI: `examgen generate --exam final`.
+- Code du cours imprimé par cours (ex. 203-NYC-05 pour un cours rangé dans le dossier 203-SN3-RE) : il apparaît sur
+  l'en-tête et dans le nom des fichiers. Per-course printed course code.
+
+### Corrigé / Fixed
+- Application de bureau : l'aperçu PDF d'une question s'affiche maintenant dans la fenêtre sur Linux, Windows et
+  macOS (rendu avec pdf.js au lieu du lecteur PDF intégré de la fenêtre, bloqué par la politique de sécurité).
+  Desktop app: question PDF previews now show inside the window (pdf.js instead of the webview's PDF plugin).
+- Linux (AppImage, .deb) : « Ouvrir dans un onglet », les PDF des examens produits et « Ouvrir le dossier »
+  lancent les applications du système sans leur passer les bibliothèques Qt de l'application (plantage de kde-open
+  avec « Qt_6.11_PRIVATE_API not found »). / External apps no longer inherit the bundle's Qt libraries.
 
 ## [1.0.0] - 2026-11-28
 
@@ -55,5 +70,6 @@ Première version publique / First public release.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/exam_cegep_physique/compare/v1.0.0...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/exam_cegep_physique/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/JoMeloche/exam_cegep_physique/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/JoMeloche/exam_cegep_physique/releases/tag/v1.0.0
