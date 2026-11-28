@@ -1,0 +1,21 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+
+\subsubsection*{Question a) Courant nécessaire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\vsi{m}}{kg}$, $L = \qty{\vsi{L}}{m}$, $B = \qty{\v{B}}{T}$, $\theta = \ang{90}$ ; variable recherchée : $I$
+    \item \textbf{Équations pertinentes :} la force magnétique vers le haut compense le poids :\[ I L B = mg \]
+    \item \textbf{Isolation de la variable recherchée :} \[ I = \frac{mg}{BL} \]
+    \item \textbf{Résolution numérique :} \[ I = \frac{\num{\vsi{m}} \cdot \num{9.81}}{\num{\v{B}} \cdot \num{\vsi{L}}} = \Res{\vsi{m}*9.81/(\vsi{B}*\vsi{L})}{A} \]
+    \item \textbf{Réponse :} $I = \mathbf{\Res{\vsi{m}*9.81/(\vsi{B}*\vsi{L})}{A}}$
+\end{enumerate}
+
+\subsubsection*{Question b) Puissance dissipée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I = \Res{\vsi{m}*9.81/(\v{B}*\vsi{L})}{A}$, $R = \qty{\v{R}}{\ohm}$ ; variable recherchée : $P$
+    \item \textbf{Équations pertinentes :} \[ P = R\,I^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ P = \num{\v{R}} \cdot (\Val{\vsi{m}*9.81/(\v{B}*\vsi{L})})^2 = \Res{\vsi{R}*(\vsi{m}*9.81/(\vsi{B}*\vsi{L}))^2}{W} \]
+    \item \textbf{Réponse :} $P = \mathbf{\Res{\vsi{R}*(\vsi{m}*9.81/(\vsi{B}*\vsi{L}))^2}{W}}$
+\end{enumerate}

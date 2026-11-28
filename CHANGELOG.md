@@ -7,6 +7,8 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté / Added
+- 40 nouvelles questions (774 au total) : 203-SN1-RE 10, 203-SN2-RE 14, MAN-SEC4 8, MAN-SEC5 8.
+  40 new questions.
 - **Échéancier** (nouvel écran) : le calendrier de la session (congés, journées qui suivent l'horaire d'un autre
   jour, période des examens finaux), l'horaire de la semaine d'un cours (jours, durée, théorie ou labo, local) et la
   liste des séances dans l'ordre. Chaque séance reçoit sa date ; l'aperçu de l'échéancier se met à jour à chaque

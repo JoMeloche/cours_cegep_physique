@@ -1,0 +1,30 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+
+\subsubsection*{Question a) Charge de la sphère}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $V_0 = \qty{\vsi{V0}}{V}$, $R = \qty{\vsi{R}}{m}$ ; variable recherchée : $Q$
+    \item \textbf{Équations pertinentes :} à l'extérieur et à la surface, la sphère agit comme une charge ponctuelle au centre :\[ V_0 = \frac{kQ}{R} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ Q = \frac{V_0\,R}{k} \]
+    \item \textbf{Résolution numérique :} \[ Q = \frac{\num{\vsi{V0}} \cdot \num{\vsi{R}}}{\num{8.99e9}} = \ResSci{\vsi{V0}*\vsi{R}/8.99e9}{C} \]
+    \item \textbf{Réponse :} $Q = \mathbf{\ResSci{\vsi{V0}*\vsi{R}/8.99e9}{C}}$
+\end{enumerate}
+
+\subsubsection*{Question b) Potentiel à la distance donnée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $V_0 = \qty{\vsi{V0}}{V}$, $R = \qty{\vsi{R}}{m}$, $r = \qty{\vsi{r}}{m}$ ; variable recherchée : $V$
+    \item \textbf{Équations pertinentes :} $V = kQ/r$ et $kQ = V_0 R$, donc :\[ V = \frac{V_0\,R}{r} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ V = \frac{\num{\vsi{V0}} \cdot \num{\vsi{R}}}{\num{\vsi{r}}} = \Res{\vsi{V0}*\vsi{R}/\vsi{r}}{V} \]
+    \item \textbf{Réponse :} $V = \mathbf{\Res{\vsi{V0}*\vsi{R}/\vsi{r}}{V}}$
+\end{enumerate}
+
+\subsubsection*{Question c) Travail de l'agent extérieur}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $e = \qty{1.602e-19}{C}$, $V_0 = \qty{\vsi{V0}}{V}$, $V = \Res{\vsi{V0}*\vsi{R}/\vsi{r}}{V}$ ; variable recherchée : $W$
+    \item \textbf{Équations pertinentes :} \[ W = \Delta U = e\,(V_0 - V) \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ W = \num{1.602e-19} \cdot (\num{\vsi{V0}} - \Val{\vsi{V0}*\vsi{R}/\vsi{r}}) = \ResSci{1.602e-19*(\vsi{V0} - \vsi{V0}*\vsi{R}/\vsi{r})}{J} \]
+    \item \textbf{Réponse :} $W = \mathbf{\ResSci{1.602e-19*(\vsi{V0} - \vsi{V0}*\vsi{R}/\vsi{r})}{J}}$ : il faut fournir ce travail, car la sphère positive repousse le proton.
+\end{enumerate}

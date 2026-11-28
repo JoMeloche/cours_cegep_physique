@@ -1,0 +1,21 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+
+\subsubsection*{Question a) Accélération}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F = \qty{\v{F}}{N}$, $m_1 + m_2 = \qty{\v{m1}}{kg} + \qty{\v{m2}}{kg}$ ; variable recherchée : $a$
+    \item \textbf{Équations pertinentes :} les deux caisses bougent ensemble, comme un seul objet :\[ F = (m_1 + m_2)\,a \]
+    \item \textbf{Isolation de la variable recherchée :} \[ a = \frac{F}{m_1 + m_2} \]
+    \item \textbf{Résolution numérique :} \[ a = \frac{\num{\v{F}}}{\num{\v{m1}} + \num{\v{m2}}} = \Res{\vsi{F}/(\vsi{m1} + \vsi{m2})}{m/s^2} \]
+    \item \textbf{Réponse :} $a = \mathbf{\Res{\vsi{F}/(\vsi{m1} + \vsi{m2})}{m/s^2}}$
+\end{enumerate}
+
+\subsubsection*{Question b) Force sur la seconde caisse}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m_2 = \qty{\v{m2}}{kg}$, $a = \Res{\v{F}/(\v{m1} + \v{m2})}{m/s^2}$ ; variable recherchée : $F_{12}$
+    \item \textbf{Équations pertinentes :} la seule force horizontale sur la seconde caisse est celle de la première :\[ F_{12} = m_2\,a \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ F_{12} = \num{\v{m2}} \cdot \Val{\v{F}/(\v{m1} + \v{m2})} = \Res{\vsi{m2}*\vsi{F}/(\vsi{m1} + \vsi{m2})}{N} \]
+    \item \textbf{Réponse :} $F_{12} = \mathbf{\Res{\vsi{m2}*\vsi{F}/(\vsi{m1} + \vsi{m2})}{N}}$, plus petite que la force de poussée.
+\end{enumerate}

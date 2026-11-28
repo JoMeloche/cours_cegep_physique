@@ -1,0 +1,17 @@
+title: 'Guirlande de lumières en série'
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  n: {type: integer, min: 20, max: 50, step: 5, unit: ampoules, label: Nombre d'ampoules}
+  I: {type: decimal, min: 0.20, max: 0.50, step: 0.05, unit: A, label: Courant}
+constraints: []
+solution:
+  mode: manual
+  file: ohm_lumieres_noel.sol.tex
+  parts:
+    a: {expr: '120/n', unit: 'V', label: 'Tension par ampoule'}
+    b: {expr: '120/n/I', unit: '\ohm', label: 'Résistance d''une ampoule'}
+    c: {expr: '120*I', unit: 'W', label: 'Puissance totale'}

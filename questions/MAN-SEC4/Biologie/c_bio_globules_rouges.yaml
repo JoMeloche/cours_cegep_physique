@@ -1,0 +1,15 @@
+title: 'Rôle des globules rouges'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Les globules rouges contiennent l''hémoglobine, qui fixe le dioxygène dans les poumons et le libère dans les tissus. Les globules blancs défendent l''organisme et les plaquettes servent à la coagulation.'
+choices:
+  - 'Combattre les microbes'
+  - 'Permettre la coagulation du sang'
+  - 'Transporter le dioxygène des poumons vers les cellules'
+  - 'Transporter les nutriments absorbés par l''intestin'

@@ -1,0 +1,15 @@
+title: 'Lancer vers le haut ou vers le bas du haut d''une falaise'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Conservation de l''énergie : même énergie cinétique initiale, même perte d''énergie potentielle, donc même énergie cinétique au sol. Seule la durée de la chute diffère.'
+choices:
+  - 'Les deux arrivent avec la même vitesse'
+  - 'Celle lancée vers le haut'
+  - 'Celle lancée vers le bas'
+  - 'Cela dépend de la hauteur de la falaise'

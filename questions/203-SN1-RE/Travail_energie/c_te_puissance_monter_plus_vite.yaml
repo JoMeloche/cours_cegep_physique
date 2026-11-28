@@ -1,0 +1,15 @@
+title: 'Puissance pour monter une charge plus vite'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'La force reste égale au poids et $P = Fv$ : doubler la vitesse double la puissance. Le travail total, lui, ne change pas : il est fait en deux fois moins de temps.'
+choices:
+  - 'Elle ne change pas'
+  - 'Elle est multipliée par 4'
+  - 'Elle double'
+  - 'Elle est divisée par 2'

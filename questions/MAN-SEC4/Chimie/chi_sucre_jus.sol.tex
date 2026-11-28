@@ -1,0 +1,21 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+
+\subsubsection*{Question a) Concentration}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{g}$, $V = \qty{\v{V}}{mL} = \qty{\vsi{V}}{L}$ ; variable recherchée : $C$
+    \item \textbf{Équations pertinentes :} \[ C = \frac{m}{V} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ C = \frac{\num{\v{m}}}{\num{\vsi{V}}} = \Res{\vsi{m}/\vsi{V}}{g/L} \]
+    \item \textbf{Réponse :} $C = \mathbf{\Res{\vsi{m}/\vsi{V}}{g/L}}$
+\end{enumerate}
+
+\subsubsection*{Question b) Masse de sucre avalée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $C = \Res{\v{m}/\vsi{V}}{g/L}$, $V_b = \qty{\v{Vb}}{mL} = \qty{\vsi{Vb}}{L}$ ; variable recherchée : $m_b$
+    \item \textbf{Équations pertinentes :} \[ C = \frac{m_b}{V_b} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ m_b = C\,V_b \]
+    \item \textbf{Résolution numérique :} \[ m_b = \Val{\v{m}/\vsi{V}} \cdot \num{\vsi{Vb}} = \Res{\vsi{m}/\vsi{V}*\vsi{Vb}}{g} \]
+    \item \textbf{Réponse :} $m_b = \mathbf{\Res{\vsi{m}/\vsi{V}*\vsi{Vb}}{g}}$
+\end{enumerate}

@@ -1,0 +1,15 @@
+title: 'Force sur une spire qu''on retire d''un champ'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Loi de Lenz : le courant induit s''oppose à la cause qui le produit, ici la sortie de la spire. Il faut donc fournir un travail pour la retirer, et ce travail devient de l''énergie dissipée par effet Joule.'
+choices:
+  - 'Elle est dirigée vers la droite et aide le mouvement'
+  - 'Elle est dirigée vers la gauche et s''oppose au mouvement'
+  - 'Elle est nulle, car le champ est uniforme'
+  - 'Elle est perpendiculaire au plan de la spire'

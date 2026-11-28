@@ -1,0 +1,17 @@
+title: 'Champ d''un long fil chargé'
+type: developpement
+points: 20
+time_min: 13
+difficulty: 2
+figures: []
+variables:
+  lam: {type: integer, min: 5, max: 60, step: 5, unit: \nano\coulomb/m, si: 1e-9, label: Densité linéique de charge}
+  r: {type: integer, min: 2, max: 30, step: 1, unit: cm, si: 0.01, label: Distance au fil}
+constraints: []
+solution:
+  mode: manual
+  file: ce_fil_charge_infini.sol.tex
+  parts:
+    a: {expr: '2*8.99e9*lam/r', unit: 'N/C', label: 'Champ électrique'}
+    b: {expr: '1.602e-19*2*8.99e9*lam/r', unit: 'N', label: 'Force sur le proton'}
+    c: {expr: '1.602e-19*2*8.99e9*lam/r/1.673e-27', unit: 'm/s^2', label: 'Accélération du proton'}

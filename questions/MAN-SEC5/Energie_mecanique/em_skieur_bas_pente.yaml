@@ -1,0 +1,20 @@
+title: 'Skieur au bas d''une pente'
+type: developpement
+points: 20
+time_min: 13
+difficulty: 2
+figures: []
+variables:
+  m: {type: integer, min: 50, max: 90, step: 5, unit: kg, label: Masse du skieur}
+  h: {type: integer, min: 10, max: 40, step: 2, unit: m, label: Dénivelé de la pente}
+  v: {type: integer, min: 8, max: 18, step: 1, unit: m/s, label: Vitesse mesurée en bas}
+constraints:
+  - 'v**2/2 < 0.9*9.81*h'
+  - 'v**2/2 > 0.4*9.81*h'
+solution:
+  mode: manual
+  file: em_skieur_bas_pente.sol.tex
+  parts:
+    a: {expr: 'm*9.81*h', unit: 'J', label: 'Énergie potentielle en haut'}
+    b: {expr: '0.5*m*v**2', unit: 'J', label: 'Énergie cinétique en bas'}
+    c: {expr: 'm*9.81*h - 0.5*m*v**2', unit: 'J', label: 'Énergie perdue en chaleur'}

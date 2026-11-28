@@ -1,0 +1,30 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+
+\subsubsection*{Question a) Tension par ampoule}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $U_{\mathrm{totale}} = \qty{120}{V}$, $n = \v{n}$ ampoules identiques ; variable recherchée : $U_1$
+    \item \textbf{Équations pertinentes :} en série, la tension totale se partage également entre les ampoules identiques :\[ U_{\mathrm{totale}} = n\,U_1 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ U_1 = \frac{U_{\mathrm{totale}}}{n} \]
+    \item \textbf{Résolution numérique :} \[ U_1 = \frac{\num{120}}{\num{\v{n}}} = \Res{120/\vsi{n}}{V} \]
+    \item \textbf{Réponse :} $U_1 = \mathbf{\Res{120/\vsi{n}}{V}}$
+\end{enumerate}
+
+\subsubsection*{Question b) Résistance d'une ampoule}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $U_1 = \Res{120/\v{n}}{V}$, $I = \qty{\v{I}}{A}$ (le même partout en série) ; variable recherchée : $R_1$
+    \item \textbf{Équations pertinentes :} \[ U = R\,I \]
+    \item \textbf{Isolation de la variable recherchée :} \[ R_1 = \frac{U_1}{I} \]
+    \item \textbf{Résolution numérique :} \[ R_1 = \frac{\Val{120/\v{n}}}{\num{\v{I}}} = \Res{120/\vsi{n}/\vsi{I}}{\ohm} \]
+    \item \textbf{Réponse :} $R_1 = \mathbf{\Res{120/\vsi{n}/\vsi{I}}{\ohm}}$
+\end{enumerate}
+
+\subsubsection*{Question c) Puissance totale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $U = \qty{120}{V}$, $I = \qty{\v{I}}{A}$ ; variable recherchée : $P$
+    \item \textbf{Équations pertinentes :} \[ P = U\,I \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ P = \num{120} \cdot \num{\v{I}} = \Res{120*\vsi{I}}{W} \]
+    \item \textbf{Réponse :} $P = \mathbf{\Res{120*\vsi{I}}{W}}$
+\end{enumerate}

@@ -1,0 +1,21 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+
+\subsubsection*{Question a) Vitesse après la collision}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\vsi{mb}}{kg}$, $v_0 = \qty{\v{v0}}{m/s}$, $M = \qty{\v{M}}{kg}$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :} collision parfaitement inélastique : la quantité de mouvement est conservée :\[ m v_0 = (m + M)\,v \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v = \frac{m v_0}{m + M} \]
+    \item \textbf{Résolution numérique :} \[ v = \frac{\num{\vsi{mb}} \cdot \num{\v{v0}}}{\num{\vsi{mb}} + \num{\v{M}}} = \Res{\vsi{mb}*\vsi{v0}/(\vsi{mb} + \vsi{M})}{m/s} \]
+    \item \textbf{Réponse :} $v = \mathbf{\Res{\vsi{mb}*\vsi{v0}/(\vsi{mb} + \vsi{M})}{m/s}}$
+\end{enumerate}
+
+\subsubsection*{Question b) Compression maximale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v = \Res{\vsi{mb}*\v{v0}/(\vsi{mb} + \v{M})}{m/s}$, $m + M = \Res{\vsi{mb} + \v{M}}{kg}$, $k = \qty{\v{k}}{N/m}$ ; variable recherchée : $x$
+    \item \textbf{Équations pertinentes :} après la collision, l'énergie mécanique est conservée (pas de frottement) :\[ \tfrac{1}{2}(m + M)v^2 = \tfrac{1}{2} k x^2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ x = v\sqrt{\frac{m + M}{k}} \]
+    \item \textbf{Résolution numérique :} \[ x = \Val{\vsi{mb}*\v{v0}/(\vsi{mb} + \v{M})} \cdot \sqrt{\frac{\Val{\vsi{mb} + \v{M}}}{\num{\v{k}}}} = \Res{\vsi{mb}*\vsi{v0}/(\vsi{mb} + \vsi{M})*sqrt((\vsi{mb} + \vsi{M})/\vsi{k})}{m} \]
+    \item \textbf{Réponse :} $x = \mathbf{\Res{\vsi{mb}*\vsi{v0}/(\vsi{mb} + \vsi{M})*sqrt((\vsi{mb} + \vsi{M})/\vsi{k})}{m}}$
+\end{enumerate}

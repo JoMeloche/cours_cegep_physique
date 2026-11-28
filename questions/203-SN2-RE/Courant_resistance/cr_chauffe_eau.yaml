@@ -1,0 +1,18 @@
+title: 'Chauffe-eau électrique'
+type: developpement
+points: 20
+time_min: 13
+difficulty: 2
+figures: []
+variables:
+  P: {type: decimal, min: 3.0, max: 6.0, step: 0.5, unit: kW, si: 1000, label: Puissance de l'élément}
+  m: {type: integer, min: 40, max: 180, step: 10, unit: kg, label: Masse d'eau}
+  dT: {type: integer, min: 20, max: 50, step: 5, unit: \celsius, label: Hausse de température}
+constraints: []
+solution:
+  mode: manual
+  file: cr_chauffe_eau.sol.tex
+  parts:
+    a: {expr: 'P/240', unit: 'A', label: 'Courant'}
+    b: {expr: '240**2/P', unit: '\ohm', label: 'Résistance'}
+    c: {expr: 'm*4186*dT/P', unit: 's', label: 'Durée du chauffage'}

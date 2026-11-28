@@ -1,0 +1,30 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+
+\subsubsection*{Question a) F.é.m. induite}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $A = \pi r^2$ avec $r = \qty{\vsi{r}}{m}$, $\Delta B = \qty{\vsi{B0}}{T}$, $\Delta t = \qty{\vsi{dt}}{s}$ ; variable recherchée : $\mathcal{E}$
+    \item \textbf{Équations pertinentes :} loi de Faraday (en module) :\[ \mathcal{E} = \frac{\Delta \Phi_B}{\Delta t} = \frac{\pi r^2\,\Delta B}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ \mathcal{E} = \frac{\pi (\num{\vsi{r}})^2 \cdot \num{\vsi{B0}}}{\num{\vsi{dt}}} = \Res{pi*\vsi{r}^2*\vsi{B0}/\vsi{dt}}{V} \]
+    \item \textbf{Réponse :} $\mathcal{E} = \mathbf{\Res{pi*\vsi{r}^2*\vsi{B0}/\vsi{dt}}{V}}$
+\end{enumerate}
+
+\subsubsection*{Question b) Courant induit}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\mathcal{E} = \Res{pi*\vsi{r}^2*\vsi{B0}/\vsi{dt}}{V}$, $R = \qty{\v{R}}{\ohm}$ ; variable recherchée : $I$
+    \item \textbf{Équations pertinentes :} \[ I = \frac{\mathcal{E}}{R} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :} \[ I = \frac{\Val{pi*\vsi{r}^2*\vsi{B0}/\vsi{dt}}}{\num{\v{R}}} = \Res{pi*\vsi{r}^2*\vsi{B0}/\vsi{dt}/\vsi{R}}{A} \]
+    \item \textbf{Réponse :} $I = \mathbf{\Res{pi*\vsi{r}^2*\vsi{B0}/\vsi{dt}/\vsi{R}}{A}}$, dans le sens qui tend à maintenir le flux initial (loi de Lenz).
+\end{enumerate}
+
+\subsubsection*{Question c) Charge totale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I = \Res{pi*\vsi{r}^2*\vsi{B0}/\vsi{dt}/\v{R}}{A}$, $\Delta t = \qty{\vsi{dt}}{s}$ ; variable recherchée : $Q$
+    \item \textbf{Équations pertinentes :} \[ Q = I\,\Delta t \]
+    \item \textbf{Isolation de la variable recherchée :} \[ Q = \frac{\pi r^2\,\Delta B}{R} \]
+    \item \textbf{Résolution numérique :} \[ Q = \Val{pi*\vsi{r}^2*\vsi{B0}/\vsi{dt}/\v{R}} \cdot \num{\vsi{dt}} = \Res{pi*\vsi{r}^2*\vsi{B0}/\vsi{R}}{C} \]
+    \item \textbf{Réponse :} $Q = \mathbf{\Res{pi*\vsi{r}^2*\vsi{B0}/\vsi{R}}{C}}$ : elle ne dépend pas de la durée de la coupure.
+\end{enumerate}

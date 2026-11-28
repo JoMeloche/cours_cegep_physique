@@ -1,0 +1,15 @@
+title: 'Ampoules de 60 W et 100 W en série'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: '$R = (\Delta V)^2/P$ : l''ampoule de \qty{60}{W} a la plus grande résistance. En série, le courant est commun et $P = RI^2$ est plus grande pour elle.'
+choices:
+  - 'L''ampoule de \qty{100}{W}, car sa puissance nominale est plus grande'
+  - 'Les deux brillent autant, car le courant est le même'
+  - 'L''ampoule de \qty{60}{W}, car elle a la plus grande résistance'
+  - 'Aucune ne s''allume'

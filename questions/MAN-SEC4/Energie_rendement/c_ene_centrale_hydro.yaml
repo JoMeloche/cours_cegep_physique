@@ -1,0 +1,15 @@
+title: 'Transformations d''énergie dans une centrale hydroélectrique'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'L''eau perd de l''énergie potentielle en descendant et gagne de la vitesse (énergie cinétique) ; la turbine et l''alternateur transforment ce mouvement en énergie électrique.'
+choices:
+  - 'Thermique, puis cinétique, puis électrique'
+  - 'Chimique, puis potentielle, puis électrique'
+  - 'Cinétique, puis potentielle, puis électrique'
+  - 'Potentielle gravitationnelle, puis cinétique, puis électrique'
