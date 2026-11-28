@@ -55,7 +55,7 @@ Write-Host "4/6  Starter question bank"
 # Done in PowerShell (same as make_seed.sh) so the build does not need sh.
 Remove-Item -Recurse -Force seed -ErrorAction SilentlyContinue
 New-Item -ItemType Directory seed | Out-Null
-foreach ($d in "questions","figures","exams","templates") { if (Test-Path "..\$d") { Copy-Item -Recurse "..\$d" "seed\$d" } }
+foreach ($d in "questions","figures","exams","templates","calendars","echeanciers") { if (Test-Path "..\$d") { Copy-Item -Recurse "..\$d" "seed\$d" } }
 if (Test-Path "..\config.yaml") { Copy-Item "..\config.yaml" seed\ }
 
 Write-Host "5/6  PyInstaller"

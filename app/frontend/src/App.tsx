@@ -1,5 +1,5 @@
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { FileText, Library as LibraryIcon, LogOut, Menu, Moon, PlusCircle, Settings as SettingsIcon, Sun, Sparkles, Users, X } from 'lucide-react'
+import { CalendarDays, FileText, Library as LibraryIcon, LogOut, Menu, Moon, PlusCircle, Settings as SettingsIcon, Sun, Sparkles, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/api'
@@ -10,11 +10,13 @@ import Settings from '@/pages/Settings'
 import Exports from '@/pages/Exports'
 import Setup from '@/pages/Setup'
 import Admin from '@/pages/Admin'
+import Planner from '@/pages/Planner'
 import { useAuth } from '@/lib/auth'
 
 const nav = [
   { to: '/', label: 'Générer', icon: Sparkles, end: true },
   { to: '/library', label: 'Bibliothèque', icon: LibraryIcon },
+  { to: '/echeancier', label: 'Échéancier', icon: CalendarDays },
   { to: '/question/new', label: 'Importer', icon: PlusCircle },
   { to: '/exports', label: 'Examens produits', icon: FileText },
   { to: '/settings', label: 'Paramètres', icon: SettingsIcon },
@@ -136,6 +138,7 @@ export default function App() {
           <Route path="/library" element={<Library />} />
           <Route path="/question/new" element={<QuestionEditor />} />
           <Route path="/question/edit/*" element={<QuestionEditor />} />
+          <Route path="/echeancier" element={<Planner />} />
           <Route path="/exports" element={<Exports />} />
           <Route path="/settings" element={<Settings />} />
           {isAdmin && <Route path="/admin" element={<Admin />} />}
