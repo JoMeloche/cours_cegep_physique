@@ -7,6 +7,36 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté / Added
+- **Numéro de tirage** (écran Générer) : le numéro qui décide des questions et des valeurs est affiché en gros, se
+  copie en un clic et s'explique sans jargon (« même numéro = même examen »). Il est imprimé sur les solutionnaires et
+  la clé de correction ; un champ permet de le retaper pour refaire un examen. Numéros à six chiffres.
+  Dans Examens produits, le bouton **Refaire** rouvre un examen avec son numéro et tous ses réglages.
+  Visible, explained draw number (seed); « Refaire » reopens an exported exam with all its settings.
+- **Clé de correction** : une page avec les réponses finales (unités, chiffres significatifs) et les lettres des
+  questions à choix, toutes les versions côte à côte. One-page answer key with every version side by side.
+- **Barème par partie** : points par sous-question (a, b, c…) avec critères de correction, saisis dans l'éditeur
+  (« Répartir sur les sous-questions »), imprimés sous la question, dans le solutionnaire et la clé ; mis à
+  l'échelle si l'examen donne d'autres points. Points per part with grading notes.
+- **Examen de reprise** : une version qui n'utilise aucune question de l'examen régulier exporté pour la session
+  (fichiers « …_reprise.pdf »). Make-up exam with none of the regular exam's questions.
+- **Aide-mémoire** : feuille de formules LaTeX par cours (ou par examen) imprimée à la fin de la copie ; éditeur avec
+  aperçu dans l'écran Générer ; aide-mémoires de départ pour 203-SN1-RE, 203-SN2-RE et 203-SN3-RE (`formulas/`).
+  Formula sheets per course or exam, appended to every copy.
+- **Pied de page** sur chaque page : cours, examen, version et « Page 3 de 7 ». Footer with version and page number.
+- **Fichier d'impression** : un seul PDF avec les versions en alternance (v1, v2, v3, v1…) pour le nombre de copies
+  voulu ; en recto verso, chaque copie commence sur une nouvelle feuille. Print-ready bundle.
+- **Copies adaptées** (services adaptés) : même version avec temps supplémentaire (durée imprimée), texte plus gros,
+  police sans empattement, interligne, une question par page ; réglages de départ dans Paramètres. Adapted copies.
+- **Plan de cours** (nouvel écran) : programme, pondération, enseignants et disponibilités, présentation, compétence et
+  ses éléments, évaluations et pondérations (proposées d'après l'échéancier), calendrier par semaine, matériel et
+  politiques ; PDF daté d'après l'échéancier choisi (`plans_de_cours/<cours>.yaml`). Course outline generator.
+- **Compétences** : chaque thème de la banque se relie aux éléments de la compétence ; l'écran Générer montre la part
+  de l'examen qui porte sur chaque élément et signale un élément absent de l'examen final. Competency coverage.
+- **Grille d'évaluation des laboratoires** : critères et points, imprimés avec le labo (ou à `\GrilleEvaluation`) et
+  ajoutés au devoir Moodle, noté sur le total de la grille. Lab grading grids.
+- **Historique et corbeille de la banque** : chaque enregistrement d'une question garde la version précédente (30
+  dernières, bouton Historique de l'éditeur) ; une question supprimée ou renommée va dans la corbeille (Bibliothèque),
+  d'où on la remet dans la banque. Question history and trash.
 - **Plusieurs professeurs par examen** (écran Générer) : choisissez un ou plusieurs professeurs ; tous les noms
   s'impriment sur la page couverture (« Professeurs : A, B et C »). Le choix est retenu par cours dans le navigateur.
   Le mot au pluriel se règle dans Paramètres > Page couverture. En ligne de commande, répétez `--professor`.

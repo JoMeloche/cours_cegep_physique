@@ -419,6 +419,7 @@ def plan_de_cours_tex(info: CourseInfo, cal: PL.Calendar, plan: PL.CoursePlan, c
         pol = "\n\n".join(rf"\subsection*{{{_esc(p.title)}}}" + "\n" + _para(p.text) for p in info.policies if p.text)
         parts.append(r"\section*{Politiques et règles}" + "\n" + pol)
     hdr_title = " · ".join(x for x in (printed_code, title) if x)
+    school_line = rf"{{\small {school}}}\\[4pt]" + "\n" if school else ""
     return rf"""\documentclass[11pt]{{article}}
 \usepackage[T1]{{fontenc}}
 \usepackage[utf8]{{inputenc}}
@@ -437,8 +438,7 @@ def plan_de_cours_tex(info: CourseInfo, cal: PL.Calendar, plan: PL.CoursePlan, c
 \pagestyle{{pdc}}
 \begin{{document}}
 \begin{{center}}
-{{\small {school}}}\\[4pt]
-{{\LARGE\bfseries Plan de cours}}\\[4pt]
+{school_line}{{\LARGE\bfseries Plan de cours}}\\[4pt]
 {{\Large {_esc(hdr_title)}}}\\[6pt]
 {{\small {head}}}
 \end{{center}}
