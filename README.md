@@ -46,7 +46,7 @@ et produit un PDF d'examen et un PDF de solutionnaire par version, par exemple `
 |---|---|
 | **Générer** | Examens en plusieurs versions, solutionnaires, autant d'examens que voulu et un examen final |
 | **Bibliothèque** · **Importer** | La banque de questions LaTeX : recherche, éditeur, bouton **Tester**, aperçu PDF |
-| **Échéancier** | Calendrier de la session, horaire de la semaine, séances datées, PDF, export Moodle du cours |
+| **Échéancier** | Calendrier de la session, horaire de chaque groupe, séances datées, PDF, export Moodle du cours |
 | **Laboratoires** | Banque de laboratoires LaTeX avec en-tête de session et encadré « Travail à remettre » |
 | **Quiz** | Quiz de préparation attachés aux séances, export XML Moodle |
 | **Examens produits** | Tous les PDF, filtres, téléchargement en ZIP |
@@ -76,8 +76,13 @@ et produit un PDF d'examen et un PDF de solutionnaire par version, par exemple `
 - **Sorties** : échéancier en PDF, calendrier `.ics` (séances, remises, fermeture des quiz). Une séance d'examen ouvre
   l'écran Générer avec le cours, le numéro et la date déjà remplis.
 - **Dupliquer** un échéancier pour une autre session ou un autre groupe.
-- **Plusieurs groupes par cours** *(en cours pour la 2.0)* : un cours, plusieurs groupes, chacun avec son horaire,
-  ses locaux et son échéancier daté.
+- **Plusieurs groupes par cours** : un même échéancier sert à tous les groupes (ex. 3 groupes de SN1). Séances,
+  notions, labos, examens et quiz sont communs ; chaque groupe a son horaire de la semaine, ses locaux, ses jours sans
+  cours et donc ses dates. Un sélecteur de groupe montre l'échéancier, le PDF, les remises de labo et le `.ics` de chaque
+  groupe ; les quiz et le cours Moodle reçoivent les dates de chaque groupe (dérogations de groupe dans Moodle).
+- **Dossier du cours** : créer un échéancier crée `Enseignant/Session/Cours/` (ex. `Jo/A26/203-SN3-RE/`) dans les
+  examens produits, avec les sous-dossiers `Examens`, `Echeancier`, `Laboratoires`, `Quiz` et `Moodle`, partagé par
+  tous les groupes. Les examens du cours s'y enregistrent.
 
 ### 🧪 Laboratoires
 
@@ -226,7 +231,7 @@ est décrit dans [docs/question_format.md](docs/question_format.md). Vous avez d
 | `figures/` | Images des questions |
 | `exams/<cours>/examen_<N>.yaml` | Structure des examens (`examen_final.yaml` pour le final) |
 | `calendars/<session>.yaml` | Calendrier d'une session : congés, journées échangées, examens finaux |
-| `echeanciers/<cours>/` | Échéanciers d'un cours, par session et par groupe |
+| `echeanciers/<cours>/` | Échéanciers d'un cours, par session (un fichier peut contenir plusieurs groupes) |
 | `labs/<cours>/` | Banque de laboratoires |
 | `config.yaml` | Configuration de départ (sans établissement ni professeur) |
 | `docs/` | Formats des questions et des labos, cours Moodle, sécurité, captures d'écran |
@@ -282,7 +287,11 @@ course that uses LaTeX.
   weekly schedule (days, length, lecture or lab, room); ordered sessions that each get a date.
 - Live preview that flags extra sessions and free periods; PDF and `.ics` calendar; an exam session opens the
   Generate screen pre-filled. Duplicate a schedule for another semester or group.
-- 👥 **Several groups per course** *(in progress for 2.0)*: each group with its own timetable, rooms and dated schedule.
+- 👥 **Several groups per course**: one échéancier for all groups; sessions, labs, exams and quizzes are shared, each
+  group has its own weekly timetable, rooms and dates. PDF, lab due dates, `.ics`, quiz dates and the Moodle course
+  (group overrides) are per group.
+- 📁 **Course folder** `Teacher/Session/Course/` (e.g. `Jo/A26/203-SN3-RE/`) with `Examens`, `Echeancier`,
+  `Laboratoires`, `Quiz` and `Moodle` subfolders, shared by the groups; generated exams are saved there.
 
 **Labs**
 - A LaTeX lab bank with editor and PDF preview. Header with the course (top left), the semester **A26** (top right) and
