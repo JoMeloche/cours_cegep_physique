@@ -33,6 +33,11 @@ export interface JobSummary {
   created_at: string; updated_at?: string; status: string; error?: string; running: boolean
   n_copies: number; n_done: number; n_confirmed: number; n_flags: number; n_errors: number
 }
+export interface PhoneCopy { file: string; name: string; pages: number; received_at: string }
+export interface PhoneSession {
+  id: string; kind: 'exam' | 'lab'; title: string; expires_at: string; active: boolean; copies: PhoneCopy[]
+  url?: string; qr?: string; warning?: string
+}
 export interface KeyPart { key: string; label: string; value: number | null; unit: string; points: number; sigfigs: number }
 export interface KeyQuestion { number: number; question_id: string; title: string; type: string; points: number; parts: KeyPart[]; answer: string }
 export interface Job extends JobSummary {
@@ -53,22 +58,30 @@ async function call<T>(method: string, url: string, body?: unknown | FormData): 
 }
 
 const base = '/api/correction'
+/** Install guide and computer requirements. */
+export const DOCS_URL = 'https://github.com/JoMeloche/cours_cegep_physique/blob/main/docs/correction_ia.md'
 export const correction = {
   status: (probe = true) => call<CorrectionStatus>('GET', `${base}/status${probe ? '' : '?probe=false'}`),
   test: (url: string) => call<{ ok: boolean; models: string[]; error?: string; url?: string }>('POST', `${base}/test`, { url }),
   sources: () => call<CorrectionSources>('GET', `${base}/sources`),
   jobs: () => call<JobSummary[]>('GET', `${base}/jobs`),
   job: (id: string) => call<Job>('GET', `${base}/jobs/${id}`),
-  create: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; files: File[] }) => {
+  create: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; files: File[]; phone?: string }) => {
     const fd = new FormData()
     fd.append('kind', p.kind)
-    for (const k of ['course', 'folder', 'lab'] as const) if (p[k]) fd.append(k, p[k]!)
+    for (const k of ['course', 'folder', 'lab', 'phone'] as const) if (p[k]) fd.append(k, p[k]!)
     for (const f of p.files) fd.append('files', f)
     return call<Job>('POST', `${base}/jobs`, fd)
   },
   run: (id: string, copies?: string[]) => call<Job>('POST', `${base}/jobs/${id}/run`, { copies: copies ?? [] }),
   review: (id: string, copy: string, p: Record<string, unknown>) => call<Copy>('PUT', `${base}/jobs/${id}/copies/${copy}`, p),
+  phoneStart: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; replace?: string }) =>
+    call<PhoneSession & { url: string; qr: string; warning: string }>('POST', `${base}/phone`, p),
+  phoneStatus: (id: string) => call<PhoneSession>('GET', `${base}/phone/${id}`),
+  phoneRemove: (id: string, file: string) => call<PhoneSession>('DELETE', `${base}/phone/${id}/copies/${encodeURIComponent(file)}`),
+  phoneClose: (id: string) => call<{ closed: boolean }>('DELETE', `${base}/phone/${id}`),
   remove: (id: string) => call<{ deleted: boolean }>('DELETE', `${base}/jobs/${id}`),
 }
 export const pageUrl = (job: string, name: string) => `${base}/jobs/${job}/pages/${encodeURIComponent(name)}`
+export const phoneFileUrl = (id: string, file: string) => `${base}/phone/${id}/files/${encodeURIComponent(file)}`
 export const gradesUrl = (job: string) => `${base}/jobs/${job}/grades.csv`

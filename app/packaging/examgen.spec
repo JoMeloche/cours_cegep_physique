@@ -8,6 +8,7 @@ hidden = collect_submodules("uvicorn") + ["examgen.api", "sympy", "multipart", "
 datas = [
     (os.path.join(backend, "examgen", "templates"), os.path.join("examgen", "templates")),
     (os.path.join(backend, "examgen", "static"), os.path.join("examgen", "static")),
+    (os.path.join(backend, "examgen", "phone"), os.path.join("examgen", "phone")),
 ]
 
 a = Analysis([os.path.join(backend, "examgen", "desktop.py")], pathex=[backend], hiddenimports=hidden, datas=datas,

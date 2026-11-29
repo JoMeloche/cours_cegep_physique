@@ -13,6 +13,7 @@ hidden = collect_submodules("uvicorn") + collect_submodules("webview.platforms")
 datas = [
     (os.path.join(backend, "examgen", "templates"), os.path.join("examgen", "templates")),
     (os.path.join(backend, "examgen", "static"), os.path.join("examgen", "static")),
+    (os.path.join(backend, "examgen", "phone"), os.path.join("examgen", "phone")),
 ]
 
 a = Analysis([os.path.join(SPECPATH, "examgen_linux.py")], pathex=[backend], hiddenimports=hidden, datas=datas,

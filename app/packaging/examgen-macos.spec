@@ -11,6 +11,7 @@ hidden = collect_submodules("uvicorn") + collect_submodules("webview.platforms")
 datas = [
     (os.path.join(backend, "examgen", "templates"), os.path.join("examgen", "templates")),
     (os.path.join(backend, "examgen", "static"), os.path.join("examgen", "static")),
+    (os.path.join(backend, "examgen", "phone"), os.path.join("examgen", "phone")),
 ]
 icon = os.path.join(SPECPATH, "build", "ExamGen.icns")
 
