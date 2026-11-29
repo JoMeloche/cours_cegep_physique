@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
   AlertTriangle, ArrowLeftRight, Clock, Download, FileCheck2, FolderOpen, Loader2, Lock, Minus, Plus,
@@ -19,8 +19,16 @@ import {
 import { cn, durationText, examLabel, fileBaseName, frNumber, isoDate, sessionCode } from '@/lib/utils'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '@/lib/auth'
+import { CopiesCard, CoverageView, DEFAULT_ADAPT, FormulaSheetRow, SeedBadge, SeedField } from '@/components/ExamExtras'
+import type { AdaptOptions } from '@/lib/api'
 
 const PROFS_KEY = 'examgen.professors.'
+const COPIES_KEY = 'examgen.copies.'
+
+/** Print and adapted-copy settings last used for this course on this browser. */
+function rememberedCopies(course: string): { copies?: number; duplex?: boolean; adaptOn?: boolean; adapt?: AdaptOptions } {
+  try { return JSON.parse(localStorage.getItem(COPIES_KEY + course) || '{}') || {} } catch { return {} }
+}
 
 /** Teachers last chosen for this course on this browser (co-taught courses keep their team). */
 function rememberedProfessors(course: string): string[] | null {
@@ -85,7 +93,16 @@ export default function Generate() {
   const [desktop, setDesktop] = useState(false)
   const { state: auth } = useAuth()
   const [includeShared, setIncludeShared] = useState(false)
+  const [makeup, setMakeup] = useState(false)
+  const [seedText, setSeedText] = useState('')
+  const [copies, setCopies] = useState(0)
+  const [duplex, setDuplex] = useState(true)
+  const [adaptOn, setAdaptOn] = useState(false)
+  const [adapt, setAdapt] = useState<AdaptOptions>(DEFAULT_ADAPT)
+  const [sheetAvailable, setSheetAvailable] = useState<boolean | null>(null)
   const location = useLocation()
+  // « Refaire » in Examens produits: the whole request of an earlier exam, applied once the course is loaded
+  const restoring = useRef<ExamRequest | null>((location.state as { request?: ExamRequest } | null)?.request ?? null)
 
   useEffect(() => {
     Promise.all([api.config(), api.courses(), api.health()]).then(([cfg, cs, h]) => {
@@ -93,6 +110,14 @@ export default function Generate() {
       const def = cfg.default_professor || cfg.professors[0]
       setProfessors(def ? [def] : [])
       setNVersions(cfg.default_versions || 3)
+      if (cfg.adapted) setAdapt({ ...DEFAULT_ADAPT, ...cfg.adapted, versions: [] })
+      const r = restoring.current
+      if (r) {
+        const m = r.date.match(/^(\d{4})-(\d{2})-(\d{2})/)
+        if (m) setDate(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])))
+        setCourse(r.course); setExamNumber(r.exam_number)
+        return
+      }
       // opened from a course plan: /?course=203-SN3-RE&exam=1&date=2026-09-28
       const q = new URLSearchParams(location.search)
       const wanted = cs.find((c) => c.code === q.get('course'))
@@ -107,11 +132,39 @@ export default function Generate() {
 
   useEffect(() => {
     if (!course) return
+    setPlan(null); setResult(null); setLocked(new Set())
+    refreshSheet()
+    const r = restoring.current
+    if (r && r.course === course && r.exam_number === examNumber) {
+      restoring.current = null
+      setProfessors(r.professors ?? []); setDuration(r.duration_min); setNVersions(r.n_versions); setMode(r.mode)
+      setShuffle(r.shuffle_conceptual !== false); setMakeup(!!r.makeup); setSeedText(r.seed ? String(r.seed) : '')
+      setCopies(r.print_copies ?? 0); setDuplex(r.duplex !== false)
+      setAdaptOn(!!r.adapted); if (r.adapted) setAdapt({ ...DEFAULT_ADAPT, ...r.adapted })
+      if (r.exam_def) setExamDef(r.exam_def)
+      const locks = { ...(r.locks ?? {}), ...(r.swaps ?? {}) }
+      setLocked(new Set(Object.keys(locks)))
+      runPlan({ ...r, locks, swaps: {} })
+      toast.success('Examen rouvert avec son numéro de tirage', { description: 'Exportez-le pour refaire les mêmes PDF.' })
+      return
+    }
     const remembered = rememberedProfessors(course)
     if (remembered?.length) setProfessors(remembered)
+    const c = rememberedCopies(course)
+    setCopies(c.copies ?? 0); setDuplex(c.duplex !== false); setAdaptOn(!!c.adaptOn)
+    if (c.adapt) setAdapt({ ...DEFAULT_ADAPT, ...c.adapt })
     api.examDef(course, examNumber).then((d) => { setExamDef(d); setDuration(d.duration_min || 120) })
-    setPlan(null); setResult(null); setLocked(new Set())
-  }, [course, examNumber])
+  }, [course, examNumber]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  function refreshSheet() {
+    if (!course) return
+    api.formulaSheet(course, examNumber).then((r) => setSheetAvailable(!!r.text.trim())).catch(() => setSheetAvailable(null))
+  }
+
+  useEffect(() => {
+    if (!course) return
+    try { localStorage.setItem(COPIES_KEY + course, JSON.stringify({ copies, duplex, adaptOn, adapt: { ...adapt, versions: [] } })) } catch { /* private mode */ }
+  }, [course, copies, duplex, adaptOn, adapt])
 
   const courseObj = courses.find((c) => c.code === course)
   const topicLabel = (t: string) => courseObj?.topics.find((x) => x.name === t)?.label ?? t.replace(/_/g, ' ')
@@ -122,6 +175,8 @@ export default function Generate() {
     return {
       course, exam_number: examNumber, date: isoDate(date), professors, duration_min: duration, n_versions: nVersions,
       mode, shuffle_conceptual: shuffle, shuffle_choices: shuffle, include_shared: auth.sharing && includeShared, exam_def: examDef ? { ...examDef, duration_min: duration } : undefined,
+      makeup, print_copies: copies, duplex, adapted: adaptOn ? { ...adapt, enabled: true } : null,
+      seed: seedText ? Number(seedText) : undefined,
       ...extra,
     }
   }
@@ -151,14 +206,18 @@ export default function Generate() {
   }
 
   const generate = () => runPlan(buildRequest({ locks: currentLocks(plan, true) }))
+  /** « Nouvelles valeurs »: a new draw, even when a draw number was typed. */
+  const redraw = () => { setSeedText(''); runPlan(buildRequest({ locks: currentLocks(plan, true), seed: undefined })) }
 
   async function doExport() {
     if (!lastReq) return
     setBusy('export')
     try {
-      const r = await api.exportExam(lastReq)
+      // print and adapted-copy options may change after the preview without changing the questions
+      const r = await api.exportExam({ ...lastReq, print_copies: copies, duplex, adapted: adaptOn ? { ...adapt, enabled: true } : null,
+        exam_def: lastReq.exam_def && examDef ? { ...lastReq.exam_def, formula_sheet: examDef.formula_sheet } : lastReq.exam_def })
       setResult(r)
-      toast.success(`${r.files.length} PDF créés`)
+      toast.success(`${r.files.length} PDF créés`, { description: `Numéro de tirage ${r.seed}` })
       r.warnings.forEach((w) => toast.warning(w))
     } catch (e) { toast.error((e as Error).message, { duration: 12000 }) } finally { setBusy(null) }
   }
@@ -303,6 +362,12 @@ export default function Generate() {
                   <div className="flex h-9 items-center gap-2 text-sm"><Switch checked={shuffle} onChange={setShuffle} aria-label="Mélanger les questions conceptuelles et les choix" />{shuffle ? 'Oui' : 'Non'}</div>
                 </Field>
               </div>
+              <Field label="Type d'examen" hint={makeup ? 'Aucune question des versions régulières déjà exportées pour cette session : pour un élève absent ou malade.' : undefined}>
+                <Segmented value={makeup ? 'makeup' : 'regular'} onChange={(v) => { const m = v === 'makeup'; setMakeup(m); if (m) setNVersions(1); else setNVersions(config?.default_versions || 3) }} options={[
+                  { value: 'regular', label: 'Examen régulier' },
+                  { value: 'makeup', label: 'Reprise' },
+                ]} />
+              </Field>
               <Field label="Versions différentes par">
                 <Segmented value={mode} onChange={setMode} options={[
                   { value: 'same', label: 'Valeurs seulement' },
@@ -314,9 +379,18 @@ export default function Generate() {
                   <div className="flex h-9 items-center gap-2 text-sm"><Switch checked={includeShared} onChange={setIncludeShared} aria-label="Inclure les questions partagées" />{includeShared ? 'Incluses' : 'Ma banque seulement'}</div>
                 </Field>
               )}
-              <div className="rounded-lg bg-muted px-3 py-2 font-mono text-xs text-muted-foreground">{fileName}</div>
+              <SeedField value={seedText} onChange={setSeedText} />
+              <div className="rounded-lg bg-muted px-3 py-2 font-mono text-xs text-muted-foreground">{makeup ? fileName.replace(/_v1\.pdf$/, '_reprise.pdf') : fileName}</div>
             </CardBody>
           </Card>
+
+          <CopiesCard copies={copies} onCopies={setCopies} duplex={duplex} onDuplex={setDuplex} adaptOn={adaptOn} onAdaptOn={setAdaptOn}
+            adapt={adapt} onAdapt={setAdapt} nVersions={nVersions} duration={duration} />
+
+          {examDef && course && (
+            <FormulaSheetRow course={course} exam={examNumber} enabled={examDef.formula_sheet !== false} available={sheetAvailable}
+              onEnabled={(v) => setExamDef({ ...examDef, formula_sheet: v })} onChanged={refreshSheet} />
+          )}
 
           {examDef && courseObj && (
             <StructureEditor def={examDef} onChange={setExamDef} topics={courseObj.topics.map((t) => ({ value: t.name, label: t.label }))}
@@ -343,10 +417,14 @@ export default function Generate() {
           {plan && version && stats && (
             <Card>
               <CardHeader
-                title={<span className="flex items-center gap-3">Aperçu <Badge tone="primary">{plan.session}</Badge></span>}
+                title={<span className="flex items-center gap-3">Aperçu <Badge tone="primary">{plan.session}</Badge>{makeup && <Badge tone="warning">Reprise</Badge>}</span>}
                 description={<span className="font-mono text-xs">{version.basename}.pdf</span>}
-                action={<Button variant="outline" size="sm" onClick={generate} disabled={!!busy}><RefreshCw className="h-3.5 w-3.5" />Nouvelles valeurs</Button>} />
+                action={<Button variant="outline" size="sm" onClick={redraw} disabled={!!busy}><RefreshCw className="h-3.5 w-3.5" />Nouvelles valeurs</Button>} />
               <CardBody className="space-y-5">
+                <SeedBadge seed={plan.seed} onReuse={seedText === String(plan.seed) ? undefined : () => { setSeedText(String(plan.seed)); toast.success(`Le numéro ${plan.seed} sera réutilisé`, { description: 'Videz le champ « Numéro de tirage » pour revenir aux tirages au hasard.' }) }} />
+                {makeup && plan.excluded !== undefined && plan.excluded > 0 && (
+                  <p className="text-xs text-muted-foreground">{plan.excluded} question{plan.excluded > 1 ? 's' : ''} de l'examen régulier mise{plan.excluded > 1 ? 's' : ''} de côté.</p>
+                )}
                 {plan.versions.length > 1 && (
                   <div className="flex flex-wrap gap-2">
                     {plan.versions.map((v) => (
@@ -375,6 +453,7 @@ export default function Generate() {
                     </div>
                   )
                 })}
+                {plan.coverage && <CoverageView c={plan.coverage} />}
                 {plan.warnings.length > 0 && (
                   <div className="space-y-1 rounded-lg bg-warning/10 p-3 text-sm text-warning">
                     {plan.warnings.map((w) => <div key={w} className="flex gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{w}</div>)}
@@ -396,7 +475,7 @@ export default function Generate() {
                   <a key={f.name} href={f.url} target="_blank" rel="noreferrer"
                     onClick={(e) => { if (desktop) { e.preventDefault(); api.open(f.path) } }}
                     className={cn('flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm hover:bg-muted', isSol(f.name) && 'bg-accent/40')}>
-                    <FileText2 solution={isSol(f.name)} />
+                    <FileText2 solution={isSol(f.name)} kind={f.kind} />
                     <span className="truncate font-mono text-xs">{f.name}</span>
                   </a>
                 ))}
@@ -423,7 +502,15 @@ export default function Generate() {
   )
 }
 
-function FileText2({ solution }: { solution: boolean }) {
+const KIND_BADGE: Record<string, { label: string; title: string; cls: string }> = {
+  key: { label: 'CLÉ', title: 'Clé de correction : toutes les versions côte à côte', cls: 'bg-success/15 text-success' },
+  print: { label: 'IMP', title: 'Fichier d’impression : versions en alternance', cls: 'bg-warning/15 text-warning' },
+  adapted: { label: 'ADA', title: 'Copie adaptée', cls: 'bg-accent text-primary' },
+}
+
+export function FileText2({ solution, kind }: { solution: boolean; kind?: string }) {
+  const k = kind ? KIND_BADGE[kind] : undefined
+  if (k) return <span title={k.title} className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-md text-[10px] font-bold', k.cls)}>{k.label}</span>
   return <span className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-md text-[10px] font-bold', solution ? 'bg-primary text-primary-foreground' : 'bg-danger/10 text-danger')}>{solution ? 'SOL' : 'PDF'}</span>
 }
 

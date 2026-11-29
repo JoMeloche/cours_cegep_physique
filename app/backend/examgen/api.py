@@ -548,9 +548,9 @@ def zip_export(course: str, folder: str, which: str = Query("all", pattern="^(al
     suffix = _sol_suffix(L)
     pdfs = sorted(d.glob("*.pdf"))
     if which == "exams":
-        pdfs = [f for f in pdfs if not f.stem.endswith(suffix)]
+        pdfs = [f for f in pdfs if _file_kind(f.name, suffix) in {"exam", "adapted"}]
     elif which == "solutions":
-        pdfs = [f for f in pdfs if f.stem.endswith(suffix)]
+        pdfs = [f for f in pdfs if _file_kind(f.name, suffix) in {"solution", "key"}]
     if not pdfs:
         raise HTTPException(404, "Aucun PDF dans cet examen")
     import zipfile
