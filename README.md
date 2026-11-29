@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="ExamGen : examens, échéancier, laboratoires et quiz Moodle pour un cours de cégep" width="100%">
+  <img src="docs/assets/banner.svg" alt="CourseGen : examens, échéancier, laboratoires et quiz Moodle pour un cours de cégep" width="100%">
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
   <a href="CHANGELOG.md">Nouveautés</a>
 </p>
 
-**ExamGen 2** prépare toute la session d'un cours de cégep à partir de vos fichiers LaTeX. Les **examens**, l'**échéancier**
+**CourseGen** (anciennement ExamGen) prépare toute la session d'un cours de cégep à partir de vos fichiers LaTeX. Les **examens**, l'**échéancier**
 daté jour par jour, les **laboratoires** et les **quiz** viennent de la même banque et restent liés : déplacez une
 séance, et la date de remise du labo, la fermeture du quiz et la date de l'examen suivent. Un clic produit ensuite
 le cours complet pour **Moodle**.
@@ -32,6 +32,11 @@ le cours complet pour **Moodle**.
 La version 1 ne faisait que les examens. Elle les fait toujours : vous choisissez le cours, le numéro d'examen, la date
 et la durée ; l'application choisit les questions, tire de nouvelles valeurs pour chaque version, calcule les solutions
 et produit un PDF d'examen et un PDF de solutionnaire par version, par exemple `203-NYC-05_Examen_1_A26_v1.pdf`.
+
+> [!NOTE]
+> Seul le nom du projet change : les installateurs, l'application, la commande `examgen` et l'image Docker gardent
+> leur nom actuel (`ExamGen-Setup.exe`, `ExamGen.app`, `ghcr.io/jomeloche/exam_cegep_physique`), et les commandes
+> d'installation et de mise à jour ci-dessous restent les mêmes.
 
 <p align="center">
   <picture>
@@ -89,6 +94,13 @@ et produit un PDF d'examen et un PDF de solutionnaire par version, par exemple `
   examens produits, avec les sous-dossiers `Examens`, `Echeancier`, `Laboratoires`, `Quiz` et `Moodle`, partagé par
   tous les groupes. Les examens du cours s'y enregistrent.
 
+<table>
+  <tr>
+    <td width="62%"><img src="docs/assets/echeancier.png" alt="Écran Échéancier : séances à gauche, aperçu daté de l'échéancier à droite"><p align="center"><sub>Écran Échéancier : séances et aperçu daté</sub></p></td>
+    <td width="38%"><img src="docs/assets/echeancier-pdf.png" alt="Échéancier en PDF : dates, séances, notions, laboratoires et locaux"><p align="center"><sub>L'échéancier en PDF</sub></p></td>
+  </tr>
+</table>
+
 ### 🧪 Laboratoires
 
 Une banque de laboratoires en LaTeX, comme les questions (`labs/<cours>/<nom>.yaml` + `.tex`), avec éditeur et aperçu PDF.
@@ -97,6 +109,13 @@ chaleur » au centre. L'encadré **Travail à remettre** existe en plusieurs var
 complet…) : chaque échéancier choisit la sienne ou écrit un texte propre à la session. Liée à une séance, le labo reçoit
 son numéro et sa date de remise (par défaut, la période de labo suivante). PDF d'un labo ou ZIP de tous les labos de la
 session. Format : [docs/lab_format.md](docs/lab_format.md).
+
+<table>
+  <tr>
+    <td width="60%"><img src="docs/assets/labs.png" alt="Écran Laboratoires : banque de labos et éditeur LaTeX"><p align="center"><sub>Banque de laboratoires</sub></p></td>
+    <td width="40%"><img src="docs/assets/lab-pdf.png" alt="Laboratoire 8 en PDF avec le cours en haut à gauche et A26 en haut à droite"><p align="center"><sub>Le labo imprimé, en-tête A26</sub></p></td>
+  </tr>
+</table>
 
 ### ✅ Quiz et Moodle
 
@@ -109,6 +128,13 @@ session. Format : [docs/lab_format.md](docs/lab_format.md).
   une section par semaine avec ses séances et un encadré « À faire », l'échéancier en PDF et l'agenda `.ics` des étudiants, les quiz avec leurs dates,
   chaque labo en PDF avec un devoir « Travail à remettre », un devoir par remise et les examens dans le calendrier du
   cours. Détails : [docs/moodle_course.md](docs/moodle_course.md).
+
+<table>
+  <tr>
+    <td width="60%"><img src="docs/assets/quiz.png" alt="Écran Quiz : quiz de préparation liés aux séances, dates d'ouverture et de fermeture"><p align="center"><sub>Quiz de préparation liés aux séances</sub></p></td>
+    <td width="40%"><img src="docs/assets/moodle.png" alt="Fenêtre Cours Moodle (.mbz) : organisation des sections, devoirs, calendrier .ics"><p align="center"><sub>Export du cours complet pour Moodle</sub></p></td>
+  </tr>
+</table>
 
 ### 👥 Partage et comptes
 
@@ -263,14 +289,17 @@ décrit dans [docs/securite.md](docs/securite.md).
 
 <p align="center"><a href="#readme">Français</a> · <b>English</b></p>
 
-# ExamGen 2 (English)
+# CourseGen (English)
 
-**ExamGen 2** builds a whole semester of a college course from your LaTeX files. **Exams**, a day-by-day dated
+**CourseGen** (formerly ExamGen) builds a whole semester of a college course from your LaTeX files. **Exams**, a day-by-day dated
 **schedule** (échéancier), **labs** and **quizzes** come from the same bank and stay linked: move a session and the lab
 due date, the quiz deadline and the exam date follow. One click then exports the complete course to **Moodle**.
 Version 1 was an exam generator only; it still does that, with one exam PDF and one solution PDF per version
 (e.g. `203-NYC-05_Examen_1_A26_v1.pdf`). The interface is in French; it was built for Québec cégeps but works for any
-course that uses LaTeX.
+course that uses LaTeX. Only the project name changed: the installers, the app, the `examgen` command and the Docker
+image keep their current names, so the install and update commands below are unchanged.
+
+<p align="center"><img src="docs/assets/echeancier.png" alt="Échéancier screen: sessions on the left, dated schedule preview on the right" width="100%"></p>
 
 ## ✨ Features
 
