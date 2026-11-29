@@ -6,7 +6,17 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [2.1.1] - 2026-11-29
+
 ### Ajouté / Added
+- **Correction assistée** (IA locale avec Ollama, rien n'est envoyé sur Internet) : lit les copies numérisées ou
+  photographiées (nom, version, réponse finale de chaque partie) et l'application compare chaque réponse à la clé de la
+  version de l'étudiant, avec une tolérance ; les lectures douteuses, unités différentes, préfixes oubliés et erreurs de
+  signe sont signalés. Pour les rapports de laboratoire, l'IA propose des points et des commentaires selon la grille.
+  L'enseignant confirme chaque copie. Désactivée tant qu'aucun serveur Ollama n'est entré dans Paramètres (application
+  web : variable `EXAMGEN_OLLAMA_URL`). Guide : `docs/correction_ia.md`.
+  Assisted grading with a local AI (Ollama): reads scanned copies, the app checks answers against each version's key;
+  lab report scoring suggestions from the grading grid; the teacher confirms every copy.
 - **Diapositives de chaque cours** (écran Échéancier, « Ajouter les diapositives » sous chaque séance) : téléversez le
   PowerPoint (.pptx, .ppt, .odp, .key) d'une séance ; l'application le convertit en PDF avec LibreOffice. Sans
   LibreOffice (ou si la conversion échoue), téléversez le PDF vous-même. Les fichiers vont dans `slides/<cours>/` de la
@@ -209,7 +219,8 @@ Première version publique / First public release.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.0...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.1...HEAD
+[2.1.1]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v1.0.1...v2.0.0
 [1.0.1]: https://github.com/JoMeloche/exam_cegep_physique/compare/v1.0.0...v1.0.1
