@@ -9,6 +9,7 @@ import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
+import { MoodleCourseDialog } from '@/components/MoodleCourseDialog'
 import { Field, Input, Textarea } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Segmented } from '@/components/ui/switch'
@@ -49,7 +50,7 @@ export default function Planner() {
   const [labBusy, setLabBusy] = useState<string | null>(null)
   const [pdf, setPdf] = useState<string | null>(null)
   const [newOpen, setNewOpen] = useState(false)
-  const [dialog, setDialog] = useState<'duplicate' | 'import' | 'shared' | 'share' | null>(null)
+  const [dialog, setDialog] = useState<'duplicate' | 'import' | 'shared' | 'share' | 'moodle' | null>(null)
   const [desktop, setDesktop] = useState(false)
   const { state: auth } = useAuth()
   useEffect(() => { api.health().then((h) => setDesktop(h.desktop)).catch(() => {}) }, [])
@@ -205,6 +206,7 @@ export default function Planner() {
                 <Share2 className="h-4 w-4" />{plans.find((p) => p.course === plan.course && p.name === plan.name)?.my_share ? 'Partagé' : 'Partager'}
               </Button>
             )}
+            <Button variant="outline" onClick={() => setDialog('moodle')} title="Tout le cours dans une sauvegarde Moodle (.mbz) à restaurer : semaines, labos, remises, quiz, examens"><GraduationCap className="h-4 w-4" />Moodle</Button>
             <Button variant="outline" onClick={exportCourse} title="Tout le cours dans un fichier .cours : échéancier, calendrier, examens, questions, labos, quiz"><Download className="h-4 w-4" />Exporter</Button>
             <Button variant="outline" onClick={makePdf} disabled={busy !== null}>
               {busy === 'pdf' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}PDF
@@ -268,6 +270,8 @@ export default function Planner() {
           title={`${plan.course} · ${plan.name}`} onChanged={refreshLists} />
       )}
 
+      {plan && <MoodleCourseDialog open={dialog === 'moodle'} onOpenChange={(v) => setDialog(v ? 'moodle' : null)} plan={plan}
+        calendar={calendar ?? undefined} dirty={isDirty} />}
       <Dialog open={!!pdf} onOpenChange={(v) => !v && setPdf(null)} title="Échéancier (PDF)" className="max-w-5xl"
         description={pdf && <a className="font-medium text-primary hover:underline" href={`/api/previews/${pdf}.pdf`} download={`${plan?.course}_${plan?.name}_echeancier.pdf`}>Télécharger le PDF</a>}>
         {pdf && <PdfView title="Échéancier" url={`/api/previews/${pdf}.pdf`} className="h-[70vh]" />}
