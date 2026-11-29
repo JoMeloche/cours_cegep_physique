@@ -6,6 +6,8 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [2.1.1] - 2026-11-29
+
 ### Ajouté / Added
 - **Saisie des notes** : les notes de chaque examen produit (régulier ou reprise) et de chaque laboratoire, par partie
   de question ou par critère, avec groupe, professeur et version ; collage depuis Excel / CSV, gabarit CSV. Les copies
@@ -15,10 +17,10 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   médianes, taux de réussite, répartition, comparaison par professeur / session / cours / groupe, tendances par session,
   écart entre versions, α de Cronbach, réussite et discrimination par question et par partie, réussite par thème, par
   type de question et par critère de laboratoire, étudiants à suivre.
-
-## [2.1.1] - 2026-11-29
-
-### Ajouté / Added
+- **Copies envoyées depuis un téléphone** (Correction assistée) : un code QR sur « Nouvelle correction » ouvre
+  l'appareil photo du téléphone ; chaque copie photographiée arrive dans l'application en un PDF, sans passer par la
+  galerie (lien valide 30 minutes). Guide d'installation d'Ollama pour Windows, macOS et Linux et configurations
+  conseillées dans `docs/correction_ia.md`. Send copies from a phone through a QR code; Ollama install guide.
 - **Correction assistée** (IA locale avec Ollama, rien n'est envoyé sur Internet) : lit les copies numérisées ou
   photographiées (nom, version, réponse finale de chaque partie) et l'application compare chaque réponse à la clé de la
   version de l'étudiant, avec une tolérance ; les lectures douteuses, unités différentes, préfixes oubliés et erreurs de
