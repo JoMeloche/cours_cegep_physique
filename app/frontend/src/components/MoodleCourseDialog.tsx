@@ -12,13 +12,15 @@ import {
 const STORE = 'examgen.moodleCourse'
 
 function loadOptions(): MoodleCourseOptions {
-  const d: MoodleCourseOptions = { layout: 'themes', newest_first: true, reveal_weeks: false, due_time: '23:59', hand_in_assignments: true }
+  const d: MoodleCourseOptions = { layout: 'themes', newest_first: true, reveal_weeks: false, due_time: '23:59', hand_in_assignments: true, calendar_file: true }
   try { return { ...d, ...JSON.parse(localStorage.getItem(STORE) || '{}') } } catch { return d }
 }
 
 /** The whole course (weeks, Échéancier, labs, assignments, quizzes, exams) as a Moodle backup to restore. */
-export function MoodleCourseDialog({ open, onOpenChange, plan, calendar, dirty }: {
+export function MoodleCourseDialog({ open, onOpenChange, plan, calendar, dirty, group }: {
   open: boolean; onOpenChange: (v: boolean) => void; plan: CoursePlan; calendar?: SemesterCalendar; dirty: boolean
+  /** the group whose dates the course takes (one Moodle backup per group) */
+  group?: string
 }) {
   const [o, setO] = useState<MoodleCourseOptions>(loadOptions)
   const [busy, setBusy] = useState(false)
@@ -33,7 +35,7 @@ export function MoodleCourseDialog({ open, onOpenChange, plan, calendar, dirty }
   async function build() {
     setBusy(true)
     try {
-      const r = await api.moodleCourse(plan, o, calendar)
+      const r = await api.moodleCourse(plan, o, calendar, group)
       setResult(r)
       if (r.path) api.open(r.path, true).catch(() => {})
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
@@ -41,7 +43,7 @@ export function MoodleCourseDialog({ open, onOpenChange, plan, calendar, dirty }
 
   const rep = result?.report
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Cours Moodle (.mbz)" className="max-w-2xl"
+    <Dialog open={open} onOpenChange={onOpenChange} title={plan.groups.length > 1 && group ? `Cours Moodle (.mbz) · groupe ${group}` : 'Cours Moodle (.mbz)'} className="max-w-2xl"
       description="Tout le cours dans une sauvegarde Moodle : une section par semaine, l'échéancier, les laboratoires et leurs remises, les quiz avec leurs dates, les examens. Dans Moodle : Administration du cours › Restauration.">
       <div className="space-y-4">
         <Field label="Organisation">
@@ -62,6 +64,10 @@ export function MoodleCourseDialog({ open, onOpenChange, plan, calendar, dirty }
           <label className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm">
             <span>Devoir pour chaque « À remettre »<span className="block text-xs text-muted-foreground">En plus des travaux de labo</span></span>
             <Switch checked={!!o.hand_in_assignments} onChange={(v) => set({ hand_in_assignments: v })} aria-label="Devoir pour chaque remise" />
+          </label>
+          <label className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm">
+            <span>Calendrier .ics pour les étudiants<span className="block text-xs text-muted-foreground">À importer dans Google Agenda, Apple ou Outlook</span></span>
+            <Switch checked={o.calendar_file !== false} onChange={(v) => set({ calendar_file: v })} aria-label="Calendrier .ics pour les étudiants" />
           </label>
           <Field label="Heure limite des remises" hint="Sauf si l'encadré du labo donne l'heure (« à 8 h 10 »)">
             <Input type="time" value={o.due_time ?? '23:59'} onChange={(e) => set({ due_time: e.target.value })} />

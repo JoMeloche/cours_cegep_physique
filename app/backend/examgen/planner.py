@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +26,7 @@ KINDS = {"theorie": "Théorie", "labo": "Laboratoire"}
 KIND_SHORT = {"theorie": "Théo", "labo": "Labo"}
 CODE_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 LAB_ID_RE = re.compile(r"^[A-Za-z0-9_-]+/[A-Za-z0-9_-]+$")
+GROUP_SUFFIX_RE = re.compile(r"\s*[·•,–—-]?\s*\bgr(?:ou)?pe?\s+\S+\s*$", re.I)
 LAB_NUM_RE = re.compile(r"\blabo(?:ratoire)?\s*(?:n[°o]\s*)?(\d{1,2})\b", re.I)
 
 
@@ -67,6 +68,23 @@ def date_short_fr(d: dt.date) -> str:
     """'ven. 21 août'"""
     day = "1er" if d.day == 1 else str(d.day)
     return f"{WEEKDAYS_SHORT[d.weekday()]} {day} {MONTHS_SHORT[d.month - 1]}"
+
+
+_CLOCK_RE = re.compile(r"\s*(\d{1,2})\s*(?:[:h]\s*(\d{2})?)?\s*", re.I)
+
+
+def parse_clock(v: Any, what: str = "Heure") -> dt.time:
+    """'13:00', '8h15', '8 h', 13, a datetime.time -> datetime.time."""
+    if isinstance(v, dt.time):
+        return v.replace(second=0, microsecond=0)
+    if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 23:
+        return dt.time(v, 0)
+    if isinstance(v, int) and not isinstance(v, bool) and 60 <= v < 1440:  # YAML reads a bare 13:00 as 780 (base 60)
+        return dt.time(v // 60, v % 60)
+    m = _CLOCK_RE.fullmatch(str(v or ""))
+    if not m or int(m.group(1)) > 23 or int(m.group(2) or 0) > 59:
+        raise PlanError(f"{what} invalide : {v!r} (HH:MM)")
+    return dt.time(int(m.group(1)), int(m.group(2) or 0))
 
 
 def hours_text(h: float | None) -> str:
@@ -191,6 +209,7 @@ class Meeting:
     kind: str = "theorie"         # theorie | labo
     hours: float = 0.0
     room: str = ""
+    start: dt.time | None = None  # class start time, e.g. 13:00 (timed events in the .ics)
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "Meeting":
@@ -205,10 +224,13 @@ class Meeting:
             raise PlanError(f"Durée invalide : {d.get('hours')!r}") from exc
         if not 0 <= hours <= 12:
             raise PlanError(f"Durée invalide : {hours} h")
-        return cls(weekday_index(d.get("day")), kind, hours, str(d.get("room") or "").strip())
+        start = parse_clock(d["start"], "Heure de début") if d.get("start") not in (None, "") else None
+        return cls(weekday_index(d.get("day")), kind, hours, str(d.get("room") or "").strip(), start)
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {"day": WEEKDAYS[self.day], "kind": self.kind}
+        if self.start:
+            out["start"] = f"{self.start:%H:%M}"
         if self.hours:
             out["hours"] = int(self.hours) if float(self.hours).is_integer() else self.hours
         if self.room:
@@ -293,36 +315,165 @@ _SESSION_KEYS = {"kind", "topics", "activity", "due", "exam", "note", "lab", "la
 
 
 @dataclass
+class Group:
+    """One group of a course: its weekly schedule, and the days that differ from the semester calendar for it.
+
+    Every group of an échéancier follows the same list of sessions (topics, labs, exams, quizzes); only the dates
+    change, because each group meets on other days."""
+    code: str = ""                # "2", "00001", "A" … (printed: « Groupe 2 »)
+    title: str = ""               # title of this group's échéancier (default: the plan's title, with the group)
+    meetings: list[Meeting] = field(default_factory=list)
+    days_off: list[DayOff] = field(default_factory=list)   # extra days without class for this group only
+    swaps: list[Swap] = field(default_factory=list)        # extra day swaps for this group only
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> "Group":
+        d = d or {}
+        code = str(d.get("code") if d.get("code") is not None else d.get("group") or "").strip()
+        if len(code) > 40 or "/" in code:
+            raise PlanError(f"Groupe invalide : {code!r}")
+        meetings = [Meeting.from_dict(m) for m in d.get("meetings") or []]
+        if len({(m.day, m.kind) for m in meetings}) != len(meetings):
+            raise PlanError("Deux périodes du même type le même jour : fusionnez-les en une seule"
+                            + (f" (groupe {code})" if code else ""))
+        cal = Calendar.from_dict("x", {"start": "2000-01-01", "end": "2000-01-01", "days_off": d.get("days_off") or [],
+                                       "swaps": d.get("swaps") or []})
+        return cls(code=code, title=str(d.get("title") or "").strip(),
+                   meetings=sorted(meetings, key=lambda m: (m.day, m.kind)), days_off=cal.days_off, swaps=cal.swaps)
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"code": self.code}
+        if self.title:
+            out["title"] = self.title
+        out["meetings"] = [m.to_dict() for m in self.meetings]
+        if self.days_off:
+            out["days_off"] = [o.to_dict() for o in self.days_off]
+        if self.swaps:
+            out["swaps"] = [s.to_dict() for s in self.swaps]
+        return out
+
+    @property
+    def simple(self) -> bool:
+        """Nothing but a code and a schedule: can be written in the one-group form of the file."""
+        return not (self.title or self.days_off or self.swaps)
+
+
+@dataclass
 class CoursePlan:
+    """An échéancier: the ordered sessions of a course for one semester, and the groups that follow them.
+
+    The file holds either one group (top-level `group:` and `meetings:`, as before 2.0) or a list:
+
+        groups:
+        - code: '1'
+          meetings: [{day: mardi, kind: theorie, hours: 2}, {day: jeudi, kind: labo, hours: 3}]
+        - code: '2'
+          meetings: [{day: lundi, kind: labo, hours: 3}, {day: vendredi, kind: theorie, hours: 2}]
+          days_off: [{date: '2026-11-02', label: Sortie au musée}]
+        sessions: [...]
+
+    Code that dates sessions works on one group at a time: `plan.for_group("2")` is the plan as group 2 sees it
+    (its `meetings`, `group` and title), sharing the same session objects."""
     course: str
     name: str
     calendar: str
     title: str = ""
-    group: str = ""
     intro: str = ""               # a line under the title, e.g. which textbook the sections refer to
-    meetings: list[Meeting] = field(default_factory=list)
+    teacher: str = ""             # names the course folder: <teacher>/<session>/<course>/ (planner.course_folder)
+    groups: list[Group] = field(default_factory=lambda: [Group()])
     sessions: list[Session] = field(default_factory=list)
+    n_groups: int = 0             # in a view from for_group(): how many groups the whole plan has
 
     @classmethod
     def from_dict(cls, course: str, name: str, d: dict[str, Any]) -> "CoursePlan":
         d = d or {}
-        meetings = [Meeting.from_dict(m) for m in d.get("meetings") or []]
-        if len({(m.day, m.kind) for m in meetings}) != len(meetings):
-            raise PlanError("Deux périodes du même type le même jour : fusionnez-les en une seule")
+        raw = d.get("groups")
+        if raw:
+            if not isinstance(raw, list):
+                raise PlanError("« groups » doit être une liste de groupes")
+            groups = [Group.from_dict(g if isinstance(g, dict) else {"code": g}) for g in raw]
+        else:
+            groups = [Group.from_dict({"code": d.get("group") or "", "meetings": d.get("meetings") or []})]
+        if len(groups) > 1:
+            codes = [g.code for g in groups]
+            if any(not c for c in codes):
+                raise PlanError("Chaque groupe doit avoir un numéro quand l'échéancier en compte plusieurs")
+            dup = sorted({c for c in codes if codes.count(c) > 1})
+            if dup:
+                raise PlanError("Deux groupes portent le même numéro : " + ", ".join(dup))
+        if len(groups) > 30:
+            raise PlanError("Un échéancier ne peut pas compter plus de 30 groupes")
         return cls(course=check_code(course, "Cours"), name=check_code(name), calendar=check_code(d.get("calendar"), "Calendrier"),
-                   title=str(d.get("title") or "").strip(), group=str(d.get("group") or "").strip(),
-                   intro=str(d.get("intro") or "").strip(),
-                   meetings=sorted(meetings, key=lambda m: (m.day, m.kind)),
+                   title=str(d.get("title") or "").strip(), intro=str(d.get("intro") or "").strip(),
+                   teacher=str(d.get("teacher") or "").strip(), groups=groups,
                    sessions=[Session.from_dict(s) for s in d.get("sessions") or []])
 
-    def to_dict(self) -> dict[str, Any]:
+    def to_dict(self, *, as_groups: bool = False) -> dict[str, Any]:
+        """The file's content. One plain group keeps the one-group form (files stay readable by 1.x) unless
+        `as_groups`, which the API uses so the screen always gets a `groups` list."""
         out: dict[str, Any] = {"calendar": self.calendar}
-        for k in ("title", "group", "intro"):
+        for k in ("title", "intro", "teacher"):
             if getattr(self, k):
                 out[k] = getattr(self, k)
-        out["meetings"] = [m.to_dict() for m in self.meetings]
+        if not as_groups and len(self.groups) == 1 and self.groups[0].simple:
+            g = self.groups[0]
+            if g.code:
+                out["group"] = g.code
+            out["meetings"] = [m.to_dict() for m in g.meetings]
+        else:
+            out["groups"] = [g.to_dict() for g in self.groups]
         out["sessions"] = [s.to_dict() for s in self.sessions]
         return out
+
+    # the group this plan (or view) is about: the first one
+    @property
+    def active(self) -> Group:
+        return self.groups[0] if self.groups else Group()
+
+    @property
+    def group(self) -> str:
+        return self.active.code
+
+    @property
+    def meetings(self) -> list[Meeting]:
+        return self.active.meetings
+
+    @property
+    def group_codes(self) -> list[str]:
+        return [g.code for g in self.groups]
+
+    def find_group(self, code: str | None) -> Group:
+        code = str(code or "").strip()
+        if not code:
+            return self.active
+        for g in self.groups:
+            if g.code == code:
+                return g
+        raise PlanError(f"Groupe introuvable dans l'échéancier : {code}")
+
+    def for_group(self, code: str | None = None) -> "CoursePlan":
+        """The plan as one group sees it (default: the first group). Sessions are the same objects, so a change
+        to a session through the view is a change to the plan; save the plan itself, never the view."""
+        g = self.find_group(code)
+        title = g.title or self.title
+        if not g.title and self.title and len(self.groups) > 1 and g.code:
+            # a shared title names the group it was first written for: name this one instead
+            title = f"{GROUP_SUFFIX_RE.sub('', self.title)} · Groupe {g.code}"
+        return replace(self, title=title, groups=[g], n_groups=len(self.groups))
+
+    def views(self) -> list["CoursePlan"]:
+        """One view per group."""
+        return [self.for_group(g.code) for g in self.groups]
+
+
+def group_calendar(cal: Calendar, plan: CoursePlan) -> Calendar:
+    """The semester calendar with the active group's own days off and day swaps."""
+    g = plan.active
+    if not (g.days_off or g.swaps):
+        return cal
+    own = {s.date for s in g.swaps}
+    return replace(cal, days_off=sorted(cal.days_off + g.days_off, key=lambda o: o.date),
+                   swaps=sorted([s for s in cal.swaps if s.date not in own] + g.swaps, key=lambda s: s.date))
 
 
 # ------------------------------------------------------------------ the dated plan
@@ -339,6 +490,7 @@ class Row:
     swap_label: str = ""          # "Horaire du lundi"
     label: str = ""               # day-off label, or why the class is cancelled
     end: dt.date | None = None    # final-exam period
+    start: dt.time | None = None  # the meeting's start time, when known
 
     def to_dict(self, plan: CoursePlan) -> dict[str, Any]:
         s = plan.sessions[self.session] if self.session is not None else None
@@ -349,6 +501,7 @@ class Row:
             "slot_label": (f"{KIND_SHORT[self.kind]} {self.number}" if self.kind in KIND_SHORT and self.number else
                            "Examen final" if self.kind == "final" else ""),
             "hours": self.hours, "hours_label": hours_text(self.hours), "room": self.room, "session": self.session,
+            "start": f"{self.start:%H:%M}" if self.start else None,
             "swap_label": self.swap_label, "label": self.label,
             "topics": s.topics if s else [], "activity": s.activity if s else "", "due": s.due if s else [],
             "exam": s.exam if s else None, "note": s.note if s else "",
@@ -369,6 +522,8 @@ def week_number(cal: Calendar, d: dt.date) -> int:
 
 
 def build_schedule(cal: Calendar, plan: CoursePlan) -> Schedule:
+    """The dated plan of the plan's active group (the first one; use plan.for_group(code) for another)."""
+    cal = group_calendar(cal, plan)
     by_day: dict[int, list[Meeting]] = {}
     for m in plan.meetings:
         by_day.setdefault(m.day, []).append(m)
@@ -387,14 +542,15 @@ def build_schedule(cal: Calendar, plan: CoursePlan) -> Schedule:
             runs = by_day.get(sw.follows, [])
             follow_label = sw.label or f"Horaire du {WEEKDAYS[sw.follows]}"
             for m in runs:
-                r = Row(d, week_number(cal, d), "class", m.kind, hours=m.hours, room=m.room, swap_label=follow_label)
+                r = Row(d, week_number(cal, d), "class", m.kind, hours=m.hours, room=m.room, swap_label=follow_label,
+                        start=m.start)
                 rows.append(r)
                 slots[m.kind].append(r)
             if own and not runs:
                 rows.append(Row(d, week_number(cal, d), "cancelled", label=f"{follow_label} : pas de cours"))
         else:
             for m in own:
-                r = Row(d, week_number(cal, d), "class", m.kind, hours=m.hours, room=m.room)
+                r = Row(d, week_number(cal, d), "class", m.kind, hours=m.hours, room=m.room, start=m.start)
                 rows.append(r)
                 slots[m.kind].append(r)
         d += dt.timedelta(days=1)
@@ -618,6 +774,28 @@ class PlanStore:
             p.unlink()
             return True
         return False
+
+
+# ------------------------------------------------------------------ course folder
+COURSE_SUBFOLDERS = ("Examens", "Echeancier", "Laboratoires", "Quiz", "Moodle")
+
+
+def folder_name(s: str) -> str:
+    """A name usable as a folder on Windows, macOS and Linux."""
+    s = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", str(s or "")).strip(" ._")
+    return s[:80]
+
+
+def course_folder(exports_dir: Path, teacher: str, session: str, course_code: str, *, create: bool = False) -> Path:
+    """Where everything made for one course in one semester goes: <teacher>/<session>/<course>/, e.g.
+    exports/Jo Meloche/A26/203-NYC-05/, with Examens/, Echeancier/, Laboratoires/, Quiz/ and Moodle/. Every group
+    of the course shares it. Without a teacher name: <session>/<course>/."""
+    parts = [p for p in (folder_name(teacher), folder_name(session), folder_name(course_code)) if p]
+    d = Path(exports_dir).joinpath(*parts)
+    if create:
+        for sub in COURSE_SUBFOLDERS:
+            (d / sub).mkdir(parents=True, exist_ok=True)
+    return d
 
 
 # ------------------------------------------------------------------ PDF

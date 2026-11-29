@@ -420,7 +420,10 @@ def makeup_exclusions(lib: Library, req: ExamRequest) -> set[str]:
     out = {qid for qid, entries in load_usage(lib).items()
            for e in entries if e.get("exam") in tags and e.get("course") == req.course}
     folder = export_dir(lib, req)
-    for rec in (folder / "record.json", folder / "record_reprise.json"):
+    folders = [folder]
+    if lib.exports_dir.is_dir():  # also the course folders (Teacher/Session/Course/Examens/Examen_n_session)
+        folders += [d for d in lib.exports_dir.rglob(folder.name) if d != folder and req.course in d.parts]
+    for rec in (r for d in folders for r in (d / "record.json", d / "record_reprise.json")):
         if rec.is_file():
             try:
                 data = json.loads(rec.read_text(encoding="utf-8"))
@@ -831,9 +834,12 @@ def export_dir(lib: Library, req: ExamRequest) -> Path:
     return lib.exports_dir / req.course / f"Examen_{req.exam_number}_{session_code(req.date, lib.config.get('sessions'))}"
 
 
-def export_exam(lib: Library, plan: ExamPlan, *, record_usage: bool = True, keep_tex: bool = True) -> ExportResult:
+def export_exam(lib: Library, plan: ExamPlan, *, record_usage: bool = True, keep_tex: bool = True,
+                root: Path | None = None) -> ExportResult:
+    """Compile every version. `root`: the folder that receives Examen_<n>_<session> (default exports/<course>/),
+    e.g. the course folder's Examens/ (planner.course_folder)."""
     req = plan.request
-    folder = export_dir(lib, req)
+    folder = root / export_dir(lib, req).name if root else export_dir(lib, req)
     folder.mkdir(parents=True, exist_ok=True)
     cfg = lib.config.get("latex") or {}
     files: list[Path] = []

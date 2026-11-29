@@ -69,6 +69,7 @@ class Options:
     lab_grade: float = 100
     quiz_grade: float | None = None    # None: the quiz's total points
     timezone: str = "America/Toronto"
+    calendar_file: bool = True    # the échéancier as an .ics (student version) in section 0
 
     @classmethod
     def from_dict(cls, d: dict[str, Any] | None) -> "Options":
@@ -76,7 +77,7 @@ class Options:
         o = cls()
         if d.get("layout") in {"themes", "weeks"}:
             o.layout = d["layout"]
-        for k in ("newest_first", "reveal_weeks", "hand_in_assignments"):
+        for k in ("newest_first", "reveal_weeks", "hand_in_assignments", "calendar_file"):
             if k in d:
                 setattr(o, k, bool(d[k]))
         if d.get("due_time"):
@@ -160,7 +161,7 @@ class _Week:
 def build_course(cal: PL.Calendar, plan: PL.CoursePlan, *, session: str, course_title: str = "", code: str = "",
                  teacher: str = "", school: str = "", labs: list[LabItem] | None = None,
                  quizzes: list[QuizItem] | None = None, plan_pdf: bytes | None = None,
-                 options: Options | None = None) -> tuple[CourseBackup, Report]:
+                 options: Options | None = None, ics: tuple[str, bytes] | None = None) -> tuple[CourseBackup, Report]:
     o = options or Options()
     rep = Report()
     labs, quizzes = labs or [], quizzes or []
@@ -184,6 +185,12 @@ def build_course(cal: PL.Calendar, plan: PL.CoursePlan, *, session: str, course_
     if plan_pdf:
         b.resource(b.general, "Échéancier", f"Echeancier_{_file_part(code)}_{session}.pdf", plan_pdf,
                    intro="<p>Le calendrier du cours, séance par séance.</p>")
+    if ics:
+        b.resource(b.general, "Calendrier du cours (.ics)", ics[0], ics[1],
+                   intro="<p>Toutes les séances, les examens et les remises du cours, à ajouter à votre agenda : "
+                         "téléchargez le fichier puis importez-le dans Google Agenda (Paramètres &gt; Importer et "
+                         "exporter), Apple Calendrier (Fichier &gt; Importer) ou Outlook (Ajouter un calendrier &gt; "
+                         "Charger à partir d'un fichier).</p>")
 
     def at(d: dt.date, t: dt.time) -> int:
         return b.ts(dt.datetime.combine(d, t))

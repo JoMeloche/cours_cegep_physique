@@ -121,7 +121,7 @@ export interface SemesterCalendar {
   days_off: DayOff[]; swaps: DaySwap[]; final_exams?: { start: string; end: string } | null
 }
 export interface CalendarSummary { code: string; title?: string; start?: string; end?: string; session?: string; error?: string }
-export interface Meeting { day: Weekday; kind: MeetingKind; hours?: number; room?: string }
+export interface Meeting { day: Weekday; kind: MeetingKind; start?: string; hours?: number; room?: string }
 export interface PlanSession {
   kind: MeetingKind | 'final'; topics?: string[]; activity?: string; due?: string[]; exam?: ExamId | null; note?: string
   /** a lab of the bank, "<course>/<name>" */
@@ -133,11 +133,18 @@ export interface PlanSession {
   /** Other keys are kept as they are. */
   [key: string]: unknown
 }
+/** One group of a course: its weekly schedule, and the days that differ from the semester calendar for it only. */
+export interface PlanGroup { code: string; title?: string; meetings: Meeting[]; days_off?: DayOff[]; swaps?: DaySwap[] }
 export interface CoursePlan {
-  course: string; name: string; calendar: string; title?: string; group?: string; intro?: string
-  meetings: Meeting[]; sessions: PlanSession[]
+  course: string; name: string; calendar: string; title?: string; intro?: string
+  /** Names the course folder <teacher>/<session>/<course>/ (default: the default teacher in Settings). */
+  teacher?: string
+  /** Read only: the course folder, relative to the exports folder, e.g. "Jo/A26/203-SN3-RE". */
+  folder?: string
+  /** Every group follows the same sessions, on its own days. The API always sends at least one group. */
+  groups: PlanGroup[]; sessions: PlanSession[]
 }
-export interface PlanSummary { course: string; name: string; calendar?: string; title?: string; group?: string; n_sessions?: number; error?: string; my_share?: 'all' | 'users' | null }
+export interface PlanSummary { course: string; name: string; calendar?: string; title?: string; group?: string; groups?: string[]; n_sessions?: number; error?: string; my_share?: 'all' | 'users' | null }
 
 /* ---------- whole courses: .cours files, duplicates, sharing */
 export interface CoursePackSummary {
@@ -153,7 +160,7 @@ export interface ImportReport {
   files: { added: number; same: number; kept: string[] }
 }
 export interface SharedCourse {
-  owner_id: number; owner: string; course: string; name: string; title?: string; group?: string
+  owner_id: number; owner: string; course: string; name: string; title?: string; group?: string; groups?: string[]
   calendar: { code: string; title?: string; start?: string }; n_sessions: number
 }
 export interface SharedCourseView {
@@ -164,7 +171,7 @@ export const courseExportUrl = (course: string, name: string) => `/api/plans/${e
 export interface ScheduleRow {
   date: string; end: string | null; date_label: string; weekday: Weekday; week: number
   status: 'class' | 'off' | 'cancelled' | 'free' | 'final'; kind: MeetingKind | 'final' | ''; number: number
-  slot_label: string; hours: number; hours_label: string; room: string; session: number | null
+  slot_label: string; hours: number; hours_label: string; room: string; session: number | null; start: string | null
   swap_label: string; label: string; topics: string[]; activity: string; due: string[]; exam: ExamId | null; note: string
   lab: string | null; lab_number: number | null; lab_missing: boolean; due_labs: string[]
 }
@@ -173,12 +180,14 @@ export interface Schedule {
   rows: ScheduleRow[]; warnings: string[]; session: string
   counts: Record<MeetingKind, { slots: number; sessions: number }>
   labs: Record<string, PlanLabUse>
+  /** the group these dates are for, and every group of the plan with its number of warnings */
+  group: string; groups: { code: string; warnings: number }[]
 }
 
 /* ---------- the whole course as a Moodle backup (.mbz) */
 export interface MoodleCourseOptions {
   layout?: 'themes' | 'weeks'; newest_first?: boolean; reveal_weeks?: boolean; due_time?: string
-  hand_in_assignments?: boolean; lab_grade?: number; quiz_grade?: number | null
+  hand_in_assignments?: boolean; lab_grade?: number; quiz_grade?: number | null; calendar_file?: boolean
 }
 export interface MoodleCourseReport {
   sections: number; quizzes: number; questions: number; labs: number; lab_pdfs: number; assignments: number; exams: number
@@ -206,7 +215,7 @@ export interface LabPreviewOptions { session?: string; number?: number | null; v
 export interface QuizItem { question: string; parts?: string[]; points?: number }
 export interface QuizSlot {
   plan: string; session: number; date: string; date_label: string; weekday: Weekday; week: number; label: string
-  topics: string[]; opens: string; closes: string
+  topics: string[]; opens: string; closes: string; group: string
 }
 export interface Quiz {
   course: string; name: string; title: string; intro?: string; questions: (string | QuizItem)[]
@@ -221,17 +230,27 @@ export interface PreviewQuestion {
 export interface QuizPreview { questions: PreviewQuestion[]; skipped: string[]; intro_html: string }
 export interface MoodleReport {
   questions: number; calculated: number; fixed: string[]; skipped: string[]; warnings: string[]; category_root: string
-  quizzes: { name: string; title: string; category: string; opens: string; closes: string; date_label: string; week: number | null; intro_html: string; intro: string }[]
+  quizzes: {
+    name: string; title: string; category: string; opens: string; closes: string; date_label: string; week: number | null; intro_html: string; intro: string
+    /** with several groups: each group's dates (the first ones are the quiz's, the others go in group overrides) */
+    groups: { group: string; opens: string; closes: string; date_label: string; week: number | null }[]
+  }[]
 }
 export const quizItem = (x: string | QuizItem): QuizItem => (typeof x === 'string' ? { question: x } : x)
 
-export function moodleXmlUrl(course: string, o: { plan?: string; names?: string[] } = {}) {
+export function moodleXmlUrl(course: string, o: { plan?: string; names?: string[]; group?: string } = {}) {
   const s = new URLSearchParams()
   if (o.plan) s.set('plan', o.plan)
+  if (o.group) s.set('group', o.group)
   if (o.names?.length) s.set('names', o.names.join(','))
   return `/api/quizzes/${encodeURIComponent(course)}/export/moodle.xml?${s}`
 }
-export const planIcsUrl = (course: string, name: string) => `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}/calendar.ics`
+export type IcsVersion = 'etudiant' | 'enseignant'
+export const planIcsUrl = (course: string, name: string, group?: string, version: IcsVersion = 'etudiant') => {
+  const q = new URLSearchParams({ version })
+  if (group) q.set('group', group)
+  return `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}/calendar.ics?${q}`
+}
 
 export class ApiError extends Error {
   constructor(message: string, public status: number, public data: unknown) { super(message) }
@@ -317,6 +336,8 @@ export const api = {
   exportExam: (r: ExamRequest) => req<ExportResult>('POST', '/api/exams/export', r),
   exports: () => req<ExportItem[]>('GET', '/api/exports'),
   deleteExport: (course: string, name: string) => req<{ ok: boolean }>('DELETE', `/api/exports/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
+  coursePlanFolder: (course: string, name: string) =>
+    req<{ path: string; relative: string }>('POST', `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}/folder`, {}),
   open: (path: string, reveal = false) => req<{ ok: boolean }>('POST', '/api/open', { path, reveal }),
   figures: () => req<string[]>('GET', '/api/figures'),
   calendars: () => req<CalendarSummary[]>('GET', '/api/calendars'),
@@ -327,10 +348,10 @@ export const api = {
   coursePlan: (course: string, name: string) => req<CoursePlan>('GET', `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
   saveCoursePlan: (p: CoursePlan) => req<CoursePlan>('PUT', `/api/plans/${encodeURIComponent(p.course)}/${encodeURIComponent(p.name)}`, p),
   deleteCoursePlan: (course: string, name: string) => req<{ deleted: boolean }>('DELETE', `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
-  schedule: (plan: CoursePlan, calendar?: SemesterCalendar) => req<Schedule>('POST', '/api/plans/schedule', { plan, calendar }),
-  planPdf: (plan: CoursePlan, calendar?: SemesterCalendar) => req<{ pdf: string }>('POST', '/api/plans/pdf', { plan, calendar }),
-  moodleCourse: (plan: CoursePlan, options: MoodleCourseOptions, calendar?: SemesterCalendar) =>
-    req<MoodleCourseResult>('POST', '/api/plans/moodle-course', { plan, calendar, options }),
+  schedule: (plan: CoursePlan, calendar?: SemesterCalendar, group?: string) => req<Schedule>('POST', '/api/plans/schedule', { plan, calendar, group }),
+  planPdf: (plan: CoursePlan, calendar?: SemesterCalendar, group?: string) => req<{ pdf: string }>('POST', '/api/plans/pdf', { plan, calendar, group }),
+  moodleCourse: (plan: CoursePlan, options: MoodleCourseOptions, calendar?: SemesterCalendar, group?: string) =>
+    req<MoodleCourseResult>('POST', '/api/plans/moodle-course', { plan, calendar, options, group }),
   labs: (p: { course?: string; scope?: 'mine' | 'shared' | 'all' } = {}) => {
     const s = new URLSearchParams(Object.entries(p).filter(([, v]) => v) as [string, string][])
     return req<{ items: LabSummary[]; errors: Record<string, string> }>('GET', `/api/labs?${s}`)
@@ -341,9 +362,9 @@ export const api = {
   copyLab: (id: string) => req<{ id: string }>('POST', '/api/labs/copy', { id }),
   previewLab: (p: { course: string; name: string; meta: LabMeta; body: string; options?: LabPreviewOptions }) =>
     req<{ pdf: string | null; problems: string[]; log?: string }>('POST', '/api/labs/preview', p),
-  planLabPdf: (plan: CoursePlan, lab: string, calendar?: SemesterCalendar) => req<{ pdf: string; name: string }>('POST', '/api/plans/lab-pdf', { plan, calendar, lab }),
-  planLabsZip: async (plan: CoursePlan, calendar?: SemesterCalendar) => {
-    const r = await fetch('/api/plans/labs.zip', { method: 'POST', credentials: 'same-origin', headers: headersFor('POST', true), body: JSON.stringify({ plan, calendar }) })
+  planLabPdf: (plan: CoursePlan, lab: string, calendar?: SemesterCalendar, group?: string) => req<{ pdf: string; name: string }>('POST', '/api/plans/lab-pdf', { plan, calendar, lab, group }),
+  planLabsZip: async (plan: CoursePlan, calendar?: SemesterCalendar, group?: string) => {
+    const r = await fetch('/api/plans/labs.zip', { method: 'POST', credentials: 'same-origin', headers: headersFor('POST', true), body: JSON.stringify({ plan, calendar, group }) })
     if (!r.ok) { let m = `Erreur ${r.status}`; try { m = (await r.json()).detail ?? m } catch { /* not JSON */ } throw new ApiError(m, r.status, null) }
     return r.blob()
   },
@@ -354,7 +375,7 @@ export const api = {
   deleteQuiz: (course: string, name: string) => req<{ deleted: boolean }>('DELETE', `/api/quizzes/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
   previewQuiz: (q: Quiz) => req<QuizPreview>('POST', '/api/quizzes/preview', q),
   suggestQuestions: (p: { course: string; topics: string[]; n?: number; numeric?: boolean; exclude?: string[] }) => req<QuestionSummary[]>('POST', '/api/quizzes/suggest', p),
-  moodleReport: (course: string, o: { plan?: string; names?: string[] } = {}) =>
+  moodleReport: (course: string, o: { plan?: string; names?: string[]; group?: string } = {}) =>
     req<MoodleReport>('GET', moodleXmlUrl(course, o).replace('/export/moodle.xml?', '/export/report?')),
   autoQuizzes: (course: string, plan: string, o: { n_questions?: number; kinds?: MeetingKind[]; numeric?: boolean } = {}) =>
     req<{ created: string[]; notes: string[] }>('POST', `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(plan)}/quizzes/auto`, o),
