@@ -22,6 +22,15 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   dans « Cours partagés avec moi » et le copient dans leur banque pour l'adapter. Une importation n'écrase rien :
   fichiers identiques ignorés, question différente ajoutée sous un autre nom, calendrier différent sous un autre code.
   Whole courses: duplicate, export/import as a .cours file, share with colleagues who copy and adapt them.
+- **Quiz** (nouvel écran) et **export Moodle** : des quiz faits de questions de la banque, attachés à une séance de
+  l'échéancier (fermeture à 23 h 59 la veille du cours, ouverture le jour du cours précédent). Un clic crée un quiz
+  « Préparation au cours de … » pour chaque séance de théorie : la lecture tirée des notions et des questions choisies
+  d'après ces notions. Export en XML Moodle (testé sur Moodle 5.1 : les 774 questions de la banque s'importent et se
+  corrigent) : questions conceptuelles en choix multiple avec l'explication en rétroaction, questions de développement
+  en questions « calculées » dont les valeurs changent d'un étudiant à l'autre, LaTeX rendu par MathJax, figures et
+  dessins TikZ inclus dans le fichier. Aperçu du quiz tel que les étudiants le verront, et calendrier .ics de
+  l'échéancier (séances, remises, fermeture des quiz).
+  Quizzes attached to échéancier sessions, exported as Moodle XML (multichoice + calculated questions, MathJax, figures).
 
 ## [1.0.1] - 2026-11-28
 
