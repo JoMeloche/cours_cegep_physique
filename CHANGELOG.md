@@ -31,6 +31,15 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   dessins TikZ inclus dans le fichier. Aperçu du quiz tel que les étudiants le verront, et calendrier .ics de
   l'échéancier (séances, remises, fermeture des quiz).
   Quizzes attached to échéancier sessions, exported as Moodle XML (multichoice + calculated questions, MathJax, figures).
+- **Laboratoires** (nouvel écran) : une banque de laboratoires en LaTeX, comme les questions (`labs/<cours>/<nom>.yaml`
+  + `.tex`), avec éditeur, aperçu PDF et partage entre collègues (application web). En-tête imprimé : le cours en haut
+  à gauche, la session (A26) en haut à droite, « Laboratoire 8 : Transferts de chaleur » centré. Encadré « Travail à
+  remettre » en plusieurs variantes par labo (ex. fichier Excel, rapport complet) : chaque échéancier choisit la sienne
+  ou écrit un texte propre à la session. Une séance de l'échéancier se lie à un labo de la banque : son numéro, la
+  date de remise (par défaut, la période de labo qui suit) et le travail à remettre en découlent et apparaissent dans
+  l'échéancier. PDF d'un labo ou ZIP de tous les labos de la session. Exemple fourni : 203-SN3-RE, Laboratoire 8,
+  Transferts de chaleur. Format : `docs/lab_format.md`.
+  Lab bank: LaTeX labs with a session header and a per-semester « travail à remettre » box, linked from the échéancier.
 
 ## [1.0.1] - 2026-11-28
 

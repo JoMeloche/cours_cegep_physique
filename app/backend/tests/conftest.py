@@ -6,7 +6,7 @@ from pathlib import Path
 # The repository root holds the starter library (questions/, figures/, exams/, config.yaml).
 # Set EXAMGEN_TEST_LIB to test against another library folder.
 SRC = Path(os.environ.get("EXAMGEN_TEST_LIB", Path(__file__).resolve().parents[3]))
-LIBRARY_PARTS = ("questions", "figures", "exams", "calendars", "echeanciers", "config.yaml")
+LIBRARY_PARTS = ("questions", "figures", "exams", "calendars", "echeanciers", "labs", "config.yaml")
 
 
 def copy_library(dst: Path) -> Path:

@@ -384,6 +384,13 @@ def put_share(payload: dict[str, Any] = Body(...)):
                 found = False
             if not found:
                 raise AuthError(404, "Échéancier introuvable dans votre banque")
+        elif prefixed and prefixed[0] == "lab":
+            from .api import own_lib
+            from .labs import LabError, LabStore
+            try:
+                LabStore(own_lib().root).get(prefixed[1], prefixed[2])
+            except (FileNotFoundError, LabError) as exc:
+                raise AuthError(404, "Laboratoire introuvable dans votre banque") from exc
         elif target != "*" and not prefixed:
             from .api import own_lib
             try:

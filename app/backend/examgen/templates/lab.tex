@@ -1,0 +1,38 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\frenchsetup{StandardItemLabels=true}
+\usepackage{amsmath,amssymb}
+\usepackage[letterpaper,top=2.3cm,bottom=2.2cm,left=2.4cm,right=2.4cm,headsep=0.9cm]{geometry}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{siunitx}
+\sisetup{locale = FR, group-digits = none}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlist[itemize]{itemsep=1pt,topsep=2pt}
+\definecolor{labbox}{gray}{0.35}
+\definecolor{labboxfill}{gray}{0.96}
+\setlength{\fboxsep}{7pt}
+% En-tête : cours à gauche, session à droite, sur chaque page ; numéro de page en bas.
+\makeatletter
+\def\ps@lab{\def\@oddhead{\small <<course>>\hfill <<session>>}\let\@evenhead\@oddhead
+  \def\@oddfoot{\hfil\small\thepage\hfil}\let\@evenfoot\@oddfoot}
+\makeatother
+\pagestyle{lab}
+% \labsection{Buts} : titre de section dans le style des laboratoires
+\newcommand{\labsection}[1]{\par\bigskip{\sffamily\bfseries\itshape\MakeUppercase{#1}}\par\nopagebreak\smallskip}
+\newcommand{\labboxtitle}[1]{{\sffamily\bfseries\itshape\MakeUppercase{#1}}\par\smallskip}
+\begin{document}
+\begin{center}
+{\Large\bfseries <<heading>>}
+\end{center}
+\medskip
+
+<<body>>
+
+\end{document}

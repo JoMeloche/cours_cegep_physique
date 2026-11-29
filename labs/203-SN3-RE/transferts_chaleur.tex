@@ -1,0 +1,68 @@
+\labsection{Buts}
+\begin{itemize}
+  \item Examiner le taux de changement de température d'échantillons chauds et froids.
+  \item Vérifier la loi du refroidissement de Newton.
+  \item Déterminer les coefficients de convection.
+\end{itemize}
+
+\labsection{Liste de matériel}
+\begin{itemize}
+  \item Deux éprouvettes contenant de l'eau chaude, une éprouvette contenant de l'eau froide. Pour de meilleurs résultats, le sommet des éprouvettes devrait être couvert par un bouchon isolant.
+  \item Trois sondes de température PASCO.
+  \item Supports et pinces pour maintenir les sondes de température.
+  \item Trois plateformes qui produisent de l'agitation dans les éprouvettes.
+  \item Un ventilateur.
+\end{itemize}
+
+\labsection{Théorie}
+Si un corps qui se trouve initialement à la température $T_i$ est placé en contact avec un réservoir thermique de température constante $T_r$, la température de ce corps changera en fonction du temps tel que décrit par la \textbf{loi du refroidissement de Newton} :
+\begin{equation}
+  T(t) = T_r + (T_i - T_r)\,e^{-t/\tau}
+\end{equation}
+Cette loi indique que la température du corps s'approchera exponentiellement de la température du réservoir. Le paramètre $\tau$ est le \textbf{temps caractéristique} du changement de température. Il est donné par la relation :
+\begin{equation}
+  \tau = R\,m\,c
+\end{equation}
+où $R$ est la résistance thermique entre le corps et l'environnement, $c$ est la capacité thermique massique du corps et $m$ est la masse du corps.
+
+Le cas qui nous intéresse est celui de \SI{100}{\gram} d'eau contenue dans une éprouvette dans une pièce à température ordinaire ; alors la résistance thermique $R$ vient surtout des transferts de chaleur par \textbf{conduction} et par \textbf{convection}. La conduction est le transfert de chaleur à travers la paroi de verre de l'éprouvette, alors que la convection est le transfert de chaleur par le mouvement de l'air environnant autour de l'éprouvette. Les relations qui nous donnent la résistance thermique sont :
+\begin{align}
+  R &= R_\text{conduction} + R_\text{convection} \\
+  R_\text{conduction} &= \frac{\ell}{kA} \\
+  R_\text{convection} &= \frac{1}{hA}
+\end{align}
+où ici on a :
+\begin{itemize}
+  \item $\ell$, l'épaisseur de la paroi de l'éprouvette, est égale à $(1{,}92 \pm 0{,}01) \times 10^{-3}$~m ;
+  \item $A$, l'aire de la surface de l'éprouvette exposée à l'air libre, est égale à $(9{,}79 \pm 0{,}27) \times 10^{-3}$~m$^2$ ;
+  \item $k$, la conductivité thermique du verre, est égale à $1{,}2 \pm 0{,}1$~W/(m$\cdot$K) ;
+  \item $h$, le coefficient de convection, est inconnu au début de l'expérience.
+\end{itemize}
+Si on mesure la température en fonction du temps d'un corps qui refroidit, on peut utiliser l'équation~(1) pour déduire la valeur du temps caractéristique $\tau$. On peut ensuite utiliser les équations (2) à (5) pour déduire la valeur du coefficient de convection $h$.
+
+Un détail important : \textit{Excel} n'est pas très bon pour travailler avec les fonctions exponentielles ! Il préfère de loin les droites. Pour lui faciliter la vie, on peut reformuler la loi du refroidissement sous la forme :
+\begin{equation}
+  t = -\tau \cdot \ln\!\left(\frac{T(t) - T_r}{T_i - T_r}\right)
+\end{equation}
+Cette équation nous dit que, si on définit la variable $z = \ln\!\left(\frac{T(t) - T_r}{T_i - T_r}\right)$, le graphique de $t$ en fonction de $z$ sera une droite dont la pente sera égale à $-\tau$.
+
+\labsection{Manipulations}
+Trois éprouvettes remplies de \SI{100}{\gram} d'eau ont été mises en contact avec l'air de la pièce pendant une heure. Les trois éprouvettes sont :
+\begin{itemize}
+  \item \textbf{Éprouvette A} : éprouvette initialement à haute température, placée à l'air libre.
+  \item \textbf{Éprouvette B} : éprouvette initialement à haute température, placée en face d'un ventilateur.
+  \item \textbf{Éprouvette C} : éprouvette initialement à basse température, placée à l'air libre.
+\end{itemize}
+\begin{enumerate}
+  \item Notez la température de la pièce telle que mesurée par les trois différentes sondes de température. Les sondes sont précises à seulement $\pm\SI{0,8}{\celsius}$, donc elles ne mesureront pas toutes la même température ! Heureusement, nous pourrons contourner cette difficulté en utilisant les différences de température mesurées par une même sonde, comme le montre l'équation~(6).
+  \item Les données de température en fonction du temps pour les trois éprouvettes vous seront transmises par MIO. Inscrivez ces données dans le fichier \textit{Excel} du laboratoire. L'incertitude sur la température mesurée par la sonde est de $\pm\SI{0,1}{\celsius}$.
+  \item Pour chacune des éprouvettes, calculez la variable $z$ définie par l'équation~(6) et son incertitude en fonction du temps dans les colonnes appropriées du fichier \textit{Excel}. Pour calculer l'incertitude de $z$, considérez que $z = \ln\!\left(\frac{x}{y}\right)$, où $x = T(t) - T_r$ et $y = T_i - T_r$, et appliquez les lois de propagation des incertitudes pour les fonctions de plusieurs variables en utilisant $I\!A(x) = I\!A(y) = \SI{0,14}{\celsius}$.
+\end{enumerate}
+
+\labsection{Analyse}
+\begin{enumerate}[label=\textbf{\alph*)}]
+  \item Faites un graphique de la température en fonction du temps contenant les données des trois éprouvettes. Insérez votre graphique sur une page séparée en faisant un clic droit puis en sélectionnant l'option \textit{Déplacer le graphique} et en choisissant \textit{Nouvelle feuille}.
+  \item Maintenant, faites un graphique du temps en fonction de la variable $z$ qui contient les données des trois éprouvettes. Pour chaque série de données, insérez une courbe de tendance linéaire avec une ordonnée à l'origine de zéro. Insérez également ce graphique sur une page séparée.
+  \item Utilisez vos données pour calculer le temps caractéristique de chacune des éprouvettes, ainsi que leurs incertitudes.
+  \item Finalement, utilisez les équations (2) à (5) pour calculer le coefficient de convection pour chacune des éprouvettes.
+\end{enumerate}

@@ -87,7 +87,11 @@ export interface PlanSession {
   kind: MeetingKind | 'final'; topics?: string[]; activity?: string; due?: string[]; exam?: ExamId | null; note?: string
   /** Name of the quiz (quizzes/<course>/<name>.yaml) that prepares this session. */
   quiz?: string
-  /** Other keys (lab, quiz, remettre…) are kept as they are. */
+  /** a lab of the bank, "<course>/<name>" */
+  lab?: string; lab_number?: number | null
+  /** « travail à remettre » variant of the lab, 'aucun', or empty for the lab's default */
+  remettre?: string; remettre_text?: string; remettre_date?: string | null
+  /** Other keys are kept as they are. */
   [key: string]: unknown
 }
 export interface CoursePlan {
@@ -123,10 +127,13 @@ export interface ScheduleRow {
   status: 'class' | 'off' | 'cancelled' | 'free' | 'final'; kind: MeetingKind | 'final' | ''; number: number
   slot_label: string; hours: number; hours_label: string; room: string; session: number | null
   swap_label: string; label: string; topics: string[]; activity: string; due: string[]; exam: ExamId | null; note: string
+  lab: string | null; lab_number: number | null; lab_missing: boolean; due_labs: string[]
 }
+export interface PlanLabUse { number: number | null; sessions: number[]; lab_date: string | null; due_date: string | null; remettre: string }
 export interface Schedule {
   rows: ScheduleRow[]; warnings: string[]; session: string
   counts: Record<MeetingKind, { slots: number; sessions: number }>
+  labs: Record<string, PlanLabUse>
 }
 
 /* ---------- quizzes (exported as Moodle XML) */
@@ -159,6 +166,19 @@ export function moodleXmlUrl(course: string, o: { plan?: string; names?: string[
   return `/api/quizzes/${encodeURIComponent(course)}/export/moodle.xml?${s}`
 }
 export const planIcsUrl = (course: string, name: string) => `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}/calendar.ics`
+/* ---------- lab bank */
+export interface LabVariant { name: string; text: string }
+export interface LabMeta {
+  title: string; number?: number | null; duration_h?: number | null; figures?: string[]; tags?: string[]
+  remettre?: { title?: string; default?: string; variants: LabVariant[] }; [k: string]: unknown
+}
+export interface LabSummary {
+  id: string; course: string; name: string; title: string; number: number | null; duration_h: number | null
+  tags: string[]; figures: string[]; variants: string[]; default_variant: string
+  shared_by?: string; read_only?: boolean; my_share?: 'all' | 'users' | null
+}
+export interface LabFull extends LabSummary { meta: LabMeta; body: string; problems: string[] }
+export interface LabPreviewOptions { session?: string; number?: number | null; variant?: string; box_text?: string; due_date?: string; lab_date?: string }
 
 export class ApiError extends Error {
   constructor(message: string, public status: number, public data: unknown) { super(message) }
@@ -267,6 +287,22 @@ export const api = {
     req<MoodleReport>('GET', moodleXmlUrl(course, o).replace('/export/moodle.xml?', '/export/report?')),
   autoQuizzes: (course: string, plan: string, o: { n_questions?: number; kinds?: MeetingKind[]; numeric?: boolean } = {}) =>
     req<{ created: string[]; notes: string[] }>('POST', `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(plan)}/quizzes/auto`, o),
+  labs: (p: { course?: string; scope?: 'mine' | 'shared' | 'all' } = {}) => {
+    const s = new URLSearchParams(Object.entries(p).filter(([, v]) => v) as [string, string][])
+    return req<{ items: LabSummary[]; errors: Record<string, string> }>('GET', `/api/labs?${s}`)
+  },
+  lab: (id: string) => req<LabFull>('GET', `/api/labs/${enc(id)}`),
+  saveLab: (p: { course: string; name: string; meta: LabMeta; body: string; original_id?: string; overwrite?: boolean }) => req<LabFull>('PUT', '/api/labs', p),
+  deleteLab: (id: string) => req<{ deleted: string }>('DELETE', `/api/labs/${enc(id)}`),
+  copyLab: (id: string) => req<{ id: string }>('POST', '/api/labs/copy', { id }),
+  previewLab: (p: { course: string; name: string; meta: LabMeta; body: string; options?: LabPreviewOptions }) =>
+    req<{ pdf: string | null; problems: string[]; log?: string }>('POST', '/api/labs/preview', p),
+  planLabPdf: (plan: CoursePlan, lab: string, calendar?: SemesterCalendar) => req<{ pdf: string; name: string }>('POST', '/api/plans/lab-pdf', { plan, calendar, lab }),
+  planLabsZip: async (plan: CoursePlan, calendar?: SemesterCalendar) => {
+    const r = await fetch('/api/plans/labs.zip', { method: 'POST', credentials: 'same-origin', headers: headersFor('POST', true), body: JSON.stringify({ plan, calendar }) })
+    if (!r.ok) { let m = `Erreur ${r.status}`; try { m = (await r.json()).detail ?? m } catch { /* not JSON */ } throw new ApiError(m, r.status, null) }
+    return r.blob()
+  },
   duplicatePlan: (course: string, name: string, newName: string, calendar?: string) =>
     req<CoursePlan>('POST', `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}/duplicate`, { name: newName, calendar }),
   exportCourseFile: (course: string, name: string) =>
