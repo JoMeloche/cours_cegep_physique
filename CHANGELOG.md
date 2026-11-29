@@ -7,6 +7,20 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté / Added
+- **Plusieurs groupes par cours** (écran Échéancier) : un même échéancier sert à tous les groupes d'un cours
+  (ex. 3 groupes de SN1). Les séances, notions, labos, examens et quiz sont communs ; chaque groupe a son horaire de
+  la semaine (jours, durée, local), ses propres jours sans cours au besoin, et donc ses propres dates. Un sélecteur de
+  groupe montre l'échéancier, le PDF, les labos (date de remise) et le calendrier .ics de chaque groupe ; un
+  avertissement signale le groupe à qui il manque des périodes. Les quiz se datent pour chaque groupe et l'export
+  Moodle donne les dates de chaque groupe (dérogations de groupe dans Moodle). Les fichiers d'un seul groupe gardent
+  leur format ; un fichier à plusieurs groupes utilise `groups:`.
+  Several groups per course: shared sessions, per-group weekly schedule and dates; per-group quiz dates in the Moodle export.
+- **Dossier du cours** : créer un échéancier crée le dossier `Enseignant/Session/Cours/` (ex. `Jo/A26/203-SN3-RE/`)
+  dans le dossier des examens produits, avec `Examens`, `Echeancier`, `Laboratoires`, `Quiz` et `Moodle`, partagé par
+  tous les groupes du cours. Les examens d'un cours qui a un échéancier pour cette session s'y enregistrent (les anciens
+  examens restent visibles), tout comme le fichier `.cours` et la sauvegarde Moodle de l'application de bureau. Champ
+  « Enseignant » de l'échéancier (par défaut, le professeur par défaut des Paramètres) ; bouton « Dossier ».
+  Course folder Teacher/Session/Course/ made with the échéancier and shared by its groups; exams are saved in it.
 - **Plusieurs professeurs par examen** (écran Générer) : choisissez un ou plusieurs professeurs ; tous les noms
   s'impriment sur la page couverture (« Professeurs : A, B et C »). Le choix est retenu par cours dans le navigateur.
   Le mot au pluriel se règle dans Paramètres > Page couverture. En ligne de commande, répétez `--professor`.

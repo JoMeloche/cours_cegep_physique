@@ -33,6 +33,7 @@ export default function Quizzes() {
   const [plans, setPlans] = useState<PlanSummary[]>([])
   const course = params.get('course') || ''
   const planName = params.get('plan') || ''
+  const groupParam = params.get('group') || ''
   const [list, setList] = useState<QuizSummary[] | null>(null)
   const [quiz, setQuiz] = useState<Quiz | null>(null)
   const [dirty, setDirty] = useState(false)
@@ -69,8 +70,17 @@ export default function Quizzes() {
   useEffect(() => {
     setPlan(null); setSchedule(null)
     if (!course || !planName) return
-    api.coursePlan(course, planName).then(async (p) => { setPlan(p); setSchedule(await api.schedule(p)) }).catch(() => setPlan(null))
-  }, [course, planName])
+    api.coursePlan(course, planName).then(async (p) => {
+      setPlan(p)
+      const g = p.groups.some((x) => x.code === groupParam) ? groupParam : p.groups[0]?.code ?? ''
+      setSchedule(await api.schedule(p, undefined, g))
+    }).catch(() => setPlan(null))
+  }, [course, planName, groupParam])
+  // the group whose dates are shown (every group of the échéancier takes the same quizzes, on its own dates)
+  const groups = plan?.groups.map((g) => g.code) ?? []
+  const group = groups.includes(groupParam) ? groupParam : groups[0] ?? ''
+  const manyGroups = groups.length > 1
+  const ofGroup = (s: { plan: string; group?: string }) => s.plan === planName && (!manyGroups || s.group === group)
 
   // open ?quiz=…, or create one for ?session=… (from the Échéancier screen)
   useEffect(() => {
@@ -107,10 +117,11 @@ export default function Quizzes() {
     const existing = new Set((list ?? []).map((q) => q.name))
     let name = r ? `${planName}-prep-${String((session ?? 0) + 1).padStart(2, '0')}` : 'quiz'
     for (let i = 2; existing.has(name); i++) name = name.replace(/-\d+$/, '') + `-${i}`
-    const weekday = r?.weekday ?? 'vendredi'
+    // groups may meet on other days: then the title names no weekday
+    const weekday = manyGroups ? '' : r?.weekday ?? 'vendredi'
     setQuiz({
-      course, name, title: r ? `Préparation au cours de ${weekday}` : 'Nouveau quiz',
-      intro: s?.topics?.length ? [`Lecture pour le cours de ${weekday} :`, ...s.topics.map((t) => `- ${t}`), 'Complétez ensuite le petit quiz de préparation au cours.'].join('\n') : '',
+      course, name, title: r ? (weekday ? `Préparation au cours de ${weekday}` : 'Préparation au cours') : 'Nouveau quiz',
+      intro: s?.topics?.length ? [weekday ? `Lecture pour le cours de ${weekday} :` : 'Lecture pour le prochain cours :', ...s.topics.map((t) => `- ${t}`), 'Complétez ensuite le petit quiz de préparation au cours.'].join('\n') : '',
       questions: [], comments: true, tolerance: 2,
     })
     setAttach(session ?? null); setDirty(true); setPreview(null)
@@ -147,9 +158,9 @@ export default function Quizzes() {
 
   const linked = useMemo(() => {
     const m = new Map<string, QuizSummary['sessions'][number]>()
-    list?.forEach((q) => { const s = q.sessions.find((x) => x.plan === planName) ?? q.sessions[0]; if (s) m.set(q.name, s) })
+    list?.forEach((q) => { const s = q.sessions.find(ofGroup) ?? q.sessions.find((x) => x.plan === planName) ?? q.sessions[0]; if (s) m.set(q.name, s) })
     return m
-  }, [list, planName])
+  }, [list, planName, group, manyGroups])
   const sorted = useMemo(() => [...(list ?? [])].sort((a, b) => (linked.get(a.name)?.date ?? '9').localeCompare(linked.get(b.name)?.date ?? '9') || a.name.localeCompare(b.name)), [list, linked])
   const coursePlans = plans.filter((p) => p.course === course)
 
@@ -162,6 +173,8 @@ export default function Quizzes() {
           <div className="w-44"><Select aria-label="Cours" value={course || undefined} onChange={(v) => { setParams({ course: v }, { replace: true }) }} options={courses.map((c) => ({ value: c.code, label: c.code }))} /></div>
           <div className="w-44"><Select aria-label="Échéancier" value={planName || '__none'} onChange={(v) => setParam('plan', v === '__none' ? '' : v)}
             options={[{ value: '__none', label: 'Sans échéancier' }, ...coursePlans.map((p) => ({ value: p.name, label: p.name }))]} /></div>
+          {manyGroups && <div className="w-32"><Select aria-label="Groupe" value={group} onChange={(v) => setParam('group', v)}
+            options={groups.map((g) => ({ value: g, label: `Groupe ${g}` }))} /></div>}
           {plan && <Button variant="outline" onClick={() => setAutoOpen(true)}><Wand2 className="h-4 w-4" />Créer les quiz de préparation</Button>}
           <Button onClick={() => setExportOpen(true)} disabled={!list?.length}><Download className="h-4 w-4" />Exporter pour Moodle</Button>
         </>} />
@@ -222,7 +235,8 @@ export default function Quizzes() {
                     })]} />
                 </Field>
                 {quiz.sessions?.filter((s) => s.plan === planName).map((s) => (
-                  <p key={s.plan} className="flex items-center gap-2 text-sm text-muted-foreground sm:col-span-2"><CalendarDays className="h-4 w-4" />
+                  <p key={`${s.plan}-${s.group}`} className={cn('flex items-center gap-2 text-sm sm:col-span-2', ofGroup(s) ? 'text-muted-foreground' : 'text-muted-foreground/70')}><CalendarDays className="h-4 w-4" />
+                    {manyGroups && <span className="font-medium">Groupe {s.group} :</span>}
                     Ouvert du {when(quiz.opens || s.opens)} au {when(quiz.closes || s.closes)}</p>
                 ))}
                 <Field label="Consignes (page du quiz dans Moodle)" className="sm:col-span-2" hint="Les lignes qui commencent par « - » deviennent une liste en gras, comme vos lectures.">
@@ -254,7 +268,7 @@ export default function Quizzes() {
         {preview && <PreviewBody p={preview} />}
       </Dialog>
 
-      <ExportDialog open={exportOpen} onOpenChange={setExportOpen} course={course} plan={planName} quiz={quiz?.name} />
+      <ExportDialog open={exportOpen} onOpenChange={setExportOpen} course={course} plan={planName} quiz={quiz?.name} group={group} groups={plan ? groups : []} />
       {plan && <AutoDialog open={autoOpen} onOpenChange={setAutoOpen} course={course} plan={plan.name}
         onDone={async () => { await refresh(); setPlan(await api.coursePlan(course, plan.name)) }} />}
     </div>
@@ -436,7 +450,9 @@ function PreviewBody({ p }: { p: QuizPreview }) {
 }
 
 /* ------------------------------------------------------------------ export */
-function ExportDialog({ open, onOpenChange, course, plan, quiz }: { open: boolean; onOpenChange: (v: boolean) => void; course: string; plan: string; quiz?: string }) {
+function ExportDialog({ open, onOpenChange, course, plan, quiz, group, groups }: {
+  open: boolean; onOpenChange: (v: boolean) => void; course: string; plan: string; quiz?: string; group: string; groups: string[]
+}) {
   const [scope, setScope] = useState<'plan' | 'one'>('plan')
   const [rep, setRep] = useState<MoodleReport | null>(null)
   const [error, setError] = useState('')
@@ -463,7 +479,9 @@ function ExportDialog({ open, onOpenChange, course, plan, quiz }: { open: boolea
           </div>
           <div className="flex flex-wrap gap-2">
             <a href={moodleXmlUrl(course, opts)} download><Button><Download className="h-4 w-4" />Télécharger le fichier XML</Button></a>
-            {plan && <a href={planIcsUrl(course, plan)} download><Button variant="outline"><CalendarDays className="h-4 w-4" />Calendrier .ics</Button></a>}
+            {plan && (groups.length > 1
+              ? groups.map((g) => <a key={g} href={planIcsUrl(course, plan, g)} download><Button variant="outline"><CalendarDays className="h-4 w-4" />Calendrier .ics · gr. {g}</Button></a>)
+              : <a href={planIcsUrl(course, plan, group)} download><Button variant="outline"><CalendarDays className="h-4 w-4" />Calendrier .ics</Button></a>)}
           </div>
           {[...rep.skipped.map((s) => `Non exportée : ${s}`), ...rep.fixed.map((s) => `Valeurs fixes : ${s.replace(/ : valeurs fixes : /, ' — ')}`), ...rep.warnings].length > 0 && (
             <details className="rounded-lg border p-3 text-sm">
@@ -478,15 +496,19 @@ function ExportDialog({ open, onOpenChange, course, plan, quiz }: { open: boolea
           <div>
             <h3 className="mb-1 text-sm font-semibold">Ensuite, dans Moodle, pour chaque quiz</h3>
             <p className="mb-2 text-xs text-muted-foreground">Ajoutez une activité Test avec ces dates, puis « Ajouter › depuis la banque de questions » et choisissez sa catégorie (dans « {rep.category_root.replace(/^top\//, '')} »).</p>
+            {rep.quizzes.some((q) => q.groups.length > 1) && <p className="mb-2 text-xs text-muted-foreground">Plusieurs groupes : les questions sont les mêmes pour tous. Donnez au test les dates du premier groupe, puis, pour chaque autre groupe, ajoutez une dérogation (Paramètres du test › Dérogations › Dérogations de groupe) avec ses dates.</p>}
             <div className="max-h-72 overflow-auto rounded-lg border">
               <table className="w-full text-sm">
                 <thead className="sticky top-0 bg-card text-left text-xs text-muted-foreground"><tr><th className="px-3 py-2 font-medium">Quiz</th><th className="px-3 py-2 font-medium">Ouverture</th><th className="px-3 py-2 font-medium">Fermeture</th><th /></tr></thead>
                 <tbody className="divide-y">
                   {rep.quizzes.map((q) => (
                     <tr key={q.name} className="align-top">
-                      <td className="px-3 py-2"><div className="font-medium">{q.title}</div><div className="text-xs text-muted-foreground">{q.week ? `Semaine ${q.week} · ` : ''}{q.date_label}</div></td>
-                      <td className="whitespace-nowrap px-3 py-2">{when(q.opens) || '—'}</td>
-                      <td className="whitespace-nowrap px-3 py-2">{when(q.closes) || '—'}</td>
+                      <td className="px-3 py-2"><div className="font-medium">{q.title}</div>
+                        {q.groups.length > 1
+                          ? q.groups.map((g) => <div key={g.group} className="text-xs text-muted-foreground">Groupe {g.group} · {g.week ? `semaine ${g.week} · ` : ''}{g.date_label}</div>)
+                          : <div className="text-xs text-muted-foreground">{q.week ? `Semaine ${q.week} · ` : ''}{q.date_label}</div>}</td>
+                      <td className="whitespace-nowrap px-3 py-2">{q.groups.length > 1 ? q.groups.map((g) => <div key={g.group}>{when(g.opens) || '—'}</div>) : when(q.opens) || '—'}</td>
+                      <td className="whitespace-nowrap px-3 py-2">{q.groups.length > 1 ? q.groups.map((g) => <div key={g.group}>{when(g.closes) || '—'}</div>) : when(q.closes) || '—'}</td>
                       <td className="px-3 py-2 text-right">{q.intro && <button title="Copier la description" aria-label="Copier la description" className="rounded-md p-1.5 text-muted-foreground hover:bg-muted cursor-pointer" onClick={() => copy(q.intro.replace(/^- /gm, '• '))}><ClipboardCopy className="h-4 w-4" /></button>}</td>
                     </tr>
                   ))}

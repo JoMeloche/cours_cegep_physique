@@ -17,8 +17,10 @@ function loadOptions(): MoodleCourseOptions {
 }
 
 /** The whole course (weeks, Échéancier, labs, assignments, quizzes, exams) as a Moodle backup to restore. */
-export function MoodleCourseDialog({ open, onOpenChange, plan, calendar, dirty }: {
+export function MoodleCourseDialog({ open, onOpenChange, plan, calendar, dirty, group }: {
   open: boolean; onOpenChange: (v: boolean) => void; plan: CoursePlan; calendar?: SemesterCalendar; dirty: boolean
+  /** the group whose dates the course takes (one Moodle backup per group) */
+  group?: string
 }) {
   const [o, setO] = useState<MoodleCourseOptions>(loadOptions)
   const [busy, setBusy] = useState(false)
@@ -33,7 +35,7 @@ export function MoodleCourseDialog({ open, onOpenChange, plan, calendar, dirty }
   async function build() {
     setBusy(true)
     try {
-      const r = await api.moodleCourse(plan, o, calendar)
+      const r = await api.moodleCourse(plan, o, calendar, group)
       setResult(r)
       if (r.path) api.open(r.path, true).catch(() => {})
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
@@ -41,7 +43,7 @@ export function MoodleCourseDialog({ open, onOpenChange, plan, calendar, dirty }
 
   const rep = result?.report
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Cours Moodle (.mbz)" className="max-w-2xl"
+    <Dialog open={open} onOpenChange={onOpenChange} title={plan.groups.length > 1 && group ? `Cours Moodle (.mbz) · groupe ${group}` : 'Cours Moodle (.mbz)'} className="max-w-2xl"
       description="Tout le cours dans une sauvegarde Moodle : une section par semaine, l'échéancier, les laboratoires et leurs remises, les quiz avec leurs dates, les examens. Dans Moodle : Administration du cours › Restauration.">
       <div className="space-y-4">
         <Field label="Organisation">

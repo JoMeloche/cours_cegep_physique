@@ -217,9 +217,16 @@ class QuizSlot:
     closes: dt.datetime
     label: str                      # "Théo 5"
     topics: list[str]
+    group: str = ""                 # the group whose dates these are
+
+
+def all_quiz_slots(cal: PL.Calendar, plan: PL.CoursePlan) -> list[QuizSlot]:
+    """The quizzes of every group of the plan: one slot per quiz and group."""
+    return [slot for v in plan.views() for slot in quiz_slots(cal, v)]
 
 
 def quiz_slots(cal: PL.Calendar, plan: PL.CoursePlan) -> list[QuizSlot]:
+    """The quizzes of the plan's active group, with their dates (plan.for_group(code) for another group)."""
     sch = PL.build_schedule(cal, plan)
     class_rows = [r for r in sch.rows if r.status in {"class", "final"} and r.session is not None]
     out = []
@@ -235,12 +242,12 @@ def quiz_slots(cal: PL.Calendar, plan: PL.CoursePlan) -> list[QuizSlot]:
         opens = dt.datetime.combine(start, dt.time(0, 0))
         label = f"{PL.KIND_SHORT.get(r.kind, '')} {r.number}".strip() if r.number else ""
         out.append(QuizSlot(name, r.session, r.date, PL.WEEKDAYS[r.date.weekday()], r.week, opens, closes, label,
-                            s.topics))
+                            s.topics, plan.group))
     return out
 
 
 def default_intro(weekday: str, topics: list[str]) -> str:
-    lines = [f"Lecture pour le cours de {weekday} :"] + [f"- {t}" for t in topics]
+    lines = [f"Lecture pour le cours de {weekday} :" if weekday else "Lecture pour le prochain cours :"] + [f"- {t}" for t in topics]
     lines.append("Complétez ensuite le petit quiz de préparation au cours.")
     return "\n".join(lines)
 
@@ -338,8 +345,10 @@ def build_prep_quizzes(lib: Library, store: QuizStore, cal: PL.Calendar, plan: P
 
     Returns the new quizzes (already saved) and messages; the plan's sessions get their `quiz:` key (the caller
     saves the plan)."""
-    sch = PL.build_schedule(cal, plan)
-    rows = {r.session: r for r in sch.rows if r.status == "class" and r.session is not None}
+    # every group of the plan follows the same sessions, on its own days
+    per_group = [{r.session: r for r in PL.build_schedule(cal, v).rows if r.status == "class" and r.session is not None}
+                 for v in plan.views()]
+    rows = per_group[0] if len(per_group) == 1 else {k: v for g in reversed(per_group) for k, v in g.items()}
     used: set[str] = set()
     for _, name in store.names(plan.course):
         try:
@@ -353,14 +362,15 @@ def build_prep_quizzes(lib: Library, store: QuizStore, cal: PL.Calendar, plan: P
         if only_missing and session_quiz(s):
             continue
         r = rows[idx]
-        weekday = PL.WEEKDAYS[r.date.weekday()]
+        days = {PL.WEEKDAYS[g[idx].date.weekday()] for g in per_group if idx in g}
+        weekday = days.pop() if len(days) == 1 else ""   # groups that meet on other days: no weekday in the title
         picks = suggest(lib, plan.course, s.topics, n_questions, kinds=("conceptuel",), exclude=used)
         if numeric:  # mostly conceptual, as in Jo's quizzes, ending with one numeric question
             dev = suggest(lib, plan.course, s.topics, 1, kinds=("developpement",), exclude=used)
             picks = picks[:max(1, n_questions - len(dev))] + dev if picks else dev
         used |= {q.id for q in picks}
         name = store.free_name(plan.course, f"{plan.name}-prep-{idx + 1:02d}")
-        quiz = Quiz(plan.course, name, title=f"Préparation au cours de {weekday}",
+        quiz = Quiz(plan.course, name, title=f"Préparation au cours de {weekday}" if weekday else "Préparation au cours",
                     intro=default_intro(weekday, s.topics),
                     items=[QuizItem(q.id, [p.key for p in q.parts[-1:]] if q.type == "developpement" else [])
                            for q in picks])
