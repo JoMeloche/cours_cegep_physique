@@ -46,7 +46,7 @@ et produit un PDF d'examen et un PDF de solutionnaire par version, par exemple `
 |---|---|
 | **Générer** | Examens en plusieurs versions, solutionnaires, autant d'examens que voulu et un examen final |
 | **Bibliothèque** · **Importer** | La banque de questions LaTeX : recherche, éditeur, bouton **Tester**, aperçu PDF |
-| **Échéancier** | Calendrier de la session, horaire de la semaine, séances datées, PDF, export Moodle du cours |
+| **Échéancier** | Calendrier de la session, horaire de chaque groupe, séances datées, PDF, export Moodle du cours |
 | **Laboratoires** | Banque de laboratoires LaTeX avec en-tête de session et encadré « Travail à remettre » |
 | **Quiz** | Quiz de préparation attachés aux séances, export XML Moodle |
 | **Examens produits** | Tous les PDF, filtres, téléchargement en ZIP |
@@ -73,11 +73,21 @@ et produit un PDF d'examen et un PDF de solutionnaire par version, par exemple `
 - **Horaire de la semaine** : jours, durée, théorie ou labo, local.
 - **Séances dans l'ordre** : notions, activité, « À remettre », examen, labo ou quiz lié. Chaque séance reçoit sa date ;
   l'aperçu se met à jour à chaque modification et signale les séances de trop et les périodes libres.
-- **Sorties** : échéancier en PDF, calendrier `.ics` (séances, remises, fermeture des quiz). Une séance d'examen ouvre
-  l'écran Générer avec le cours, le numéro et la date déjà remplis.
+- **Sorties** : échéancier en PDF. Une séance d'examen ouvre l'écran Générer avec le cours, le numéro et la date déjà
+  remplis.
+- **Agenda (`.ics`)** : le bouton **Agenda** donne un fichier par groupe, en version étudiants et en version enseignant.
+  Avec une heure de début pour chaque période, les cours deviennent des événements à l'heure du Québec avec le local ;
+  sinon, des événements d'une journée. Chaque événement liste les notions, l'activité, le travail à remettre, la note
+  et, pour un examen, la matière couverte ; remises et fermetures de quiz ont leurs propres événements. S'importe dans
+  Google Agenda, Apple Calendrier, Outlook et Moodle ; réimporter un fichier modifié met à jour les mêmes événements.
 - **Dupliquer** un échéancier pour une autre session ou un autre groupe.
-- **Plusieurs groupes par cours** *(en cours pour la 2.0)* : un cours, plusieurs groupes, chacun avec son horaire,
-  ses locaux et son échéancier daté.
+- **Plusieurs groupes par cours** : un même échéancier sert à tous les groupes (ex. 3 groupes de SN1). Séances,
+  notions, labos, examens et quiz sont communs ; chaque groupe a son horaire de la semaine, ses locaux, ses jours sans
+  cours et donc ses dates. Un sélecteur de groupe montre l'échéancier, le PDF, les remises de labo et le `.ics` de chaque
+  groupe ; les quiz et le cours Moodle reçoivent les dates de chaque groupe (dérogations de groupe dans Moodle).
+- **Dossier du cours** : créer un échéancier crée `Enseignant/Session/Cours/` (ex. `Jo/A26/203-SN3-RE/`) dans les
+  examens produits, avec les sous-dossiers `Examens`, `Echeancier`, `Laboratoires`, `Quiz` et `Moodle`, partagé par
+  tous les groupes. Les examens du cours s'y enregistrent.
 
 ### 🧪 Laboratoires
 
@@ -96,7 +106,7 @@ session. Format : [docs/lab_format.md](docs/lab_format.md).
   développement en questions **calculées** dont les valeurs changent d'un étudiant à l'autre, LaTeX rendu par MathJax,
   images et dessins TikZ inclus. Les 774 questions de la banque s'importent et se corrigent dans Moodle 5.1.
 - **Cours Moodle complet (`.mbz`)** : le bouton **Moodle** de l'échéancier crée une sauvegarde à restaurer dans Moodle :
-  une section par semaine avec ses séances et un encadré « À faire », l'échéancier en PDF, les quiz avec leurs dates,
+  une section par semaine avec ses séances et un encadré « À faire », l'échéancier en PDF et l'agenda `.ics` des étudiants, les quiz avec leurs dates,
   chaque labo en PDF avec un devoir « Travail à remettre », un devoir par remise et les examens dans le calendrier du
   cours. Détails : [docs/moodle_course.md](docs/moodle_course.md).
 
@@ -226,7 +236,7 @@ est décrit dans [docs/question_format.md](docs/question_format.md). Vous avez d
 | `figures/` | Images des questions |
 | `exams/<cours>/examen_<N>.yaml` | Structure des examens (`examen_final.yaml` pour le final) |
 | `calendars/<session>.yaml` | Calendrier d'une session : congés, journées échangées, examens finaux |
-| `echeanciers/<cours>/` | Échéanciers d'un cours, par session et par groupe |
+| `echeanciers/<cours>/` | Échéanciers d'un cours, par session (un fichier peut contenir plusieurs groupes) |
 | `labs/<cours>/` | Banque de laboratoires |
 | `config.yaml` | Configuration de départ (sans établissement ni professeur) |
 | `docs/` | Formats des questions et des labos, cours Moodle, sécurité, captures d'écran |
@@ -280,9 +290,17 @@ course that uses LaTeX.
 **Échéancier (course schedule)**
 - Semester calendar with holidays, day swaps ("Friday follows a Monday schedule") and the final-exam period;
   weekly schedule (days, length, lecture or lab, room); ordered sessions that each get a date.
-- Live preview that flags extra sessions and free periods; PDF and `.ics` calendar; an exam session opens the
-  Generate screen pre-filled. Duplicate a schedule for another semester or group.
-- 👥 **Several groups per course** *(in progress for 2.0)*: each group with its own timetable, rooms and dated schedule.
+- Live preview that flags extra sessions and free periods; PDF; an exam session opens the Generate screen pre-filled.
+  Duplicate a schedule for another semester or group.
+- 📆 **Calendar (`.ics`)**: the **Agenda** button gives one file per group, in a student and a teacher version. Timed
+  events in Québec time with the room when periods have a start time, all-day events otherwise; topics, activity,
+  hand-ins, notes and exam coverage in each event, plus hand-in and quiz-closing events. Imports into Google, Apple,
+  Outlook and Moodle; re-importing an updated file updates the same events.
+- 👥 **Several groups per course**: one échéancier for all groups; sessions, labs, exams and quizzes are shared, each
+  group has its own weekly timetable, rooms and dates. PDF, lab due dates, `.ics`, quiz dates and the Moodle course
+  (group overrides) are per group.
+- 📁 **Course folder** `Teacher/Session/Course/` (e.g. `Jo/A26/203-SN3-RE/`) with `Examens`, `Echeancier`,
+  `Laboratoires`, `Quiz` and `Moodle` subfolders, shared by the groups; generated exams are saved there.
 
 **Labs**
 - A LaTeX lab bank with editor and PDF preview. Header with the course (top left), the semester **A26** (top right) and
@@ -294,7 +312,7 @@ course that uses LaTeX.
   One click creates a preparation quiz for each lecture.
 - **Moodle XML export**: conceptual questions as multiple choice, problems as **calculated** questions with
   per-student values, LaTeX via MathJax, images and TikZ included. All 774 bank questions import into Moodle 5.1.
-- **Whole course as a Moodle backup (`.mbz`)**: weekly sections with a to-do box, the schedule PDF, quizzes with dates,
+- **Whole course as a Moodle backup (`.mbz`)**: weekly sections with a to-do box, the schedule PDF and the student `.ics`, quizzes with dates,
   lab PDFs with assignments, exams in the course calendar. See [docs/moodle_course.md](docs/moodle_course.md) (French).
 
 **Sharing and accounts**
