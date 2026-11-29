@@ -182,6 +182,20 @@ session. Une **grille d'évaluation** (critères et points) s'imprime avec le la
 
 <p align="center"><img src="docs/assets/correction.png" alt="Correction assistée : pages numérisées, réponses lues, clé de la version et points" width="90%"></p>
 
+### 📊 Notes et statistiques
+
+- **Saisie des notes** : pour chaque examen produit (et sa reprise) ou laboratoire, une grille par partie de question
+  ou par critère, avec le groupe, le professeur et la version de chaque étudiant. Collez le tableau depuis Excel ou un
+  CSV ; les copies confirmées dans la Correction assistée s'ajoutent toutes seules et restent si la correction est
+  supprimée.
+- **Statistiques** : moyenne, médiane, écart type et taux de réussite par professeur, session, cours, groupe et
+  évaluation ; répartition des notes ; évolution d'une session à l'autre ; écart entre les versions d'un examen ;
+  fidélité (α de Cronbach) ; réussite et discrimination de chaque question de la banque et de chacune de ses parties ;
+  réussite par thème et par critère de laboratoire ; étudiants dont la moyenne est sous le seuil. Filtres combinables.
+- Les notes restent dans `.resultats/`, hors de Git.
+
+<p align="center"><img src="docs/assets/statistiques.png" alt="Statistiques : moyennes, répartition des notes, comparaison par professeur et évolution par session" width="90%"></p>
+
 ### 👥 Partage et comptes
 
 - **Cours complets** : exportez tout un cours dans un fichier `.cours` (échéancier, calendrier, structures d'examen,

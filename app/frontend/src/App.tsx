@@ -1,5 +1,5 @@
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { Bot, BookOpenCheck, CalendarDays, FileText, FlaskConical, GraduationCap, Home as HomeIcon, ListChecks, Library as LibraryIcon, LogOut, Menu, Moon, PlusCircle, Settings as SettingsIcon, Sun, Sparkles, Users, X } from 'lucide-react'
+import { BarChart3, Bot, BookOpenCheck, ClipboardList, CalendarDays, FileText, FlaskConical, GraduationCap, Home as HomeIcon, ListChecks, Library as LibraryIcon, LogOut, Menu, Moon, PlusCircle, Settings as SettingsIcon, Sun, Sparkles, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/api'
@@ -16,6 +16,8 @@ import Labs from '@/pages/Labs'
 import Quizzes from '@/pages/Quizzes'
 import CourseOutline from '@/pages/CourseOutline'
 import Correction from '@/pages/Correction'
+import Results from '@/pages/Results'
+import Stats from '@/pages/Stats'
 import { correction } from '@/lib/correction'
 import { useAuth } from '@/lib/auth'
 
@@ -34,6 +36,8 @@ const navGroups: { title?: string; items: NavItem[] }[] = [
   { title: 'Évaluations', items: [
     { to: '/examens', label: 'Générer un examen', icon: Sparkles },
     { to: '/exports', label: 'Examens produits', icon: FileText },
+    { to: '/resultats', label: 'Saisie des notes', icon: ClipboardList },
+    { to: '/statistiques', label: 'Statistiques', icon: BarChart3 },
   ] },
   { title: 'Banque de questions', items: [
     { to: '/library', label: 'Questions', icon: LibraryIcon },
@@ -99,7 +103,7 @@ export default function App() {
         {navGroups.map((g, i) => (
           <div key={g.title ?? i} className="flex flex-col gap-1">
             {g.title && <div className="px-3 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">{g.title}</div>}
-            {(aiOn && g.title === 'Évaluations' ? [...g.items, correctionItem] : g.items).map(({ to, label, icon: Icon, end }) => (
+            {(aiOn && g.title === 'Évaluations' ? [...g.items.slice(0, 2), correctionItem, ...g.items.slice(2)] : g.items).map(({ to, label, icon: Icon, end }) => (
               <NavLink key={to} to={to} end={end} className={linkClass}>
                 <Icon className="h-4 w-4" aria-hidden />{label}
               </NavLink>
@@ -181,6 +185,9 @@ export default function App() {
           <Route path="/exports" element={<Exports />} />
           <Route path="/correction" element={<Correction />} />
           <Route path="/correction/:id" element={<Correction />} />
+          <Route path="/resultats" element={<Results />} />
+          <Route path="/resultats/:id" element={<Results />} />
+          <Route path="/statistiques" element={<Stats />} />
           <Route path="/settings" element={<Settings />} />
           {isAdmin && <Route path="/admin" element={<Admin />} />}
           <Route path="*" element={<NotFound />} />

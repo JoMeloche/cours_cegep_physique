@@ -6,6 +6,16 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté / Added
+- **Saisie des notes** : les notes de chaque examen produit (régulier ou reprise) et de chaque laboratoire, par partie
+  de question ou par critère, avec groupe, professeur et version ; collage depuis Excel / CSV, gabarit CSV. Les copies
+  confirmées dans la Correction assistée y sont versées automatiquement et survivent à la suppression de la correction.
+  Stockées dans `<bibliothèque>/.resultats/`, hors de Git.
+- **Statistiques** : tableau de bord filtrable (cours, session, professeur, groupe, type, évaluation) : moyennes,
+  médianes, taux de réussite, répartition, comparaison par professeur / session / cours / groupe, tendances par session,
+  écart entre versions, α de Cronbach, réussite et discrimination par question et par partie, réussite par thème, par
+  type de question et par critère de laboratoire, étudiants à suivre.
+
 ## [2.1.1] - 2026-11-29
 
 ### Ajouté / Added

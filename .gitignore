@@ -26,3 +26,6 @@ app/packaging/linux/dist/
 
 # correction assistée: student copies and training examples, never in git
 .correction/
+
+# résultats des étudiants (statistiques), never in git
+.resultats/

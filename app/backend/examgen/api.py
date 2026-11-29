@@ -26,6 +26,7 @@ from . import __version__, auth, latex as LX, sharing, values as V
 from .auth_routes import AuthMiddleware, router as auth_router
 from .correction_routes import router as correction_router
 from .correction_phone import router as phone_router
+from .results_routes import router as results_router
 from .generate import (ExamRequest, alternatives, exam_basename, export_dir, export_exam, plan_exam,
                        preview_question, session_code, load_usage)
 from .latex import LatexError, find_engine
@@ -53,6 +54,7 @@ app.add_middleware(AuthMiddleware)
 app.include_router(auth_router)
 app.include_router(correction_router)   # correction assistée (local AI), off until configured
 app.include_router(phone_router)        # /m/<token>: the phone page that sends copies (token, no account)
+app.include_router(results_router)      # résultats et statistiques
 
 _PREVIEWS = Path(tempfile.gettempdir()) / "examgen-previews"
 _PREVIEWS.mkdir(exist_ok=True)
