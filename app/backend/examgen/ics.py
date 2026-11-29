@@ -28,13 +28,14 @@ def _fold(line: str) -> str:
 
 
 def plan_ics(cal: PL.Calendar, plan: PL.CoursePlan, *, quiz_titles: dict[str, str] | None = None) -> str:
+    """The calendar of the plan's active group (pass plan.for_group(code) for another group)."""
     from .quiz import quiz_slots
     sch = PL.build_schedule(cal, plan)
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     events: list[list[str]] = []
 
     def uid(*parts: object) -> str:
-        return hashlib.sha1("|".join(map(str, (plan.course, plan.name, *parts))).encode()).hexdigest() + "@examgen"
+        return hashlib.sha1("|".join(map(str, (plan.course, plan.name, *((f"g{plan.group}",) if plan.n_groups > 1 else ()), *parts))).encode()).hexdigest() + "@examgen"
 
     def allday(d: dt.date, summary: str, desc: str, key: str, end: dt.date | None = None) -> None:
         events.append([f"UID:{uid(key)}", f"DTSTAMP:{stamp}", f"DTSTART;VALUE=DATE:{d:%Y%m%d}",

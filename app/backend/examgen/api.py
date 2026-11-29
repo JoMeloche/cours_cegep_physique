@@ -616,7 +616,7 @@ def list_plans() -> list[dict[str, Any]]:
         try:
             p = st.plan(course, name)
             out.append({"course": course, "name": name, "calendar": p.calendar, "title": p.title, "group": p.group,
-                        "n_sessions": len(p.sessions), "my_share": shares.get(sharing.course_target(course, name))})
+                        "groups": p.group_codes, "n_sessions": len(p.sessions), "my_share": shares.get(sharing.course_target(course, name))})
         except (PL.PlanError, ValueError, OSError) as exc:
             out.append({"course": course, "name": name, "error": str(exc)})
     return out
@@ -628,7 +628,7 @@ def get_plan(course: str, name: str) -> dict[str, Any]:
         p = _plans().plan(course, name)
     except FileNotFoundError:
         raise HTTPException(404, "Plan introuvable") from None
-    return {"course": p.course, "name": p.name, **p.to_dict()}
+    return {"course": p.course, "name": p.name, **p.to_dict(as_groups=True)}
 
 
 @app.put("/api/plans/{course}/{name}")
@@ -640,7 +640,7 @@ def put_plan(course: str, name: str, payload: dict[str, Any] = Body(...)) -> dic
     except FileNotFoundError:
         raise HTTPException(422, f"Calendrier introuvable : {p.calendar}") from None
     st.save_plan(p)
-    return {"course": p.course, "name": p.name, **p.to_dict()}
+    return {"course": p.course, "name": p.name, **p.to_dict(as_groups=True)}
 
 
 @app.delete("/api/plans/{course}/{name}")
@@ -666,16 +666,35 @@ def _plan_and_calendar(payload: dict[str, Any]) -> tuple[PL.CoursePlan, PL.Calen
     return plan, cal
 
 
+def _group_view(plan: PL.CoursePlan, payload: dict[str, Any]) -> PL.CoursePlan:
+    """The plan as the group chosen on screen sees it (`group` in the request; default: the first group)."""
+    return plan.for_group(str(payload.get("group") or ""))
+
+
 @app.post("/api/plans/schedule")
 def plan_schedule(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
     plan, cal = _plan_and_calendar(payload)
-    return PL.schedule_payload(cal, plan, session_code(cal.start, lib().config.get("sessions")), labs=_lab_index())
+    view = _group_view(plan, payload)
+    code = session_code(cal.start, lib().config.get("sessions"))
+    labs = _lab_index()
+    out = PL.schedule_payload(cal, view, code, labs=labs)
+    out["group"] = view.group
+    # the other groups follow the same sessions on other days: say when one of them runs out of periods
+    groups = []
+    for v in plan.views():
+        warns = out["warnings"] if v.group == view.group else PL.schedule_payload(cal, v, code, labs=labs)["warnings"]
+        groups.append({"code": v.group, "warnings": len(warns)})
+        if v.group != view.group:
+            out["warnings"] += [f"Groupe {v.group} : {w}" for w in warns if not w.startswith("Laboratoire introuvable")]
+    out["groups"] = groups
+    return out
 
 
 @app.post("/api/plans/pdf")
 def plan_pdf(payload: dict[str, Any] = Body(...)) -> dict[str, str]:
     """Compile the day-to-day plan; the PDF is served like a question preview."""
     plan, cal = _plan_and_calendar(payload)
+    plan = _group_view(plan, payload)
     L = lib()
     cfg = L.config
     info = (cfg.get("courses") or {}).get(plan.course) or {}
@@ -866,6 +885,7 @@ def _plan_lab_contexts(plan: PL.CoursePlan, cal: PL.Calendar) -> list[tuple[LB.L
 def plan_lab_pdf(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
     """One lab of an échéancier, printed with its number, the session code and its due date."""
     plan, cal = _plan_and_calendar(payload)
+    plan = _group_view(plan, payload)
     want = str(payload.get("lab") or "")
     for lab, ctx, shared in _plan_lab_contexts(plan, cal):
         if lab.id == want:
@@ -879,13 +899,15 @@ def _lab_file_name(lab: LB.Lab, ctx: LB.LabContext, plan: PL.CoursePlan) -> str:
     from .generate import printed_code
     n = f"Lab{ctx.number}_" if ctx.number is not None else ""
     title = re.sub(r"[^A-Za-z0-9À-ÿ]+", "_", lab.title).strip("_")
-    return re.sub(r'[<>:"/\\|?*\s]+', "_", f"{printed_code(plan.course, lib().config)}_{n}{title}_{ctx.session}") + ".pdf"
+    group = f"_gr{plan.group}" if plan.n_groups > 1 and plan.group else ""  # due dates differ from group to group
+    return re.sub(r'[<>:"/\\|?*\s]+', "_", f"{printed_code(plan.course, lib().config)}_{n}{title}_{ctx.session}{group}") + ".pdf"
 
 
 @app.post("/api/plans/labs.zip")
 def plan_labs_zip(payload: dict[str, Any] = Body(...)):
     """All the labs of an échéancier, each with its number, session code and due date, in one ZIP."""
     plan, cal = _plan_and_calendar(payload)
+    plan = _group_view(plan, payload)
     items = _plan_lab_contexts(plan, cal)
     if not items:
         raise HTTPException(404, "Aucun laboratoire de la banque n'est lié à cet échéancier")
@@ -1016,7 +1038,7 @@ def list_shared_courses() -> list[dict[str, Any]]:
         except (FileNotFoundError, PL.PlanError, ValueError, OSError):
             cal = {"code": p.calendar}
         out.append({"owner_id": owner.id, "owner": owner.name, "course": course, "name": name, "title": p.title,
-                    "group": p.group, "calendar": cal, "n_sessions": len(p.sessions)})
+                    "group": p.group, "groups": p.group_codes, "calendar": cal, "n_sessions": len(p.sessions)})
     return out
 
 
@@ -1032,7 +1054,7 @@ def get_shared_course(owner_id: int, course: str, name: str) -> dict[str, Any]:
     except FileNotFoundError:
         cal = None
     pack = CP.read_pack(CP.build_pack(L, course, name, author=owner.name))
-    return {"owner": owner.name, "plan": {"course": p.course, "name": p.name, **p.to_dict()}, "calendar": cal,
+    return {"owner": owner.name, "plan": {"course": p.course, "name": p.name, **p.to_dict(as_groups=True)}, "calendar": cal,
             "summary": CP.summary(pack), "report": CP.import_pack(own_lib(), pack, dry_run=True)}
 
 
@@ -1075,13 +1097,13 @@ def _quiz_links(course: str) -> dict[str, list[dict[str, Any]]]:
             cal = st.calendar(plan.calendar)
         except (PL.PlanError, ValueError, OSError):
             continue
-        for slot in QZ.quiz_slots(cal, plan):
+        for slot in QZ.all_quiz_slots(cal, plan):
             out.setdefault(slot.quiz, []).append(_slot_dict(n, slot))
     return out
 
 
 def _slot_dict(plan_name: str, s: "QZ.QuizSlot") -> dict[str, Any]:
-    return {"plan": plan_name, "session": s.session, "date": s.date.isoformat(), "date_label": PL.date_short_fr(s.date),
+    return {"plan": plan_name, "group": s.group, "session": s.session, "date": s.date.isoformat(), "date_label": PL.date_short_fr(s.date),
             "weekday": s.weekday, "week": s.week, "label": s.label, "topics": s.topics,
             "opens": s.opens.isoformat(timespec="minutes"), "closes": s.closes.isoformat(timespec="minutes")}
 
@@ -1186,15 +1208,16 @@ def preview_quiz(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
     return {"questions": out, "skipped": skipped, "intro_html": QZ.intro_html(q.intro)}
 
 
-def _export_quizzes(course: str, names: list[str], plan: str) -> tuple[list["QZ.Quiz"], dict[str, Any]]:
+def _export_quizzes(course: str, names: list[str], plan: str,
+                    group: str = "") -> tuple[list["QZ.Quiz"], dict[str, list["QZ.QuizSlot"]]]:
+    """The quizzes to export, and for each one its dates in every group of the échéancier (or the chosen group)."""
     st = _quizzes()
+    slots: list[QZ.QuizSlot] = []
     if plan:
         p = _plans().plan(course, PL.check_code(plan))
         cal = _plans().calendar(p.calendar)
-        slots = QZ.quiz_slots(cal, p)
+        slots = QZ.quiz_slots(cal, p.for_group(group)) if group else QZ.all_quiz_slots(cal, p)
         names = names or list(dict.fromkeys(s.quiz for s in slots))
-    else:
-        slots = []
     names = names or [n for _, n in st.names(course)]
     quizzes = []
     for n in names:
@@ -1202,7 +1225,10 @@ def _export_quizzes(course: str, names: list[str], plan: str) -> tuple[list["QZ.
             quizzes.append(st.get(course, n))
         except FileNotFoundError:
             raise HTTPException(404, f"Quiz introuvable : {n}") from None
-    return quizzes, {s.quiz: s for s in slots}
+    by_quiz: dict[str, list[QZ.QuizSlot]] = {}
+    for s in slots:
+        by_quiz.setdefault(s.quiz, []).append(s)
+    return quizzes, by_quiz
 
 
 def _category_root(course: str, plan: str) -> str:
@@ -1210,25 +1236,30 @@ def _category_root(course: str, plan: str) -> str:
 
 
 @app.get("/api/quizzes/{course}/export/report")
-def quiz_export_report(course: str, names: str = "", plan: str = "") -> dict[str, Any]:
-    """What the Moodle XML file will hold, and the settings to give each quiz activity in Moodle."""
-    quizzes, slots = _export_quizzes(course, [n for n in names.split(",") if n], plan)
+def quiz_export_report(course: str, names: str = "", plan: str = "", group: str = "") -> dict[str, Any]:
+    """What the Moodle XML file will hold, and the settings to give each quiz activity in Moodle.
+
+    The questions are the same for every group. When the échéancier has several groups, each quiz lists the
+    dates of every group: in Moodle, the quiz takes the first group's dates and a group override for each other."""
+    quizzes, slots = _export_quizzes(course, [n for n in names.split(",") if n], plan, group)
     rep = QZ.export_moodle(lib(include_shared=True), quizzes, category_root=_category_root(course, plan))
     settings = []
     for q in quizzes:
-        s = slots.get(q.name)
-        opens = q.opens or (s.opens.isoformat(timespec="minutes") if s else "")
-        closes = q.closes or (s.closes.isoformat(timespec="minutes") if s else "")
+        per_group = [{"group": s.group, "opens": q.opens or s.opens.isoformat(timespec="minutes"),
+                      "closes": q.closes or s.closes.isoformat(timespec="minutes"), "date_label": PL.date_short_fr(s.date),
+                      "week": s.week} for s in slots.get(q.name, [])]
+        first = per_group[0] if per_group else {"opens": q.opens, "closes": q.closes, "date_label": "", "week": None}
         settings.append({"name": q.name, "title": q.display_title, "category": f"{q.display_title} [{q.name}]",
-                         "opens": opens, "closes": closes, "date_label": PL.date_short_fr(s.date) if s else "",
-                         "week": s.week if s else None, "intro_html": QZ.intro_html(q.intro), "intro": q.intro})
+                         "opens": first["opens"], "closes": first["closes"], "date_label": first["date_label"],
+                         "week": first["week"], "groups": per_group if len(per_group) > 1 else [],
+                         "intro_html": QZ.intro_html(q.intro), "intro": q.intro})
     return {"questions": rep.questions, "calculated": rep.calculated, "fixed": rep.fixed, "skipped": rep.skipped,
             "warnings": rep.warnings, "category_root": _category_root(course, plan), "quizzes": settings}
 
 
 @app.get("/api/quizzes/{course}/export/moodle.xml")
-def quiz_export_xml(course: str, names: str = "", plan: str = ""):
-    quizzes, slots = _export_quizzes(course, [n for n in names.split(",") if n], plan)
+def quiz_export_xml(course: str, names: str = "", plan: str = "", group: str = ""):
+    quizzes, _ = _export_quizzes(course, [n for n in names.split(",") if n], plan, group)
     infos = {q.name: QZ.intro_html(q.intro) for q in quizzes}
     rep = QZ.export_moodle(lib(include_shared=True), quizzes, category_root=_category_root(course, plan), infos=infos)
     from fastapi.responses import Response
@@ -1252,9 +1283,10 @@ def auto_quizzes(course: str, name: str, payload: dict[str, Any] = Body(default=
 
 
 @app.get("/api/plans/{course}/{name}/calendar.ics")
-def plan_ics(course: str, name: str):
+def plan_ics(course: str, name: str, group: str = ""):
+    """The calendar of one group (default: the first group)."""
     st = _plans()
-    plan = st.plan(course, name)
+    plan = st.plan(course, name).for_group(group)
     cal = st.calendar(plan.calendar)
     quizzes = {}
     for _, n in _quizzes().names(course):
@@ -1264,8 +1296,9 @@ def plan_ics(course: str, name: str):
             pass
     from fastapi.responses import Response
     body = ICS.plan_ics(cal, plan, quiz_titles=quizzes)
+    suffix = re.sub(r"[^A-Za-z0-9_-]+", "_", f"_gr{plan.group}") if plan.n_groups > 1 and plan.group else ""
     return Response(body, media_type="text/calendar",
-                    headers={"Content-Disposition": f'attachment; filename="{course}_{name}.ics"'})
+                    headers={"Content-Disposition": f'attachment; filename="{course}_{name}{suffix}.ics"'})
 
 
 # ------------------------------------------------------------------ static UI

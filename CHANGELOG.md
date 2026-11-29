@@ -7,6 +7,14 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté / Added
+- **Plusieurs groupes par cours** (écran Échéancier) : un même échéancier sert à tous les groupes d'un cours
+  (ex. 3 groupes de SN1). Les séances, notions, labos, examens et quiz sont communs ; chaque groupe a son horaire de
+  la semaine (jours, durée, local), ses propres jours sans cours au besoin, et donc ses propres dates. Un sélecteur de
+  groupe montre l'échéancier, le PDF, les labos (date de remise) et le calendrier .ics de chaque groupe ; un
+  avertissement signale le groupe à qui il manque des périodes. Les quiz se datent pour chaque groupe et l'export
+  Moodle donne les dates de chaque groupe (dérogations de groupe dans Moodle). Les fichiers d'un seul groupe gardent
+  leur format ; un fichier à plusieurs groupes utilise `groups:`.
+  Several groups per course: shared sessions, per-group weekly schedule and dates; per-group quiz dates in the Moodle export.
 - 40 nouvelles questions (774 au total) : 203-SN1-RE 10, 203-SN2-RE 14, MAN-SEC4 8, MAN-SEC5 8.
   40 new questions.
 - **Échéancier** (nouvel écran) : le calendrier de la session (congés, journées qui suivent l'horaire d'un autre

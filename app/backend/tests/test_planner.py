@@ -103,7 +103,7 @@ def test_api_round_trip(client):
     assert sch["session"] == "H27" and sch["rows"][0]["date"] >= "2027-01-20"
     bad = client.put("/api/plans/203-SN3-RE/x", json={**p, "calendar": "nope"})
     assert bad.status_code == 422
-    assert client.put("/api/plans/203-SN3-RE/x", json={**p, "meetings": [{"day": "lundi", "kind": "nap"}]}).status_code == 422
+    assert client.put("/api/plans/203-SN3-RE/x", json={**p, "groups": [{"code": "2", "meetings": [{"day": "lundi", "kind": "nap"}]}]}).status_code == 422
     assert client.get("/api/plans/../x").status_code in (404, 422)
     assert client.delete("/api/plans/203-SN3-RE/H27-g2").json()["deleted"]
     assert client.delete("/api/calendars/H27").json()["deleted"]
