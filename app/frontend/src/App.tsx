@@ -81,7 +81,7 @@ export default function App() {
         </div>
         <div className="leading-tight">
           <div className="font-semibold">CourseGen</div>
-          <div className="text-xs text-muted-foreground">de l'échéancier à l'examen</div>
+          <div className="text-xs text-muted-foreground">vos cours, de A à Z</div>
         </div>
       </div>
       <nav className="flex flex-col gap-4" aria-label="Navigation principale">

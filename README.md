@@ -40,22 +40,27 @@ et produit un PDF d'examen et un PDF de solutionnaire par version, par exemple `
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/generate-dark.png">
-    <img src="docs/assets/generate.png" alt="Écran Générer : paramètres de l'examen à gauche, aperçu des questions choisies avec leurs valeurs à droite" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/home-dark.png">
+    <img src="docs/assets/home.png" alt="Écran Mes cours : les étapes d'une session et une carte par cours avec son échéancier, ses labos, ses quiz, ses examens et sa banque de questions" width="100%">
   </picture>
 </p>
 
 ## 🧭 Tout le cours au même endroit
 
-| Écran | Ce qu'il fait |
-|---|---|
-| **Générer** | Examens en plusieurs versions, solutionnaires, autant d'examens que voulu et un examen final |
-| **Bibliothèque** · **Importer** | La banque de questions LaTeX : recherche, éditeur, bouton **Tester**, aperçu PDF |
-| **Échéancier** | Calendrier de la session, horaire de chaque groupe, séances datées, PDF, export Moodle du cours |
-| **Laboratoires** | Banque de laboratoires LaTeX avec en-tête de session et encadré « Travail à remettre » |
-| **Quiz** | Quiz de préparation attachés aux séances, export XML Moodle |
-| **Examens produits** | Tous les PDF, filtres, téléchargement en ZIP |
-| **Paramètres** · **Utilisateurs** | Établissement, professeurs, cours ; comptes de la version web |
+L'application s'ouvre sur **Mes cours** : les étapes d'une session et une carte par cours qui mène à son échéancier, son
+plan de cours, ses labos, ses quiz, ses examens et sa banque de questions. Le menu suit la session :
+
+| Menu | Écran | Ce qu'il fait |
+|---|---|---|
+| | **Mes cours** | Les étapes d'une session et l'état de chaque cours |
+| Planifier | **Échéancier** | Calendrier de la session, horaire de chaque groupe, séances datées, PDF, agenda, cours Moodle |
+| | **Plan de cours** | Compétence, évaluations, politiques ; PDF daté d'après l'échéancier |
+| Contenu | **Laboratoires** | Banque de labos LaTeX, en-tête de session, « Travail à remettre », grille d'évaluation |
+| | **Quiz** | Quiz de préparation attachés aux séances, export XML Moodle |
+| Évaluations | **Générer un examen** | Versions, solutionnaires, clé de correction, reprise, copies adaptées, fichier d'impression |
+| | **Examens produits** | Tous les PDF, filtres, ZIP, bouton **Refaire** |
+| Banque de questions | **Questions** · **Nouvelle question** | Recherche, éditeur LaTeX, bouton **Tester**, historique et corbeille |
+| | **Paramètres** · **Utilisateurs** | Établissement, professeurs, cours ; comptes de la version web |
 
 ### 📝 Examens
 
@@ -69,7 +74,17 @@ et produit un PDF d'examen et un PDF de solutionnaire par version, par exemple `
 | 🏷️ **Code du cours imprimé** | Un cours rangé dans le dossier `203-SN3-RE` peut s'imprimer `203-NYC-05` sur l'en-tête et dans le nom des fichiers. |
 | ⏱️ **Durée respectée** | Le temps estimé de chaque question guide le choix pour remplir la durée sans la dépasser. |
 | 📚 **Banque de départ** | 774 questions de physique : 203-SN1-RE, 203-SN2-RE, 203-SN3-RE, MAN-SEC4 et MAN-SEC5, à modifier, compléter ou remplacer. |
-| 👩‍🏫 **Plusieurs professeurs par examen** | Un examen commun à plusieurs enseignants : choisissez-les dans **Générer** (mémorisés par cours) ; la page couverture imprime « Professeurs : A, B et C » et **Examens produits** affiche tous les noms. Le libellé au pluriel se règle dans **Paramètres › Page couverture**. |
+| 👩‍🏫 **Plusieurs professeurs par examen** | Un examen commun à plusieurs enseignants : choisissez-les dans **Générer un examen** (mémorisés par cours) ; la page couverture imprime « Professeurs : A, B et C » et **Examens produits** affiche tous les noms. Le libellé au pluriel se règle dans **Paramètres › Page couverture**. |
+| 🔢 **Numéro de tirage** | Le numéro qui décide des questions et des valeurs est affiché en gros et s'explique simplement : même numéro, même examen. Il est imprimé sur le solutionnaire ; **Refaire** (Examens produits) rouvre un examen avec son numéro et tous ses réglages. |
+| 🔑 **Clé de correction** | Une page avec les réponses finales (unités, chiffres significatifs) et les lettres des choix de réponse, toutes les versions côte à côte. |
+| 🧾 **Barème par partie** | Points par sous-question (a, b, c…) avec critères de correction, imprimés sous la question, dans le solutionnaire et la clé. |
+| 🔁 **Examen de reprise** | Une version qui n'utilise aucune question de l'examen régulier de la session (`…_reprise.pdf`). |
+| 📄 **Aide-mémoire** | Feuille de formules LaTeX par cours ou par examen, à la fin de chaque copie ; aide-mémoires fournis pour SN1, SN2 et SN3 (`formulas/`). |
+| 🖨️ **Prêt à imprimer** | Pied de page sur chaque page (cours, examen, version, « Page 3 de 7 ») et un seul PDF d'impression avec les versions en alternance ; en recto verso, chaque copie commence sur une nouvelle feuille. |
+| ♿ **Copies adaptées** | Même version avec temps supplémentaire, texte plus gros, police sans empattement, interligne ou une question par page. |
+| 🎯 **Compétences** | Chaque thème se relie aux éléments de la compétence ; l'écran montre la part de l'examen qui porte sur chaque élément et signale un élément absent du final. |
+
+<p align="center"><img src="docs/assets/generate.png" alt="Écran Générer un examen : deux professeurs, numéro de tirage, versions et questions choisies avec leurs valeurs" width="100%"></p>
 
 ### 📅 Échéancier
 
@@ -78,7 +93,7 @@ et produit un PDF d'examen et un PDF de solutionnaire par version, par exemple `
 - **Horaire de la semaine** : jours, durée, théorie ou labo, local.
 - **Séances dans l'ordre** : notions, activité, « À remettre », examen, labo ou quiz lié. Chaque séance reçoit sa date ;
   l'aperçu se met à jour à chaque modification et signale les séances de trop et les périodes libres.
-- **Sorties** : échéancier en PDF. Une séance d'examen ouvre l'écran Générer avec le cours, le numéro et la date déjà
+- **Sorties** : échéancier en PDF. Une séance d'examen ouvre l'écran **Générer un examen** avec le cours, le numéro et la date déjà
   remplis.
 - **Agenda (`.ics`)** : le bouton **Agenda** donne un fichier par groupe, en version étudiants et en version enseignant.
   Avec une heure de début pour chaque période, les cours deviennent des événements à l'heure du Québec avec le local ;
@@ -101,6 +116,14 @@ et produit un PDF d'examen et un PDF de solutionnaire par version, par exemple `
   </tr>
 </table>
 
+### 📘 Plan de cours
+
+Programme, pondération, enseignants et disponibilités, présentation, compétence et ses éléments, évaluations et
+pondérations (proposées d'après l'échéancier), calendrier par semaine, matériel et politiques. Le PDF prend ses dates
+dans l'échéancier choisi : ajoutez une séance et le calendrier du plan de cours suit (`plans_de_cours/<cours>.yaml`).
+
+<p align="center"><img src="docs/assets/plan-de-cours-pdf.png" alt="Plan de cours en PDF : enseignant et calendrier de la session semaine par semaine" width="60%"></p>
+
 ### 🧪 Laboratoires
 
 Une banque de laboratoires en LaTeX, comme les questions (`labs/<cours>/<nom>.yaml` + `.tex`), avec éditeur et aperçu PDF.
@@ -108,7 +131,7 @@ L'en-tête imprime le cours en haut à gauche, la session (**A26**) en haut à d
 chaleur » au centre. L'encadré **Travail à remettre** existe en plusieurs variantes par labo (fichier Excel, rapport
 complet…) : chaque échéancier choisit la sienne ou écrit un texte propre à la session. Liée à une séance, le labo reçoit
 son numéro et sa date de remise (par défaut, la période de labo suivante). PDF d'un labo ou ZIP de tous les labos de la
-session. Format : [docs/lab_format.md](docs/lab_format.md).
+session. Une **grille d'évaluation** (critères et points) s'imprime avec le labo et note le devoir Moodle. Format : [docs/lab_format.md](docs/lab_format.md).
 
 <table>
   <tr>
@@ -144,11 +167,13 @@ session. Format : [docs/lab_format.md](docs/lab_format.md).
 - **Version web multi-utilisateur** : n'importe qui peut demander un compte en expliquant pourquoi, un administrateur
   approuve. Chaque enseignant a sa banque et partage des questions, des labos ou un cours entier avec tous ou avec des
   collègues choisis, qui le retrouvent dans « Cours partagés avec moi » et le copient pour l'adapter.
+- **Historique et corbeille** : chaque enregistrement d'une question garde la version précédente (30 dernières, bouton
+  **Historique** de l'éditeur) ; une question supprimée ou renommée va dans la corbeille, d'où on la remet dans la banque.
 - **Vos données restent chez vous** : tout fonctionne sur votre ordinateur ou votre serveur, sans service externe.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/library.png" alt="Bibliothèque de questions filtrée par cours et par thème"><p align="center"><sub>Bibliothèque de questions</sub></p></td>
+    <td width="50%"><img src="docs/assets/library.png" alt="Bibliothèque de questions filtrée par cours et par thème"><p align="center"><sub>Banque de questions</sub></p></td>
     <td width="50%"><img src="docs/assets/editor.png" alt="Éditeur de question avec l'énoncé LaTeX et ses variables"><p align="center"><sub>Éditeur de question LaTeX</sub></p></td>
   </tr>
 </table>
@@ -231,14 +256,14 @@ Tout se fait dans **Paramètres** :
 - **Sessions** : lettre par mois (A = automne, H = hiver, E = été par défaut).
 - **Page couverture** : consignes et note en LaTeX.
 
-La structure de chaque examen (thèmes, nombre de questions, points, titre) se règle dans l'écran **Générer** et
+La structure de chaque examen (thèmes, nombre de questions, points, titre) se règle dans l'écran **Générer un examen** et
 s'enregistre pour la prochaine fois. Le calendrier de la session et l'horaire du cours se règlent dans **Échéancier**.
 
 <p align="center"><img src="docs/assets/settings.png" alt="Écran Paramètres : établissement, professeurs, noms des fichiers, sessions et cours" width="85%"></p>
 
 ## 📝 Ajouter des questions
 
-Écran **Importer** : l'énoncé en LaTeX, où chaque `\v{nom}` devient une variable ; une ligne par variable
+Écran **Nouvelle question** : l'énoncé en LaTeX, où chaque `\v{nom}` devient une variable ; une ligne par variable
 (intervalle, type de nombre, unité) ; le temps estimé ; la difficulté ; puis la solution (automatique, réponses
 seulement ou LaTeX). Le bouton **Tester** compile la question avec 5 jeux de valeurs avant l'enregistrement.
 
@@ -264,6 +289,8 @@ est décrit dans [docs/question_format.md](docs/question_format.md). Vous avez d
 | `calendars/<session>.yaml` | Calendrier d'une session : congés, journées échangées, examens finaux |
 | `echeanciers/<cours>/` | Échéanciers d'un cours, par session (un fichier peut contenir plusieurs groupes) |
 | `labs/<cours>/` | Banque de laboratoires |
+| `plans_de_cours/<cours>.yaml` | Plans de cours |
+| `formulas/<cours>.tex` | Aide-mémoires imprimés à la fin des copies |
 | `config.yaml` | Configuration de départ (sans établissement ni professeur) |
 | `docs/` | Formats des questions et des labos, cours Moodle, sécurité, captures d'écran |
 | `legacy/` | L'examen SN3 d'origine, fait à la main, d'où la banque a été importée |
@@ -299,7 +326,9 @@ Version 1 was an exam generator only; it still does that, with one exam PDF and 
 course that uses LaTeX. Only the project name changed: the installers, the app, the `examgen` command and the Docker
 image keep their current names, so the install and update commands below are unchanged.
 
-<p align="center"><img src="docs/assets/echeancier.png" alt="Échéancier screen: sessions on the left, dated schedule preview on the right" width="100%"></p>
+The app opens on **Mes cours** (My courses): the steps of a semester and one card per course leading to its schedule,
+course outline, labs, quizzes, exams and question bank. The menu follows the semester: *Planifier* (Échéancier, Plan de
+cours), *Contenu* (Laboratoires, Quiz), *Évaluations* (Générer un examen, Examens produits), *Banque de questions*.
 
 ## ✨ Features
 
@@ -313,13 +342,20 @@ image keep their current names, so the install and update commands below are unc
 - 🗓️ **Any number of exams per course plus a final exam** drawing from every topic; custom title on each exam.
 - 🏷️ **Printed course code** different from the bank folder (e.g. `203-NYC-05` using the `203-SN3-RE` bank).
 - 📚 **Starter bank**: 774 physics questions (mechanics, E&M, waves & modern physics, upgrading courses).
-- 👩‍🏫 **Several teachers per exam**: pick them in **Générer** (remembered per course); the cover page prints
+- 👩‍🏫 **Several teachers per exam**: pick them in **Générer un examen** (remembered per course); the cover page prints
   "Professeurs : A, B et C" and **Examens produits** lists every name. The plural label is set in Settings › Cover page.
+- 🔢 **Draw number**: shown large and explained plainly (same number, same exam), printed on the solutions; **Refaire**
+  reopens an exported exam with its number and every setting.
+- 🔑 **Answer key** on one page for every version; 🧾 **points per part** (a, b, c…) with grading notes.
+- 🔁 **Make-up exam** (reprise) with none of the regular exam's questions; 📄 **formula sheets** per course or exam.
+- 🖨️ **Print-ready**: footer with version and page number, one print bundle with versions alternating, double-sided aware.
+- ♿ **Adapted copies**: extra time, larger text, sans-serif font, line spacing, one question per page.
+- 🎯 **Competencies**: topics map to competency elements; the exam screen shows the coverage of each element.
 
 **Échéancier (course schedule)**
 - Semester calendar with holidays, day swaps ("Friday follows a Monday schedule") and the final-exam period;
   weekly schedule (days, length, lecture or lab, room); ordered sessions that each get a date.
-- Live preview that flags extra sessions and free periods; PDF; an exam session opens the Generate screen pre-filled.
+- Live preview that flags extra sessions and free periods; PDF; an exam session opens the exam screen pre-filled.
   Duplicate a schedule for another semester or group.
 - 📆 **Calendar (`.ics`)**: the **Agenda** button gives one file per group, in a student and a teacher version. Timed
   events in Québec time with the room when periods have a start time, all-day events otherwise; topics, activity,
@@ -331,10 +367,15 @@ image keep their current names, so the install and update commands below are unc
 - 📁 **Course folder** `Teacher/Session/Course/` (e.g. `Jo/A26/203-SN3-RE/`) with `Examens`, `Echeancier`,
   `Laboratoires`, `Quiz` and `Moodle` subfolders, shared by the groups; generated exams are saved there.
 
+**Course outline (plan de cours)**
+- Program, weighting, teachers and office hours, competency and elements, evaluations (suggested from the schedule),
+  weekly calendar, materials and policies, as a PDF dated from the chosen échéancier.
+
 **Labs**
 - A LaTeX lab bank with editor and PDF preview. Header with the course (top left), the semester **A26** (top right) and
   "Laboratoire 8 : Transferts de chaleur" centred. A **Travail à remettre** box with several variants per lab, chosen
-  per semester. Linked to a session, the lab gets its number and due date. Format: [docs/lab_format.md](docs/lab_format.md).
+  per semester. Linked to a session, the lab gets its number and due date. A **grading grid** prints with the lab and
+  grades the Moodle assignment. Format: [docs/lab_format.md](docs/lab_format.md).
 
 **Quizzes and Moodle**
 - Quizzes made of bank questions, attached to a session (open the previous class day, close 23:59 the day before).
@@ -348,6 +389,7 @@ image keep their current names, so the install and update commands below are unc
 - Export a whole course as a `.cours` file and import it elsewhere; nothing is overwritten.
 - Web app: account requests approved by an administrator, one bank per teacher, share questions, labs or a whole
   course with everyone or chosen colleagues, who copy and adapt it.
+- Question **history** (last 30 saves) and a **trash** to restore deleted questions.
 - 🔒 **Local first**: runs on your computer or your own server; no external service.
 
 ## 🚀 Install
@@ -384,7 +426,7 @@ Port and data folder: copy `.env.example` to `.env`.
 ## 🏫 Adapting it
 
 **Settings** covers institution, logo, professors, courses (printed code, and a course can draw from another course's
-question folder), file-name pattern, session letters and cover-page text. Exam structures are set in **Générer**,
+question folder), file-name pattern, session letters and cover-page text. Exam structures are set in **Générer un examen**,
 the semester calendar and weekly timetable in **Échéancier**. Formats: [questions](docs/question_format.md),
 [labs](docs/lab_format.md).
 
