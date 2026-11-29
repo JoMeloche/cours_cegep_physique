@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
 import { MoodleCourseDialog } from '@/components/MoodleCourseDialog'
+import { CalendarFileDialog } from '@/components/CalendarFileDialog'
 import { Field, Input, Textarea } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Segmented } from '@/components/ui/switch'
@@ -50,7 +51,7 @@ export default function Planner() {
   const [labBusy, setLabBusy] = useState<string | null>(null)
   const [pdf, setPdf] = useState<string | null>(null)
   const [newOpen, setNewOpen] = useState(false)
-  const [dialog, setDialog] = useState<'duplicate' | 'import' | 'shared' | 'share' | 'moodle' | null>(null)
+  const [dialog, setDialog] = useState<'duplicate' | 'import' | 'shared' | 'share' | 'moodle' | 'ics' | null>(null)
   const [desktop, setDesktop] = useState(false)
   const { state: auth } = useAuth()
   useEffect(() => { api.health().then((h) => setDesktop(h.desktop)).catch(() => {}) }, [])
@@ -207,6 +208,7 @@ export default function Planner() {
               </Button>
             )}
             <Button variant="outline" onClick={() => setDialog('moodle')} title="Tout le cours dans une sauvegarde Moodle (.mbz) à restaurer : semaines, labos, remises, quiz, examens"><GraduationCap className="h-4 w-4" />Moodle</Button>
+            <Button variant="outline" onClick={() => setDialog('ics')} title="L'échéancier dans un fichier .ics pour Google Agenda, Apple Calendrier ou Outlook, à partager avec le groupe"><CalendarDays className="h-4 w-4" />Agenda</Button>
             <Button variant="outline" onClick={exportCourse} title="Tout le cours dans un fichier .cours : échéancier, calendrier, examens, questions, labos, quiz"><Download className="h-4 w-4" />Exporter</Button>
             <Button variant="outline" onClick={makePdf} disabled={busy !== null}>
               {busy === 'pdf' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}PDF
@@ -272,6 +274,8 @@ export default function Planner() {
 
       {plan && <MoodleCourseDialog open={dialog === 'moodle'} onOpenChange={(v) => setDialog(v ? 'moodle' : null)} plan={plan}
         calendar={calendar ?? undefined} dirty={isDirty} />}
+      {plan && <CalendarFileDialog open={dialog === 'ics'} onOpenChange={(v) => setDialog(v ? 'ics' : null)} plan={plan}
+        dirty={isDirty} desktop={desktop} />}
       <Dialog open={!!pdf} onOpenChange={(v) => !v && setPdf(null)} title="Échéancier (PDF)" className="max-w-5xl"
         description={pdf && <a className="font-medium text-primary hover:underline" href={`/api/previews/${pdf}.pdf`} download={`${plan?.course}_${plan?.name}_echeancier.pdf`}>Télécharger le PDF</a>}>
         {pdf && <PdfView title="Échéancier" url={`/api/previews/${pdf}.pdf`} className="h-[70vh]" />}
@@ -430,9 +434,10 @@ function ScheduleEditor({ plan, edit, calendars, onCalendar, onDelete }: {
         <CardHeader title="Horaire de la semaine" description="Les jours de cours, leur durée et leur type. Une séance de labo se place sur une période de labo ; elle peut aussi couvrir de la théorie : inscrivez les notions et le laboratoire dans la même séance." />
         <CardBody className="space-y-2">
           {plan.meetings.map((m, i) => (
-            <div key={i} className="grid grid-cols-[1fr_auto] items-end gap-2 sm:grid-cols-[8rem_auto_5rem_1fr_auto]">
+            <div key={i} className="grid grid-cols-[1fr_auto] items-end gap-2 sm:grid-cols-[8rem_auto_7rem_5rem_1fr_auto]">
               <Field label="Jour"><Select value={m.day} onChange={(v) => setM(i, { day: v as Weekday })} options={WEEKDAYS.map((d) => ({ value: d, label: dayLabel(d) }))} /></Field>
               <Field label="Type" className="max-sm:order-3"><Segmented value={m.kind} onChange={(k) => setM(i, { kind: k })} options={[{ value: 'theorie', label: 'Théorie' }, { value: 'labo', label: 'Labo' }]} /></Field>
+              <Field label="Début" className="max-sm:order-4"><Input type="time" step={300} value={m.start ?? ''} onChange={(e) => setM(i, { start: e.target.value || undefined })} /></Field>
               <Field label="Heures" className="max-sm:order-4"><Input type="number" min={0} max={12} step={0.5} value={m.hours ?? ''} onChange={(e) => setM(i, { hours: e.target.value === '' ? undefined : Number(e.target.value) })} /></Field>
               <Field label="Local" className="max-sm:order-5"><Input value={m.room ?? ''} onChange={(e) => setM(i, { room: e.target.value })} placeholder="B-202" /></Field>
               <IconBtn label="Retirer" onClick={() => edit((p) => ({ ...p, meetings: p.meetings.filter((_, j) => j !== i) }))}><X className="h-4 w-4" /></IconBtn>
@@ -538,7 +543,7 @@ function PlanPreview({ plan, schedule, error, courseLabel, onLabPdf, labBusy }: 
                   <td className="whitespace-nowrap px-3 py-2">{r.status === 'final' && r.end && r.end !== r.date ? `${r.date_label} →` : r.date_label}
                     {r.swap_label && <div className="text-xs text-warning">{r.swap_label}</div>}</td>
                   <td className="whitespace-nowrap px-3 py-2 font-medium">{off ? <span className="italic font-normal">Congé</span> : r.slot_label}
-                    {r.hours_label && !off && <div className="text-xs font-normal text-muted-foreground">{r.hours_label}{r.room ? ` · ${r.room}` : ''}</div>}</td>
+                    {r.hours_label && !off && <div className="text-xs font-normal text-muted-foreground">{r.start ? `${r.start.replace(':', ' h ')} · ` : ''}{r.hours_label}{r.room ? ` · ${r.room}` : ''}</div>}</td>
                   {off ? <td colSpan={2} className="px-3 py-2 italic">{r.label}</td>
                     : r.status === 'free' ? <td colSpan={2} className="px-3 py-2 italic text-muted-foreground">Période libre
                         {r.due_labs.length > 0 && <div className="text-xs not-italic font-medium text-primary">À remettre : {r.due_labs.join(', ')}</div>}</td>

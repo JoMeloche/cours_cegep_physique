@@ -69,6 +69,23 @@ def date_short_fr(d: dt.date) -> str:
     return f"{WEEKDAYS_SHORT[d.weekday()]} {day} {MONTHS_SHORT[d.month - 1]}"
 
 
+_CLOCK_RE = re.compile(r"\s*(\d{1,2})\s*(?:[:h]\s*(\d{2})?)?\s*", re.I)
+
+
+def parse_clock(v: Any, what: str = "Heure") -> dt.time:
+    """'13:00', '8h15', '8 h', 13, a datetime.time -> datetime.time."""
+    if isinstance(v, dt.time):
+        return v.replace(second=0, microsecond=0)
+    if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 23:
+        return dt.time(v, 0)
+    if isinstance(v, int) and not isinstance(v, bool) and 60 <= v < 1440:  # YAML reads a bare 13:00 as 780 (base 60)
+        return dt.time(v // 60, v % 60)
+    m = _CLOCK_RE.fullmatch(str(v or ""))
+    if not m or int(m.group(1)) > 23 or int(m.group(2) or 0) > 59:
+        raise PlanError(f"{what} invalide : {v!r} (HH:MM)")
+    return dt.time(int(m.group(1)), int(m.group(2) or 0))
+
+
 def hours_text(h: float | None) -> str:
     if not h:
         return ""
@@ -191,6 +208,7 @@ class Meeting:
     kind: str = "theorie"         # theorie | labo
     hours: float = 0.0
     room: str = ""
+    start: dt.time | None = None  # class start time, e.g. 13:00 (timed events in the .ics)
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "Meeting":
@@ -205,10 +223,13 @@ class Meeting:
             raise PlanError(f"Durée invalide : {d.get('hours')!r}") from exc
         if not 0 <= hours <= 12:
             raise PlanError(f"Durée invalide : {hours} h")
-        return cls(weekday_index(d.get("day")), kind, hours, str(d.get("room") or "").strip())
+        start = parse_clock(d["start"], "Heure de début") if d.get("start") not in (None, "") else None
+        return cls(weekday_index(d.get("day")), kind, hours, str(d.get("room") or "").strip(), start)
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {"day": WEEKDAYS[self.day], "kind": self.kind}
+        if self.start:
+            out["start"] = f"{self.start:%H:%M}"
         if self.hours:
             out["hours"] = int(self.hours) if float(self.hours).is_integer() else self.hours
         if self.room:
@@ -339,6 +360,7 @@ class Row:
     swap_label: str = ""          # "Horaire du lundi"
     label: str = ""               # day-off label, or why the class is cancelled
     end: dt.date | None = None    # final-exam period
+    start: dt.time | None = None  # the meeting's start time, when known
 
     def to_dict(self, plan: CoursePlan) -> dict[str, Any]:
         s = plan.sessions[self.session] if self.session is not None else None
@@ -349,6 +371,7 @@ class Row:
             "slot_label": (f"{KIND_SHORT[self.kind]} {self.number}" if self.kind in KIND_SHORT and self.number else
                            "Examen final" if self.kind == "final" else ""),
             "hours": self.hours, "hours_label": hours_text(self.hours), "room": self.room, "session": self.session,
+            "start": f"{self.start:%H:%M}" if self.start else None,
             "swap_label": self.swap_label, "label": self.label,
             "topics": s.topics if s else [], "activity": s.activity if s else "", "due": s.due if s else [],
             "exam": s.exam if s else None, "note": s.note if s else "",
@@ -387,14 +410,15 @@ def build_schedule(cal: Calendar, plan: CoursePlan) -> Schedule:
             runs = by_day.get(sw.follows, [])
             follow_label = sw.label or f"Horaire du {WEEKDAYS[sw.follows]}"
             for m in runs:
-                r = Row(d, week_number(cal, d), "class", m.kind, hours=m.hours, room=m.room, swap_label=follow_label)
+                r = Row(d, week_number(cal, d), "class", m.kind, hours=m.hours, room=m.room, swap_label=follow_label,
+                        start=m.start)
                 rows.append(r)
                 slots[m.kind].append(r)
             if own and not runs:
                 rows.append(Row(d, week_number(cal, d), "cancelled", label=f"{follow_label} : pas de cours"))
         else:
             for m in own:
-                r = Row(d, week_number(cal, d), "class", m.kind, hours=m.hours, room=m.room)
+                r = Row(d, week_number(cal, d), "class", m.kind, hours=m.hours, room=m.room, start=m.start)
                 rows.append(r)
                 slots[m.kind].append(r)
         d += dt.timedelta(days=1)
