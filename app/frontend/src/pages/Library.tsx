@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { AlertTriangle, Clock, CopyPlus, Eye, Loader2, Plus, Search, Share2, UserRound } from 'lucide-react'
+import { AlertTriangle, Clock, CopyPlus, Eye, Loader2, Plus, Search, Share2, Trash2, UserRound } from 'lucide-react'
+import { TrashDialog } from '@/components/HistoryDialog'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, Difficulty } from '@/components/ui/card'
@@ -33,6 +34,7 @@ export default function Library() {
   const [scope, setScope] = useState<'mine' | 'shared'>('mine')
   const [sharing, setSharing] = useState<{ target: string; title: string } | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
+  const [trashOpen, setTrashOpen] = useState(false)
 
   useEffect(() => { api.courses().then((cs) => { setCourses(cs); setCourse(cs.find((c) => c.topics.length)?.code ?? cs[0]?.code ?? '') }) }, [])
   useEffect(() => {
@@ -83,6 +85,7 @@ export default function Library() {
       <PageHeader title="Bibliothèque" subtitle={items ? `${shown.length} question${shown.length > 1 ? 's' : ''}` : 'Chargement…'}
         actions={<>
           {auth.sharing && <Button variant="outline" onClick={() => setSharing({ target: '*', title: '' })}><Share2 className="h-4 w-4" />Partager ma banque</Button>}
+          <Button variant="ghost" onClick={() => setTrashOpen(true)} title="Questions supprimées, à remettre dans la banque"><Trash2 className="h-4 w-4" />Corbeille</Button>
           <Button onClick={() => nav('/question/new')}><Plus className="h-4 w-4" />Nouvelle question</Button>
         </>} />
       <div className="space-y-6 p-4 sm:p-6 lg:p-8">
@@ -159,6 +162,7 @@ export default function Library() {
         </Dialog>
         <ShareDialog open={!!sharing} onOpenChange={(v) => !v && setSharing(null)} target={sharing?.target ?? '*'} title={sharing?.title ?? ''}
           onChanged={() => setReloadKey((k) => k + 1)} />
+        <TrashDialog open={trashOpen} onClose={() => setTrashOpen(false)} onRestored={() => setReloadKey((k) => k + 1)} />
       </div>
     </div>
   )

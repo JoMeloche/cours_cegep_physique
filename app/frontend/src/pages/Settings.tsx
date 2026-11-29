@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field, Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { api, authApi, type Config } from '@/lib/api'
+import { Switch } from '@/components/ui/switch'
+import { api, authApi, type AdaptOptions, type Config, type PrintOptions } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { PasswordInput, passwordHint } from '@/pages/Auth'
 import { fileBaseName, sessionCode } from '@/lib/utils'
@@ -129,6 +130,9 @@ export default function Settings() {
           </CardBody>
         </Card>
 
+        <PrintCard print={cfg.print ?? {}} onPrint={(p) => set({ print: { ...cfg.print, ...p } })}
+          adapted={{ extra_time: 33, font_size: 14, sans: true, spacing: 1.5, one_per_page: true, ...cfg.adapted }} onAdapted={(a) => set({ adapted: a })} />
+
         <Card className="xl:col-span-2">
           <CardHeader title="LaTeX et génération" />
           <CardBody className="grid gap-4 md:grid-cols-2">
@@ -186,6 +190,40 @@ function AccountCard() {
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}Changer le mot de passe
           </Button>
         </form>
+      </CardBody>
+    </Card>
+  )
+}
+
+function PrintCard({ print, onPrint, adapted, onAdapted }: { print: PrintOptions; onPrint: (p: PrintOptions) => void; adapted: AdaptOptions; onAdapted: (a: AdaptOptions) => void }) {
+  const rows: { key: keyof PrintOptions; label: string; hint: string }[] = [
+    { key: 'footer', label: 'Pied de page', hint: '« 203-NYC-05 · Examen #1 … Version 2 · Page 3 de 7 » sur chaque page : une feuille détachée retrouve sa copie.' },
+    { key: 'bareme_on_copy', label: 'Barème sur la copie', hint: '« Barème : a) 5 pts · b) 10 pts » sous chaque question qui a un barème. Il est toujours dans le solutionnaire.' },
+    { key: 'answer_key', label: 'Clé de correction', hint: 'Une page avec les réponses finales de toutes les versions côte à côte.' },
+    { key: 'seed_on_solution', label: 'Numéro de tirage sur le solutionnaire', hint: 'Pour refaire exactement le même examen plus tard.' },
+  ]
+  return (
+    <Card className="xl:col-span-2">
+      <CardHeader title="Avec chaque examen" description="Ce qui est produit avec les PDF de l'examen, et les réglages de départ des copies adaptées." />
+      <CardBody className="grid gap-6 md:grid-cols-2">
+        <div className="space-y-3">
+          {rows.map((r) => (
+            <label key={r.key} className="flex items-start gap-3">
+              <Switch className="mt-0.5" checked={print[r.key] !== false} onChange={(v) => onPrint({ [r.key]: v })} aria-label={r.label} />
+              <span><span className="block text-sm font-medium">{r.label}</span><span className="block text-xs text-muted-foreground">{r.hint}</span></span>
+            </label>
+          ))}
+        </div>
+        <div className="space-y-3">
+          <div className="text-sm font-medium">Copies adaptées (services adaptés) : réglages de départ</div>
+          <div className="grid grid-cols-3 gap-3">
+            <Field label="Temps en plus (%)"><Input type="number" min={0} max={200} value={adapted.extra_time} onChange={(e) => onAdapted({ ...adapted, extra_time: Number(e.target.value) })} /></Field>
+            <Field label="Texte (pt)"><Input type="number" min={10} max={24} value={adapted.font_size} onChange={(e) => onAdapted({ ...adapted, font_size: Number(e.target.value) })} /></Field>
+            <Field label="Interligne"><Input type="number" min={1} max={2.5} step={0.25} value={adapted.spacing} onChange={(e) => onAdapted({ ...adapted, spacing: Number(e.target.value) })} /></Field>
+          </div>
+          <label className="flex items-center gap-2 text-sm"><Switch checked={adapted.sans} onChange={(v) => onAdapted({ ...adapted, sans: v })} aria-label="Police sans empattement" />Police sans empattement</label>
+          <label className="flex items-center gap-2 text-sm"><Switch checked={adapted.one_per_page} onChange={(v) => onAdapted({ ...adapted, one_per_page: v })} aria-label="Une question par page" />Une question par page</label>
+        </div>
       </CardBody>
     </Card>
   )

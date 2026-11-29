@@ -1,7 +1,9 @@
 """The on-disk library: config, questions, exam definitions, exports."""
 from __future__ import annotations
 
+import datetime as dt
 import os
+import re
 import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -84,7 +86,18 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "sessions": {"A": [8, 9, 10, 11, 12], "H": [1, 2, 3, 4, 5], "E": [6, 7]},
     "cover": {"instructions": DEFAULT_COVER_INSTRUCTIONS, "note": DEFAULT_COVER_NOTE,
               "professor_label": "Professeur", "professors_label": "", "name_label": "NOM"},
+    # what goes with every exported exam
+    "print": {
+        "footer": True,            # « 203-NYC-05 · Examen #1 · Version 2 · Page 3 de 7 » on every page
+        "bareme_on_copy": True,    # « Barème : a) 5 pts · b) 10 pts » under each question on the student's copy
+        "answer_key": True,        # one-page answer key with all versions side by side
+        "seed_on_solution": True,  # the draw number on the solutionnaire, to make the same exam again
+    },
+    # default options for adapted copies (services adaptés)
+    "adapted": {"extra_time": 33, "font_size": 14, "sans": True, "spacing": 1.5, "one_per_page": True},
 }
+
+NESTED_CONFIG = {"naming", "cover", "latex", "print", "adapted"}
 
 
 def merged_config(user: dict[str, Any]) -> dict[str, Any]:
@@ -92,7 +105,7 @@ def merged_config(user: dict[str, Any]) -> dict[str, Any]:
     import copy
     cfg = copy.deepcopy(DEFAULT_CONFIG)
     for k, v in (user or {}).items():
-        if isinstance(v, dict) and isinstance(cfg.get(k), dict) and k in {"naming", "cover", "latex"}:
+        if isinstance(v, dict) and isinstance(cfg.get(k), dict) and k in NESTED_CONFIG:
             cfg[k] = {**cfg[k], **v}
         else:
             cfg[k] = v
@@ -140,6 +153,7 @@ class ExamDef:
     duration_min: int = 120
     sections: list[ExamSection] = field(default_factory=list)
     title: str = ""                  # optional custom name, e.g. "Examen de mi-session"
+    formula_sheet: bool = True       # print the course's aide-mémoire at the end of the copy, when there is one
 
     @property
     def is_final(self) -> bool:
@@ -158,13 +172,15 @@ class ExamDef:
                                     slots=slots, points=s.get("points")))
         return cls(course=str(d["course"]), number=exam_id(d["number"]),
                    duration_min=int(d.get("duration_min", 120)), sections=secs,
-                   title=str(d.get("title") or "").strip())
+                   title=str(d.get("title") or "").strip(), formula_sheet=d.get("formula_sheet", True) is not False)
 
     def to_dict(self) -> dict[str, Any]:
         d: dict[str, Any] = {"course": self.course, "number": self.number}
         if self.title:
             d["title"] = self.title
         d.update({"duration_min": self.duration_min, "sections": [s.to_dict() for s in self.sections]})
+        if not self.formula_sheet:
+            d["formula_sheet"] = False
         return d
 
 
@@ -176,6 +192,9 @@ class Library:
         self.templates_dir = self.root / "templates"
         self.exams_dir = self.root / "exams"
         self.exports_dir = self.root / "exports"
+        self.formulas_dir = self.root / "formulas"
+        self.history_dir = self.root / ".history"    # earlier versions of questions, outside questions/
+        self.trash_dir = self.root / ".trash"        # deleted questions, restorable
         self._cache: dict[str, Question] | None = None
         self._errors: dict[str, str] = {}
         self._stamp: tuple | None = None
@@ -276,19 +295,167 @@ class Library:
         except KeyError as exc:
             raise KeyError(f"question introuvable : {qid}") from exc
 
-    def save_question(self, q: Question) -> Path:
+    def save_question(self, q: Question, *, author: str = "") -> Path:
+        self._snapshot(q.id, author=author, reason="modifiée")
         p = q.save(self.questions_dir)
         self.reload()
         return p
 
-    def delete_question(self, qid: str) -> None:
+    def _question_files(self, qid: str) -> list[Path]:
+        course, topic, name = qid.split("/")
+        folder = self.questions_dir / course / topic
+        files = [folder / f"{name}.yaml", folder / f"{name}.tex"]
+        try:
+            q = self._load_all().get(qid)
+        except Exception:  # noqa: BLE001
+            q = None
+        sol = (q.solution_file if q and q.solution_file else f"{name}.sol.tex")
+        files.append(folder / sol)
+        return [f for f in files if f.is_file()]
+
+    def _snapshot(self, qid: str, *, author: str = "", reason: str = "", dest_root: Path | None = None) -> Path | None:
+        """Copy the question's current files aside before they change (bank history)."""
+        files = self._question_files(qid)
+        if not files:
+            return None
+        stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        dest = (dest_root or self.history_dir) / qid / stamp
+        dest.mkdir(parents=True, exist_ok=True)
+        for f in files:
+            shutil.copy2(f, dest / f.name)
+        (dest / "_info.yaml").write_text(yaml.safe_dump({"id": qid, "date": dt.datetime.now().isoformat(timespec="seconds"),
+                                                          "author": author, "reason": reason}, allow_unicode=True),
+                                         encoding="utf-8")
+        self._prune_history(qid)
+        return dest
+
+    def _prune_history(self, qid: str, keep: int = 30) -> None:
+        d = self.history_dir / qid
+        if d.is_dir():
+            snaps = sorted(p for p in d.iterdir() if p.is_dir())
+            for old in snaps[:-keep]:
+                shutil.rmtree(old, ignore_errors=True)
+
+    def delete_question(self, qid: str, *, author: str = "", reason: str = "supprimée") -> None:
         q = self.get(qid)
+        self._snapshot(qid, author=author, reason=reason, dest_root=self.trash_dir)
         folder = self.questions_dir / q.course / q.topic
         for f in (f"{q.name}.yaml", f"{q.name}.tex", q.solution_file or f"{q.name}.sol.tex"):
             p = folder / f
             if p.exists():
                 p.unlink()
         self.reload()
+
+    # ------------------------------------------------------------- history / trash
+    @staticmethod
+    def _snap_info(d: Path) -> dict[str, Any]:
+        info: dict[str, Any] = {}
+        p = d / "_info.yaml"
+        if p.is_file():
+            try:
+                info = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+            except yaml.YAMLError:
+                info = {}
+        title = ""
+        y = next((f for f in d.glob("*.yaml") if f.name != "_info.yaml"), None)
+        if y:
+            try:
+                title = str((yaml.safe_load(y.read_text(encoding="utf-8")) or {}).get("title") or "")
+            except yaml.YAMLError:
+                pass
+        return {"version": d.name, "date": info.get("date", ""), "author": info.get("author", ""),
+                "reason": info.get("reason", ""), "title": title}
+
+    def question_history(self, qid: str) -> list[dict[str, Any]]:
+        d = self.history_dir / qid
+        if not d.is_dir():
+            return []
+        return [self._snap_info(s) for s in sorted((p for p in d.iterdir() if p.is_dir()), reverse=True)]
+
+    def history_snapshot(self, qid: str, version: str, *, trash: bool = False) -> dict[str, str]:
+        d = self._snap_dir(qid, version, trash=trash)
+        course, topic, name = qid.split("/")
+        out = {}
+        for f in d.iterdir():
+            if f.name != "_info.yaml":
+                out[f.name] = f.read_text(encoding="utf-8")
+        return out
+
+    def _snap_dir(self, qid: str, version: str, *, trash: bool = False) -> Path:
+        if not re.fullmatch(r"[0-9-]{8,40}", version or "") or len(qid.split("/")) != 3 or ".." in qid:
+            raise KeyError("version introuvable")
+        d = (self.trash_dir if trash else self.history_dir) / qid / version
+        if not d.is_dir():
+            raise KeyError("version introuvable")
+        return d
+
+    def restore_question(self, qid: str, version: str, *, trash: bool = False, author: str = "") -> str:
+        """Put an earlier version (or a deleted question) back; the current files go to the history first."""
+        d = self._snap_dir(qid, version, trash=trash)
+        course, topic, name = qid.split("/")
+        self._snapshot(qid, author=author, reason="remplacée par une version antérieure")
+        folder = self.questions_dir / course / topic
+        folder.mkdir(parents=True, exist_ok=True)
+        for f in self._question_files(qid):
+            f.unlink()
+        for f in d.iterdir():
+            if f.name != "_info.yaml":
+                shutil.copy2(f, folder / f.name)
+        if trash:
+            shutil.rmtree(d, ignore_errors=True)
+            parent = d.parent
+            if parent.is_dir() and not any(parent.iterdir()):
+                parent.rmdir()
+        self.reload()
+        return qid
+
+    def trash(self) -> list[dict[str, Any]]:
+        out = []
+        if self.trash_dir.is_dir():
+            for d in self.trash_dir.glob("*/*/*/*"):
+                if d.is_dir():
+                    qid = "/".join(d.relative_to(self.trash_dir).parts[:3])
+                    out.append({"id": qid, **self._snap_info(d)})
+        return sorted(out, key=lambda x: x["date"], reverse=True)
+
+    def purge_trash(self, qid: str | None = None, version: str | None = None) -> int:
+        if qid and version:
+            d = self._snap_dir(qid, version, trash=True)
+            shutil.rmtree(d)
+            return 1
+        n = len(self.trash())
+        shutil.rmtree(self.trash_dir, ignore_errors=True)
+        return n
+
+    # ------------------------------------------------------------- formula sheets
+    def formula_sheet_path(self, course: str, number: int | str | None = None) -> Path:
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", course or ""):
+            raise ValueError(f"Cours invalide : {course!r}")
+        if number is None:
+            return self.formulas_dir / f"{course}.tex"
+        return self.formulas_dir / course / f"examen_{exam_id(number)}.tex"
+
+    def formula_sheet(self, course: str, number: int | str | None = None) -> str:
+        """This exam's own aide-mémoire, else the course's, else the one of the bank it draws from."""
+        cands = []
+        if number is not None:
+            cands.append(self.formula_sheet_path(course, number))
+        cands += [self.formula_sheet_path(c) for c in self.course_sources(course)]
+        for p in cands:
+            if p.is_file():
+                return p.read_text(encoding="utf-8")
+        return ""
+
+    def save_formula_sheet(self, course: str, text: str, number: int | str | None = None) -> Path | None:
+        p = self.formula_sheet_path(course, number)
+        if not text.strip():
+            p.unlink(missing_ok=True)
+            return None
+        if re.search(r"\\documentclass|\\begin\{document\}", text):
+            raise ValueError("L'aide-mémoire ne doit pas contenir \\documentclass ni \\begin{document}")
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text.rstrip() + "\n", encoding="utf-8")
+        return p
 
     def courses(self) -> list[str]:
         found = {p.name for p in self.questions_dir.iterdir() if p.is_dir()} if self.questions_dir.exists() else set()
