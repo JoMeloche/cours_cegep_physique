@@ -30,7 +30,7 @@ from .latex import LatexError, find_engine
 from .library import ExamDef, Library, exam_id
 from .model import NAME_RE, VREF_RE, Question, QuestionError
 from .opener import open_with_os
-from . import course_pack as CP, labs as LB, plan_cours as PC, planner as PL
+from . import course_pack as CP, labs as LB, plan_cours as PC, planner as PL, slides as SL
 from .solve import SolveError, solve_parts
 from .validate import validate_question
 
@@ -118,6 +118,7 @@ def health() -> dict[str, Any]:
     return {"version": __version__, "root": str(L.root), "desktop": desktop_mode(), "auth": auth.enabled(),
             "latex_locked": LX.RESTRICTED,
             "latex": find_engine(cfg.get("engine", "pdflatex"), cfg.get("path", "")),
+            "slides_converter": SL.find_converter(str(L.config.get("libreoffice_path") or "")) is not None,
             "platform": platform.system()}
 
 
@@ -821,9 +822,12 @@ def plan_schedule(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
 
 
 @app.post("/api/plans/pdf")
-def plan_pdf(payload: dict[str, Any] = Body(...)) -> dict[str, str]:
-    """Compile the day-to-day plan; the PDF is served like a question preview."""
+def plan_pdf(request: Request, payload: dict[str, Any] = Body(...)) -> dict[str, str]:
+    """Compile the day-to-day plan; the PDF is served like a question preview. `version`: « etudiant » (default:
+    each class links its slides as a PDF) or « enseignant » (links the presentations)."""
     plan, cal = _plan_and_calendar(payload)
+    version = "enseignant" if payload.get("version") == "enseignant" else "etudiant"
+    link = _slide_link(plan.course, version, request)
     plan = _group_view(plan, payload)
     L = lib()
     cfg = L.config
@@ -831,7 +835,8 @@ def plan_pdf(payload: dict[str, Any] = Body(...)) -> dict[str, str]:
     from .generate import printed_code
     plan_for_pdf = PL.CoursePlan(**{**plan.__dict__, "course": printed_code(plan.course, cfg)})
     tex = PL.plan_tex(cal, plan_for_pdf, session_code(cal.start, cfg.get("sessions")),
-                      course_title=str(info.get("full_title") or info.get("title") or ""), labs=_lab_index())
+                      course_title=str(info.get("full_title") or info.get("title") or ""), labs=_lab_index(),
+                      slide_link=link)
     pid = uuid.uuid4().hex
     wd = _PREVIEWS / _user_key() / pid
     lcfg = cfg.get("latex") or {}
@@ -1067,7 +1072,7 @@ async def _pack_error(_, exc: CP.PackError):
     return JSONResponse(status_code=422, content={"detail": str(exc)})
 
 
-MAX_PACK = 100 * 1024 * 1024
+MAX_PACK = 500 * 1024 * 1024   # a course with the slides of every class
 
 
 def _author() -> str:
@@ -1118,7 +1123,7 @@ async def _read_upload(file: UploadFile) -> bytes:
     while chunk := await file.read(1024 * 1024):
         size += len(chunk)
         if size > MAX_PACK:
-            raise HTTPException(413, "Fichier trop volumineux (100 Mo au maximum)")
+            raise HTTPException(413, "Fichier trop volumineux (500 Mo au maximum)")
         chunks.append(chunk)
     return b"".join(chunks)
 
@@ -1414,7 +1419,7 @@ def auto_quizzes(course: str, name: str, payload: dict[str, Any] = Body(default=
 
 
 def _plan_ics(plan: PL.CoursePlan, cal: PL.Calendar, version: str = "etudiant",
-              hand_in_time: dt.time | None = None) -> tuple[str, str]:
+              hand_in_time: dt.time | None = None, request: Request | None = None) -> tuple[str, str]:
     """The échéancier as an .ics (text, file name)."""
     from .generate import printed_code
     quizzes = {}
@@ -1428,21 +1433,22 @@ def _plan_ics(plan: PL.CoursePlan, cal: PL.Calendar, version: str = "etudiant",
     code = printed_code(plan.course, cfg)
     try:
         body = ICS.plan_ics(cal, plan, quiz_titles=quizzes, version=version, code=code, labs=_lab_index(),
-                            course_title=str(info.get("title") or ""), hand_in_time=hand_in_time)
+                            course_title=str(info.get("title") or ""), hand_in_time=hand_in_time,
+                            slide_link=_slide_link(plan.course, version, request))
     except PL.PlanError as exc:
         raise HTTPException(422, str(exc)) from None
     return body, ICS.filename(plan, version, code)
 
 
 @app.get("/api/plans/{course}/{name}/calendar.ics")
-def plan_ics(course: str, name: str, version: str = "etudiant", group: str = ""):
+def plan_ics(request: Request, course: str, name: str, version: str = "etudiant", group: str = ""):
     """One group's échéancier for a calendar app (default: the first group). ?version=etudiant (to share
     with the group) or enseignant."""
     st = _plans()
     plan = st.plan(course, name).for_group(group)
     cal = st.calendar(plan.calendar)
     from fastapi.responses import Response
-    body, fname = _plan_ics(plan, cal, version)
+    body, fname = _plan_ics(plan, cal, version, request=request)
     headers = {"Content-Disposition": f'attachment; filename="{fname}"'}
     if desktop_mode():  # the desktop window cannot download files: write it in the course folder
         d = _course_dir(plan, cal, create=True) / "Echeancier"
@@ -1450,6 +1456,181 @@ def plan_ics(course: str, name: str, version: str = "etudiant", group: str = "")
         (d / fname).write_text(body, encoding="utf-8", newline="")
         headers["X-Saved-Path"] = quote(str(d / fname))
     return Response(body, media_type="text/calendar; charset=utf-8", headers=headers)
+
+
+# ------------------------------------------------------------------ slides of each class (PowerPoint -> PDF)
+@app.exception_handler(SL.SlidesError)
+async def _slides_error(_, exc: SL.SlidesError):
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+
+def _slides() -> SL.SlideStore:
+    return SL.SlideStore(own_lib().root)
+
+
+def _owner_id() -> int:
+    u = auth.current_user.get() if auth.enabled() else None
+    return u.id if u else 0
+
+
+_LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "[::1]", "0.0.0.0", "testserver"}
+
+
+def _base_url(request: Request | None, *, public: bool) -> str | None:
+    """The address of the app for links in files: $EXAMGEN_PUBLIC_URL, the « public_url » setting, or the address the
+    request came to. Students cannot open a local address (the desktop app): no public link then."""
+    set_url = os.environ.get("EXAMGEN_PUBLIC_URL") or str(lib().config.get("public_url") or "")
+    if set_url.strip():
+        return set_url.strip().rstrip("/")
+    if request is None:
+        return None
+    base = str(request.base_url).rstrip("/")
+    if public and (request.url.hostname or "") in _LOCAL_HOSTS:
+        return None
+    return base
+
+
+def _slides_url(course: str, name: str, request: Request | None, *, public: bool) -> str | None:
+    if not public and desktop_mode():   # the teacher's own computer: the file itself
+        return _slides().path(course, name).resolve().as_uri()
+    base = _base_url(request, public=public)
+    if not base:
+        return None
+    if not public:
+        return f"{base}/api/slides/{quote(course)}/{quote(name)}"
+    owner = _owner_id()
+    token = SL.public_token(auth.base_root(), owner, course, name)
+    return f"{base}/api/public/slides/{owner}/{quote(course)}/{token}/{quote(name)}"
+
+
+def _slide_link(course: str, version: str, request: Request | None) -> PL.SlideLink:
+    """What a séance links to: the presentation for the teacher (its PDF when there is none), the PDF for students."""
+    st = _slides()
+    teacher = version == "enseignant"
+
+    def link(s: PL.Session) -> tuple[str, str] | None:
+        if teacher and st.exists(course, s.slides):
+            url = _slides_url(course, s.slides, request, public=False)
+            return (url, "Diapositives (PowerPoint)") if url else None
+        if st.exists(course, s.slides_pdf):
+            url = _slides_url(course, s.slides_pdf, request, public=not teacher)
+            return (url, "Diapositives (PDF)") if url else None
+        return None
+    return link
+
+
+def _course_slides(plan: PL.CoursePlan, cal: PL.Calendar) -> tuple[list[CX.SlideItem], list[str]]:
+    """The slides PDFs of the classes of the échéancier, for Moodle; and the presentations that have no PDF."""
+    st, out, missing = _slides(), [], []
+    sch = PL.build_schedule(cal, plan)
+    for r in sch.rows:
+        if r.session is None or r.status not in {"class", "final"}:
+            continue
+        s = plan.sessions[r.session]
+        slot = "Examen final" if r.status == "final" else f"{PL.KIND_SHORT[r.kind]} {r.number}"
+        title = s.activity or (s.topics[0] if s.topics else "")
+        if st.exists(plan.course, s.slides_pdf):
+            out.append(CX.SlideItem(r.date, f"{slot} : {title}" if title else slot, s.slides_pdf,
+                                    st.path(plan.course, s.slides_pdf).read_bytes()))
+        elif s.slides:
+            missing.append(f"{slot} ({s.slides})")
+    return out, missing
+
+
+def _convert_slides(course: str, name: str) -> str:
+    st = _slides()
+    out = st.path(course, SL.pdf_name(name))
+    SL.convert_to_pdf(st.path(course, name), out, converter=SL.find_converter(str(lib().config.get("libreoffice_path") or "")))
+    return out.name
+
+
+@app.post("/api/slides/{course}")
+async def upload_slides(course: str, file: UploadFile = File(...), convert: bool = Form(True)) -> dict[str, Any]:
+    """Upload the slides of a class into slides/<course>/. A presentation (.pptx…) is converted to PDF with
+    LibreOffice when it can be; a PDF is stored as it is (the students' copy, e.g. when LibreOffice is missing).
+    A file of the same name replaces the previous version, so the links stay the same."""
+    PL.check_code(course, "Cours")
+    chunks, size = [], 0
+    while chunk := await file.read(1024 * 1024):
+        size += len(chunk)
+        if size > SL.MAX_BYTES:
+            raise HTTPException(413, "Fichier trop volumineux (100 Mo au maximum)")
+        chunks.append(chunk)
+    saved = _slides().save(course, file.filename or "", b"".join(chunks))
+    if not SL.is_presentation(saved.name):
+        return {"slides": None, "slides_pdf": saved.name, "converted": False, "warning": None}
+    out: dict[str, Any] = {"slides": saved.name, "slides_pdf": None, "converted": False, "warning": None}
+    if convert:
+        from starlette.concurrency import run_in_threadpool
+        try:
+            out["slides_pdf"] = await run_in_threadpool(_convert_slides, course, saved.name)
+            out["converted"] = True
+        except SL.SlidesError as exc:
+            out["warning"] = str(exc)
+    return out
+
+
+@app.post("/api/slides/{course}/{name}/convert")
+async def convert_slides(course: str, name: str) -> dict[str, Any]:
+    """Convert an uploaded presentation to PDF again (after installing LibreOffice, say)."""
+    if not _slides().exists(course, name) or not SL.is_presentation(name):
+        raise HTTPException(404, "Présentation introuvable")
+    from starlette.concurrency import run_in_threadpool
+    return {"slides_pdf": await run_in_threadpool(_convert_slides, course, name), "converted": True}
+
+
+_SLIDE_TYPES = {".pdf": "application/pdf", ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                ".ppsx": "application/vnd.openxmlformats-officedocument.presentationml.slideshow",
+                ".ppt": "application/vnd.ms-powerpoint", ".pps": "application/vnd.ms-powerpoint",
+                ".odp": "application/vnd.oasis.opendocument.presentation", ".key": "application/vnd.apple.keynote"}
+
+
+def _slide_response(p: Path) -> FileResponse:
+    ext = p.suffix.lower()
+    return FileResponse(p, media_type=_SLIDE_TYPES.get(ext, "application/octet-stream"), filename=p.name,
+                        content_disposition_type="inline" if ext == ".pdf" else "attachment")
+
+
+@app.get("/api/slides/{course}/{name}")
+def get_slides(course: str, name: str):
+    """The teacher's own file (presentation or PDF)."""
+    try:
+        p = _slides().path(course, name)
+    except (SL.SlidesError, ValueError):
+        raise HTTPException(404) from None
+    if not p.is_file():
+        raise HTTPException(404, "Diapositives introuvables")
+    return _slide_response(p)
+
+
+@app.get("/api/public/slides/{owner}/{course}/{token}/{name}")
+def get_public_slides(owner: int, course: str, token: str, name: str):
+    """The PDF of a class's slides, for students: no account, but a link signed by the server. Presentations are
+    never served here."""
+    try:
+        SL.check_name(name)
+        PL.check_code(course, "Cours")
+    except (SL.SlidesError, ValueError):
+        raise HTTPException(404) from None
+    if not name.lower().endswith(".pdf") or not SL.check_token(auth.base_root(), owner, course, name, token):
+        raise HTTPException(404)
+    if owner:
+        if not auth.enabled():
+            raise HTTPException(404)
+        user = auth.store().user_by_id(owner)
+        if user is None or user.status != "approved":
+            raise HTTPException(404)
+        root = auth.library_root(user)
+    else:
+        if auth.enabled():
+            raise HTTPException(404)
+        root = Path(os.environ.get("EXAM_APP_HOME") or Library().root).expanduser()
+    p = SL.SlideStore(root).path(course, name)
+    if not p.is_file():
+        raise HTTPException(404)
+    resp = _slide_response(p)
+    resp.headers["Cache-Control"] = "public, max-age=300"
+    return resp
 
 
 # ------------------------------------------------------------------ the whole course for Moodle (.mbz)
@@ -1517,13 +1698,14 @@ def _course_quizzes(plan: PL.CoursePlan, cal: PL.Calendar) -> list[CX.QuizItem]:
     return out
 
 
-def _plan_pdf_bytes(plan: PL.CoursePlan, cal: PL.Calendar, wd: Path) -> bytes | None:
+def _plan_pdf_bytes(plan: PL.CoursePlan, cal: PL.Calendar, wd: Path, request: Request | None = None) -> bytes | None:
     from .generate import printed_code
     cfg = lib().config
     info = (cfg.get("courses") or {}).get(plan.course) or {}
     plan_for_pdf = PL.CoursePlan(**{**plan.__dict__, "course": printed_code(plan.course, cfg)})
     tex = PL.plan_tex(cal, plan_for_pdf, session_code(cal.start, cfg.get("sessions")),
-                      course_title=str(info.get("full_title") or info.get("title") or ""), labs=_lab_index())
+                      course_title=str(info.get("full_title") or info.get("title") or ""), labs=_lab_index(),
+                      slide_link=_slide_link(plan.course, "etudiant", request))
     lcfg = cfg.get("latex") or {}
     try:
         return LX.compile_tex(tex, wd, "echeancier", engine=lcfg.get("engine", "pdflatex"),
@@ -1533,7 +1715,7 @@ def _plan_pdf_bytes(plan: PL.CoursePlan, cal: PL.Calendar, wd: Path) -> bytes | 
 
 
 @app.post("/api/plans/moodle-course")
-def plan_moodle_course(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+def plan_moodle_course(request: Request, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
     """The whole course as a Moodle backup (.mbz): weeks, Échéancier, labs and their assignments, quizzes, exams.
     Returns a report and an id; the file is then downloaded from /api/moodle-course/<id>.mbz."""
     plan, cal = _plan_and_calendar(payload)
@@ -1549,18 +1731,20 @@ def plan_moodle_course(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
     wd = _PREVIEWS / _user_key() / pid
     wd.mkdir(parents=True, exist_ok=True)
     warnings = []
-    plan_pdf = _plan_pdf_bytes(plan, cal, wd / "plan")
+    plan_pdf = _plan_pdf_bytes(plan, cal, wd / "plan", request)
     if plan_pdf is None:
         warnings.append("Échéancier : PDF non produit (LaTeX)")
     labs = _course_labs(plan, cal, wd / "labs") if any(s.lab for s in plan.sessions) else []
     quizzes = _course_quizzes(plan, cal)
     teacher = _author()
-    ics_body, ics_name = _plan_ics(plan, cal, "etudiant", opts.due_time)
+    ics_body, ics_name = _plan_ics(plan, cal, "etudiant", opts.due_time, request=request)
+    slides, missing = _course_slides(plan, cal)
+    warnings += [f"Diapositives sans PDF (seul le PDF va dans Moodle) : {x}" for x in missing]
     backup, rep = CX.build_course(
         cal, plan, session=session, course_title=str(info.get("full_title") or info.get("title") or ""),
         code=printed_code(plan.course, cfg), teacher=teacher, school=str(cfg.get("school") or ""),
         labs=labs, quizzes=quizzes, plan_pdf=plan_pdf, options=opts,
-        ics=(ics_name, ics_body.encode()) if opts.calendar_file else None)
+        ics=(ics_name, ics_body.encode()) if opts.calendar_file else None, slides=slides)
     rep.warnings = warnings + rep.warnings
     name = re.sub(r'[<>:"/\\|?*\s]+', "_", f"moodle_{printed_code(plan.course, cfg)}_{session}"
                   + (f"_gr{plan.group}" if plan.group else "")) + ".mbz"

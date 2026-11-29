@@ -130,6 +130,10 @@ export interface PlanSession {
   remettre?: string; remettre_text?: string; remettre_date?: string | null
   /** Name of the quiz (quizzes/<course>/<name>.yaml) that prepares this session. */
   quiz?: string
+  /** The class's presentation (.pptx…) in slides/<course>/: what the teacher's views link to. */
+  slides?: string
+  /** The same slides as a PDF (converted or uploaded): what students get. */
+  slides_pdf?: string
   /** Other keys are kept as they are. */
   [key: string]: unknown
 }
@@ -174,7 +178,11 @@ export interface ScheduleRow {
   slot_label: string; hours: number; hours_label: string; room: string; session: number | null; start: string | null
   swap_label: string; label: string; topics: string[]; activity: string; due: string[]; exam: ExamId | null; note: string
   lab: string | null; lab_number: number | null; lab_missing: boolean; due_labs: string[]
+  slides: string; slides_pdf: string
 }
+export interface SlidesUpload { slides: string | null; slides_pdf: string | null; converted: boolean; warning: string | null }
+/** The teacher's own copy of a class's slides (presentation or PDF). */
+export const slidesUrl = (course: string, name: string) => `/api/slides/${encodeURIComponent(course)}/${encodeURIComponent(name)}`
 export interface PlanLabUse { number: number | null; sessions: number[]; lab_date: string | null; due_date: string | null; remettre: string }
 export interface Schedule {
   rows: ScheduleRow[]; warnings: string[]; session: string
@@ -316,7 +324,7 @@ async function upload<T>(url: string, file: File, fields: Record<string, string>
 const enc = (id: string) => id.split('/').map(encodeURIComponent).join('/')
 
 export const api = {
-  health: () => req<{ version: string; root: string; desktop: boolean; latex: string | null; platform: string; auth?: boolean; latex_locked?: boolean }>('GET', '/api/health'),
+  health: () => req<{ version: string; root: string; desktop: boolean; latex: string | null; platform: string; auth?: boolean; latex_locked?: boolean; slides_converter?: boolean }>('GET', '/api/health'),
   config: () => req<Config>('GET', '/api/config'),
   saveConfig: (c: Partial<Config>) => req<Config>('PUT', '/api/config', c),
   courses: () => req<Course[]>('GET', '/api/courses'),
@@ -349,7 +357,11 @@ export const api = {
   saveCoursePlan: (p: CoursePlan) => req<CoursePlan>('PUT', `/api/plans/${encodeURIComponent(p.course)}/${encodeURIComponent(p.name)}`, p),
   deleteCoursePlan: (course: string, name: string) => req<{ deleted: boolean }>('DELETE', `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
   schedule: (plan: CoursePlan, calendar?: SemesterCalendar, group?: string) => req<Schedule>('POST', '/api/plans/schedule', { plan, calendar, group }),
-  planPdf: (plan: CoursePlan, calendar?: SemesterCalendar, group?: string) => req<{ pdf: string }>('POST', '/api/plans/pdf', { plan, calendar, group }),
+  planPdf: (plan: CoursePlan, calendar?: SemesterCalendar, group?: string, version: 'etudiant' | 'enseignant' = 'etudiant') =>
+    req<{ pdf: string }>('POST', '/api/plans/pdf', { plan, calendar, group, version }),
+  uploadSlides: (course: string, file: File) => upload<SlidesUpload>(`/api/slides/${encodeURIComponent(course)}`, file),
+  convertSlides: (course: string, name: string) =>
+    req<{ slides_pdf: string; converted: boolean }>('POST', `/api/slides/${encodeURIComponent(course)}/${encodeURIComponent(name)}/convert`, {}),
   moodleCourse: (plan: CoursePlan, options: MoodleCourseOptions, calendar?: SemesterCalendar, group?: string) =>
     req<MoodleCourseResult>('POST', '/api/plans/moodle-course', { plan, calendar, options, group }),
   labs: (p: { course?: string; scope?: 'mine' | 'shared' | 'all' } = {}) => {

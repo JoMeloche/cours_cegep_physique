@@ -9,7 +9,8 @@ The file is a ZIP that mirrors the library layout, so it stays readable by hand:
     exams/examen_<n>.yaml           every saved exam structure of the course
     questions/<course>/<topic>/…    the course's questions (.yaml, .tex, .sol.tex), usage history removed
     figures/<file>                  figures those questions, labs and quizzes use
-    labs/<course>/…, quizzes/<course>/…   every file of the other per-course folders (COURSE_FOLDERS)
+    labs/<course>/…, quizzes/<course>/…, slides/<course>/…   every file of the other per-course folders
+                                    (COURSE_FOLDERS): labs, quizzes, the slides of the classes (.pptx and .pdf)
 
 Importing never overwrites anything of the receiver's without being asked: identical files are skipped, a
 different question with the same name comes in under a new name (`name_2`), a different calendar under a new code
@@ -36,12 +37,14 @@ from .library import ExamDef, Library
 FORMAT = "examgen-cours"
 VERSION = 1
 EXTENSION = ".cours"
-# Per-course folders of the library packed as they are: <folder>/<course>/**. The lab bank and the quizzes live there.
-COURSE_FOLDERS = ("labs", "quizzes")
-FILE_EXTS = {".yaml", ".yml", ".tex", ".png", ".jpg", ".jpeg", ".pdf", ".eps", ".svg", ".csv", ".txt", ".md", ".xml"}
+# Per-course folders of the library packed as they are: <folder>/<course>/**. The lab bank, the quizzes and the
+# slides of the classes (PowerPoint and PDF, see slides.py) live there.
+COURSE_FOLDERS = ("labs", "quizzes", "slides")
+FILE_EXTS = {".yaml", ".yml", ".tex", ".png", ".jpg", ".jpeg", ".pdf", ".eps", ".svg", ".csv", ".txt", ".md", ".xml",
+             ".pptx", ".ppt", ".ppsx", ".pps", ".odp", ".key"}
 MAX_FILES = 5000
-MAX_FILE_BYTES = 20 * 1024 * 1024
-MAX_TOTAL_BYTES = 200 * 1024 * 1024
+MAX_FILE_BYTES = 100 * 1024 * 1024       # a presentation with videos can be large
+MAX_TOTAL_BYTES = 1024 * 1024 * 1024
 _SEGMENT_RE = re.compile(r"^[^/\\:*?\"<>|\x00-\x1f]{1,120}$")
 
 
@@ -158,8 +161,9 @@ def build_pack(L: Library, course: str, name: str, *, author: str = "", include_
                 if p.is_file() and not p.name.startswith(".") and p.suffix.lower() in FILE_EXTS:
                     data = p.read_bytes()
                     files[f"{folder}/{course}/{p.relative_to(d).as_posix()}"] = data
-                    if p.suffix in {".yaml", ".yml"}:
+                    if folder == "slides" or p.suffix in {".yaml", ".yml"}:
                         n += 1
+                    if p.suffix in {".yaml", ".yml"}:
                         try:
                             meta = yaml.safe_load(data.decode("utf-8"))
                         except (yaml.YAMLError, UnicodeDecodeError):

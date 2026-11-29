@@ -15,7 +15,7 @@ import datetime as dt
 import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import yaml
 
@@ -251,6 +251,8 @@ class Session:
     remettre: str = ""            # « travail à remettre » variant of the lab, "aucun", or "" = the lab's default
     remettre_text: str = ""       # custom box text for this semester (replaces the variant's)
     remettre_date: dt.date | None = None  # due date; default = the next lab period after the lab
+    slides: str = ""              # the class's presentation, in slides/<course>/ (.pptx, .ppt, .odp)
+    slides_pdf: str = ""          # the same slides as a PDF (converted, or uploaded by hand): what students get
     extra: dict[str, Any] = field(default_factory=dict)  # other keys (quiz, …), kept as they are
 
     @classmethod
@@ -282,7 +284,8 @@ class Session:
         extra = {k: v for k, v in d.items() if k not in _SESSION_KEYS and isinstance(k, str)}
         return cls(kind, _text_list(d.get("topics")), str(d.get("activity") or "").strip(),
                    _text_list(d.get("due")), exam, str(d.get("note") or "").strip(), lab, lab_number,
-                   str(d.get("remettre") or "").strip(), str(d.get("remettre_text") or "").rstrip(), due, extra)
+                   str(d.get("remettre") or "").strip(), str(d.get("remettre_text") or "").rstrip(), due,
+                   _file_name(d.get("slides")), _file_name(d.get("slides_pdf")), extra)
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {"kind": self.kind}
@@ -306,12 +309,28 @@ class Session:
                 out["remettre_text"] = self.remettre_text
             if self.remettre_date:
                 out["remettre_date"] = self.remettre_date.isoformat()
+        if self.slides:
+            out["slides"] = self.slides
+        if self.slides_pdf:
+            out["slides_pdf"] = self.slides_pdf
         out.update(self.extra)
         return out
 
 
 _SESSION_KEYS = {"kind", "topics", "activity", "due", "exam", "note", "lab", "lab_number", "remettre", "remettre_text",
-                 "remettre_date"}
+                 "remettre_date", "slides", "slides_pdf"}
+
+
+def _file_name(v: Any) -> str:
+    """A slides file name of the séance (checked: a bare name in slides/<course>/)."""
+    name = str(v or "").strip()
+    if not name:
+        return ""
+    from .slides import SlidesError, check_name
+    try:
+        return check_name(name)
+    except SlidesError as exc:
+        raise PlanError(str(exc)) from exc
 
 
 @dataclass
@@ -505,6 +524,7 @@ class Row:
             "swap_label": self.swap_label, "label": self.label,
             "topics": s.topics if s else [], "activity": s.activity if s else "", "due": s.due if s else [],
             "exam": s.exam if s else None, "note": s.note if s else "",
+            "slides": s.slides if s else "", "slides_pdf": s.slides_pdf if s else "",
         }
 
 
@@ -811,9 +831,26 @@ def _cell_lines(lines: list[str]) -> str:
     return r"\newline ".join(tex_escape(x) for x in lines if x)
 
 
+SlideLink = Callable[[Session], "tuple[str, str] | None"]
+
+
+def _tex_url(url: str) -> str:
+    """A URL (percent-encoded) inside \\href{…}: % and # are escaped for TeX."""
+    return "".join("\\" + c if c in "%#" else c for c in url)
+
+
+def _slides_cell(s: Session | None, slide_link: SlideLink | None) -> str:
+    link = slide_link(s) if (s and slide_link) else None
+    if not link:
+        return ""
+    url, label = link
+    return (r"\newline " if s.topics else "") + r"\href{" + _tex_url(url) + "}{" + r"\textcolor{blue!60!black}{" + tex_escape(label) + "}}"
+
+
 def plan_tex(cal: Calendar, plan: CoursePlan, session_code: str, *, course_title: str = "", school: str = "",
-             labs: dict[str, Any] | None = None) -> str:
-    """The day-to-day plan as a landscape LaTeX table, in the layout of a cégep « échéancier »."""
+             labs: dict[str, Any] | None = None, slide_link: SlideLink | None = None) -> str:
+    """The day-to-day plan as a landscape LaTeX table, in the layout of a cégep « échéancier ». `slide_link(s)`
+    gives (url, label) of the slides of a séance, linked under its notions (None: no link)."""
     sch = build_schedule(cal, plan)
     uses, extra_due = lab_due_items(plan, sch, labs)
     session = cal.session or session_code
@@ -857,7 +894,8 @@ def plan_tex(cal: Calendar, plan: CoursePlan, session_code: str, *, course_title
         act = _cell_lines(activity)
         if s and s.exam is not None and act_text:
             act = r"\textbf{" + tex_escape(act_text) + "}" + (r"\newline " + _cell_lines(activity[1:]) if activity[1:] else "")
-        body.append(f"{date} & {slot} & {_cell_lines(s.topics if s else [])} & {act} & {_cell_lines(remark)} \\\\")
+        body.append(f"{date} & {slot} & {_cell_lines(s.topics if s else [])}{_slides_cell(s, slide_link)} & {act} & "
+                    f"{_cell_lines(remark)} \\\\")
     warn = ""
     if sch.warnings:
         warn = r"\par\medskip{\small\color{red!70!black}" + r"\newline ".join(tex_escape(w) for w in sch.warnings) + "}"
@@ -869,6 +907,7 @@ def plan_tex(cal: Calendar, plan: CoursePlan, session_code: str, *, course_title
 \usepackage[landscape,margin=1.6cm,top=1.8cm]{{geometry}}
 \usepackage{{longtable,array}}
 \usepackage{{xcolor}}
+\usepackage[hidelinks]{{hyperref}}
 \makeatletter
 \def\ps@plan{{\def\@oddhead{{\small {left}\hfill {tex_escape(session)}}}\let\@evenhead\@oddhead
   \def\@oddfoot{{\hfil\small\thepage\hfil}}\let\@evenfoot\@oddfoot}}
