@@ -118,7 +118,7 @@ export default function Generate() {
         setCourse(r.course); setExamNumber(r.exam_number)
         return
       }
-      // opened from a course plan: /?course=203-SN3-RE&exam=1&date=2026-09-28
+      // opened from a course plan: /examens?course=203-SN3-RE&exam=1&date=2026-09-28
       const q = new URLSearchParams(location.search)
       const wanted = cs.find((c) => c.code === q.get('course'))
       const withQ = wanted ?? cs.find((c) => c.topics.length) ?? cs[0]

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="ExamGen: générateur d'examens LaTeX / LaTeX exam generator">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="CourseGen : examens, échéancier, labos et quiz Moodle pour le cégep / semester course builder">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#312e81"/>
@@ -24,9 +24,9 @@
 
   <!-- title -->
   <g font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" fill="#ffffff">
-    <text x="276" y="152" font-size="64" font-weight="700" letter-spacing="-1.5">ExamGen</text>
-    <text x="278" y="196" font-size="24" fill-opacity="0.92">Examens LaTeX automatiques pour le cégep</text>
-    <text x="278" y="230" font-size="20" fill-opacity="0.7">Automatic LaTeX exams · versions · solutions · PDF</text>
+    <text x="276" y="152" font-size="64" font-weight="700" letter-spacing="-1.5">CourseGen</text>
+    <text x="278" y="196" font-size="24" fill-opacity="0.92">Examens, échéancier, labos et quiz du cégep</text>
+    <text x="278" y="230" font-size="20" fill-opacity="0.7">A whole LaTeX course · exams · schedule · labs · Moodle</text>
   </g>
 
   <!-- floating exam cards -->

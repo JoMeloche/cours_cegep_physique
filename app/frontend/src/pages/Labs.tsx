@@ -117,7 +117,8 @@ export default function Labs() {
       const codes = cs.map((c) => c.code)
       setCourses(codes)
       const fromId = selected?.split('/')[0]
-      setCourse((c) => c || (fromId && codes.includes(fromId) ? fromId : codes.find((x) => x.includes('SN3')) ?? codes[0] ?? ''))
+      const asked = params.get('course')
+      setCourse((c) => c || (asked && codes.includes(asked) ? asked : fromId && codes.includes(fromId) ? fromId : codes.find((x) => x.includes('SN3')) ?? codes[0] ?? ''))
     }).catch((e) => toast.error(e.message))
   }, [])
 

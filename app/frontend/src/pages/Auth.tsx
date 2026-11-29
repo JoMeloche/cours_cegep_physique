@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCircle2, Eye, EyeOff, FileText, KeyRound, Loader2, LogIn, ShieldCheck, UserPlus } from 'lucide-react'
+import { CheckCircle2, Eye, EyeOff, GraduationCap, KeyRound, Loader2, LogIn, ShieldCheck, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody } from '@/components/ui/card'
 import { Field, Input, Textarea } from '@/components/ui/input'
@@ -35,8 +35,8 @@ function Shell({ children }: { children: React.ReactNode }) {
         <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/10 blur-2xl" />
         <div className="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-black/10 blur-2xl" />
         <div className="relative flex items-center gap-3">
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-white/15"><FileText className="h-5 w-5" /></div>
-          <div className="text-lg font-semibold">Générateur d'examens</div>
+          <div className="grid h-10 w-10 place-items-center rounded-xl bg-white/15"><GraduationCap className="h-5 w-5" /></div>
+          <div className="text-lg font-semibold">CourseGen</div>
         </div>
         <div className="relative mt-auto max-w-md space-y-5">
           <h2 className="text-3xl font-semibold leading-tight">Des examens en LaTeX, plusieurs versions, solutions comprises.</h2>
@@ -88,8 +88,8 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   return (
     <Shell>
       <div className="mb-8 lg:hidden flex items-center gap-3">
-        <div className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-primary-foreground"><FileText className="h-5 w-5" /></div>
-        <div className="text-lg font-semibold">Générateur d'examens</div>
+        <div className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-primary-foreground"><GraduationCap className="h-5 w-5" /></div>
+        <div className="text-lg font-semibold">CourseGen</div>
       </div>
       <h1 className="text-2xl font-semibold tracking-tight">{mode === 'login' ? 'Connexion' : 'Demander un compte'}</h1>
       <p className="mt-1 mb-6 text-sm text-muted-foreground">
