@@ -15,6 +15,13 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   modification et signale les séances de trop ou les périodes libres. Échéancier en PDF ; une séance d'examen ouvre
   l'écran Générer avec le cours, le numéro et la date. Exemple fourni : 203-SN3-RE, Automne 2026, groupe 2.
   Course schedule (échéancier): semester calendar with holidays and day swaps, weekly schedule, ordered sessions -> dated plan + PDF.
+- **Cours complets** (écran Échéancier) : **Dupliquer** un échéancier pour une autre session ou un autre groupe ;
+  **Exporter** tout le cours dans un fichier `.cours` (échéancier, calendrier, structures d'examen, questions et
+  figures du cours, labos et quiz) et l'**importer** dans l'application de bureau ou web d'un collègue ;
+  **Partager** un cours avec tous les utilisateurs ou des collègues choisis (application web), qui le consultent
+  dans « Cours partagés avec moi » et le copient dans leur banque pour l'adapter. Une importation n'écrase rien :
+  fichiers identiques ignorés, question différente ajoutée sous un autre nom, calendrier différent sous un autre code.
+  Whole courses: duplicate, export/import as a .cours file, share with colleagues who copy and adapt them.
 - **Quiz** (nouvel écran) et **export Moodle** : des quiz faits de questions de la banque, attachés à une séance de
   l'échéancier (fermeture à 23 h 59 la veille du cours, ouverture le jour du cours précédent). Un clic crée un quiz
   « Préparation au cours de … » pour chaque séance de théorie : la lecture tirée des notions et des questions choisies

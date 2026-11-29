@@ -15,9 +15,9 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import Body, FastAPI, File, HTTPException, Query, Request, UploadFile
+from fastapi import Body, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__, auth, latex as LX, sharing, values as V
@@ -28,7 +28,7 @@ from .latex import LatexError, find_engine
 from .library import ExamDef, Library, exam_id
 from .model import NAME_RE, VREF_RE, Question, QuestionError
 from .opener import open_with_os
-from . import planner as PL
+from . import course_pack as CP, planner as PL
 from .solve import SolveError, solve_parts
 from .validate import validate_question
 
@@ -611,11 +611,12 @@ def _plan_calendar(st: PL.PlanStore, course: str, name: str) -> str:
 @app.get("/api/plans")
 def list_plans() -> list[dict[str, Any]]:
     st, out = _plans(), []
+    shares = _my_share_map()
     for course, name in st.plan_ids():
         try:
             p = st.plan(course, name)
             out.append({"course": course, "name": name, "calendar": p.calendar, "title": p.title, "group": p.group,
-                        "n_sessions": len(p.sessions)})
+                        "n_sessions": len(p.sessions), "my_share": shares.get(sharing.course_target(course, name))})
         except (PL.PlanError, ValueError, OSError) as exc:
             out.append({"course": course, "name": name, "error": str(exc)})
     return out
@@ -644,7 +645,10 @@ def put_plan(course: str, name: str, payload: dict[str, Any] = Body(...)) -> dic
 
 @app.delete("/api/plans/{course}/{name}")
 def delete_plan(course: str, name: str) -> dict[str, bool]:
-    return {"deleted": _plans().delete_plan(course, name)}
+    deleted = _plans().delete_plan(course, name)
+    if deleted and sharing_on():
+        sharing.unshare_question(auth.current_user.get(), sharing.course_target(course, name))  # type: ignore[arg-type]
+    return {"deleted": deleted}
 
 
 def _plan_and_calendar(payload: dict[str, Any]) -> tuple[PL.CoursePlan, PL.Calendar]:
@@ -684,6 +688,147 @@ def plan_pdf(payload: dict[str, Any] = Body(...)) -> dict[str, str]:
     lcfg = cfg.get("latex") or {}
     LX.compile_tex(tex, wd, "apercu", engine=lcfg.get("engine", "pdflatex"), engine_path=lcfg.get("path", ""), runs=2)
     return {"pdf": pid}
+
+
+# ------------------------------------------------------------------ whole courses: duplicate, export, import, share
+@app.exception_handler(CP.PackError)
+async def _pack_error(_, exc: CP.PackError):
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+
+MAX_PACK = 100 * 1024 * 1024
+
+
+def _author() -> str:
+    u = auth.current_user.get() if auth.enabled() else None
+    return u.name if u else str(lib().config.get("default_professor") or "")
+
+
+def _build(course: str, name: str) -> bytes:
+    try:
+        return CP.build_pack(own_lib(), course, name, author=_author())
+    except FileNotFoundError:
+        raise HTTPException(404, "Échéancier introuvable") from None
+
+
+@app.post("/api/plans/{course}/{name}/duplicate")
+def duplicate_plan(course: str, name: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """Same échéancier under a new name, e.g. A26-g2 -> H27-g2 on the H27 calendar."""
+    try:
+        p = CP.duplicate_plan(own_lib(), course, name, str(payload.get("name") or ""), payload.get("calendar") or None)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, f"Introuvable : {exc}") from None
+    return {"course": p.course, "name": p.name, **p.to_dict()}
+
+
+@app.get("/api/plans/{course}/{name}/export")
+def export_course(course: str, name: str) -> Response:
+    """The course as one .cours file: échéancier, calendar, exam structures, questions, figures, labs, quizzes."""
+    data = _build(course, name)
+    fname = CP.pack_filename(course, name)
+    return Response(data, media_type="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="{fname}"'})
+
+
+@app.post("/api/plans/{course}/{name}/export-file")
+def export_course_file(course: str, name: str) -> dict[str, str]:
+    """Desktop: write the .cours file next to the exported exams (the window cannot download files)."""
+    data = _build(course, name)
+    d = own_lib().exports_dir / "cours"
+    d.mkdir(parents=True, exist_ok=True)
+    p = d / CP.pack_filename(course, name)
+    p.write_bytes(data)
+    return {"path": str(p), "name": p.name}
+
+
+async def _read_upload(file: UploadFile) -> bytes:
+    chunks, size = [], 0
+    while chunk := await file.read(1024 * 1024):
+        size += len(chunk)
+        if size > MAX_PACK:
+            raise HTTPException(413, "Fichier trop volumineux (100 Mo au maximum)")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+@app.post("/api/course-packs/inspect")
+async def inspect_course(file: UploadFile = File(...)) -> dict[str, Any]:
+    """What a .cours file holds, and what importing it would do (nothing is written)."""
+    pack = CP.read_pack(await _read_upload(file))
+    return {"summary": CP.summary(pack), "report": CP.import_pack(own_lib(), pack, dry_run=True)}
+
+
+@app.post("/api/course-packs/import")
+async def import_course(file: UploadFile = File(...), name: str = Form(""), replace_exams: bool = Form(False)) -> dict[str, Any]:
+    pack = CP.read_pack(await _read_upload(file))
+    return CP.import_pack(own_lib(), pack, name=name.strip() or None, replace_exams=replace_exams)
+
+
+def _require_sharing() -> auth.User:
+    if not sharing_on():
+        raise HTTPException(404, "Le partage est disponible dans l'application web avec une banque par enseignant.")
+    return auth.current_user.get()  # type: ignore[return-value]
+
+
+def _shared_source(owner_id: int, course: str, name: str) -> tuple[auth.User, Library]:
+    me = _require_sharing()
+    if not sharing.can_see(me, owner_id, sharing.course_target(course, name)):
+        raise HTTPException(404, "Cours partagé introuvable")
+    owner = auth.store().user_by_id(owner_id)
+    if not owner:
+        raise HTTPException(404, "Cours partagé introuvable")
+    return owner, sharing.owner_library(owner)
+
+
+@app.get("/api/shared-courses")
+def list_shared_courses() -> list[dict[str, Any]]:
+    """Courses colleagues shared with me (an échéancier and what it uses)."""
+    me = _require_sharing()
+    out = []
+    for owner, course, name in sharing.shared_courses(me):
+        st = PL.PlanStore(sharing.owner_library(owner).root)
+        try:
+            p = st.plan(course, name)
+        except (FileNotFoundError, PL.PlanError, ValueError, OSError):
+            continue  # deleted or broken since it was shared
+        try:
+            c = st.calendar(p.calendar)
+            cal = {"code": c.code, "title": c.title, "start": c.start.isoformat()}
+        except (FileNotFoundError, PL.PlanError, ValueError, OSError):
+            cal = {"code": p.calendar}
+        out.append({"owner_id": owner.id, "owner": owner.name, "course": course, "name": name, "title": p.title,
+                    "group": p.group, "calendar": cal, "n_sessions": len(p.sessions)})
+    return out
+
+
+@app.get("/api/shared-courses/{owner_id}/{course}/{name}")
+def get_shared_course(owner_id: int, course: str, name: str) -> dict[str, Any]:
+    """Read-only view: the échéancier, its calendar and what a copy would bring."""
+    owner, L = _shared_source(owner_id, course, name)
+    st = PL.PlanStore(L.root)
+    p = st.plan(course, name)
+    try:
+        c = st.calendar(p.calendar)
+        cal = {"code": c.code, **c.to_dict()}
+    except FileNotFoundError:
+        cal = None
+    pack = CP.read_pack(CP.build_pack(L, course, name, author=owner.name))
+    return {"owner": owner.name, "plan": {"course": p.course, "name": p.name, **p.to_dict()}, "calendar": cal,
+            "summary": CP.summary(pack), "report": CP.import_pack(own_lib(), pack, dry_run=True)}
+
+
+@app.post("/api/shared-courses/copy")
+def copy_shared_course(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """Copy a colleague's course into my bank, to adapt it. Their files are never changed."""
+    try:
+        owner_id = int(payload.get("owner_id"))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "owner_id invalide") from None
+    course, name = str(payload.get("course") or ""), str(payload.get("name") or "")
+    owner, L = _shared_source(owner_id, course, name)
+    pack = CP.read_pack(CP.build_pack(L, course, name, author=owner.name))
+    return CP.import_pack(own_lib(), pack, name=str(payload.get("new_name") or "").strip() or None,
+                          replace_exams=bool(payload.get("replace_exams")))
 
 
 # ------------------------------------------------------------------ quizzes (Moodle XML)
