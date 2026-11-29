@@ -1,0 +1,125 @@
+// Phone page of « Correction assistée »: photos of one student's copy -> the computer, then the next student.
+(function () {
+  'use strict'
+  var base = location.pathname.replace(/\/+$/, '')
+  var pages = []          // {blob, url}
+  var sent = []
+  var busy = false
+  var $ = function (id) { return document.getElementById(id) }
+
+  function toast(text, err) {
+    var t = $('toast')
+    t.textContent = text
+    t.className = 'toast' + (err ? ' err' : '')
+    t.style.display = 'block'
+    clearTimeout(toast.timer)
+    toast.timer = setTimeout(function () { t.style.display = 'none' }, err ? 5000 : 2200)
+  }
+
+  function render() {
+    var g = $('grid')
+    g.innerHTML = ''
+    pages.forEach(function (p, i) {
+      var d = document.createElement('div')
+      d.className = 'thumb'
+      var img = document.createElement('img')
+      img.src = p.url
+      img.alt = 'Page ' + (i + 1)
+      var n = document.createElement('span')
+      n.textContent = 'p. ' + (i + 1)
+      var x = document.createElement('button')
+      x.type = 'button'
+      x.setAttribute('aria-label', 'Retirer la page ' + (i + 1))
+      x.textContent = '×'
+      x.onclick = function () { URL.revokeObjectURL(p.url); pages.splice(i, 1); render() }
+      d.appendChild(img); d.appendChild(n); d.appendChild(x)
+      g.appendChild(d)
+    })
+    $('empty').style.display = pages.length ? 'none' : 'block'
+    var s = $('send')
+    s.disabled = busy || !pages.length
+    s.textContent = busy ? 'Envoi…' : pages.length ? 'Envoyer la copie (' + pages.length + ' page' + (pages.length > 1 ? 's' : '') + ')' : 'Envoyer la copie'
+    $('shoot').textContent = pages.length ? '📷 Page suivante' : '📷 Photo'
+  }
+
+  function renderSent() {
+    var ul = $('sent')
+    ul.innerHTML = ''
+    if (!sent.length) { ul.innerHTML = '<li class="sub">Aucune pour l\'instant.</li>'; return }
+    sent.slice().reverse().forEach(function (c) {
+      var li = document.createElement('li')
+      var a = document.createElement('span'); a.textContent = c.name
+      var b = document.createElement('span'); b.className = 'sub'; b.textContent = c.pages ? c.pages + ' p.' : ''
+      li.appendChild(a); li.appendChild(b); ul.appendChild(li)
+    })
+  }
+
+  // Scale a photo down on the phone: faster upload, same reading quality.
+  function shrink(file) {
+    return new Promise(function (resolve) {
+      var url = URL.createObjectURL(file)
+      var img = new Image()
+      img.onload = function () {
+        var max = 2200, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h))
+        var c = document.createElement('canvas')
+        c.width = Math.round(w * k); c.height = Math.round(h * k)
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+        URL.revokeObjectURL(url)
+        c.toBlob(function (b) { resolve(b || file) }, 'image/jpeg', 0.85)
+      }
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(file) }
+      img.src = url
+    })
+  }
+
+  function addFiles(list) {
+    var files = Array.prototype.slice.call(list || [])
+    if (!files.length) return
+    Promise.all(files.map(shrink)).then(function (blobs) {
+      blobs.forEach(function (b) { pages.push({ blob: b, url: URL.createObjectURL(b) }) })
+      render()
+    })
+  }
+
+  function send() {
+    if (!pages.length || busy) return
+    busy = true; render()
+    var fd = new FormData()
+    fd.append('name', $('name').value)
+    pages.forEach(function (p, i) { fd.append('photos', p.blob, 'page' + (i + 1) + '.jpg') })
+    fetch(base + '/copy', { method: 'POST', body: fd })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d } }) })
+      .then(function (res) {
+        if (!res.ok) throw new Error(res.d && res.d.detail || 'Envoi impossible')
+        sent.push({ name: res.d.copy.name || res.d.copy.file, pages: res.d.copy.pages })
+        pages.forEach(function (p) { URL.revokeObjectURL(p.url) })
+        pages = []
+        $('name').value = ''
+        $('meta').textContent = res.d.n_copies + ' copie' + (res.d.n_copies > 1 ? 's' : '') + ' envoyée' + (res.d.n_copies > 1 ? 's' : '')
+        renderSent()
+        toast('Copie envoyée ✓ Étudiant suivant')
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      })
+      .catch(function (e) { toast(e.message || 'Envoi impossible', true) })
+      .then(function () { busy = false; render() })
+  }
+
+  $('shoot').onclick = function () { $('cam').click() }
+  $('pick').onclick = function () { $('gal').click() }
+  $('cam').onchange = function (e) { addFiles(e.target.files); e.target.value = '' }
+  $('gal').onchange = function (e) { addFiles(e.target.files); e.target.value = '' }
+  $('send').onclick = send
+
+  fetch(base + '/info').then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d } }) }).then(function (res) {
+    if (!res.ok) throw new Error(res.d && res.d.detail || 'Lien expiré')
+    $('title').textContent = res.d.title
+    var n = res.d.n_copies
+    $('meta').textContent = (res.d.kind === 'lab' ? 'Rapports de laboratoire · ' : 'Examen · ') + n + ' copie' + (n > 1 ? 's' : '') + ' envoyée' + (n > 1 ? 's' : '')
+    sent = (res.d.names || []).map(function (x) { return { name: x } })
+    renderSent()
+  }).catch(function (e) {
+    $('meta').textContent = e.message
+    $('shoot').disabled = $('pick').disabled = true
+  })
+  render()
+})()

@@ -3,17 +3,18 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
   AlertTriangle, ArrowLeft, Bot, Check, CheckCircle2, CircleDashed, Cpu, Download, FileSpreadsheet, FileText, FlaskConical,
-  ImageIcon, Loader2, RotateCcw, ScanLine, Settings as SettingsIcon, Trash2, Upload, X, XCircle, ZoomIn, ZoomOut,
+  ImageIcon, Loader2, RotateCcw, Smartphone, QrCode, ScanLine, Settings as SettingsIcon, Trash2, Upload, X, XCircle, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
 import { useConfirm } from '@/components/ui/confirm'
+import { Dialog } from '@/components/ui/dialog'
 import { Field, Input, Textarea } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Segmented } from '@/components/ui/switch'
 import {
-  correction, gradesUrl, pageUrl, type Copy, type CorrectionSources, type CorrectionStatus, type GradedPart, type Job, type JobSummary, type Read,
+  correction, DOCS_URL, gradesUrl, pageUrl, phoneFileUrl, type Copy, type PhoneSession, type CorrectionSources, type CorrectionStatus, type GradedPart, type Job, type JobSummary, type Read,
 } from '@/lib/correction'
 import { cn } from '@/lib/utils'
 
@@ -118,7 +119,12 @@ function SetupCard({ status }: { status: CorrectionStatus }) {
             et propose des commentaires selon la grille ; l'application compare chaque réponse à la clé de la bonne version.
             Rien ne quitte votre ordinateur, et vous confirmez chaque copie.
           </p>
-          <p className="mt-3 text-xs text-muted-foreground">Recommandé : une carte graphique de 10 Go ou plus (ex. RTX 3080).</p>
+          <div className="mt-4 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
+            <div className="mb-1 font-medium text-foreground">Ordinateur où tourne l'IA</div>
+            Minimum : carte NVIDIA 8 Go et 16 Go de RAM. Recommandé : 12 à 16 Go de mémoire graphique, 32 Go de RAM
+            (ou un Mac à puce Apple de 32 Go). Un portable sans carte graphique peut utiliser l'IA d'un autre PC du réseau.
+          </div>
+          <a href={DOCS_URL} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">Guide d'installation et configurations conseillées →</a>
         </div>
         <ol className="space-y-4">
           {steps.map((s, i) => (
@@ -151,6 +157,35 @@ function NewCorrection() {
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
+  const [phone, setPhone] = useState<PhoneSession | null>(null)
+  const [qrOpen, setQrOpen] = useState(false)
+  const phoneId = phone?.id
+  // the phone's copies arrive while the QR code is open, and until the reading is launched
+  useEffect(() => {
+    if (!phoneId) return
+    const t = setInterval(() => {
+      correction.phoneStatus(phoneId).then((p) => setPhone((cur) => {
+        if (cur && p.copies.length > cur.copies.length) toast.success(`Reçu du téléphone : ${p.copies[p.copies.length - 1].name || p.copies[p.copies.length - 1].file}`)
+        return cur ? { ...cur, ...p } : cur
+      })).catch(() => {})
+    }, 2500)
+    return () => clearInterval(t)
+  }, [phoneId])
+  // copies already received survive a change of page: the phone session is found again
+  useEffect(() => {
+    let id = ''
+    try { id = sessionStorage.getItem('correction-phone') ?? '' } catch { /* private mode */ }
+    if (id) correction.phoneStatus(id).then((p) => setPhone((cur) => cur ?? p)).catch(() => { try { sessionStorage.removeItem('correction-phone') } catch { /* */ } })
+  }, [])
+  useEffect(() => { try { if (phoneId) sessionStorage.setItem('correction-phone', phoneId); else sessionStorage.removeItem('correction-phone') } catch { /* */ } }, [phoneId])
+  async function openPhone(replace?: string) {
+    const [course, folder] = exam.split('|')
+    try {
+      const p = await correction.phoneStart(kind === 'exam' ? { kind, course, folder, replace } : { kind, lab, replace })
+      setPhone(p); setQrOpen(true)
+    } catch (e) { toast.error((e as Error).message) }
+  }
+  const phoneCopies = phone?.copies ?? []
   useEffect(() => { correction.sources().then((s) => { setSrc(s); setExam(s.exams[0] ? `${s.exams[0].course}|${s.exams[0].folder}` : ''); setLab(s.labs[0]?.id ?? '') }).catch((e) => toast.error(e.message)) }, [])
   const accept = kind === 'exam' ? '.pdf,.png,.jpg,.jpeg,.webp' : '.pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xlsm,.csv'
   const ok = (f: File) => accept.split(',').some((e) => f.name.toLowerCase().endsWith(e))
@@ -161,12 +196,13 @@ function NewCorrection() {
     setFiles((cur) => [...cur, ...all.filter((f) => ok(f) && !cur.some((c) => c.name === f.name && c.size === f.size))])
   }
   // same stem = one student's copy (rapport.pdf + données.xlsx)
-  const nCopies = new Set(files.map((f) => f.name.replace(/\.[^.]+$/, '').toLowerCase())).size
+  const nCopies = new Set(files.map((f) => f.name.replace(/\.[^.]+$/, '').toLowerCase())).size + phoneCopies.length
   async function go() {
     setBusy(true)
     try {
       const [course, folder] = exam.split('|')
-      const job = await correction.create(kind === 'exam' ? { kind, course, folder, files } : { kind, lab, files })
+      const job = await correction.create(kind === 'exam' ? { kind, course, folder, files, phone: phone?.id } : { kind, lab, files, phone: phone?.id })
+      setPhone(null)   // the server moved the phone's copies into the correction
       toast.success(`${job.copies.length} copie${job.copies.length > 1 ? 's' : ''} en lecture`)
       navigate(`/correction/${job.id}`)
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
@@ -198,6 +234,29 @@ function NewCorrection() {
           <div className="text-xs text-muted-foreground">{kind === 'exam' ? 'PDF numérisés, PDF remplis ou photos (PNG, JPG)' : 'PDF, photos, Excel (.xlsx) ou CSV'}</div>
           <input ref={input} type="file" multiple accept={accept} className="hidden" onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = '' }} />
         </div>
+        <button type="button" onClick={() => (phone?.active ? setQrOpen(true) : openPhone(phone?.id))} disabled={!target}
+          className="flex w-full cursor-pointer items-center gap-3 rounded-xl border bg-card px-4 py-3 text-left transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50">
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-accent text-primary"><Smartphone className="h-5 w-5" /></div>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-medium">Photographier les copies avec un téléphone</div>
+            <div className="text-xs text-muted-foreground">{phone ? `${phoneCopies.length} copie${phoneCopies.length > 1 ? 's' : ''} reçue${phoneCopies.length > 1 ? 's' : ''} · ${phone.active ? 'code QR actif' : 'code expiré, cliquez pour un nouveau'}` : 'Un code QR ouvre l’appareil photo du téléphone ; les photos arrivent ici, sans passer par la galerie.'}</div>
+          </div>
+          <QrCode className="h-5 w-5 shrink-0 text-muted-foreground" />
+        </button>
+        {!!phoneCopies.length && (
+          <div className="flex max-h-40 flex-wrap gap-1.5 overflow-auto">
+            {phoneCopies.map((c) => (
+              <span key={c.file} className="flex max-w-full items-center gap-1.5 rounded-md border bg-card px-2 py-1 text-xs">
+                <Smartphone className="h-3.5 w-3.5 text-primary" />
+                <a href={phoneFileUrl(phone!.id, c.file)} target="_blank" rel="noreferrer" className="truncate hover:underline">{c.name || c.file}</a>
+                <span className="text-muted-foreground">{c.pages} p.</span>
+                <button aria-label={`Retirer ${c.name || c.file}`} className="cursor-pointer text-muted-foreground hover:text-foreground"
+                  onClick={() => correction.phoneRemove(phone!.id, c.file).then((p) => setPhone({ ...phone!, ...p })).catch((e) => toast.error(e.message))}><X className="h-3 w-3" /></button>
+              </span>
+            ))}
+          </div>
+        )}
+        {phone && <PhoneDialog open={qrOpen} onOpenChange={setQrOpen} phone={phone} onRenew={() => openPhone(phone.id)} />}
         {!!files.length && (
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -216,12 +275,47 @@ function NewCorrection() {
         )}
         <div className="flex items-center justify-between gap-3 border-t pt-4">
           <p className="text-xs text-muted-foreground">Les copies restent dans votre bibliothèque (dossier .correction), jamais dans Git.</p>
-          <Button onClick={go} disabled={busy || !files.length || !target}>
+          <Button onClick={go} disabled={busy || !nCopies || !target}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />}Lancer la lecture
           </Button>
         </div>
       </CardBody>
     </Card>
+  )
+}
+
+function PhoneDialog({ open, onOpenChange, phone, onRenew }: { open: boolean; onOpenChange: (v: boolean) => void; phone: PhoneSession; onRenew: () => void }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => { if (!open) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [open])
+  const left = Math.max(0, Math.round((new Date(phone.expires_at).getTime() - now) / 1000))
+  const n = phone.copies.length
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} className="max-w-xl" title="Envoyer les copies avec un téléphone"
+      description="Scannez le code avec l’appareil photo du téléphone. Chaque copie photographiée arrive ici en un PDF.">
+      <div className="grid gap-5 sm:grid-cols-[13rem_1fr]">
+        <div className="space-y-2">
+          <div className={cn('rounded-xl border bg-white p-2', !left && 'opacity-20')} aria-label="Code QR" role="img"
+            dangerouslySetInnerHTML={{ __html: (phone.qr ?? '').replace(/<svg /, '<svg style="width:100%;height:auto" ') }} />
+          <div className="text-center text-xs text-muted-foreground tabular-nums">
+            {left ? `Valide encore ${Math.floor(left / 60)} min ${String(left % 60).padStart(2, '0')} s` : <button className="cursor-pointer font-medium text-primary hover:underline" onClick={onRenew}>Code expiré : nouveau code</button>}
+          </div>
+        </div>
+        <div className="min-w-0 space-y-3 text-sm">
+          <ol className="space-y-2">
+            {['Le téléphone doit être sur le même Wi-Fi que cet ordinateur.', 'Tapez le nom de l’étudiant, photographiez chaque page, puis « Envoyer la copie ».', 'Passez à l’étudiant suivant. Les photos ne restent pas dans la galerie.'].map((t, i) => (
+              <li key={i} className="flex gap-2"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-semibold text-primary">{i + 1}</span><span>{t}</span></li>
+            ))}
+          </ol>
+          <div className="break-all rounded-lg bg-muted px-2.5 py-1.5 font-mono text-[11px] text-muted-foreground">{phone.url}</div>
+          {phone.warning && <div className="rounded-lg bg-warning/10 p-2.5 text-xs text-warning">{phone.warning}</div>}
+          <div className="flex items-center gap-2 rounded-lg border px-3 py-2">
+            {n ? <CheckCircle2 className="h-4 w-4 text-success" /> : <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+            <span className="min-w-0 flex-1 truncate">{n ? `${n} copie${n > 1 ? 's' : ''} reçue${n > 1 ? 's' : ''} · dernière : ${phone.copies[n - 1].name || phone.copies[n - 1].file}` : 'En attente du téléphone…'}</span>
+          </div>
+        </div>
+      </div>
+      <div className="mt-5 flex justify-end"><Button onClick={() => onOpenChange(false)}>Terminé</Button></div>
+    </Dialog>
   )
 }
 

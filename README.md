@@ -171,6 +171,11 @@ session. Une **grille d'évaluation** (critères et points) s'imprime avec le la
   oubliés. L'IA ne voit jamais les bonnes réponses ; vous confirmez chaque copie et exportez les notes en CSV.
 - **Rapports de laboratoire** : PDF, photos et fichiers Excel ; points et commentaires proposés pour chaque critère de la
   grille d'évaluation, à ajuster.
+- **Depuis un téléphone** : un code QR ouvre l'appareil photo du téléphone ; chaque copie photographiée arrive dans
+  l'application en un PDF, sans passer par la galerie.
+- **Ordinateur** : une carte NVIDIA de 8 Go minimum, 12 à 16 Go recommandés (ou un Mac à puce Apple de 16 Go et plus).
+  Un portable sans carte graphique peut utiliser l'IA d'un autre PC du réseau. Installation pas à pas (Windows, macOS,
+  Linux) et tableau des configurations : [docs/correction_ia.md](docs/correction_ia.md#quel-ordinateur-faut-il-).
 - Désactivée tant qu'aucun serveur Ollama n'est entré dans Paramètres. Les copies restent dans `.correction/`, hors de
   Git ; les copies confirmées servent d'exemples pour ajuster les modèles plus tard (LoRA).
   Détails : [docs/correction_ia.md](docs/correction_ia.md).
@@ -410,6 +415,8 @@ cours), *Contenu* (Laboratoires, Quiz), *Évaluations* (Générer un examen, Exa
 - A vision model running on your own GPU through Ollama reads each scanned copy (name, version, final answers); the app
   grades them against the key of that student's version, flags doubtful reads, and you confirm every copy. Lab reports
   (PDF, photos, Excel) get suggested points and comments per grid criterion. Off until an Ollama address is set.
+  Copies can be photographed with a phone through a QR code. Needs an NVIDIA GPU with 8 GB (12–16 GB recommended) or an
+  Apple Silicon Mac with 16 GB+, or another PC on the network running Ollama.
   Confirmed copies are kept as fine-tuning examples. See [docs/correction_ia.md](docs/correction_ia.md) (French).
 
 **Sharing and accounts**

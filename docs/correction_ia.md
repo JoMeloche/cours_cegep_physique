@@ -18,22 +18,100 @@ l'utilisent pas ne la voient pas.
 La démarche d'un problème n'est pas jugée par l'IA : les points d'une partie sont donnés quand la réponse finale est
 juste, et vous ajustez les points partiels directement dans le tableau.
 
-## Installation (une fois)
+## Quel ordinateur faut-il ?
 
-1. Installez Ollama sur l'ordinateur qui a la carte graphique : <https://ollama.com/download>.
-2. Téléchargez les deux modèles (environ 6 Go et 9 Go) :
+L'IA tourne sur **l'ordinateur où Ollama est installé**. Ce n'est pas forcément celui où vous utilisez CourseGen : un
+portable de l'école peut utiliser l'IA d'un PC plus puissant du même réseau (voir plus bas).
+
+Ce qui compte surtout, c'est la **mémoire de la carte graphique** (VRAM) : un modèle qui y tient en entier est 5 à 20 fois
+plus rapide qu'un modèle qui déborde sur la mémoire ordinaire.
+
+| Modèle (Ollama) | Rôle | Téléchargement | VRAM conseillée |
+|---|---|---|---|
+| `qwen2.5vl:7b` | lit les copies numérisées (vision) | ≈ 6 Go | 8 Go et plus |
+| `qwen2.5:14b` | commentaires des rapports, PDF remplis | ≈ 9 Go | 12 Go et plus |
+| `qwen2.5:7b` | texte, plus léger | ≈ 4,7 Go | 6 Go et plus |
+| `gemma3:12b` | vision et texte dans un seul modèle | ≈ 8 Go | 10 Go et plus |
+
+| Niveau | Matériel | Modèles à choisir | Ce qu'on peut attendre* |
+|---|---|---|---|
+| **Pas recommandé** | Portable sans carte graphique (ex. i5 10ᵉ génération, 8 Go de RAM) | — | Plusieurs minutes par page : utilisez plutôt l'IA d'un autre PC du réseau |
+| **Minimum** | Carte NVIDIA 8 Go (RTX 3060 Ti, 3070, 4060), 16 Go de RAM | `qwen2.5vl:7b` + `qwen2.5:7b` | 10 à 30 s par page ; un groupe de 35 copies de 4 pages en 30 à 60 min |
+| **Recommandé** | Carte NVIDIA 12 à 16 Go (RTX 3060 12 Go, 4060 Ti 16 Go, 4070), 32 Go de RAM | `qwen2.5vl:7b` + `qwen2.5:14b` | 5 à 15 s par page ; un rapport en moins d'une minute |
+| **Confortable** | Deux cartes, ex. **2 × RTX 3080 10 Go**, ou une carte 24 Go (3090, 4090), 32 Go de RAM | `qwen2.5vl:7b` + `qwen2.5:14b`, les deux chargés en même temps | quelques secondes par page ; un groupe en 10 à 20 min |
+| **Mac** | Puce Apple (M1 ou plus récente), 16 Go de mémoire minimum, 32 Go conseillés | 16 Go : `qwen2.5vl:7b` + `qwen2.5:7b` ; 32 Go : les modèles recommandés | proche du niveau « Minimum » ou « Recommandé » selon la puce |
+
+\* Estimations, selon la taille des pages et la longueur des rapports. Prévoyez aussi **20 Go d'espace disque** libre
+pour les modèles. Les cartes AMD Radeon récentes fonctionnent aussi avec Ollama (voir la liste sur ollama.com), mais
+NVIDIA est le choix le plus simple.
+
+## Installer Ollama
+
+### Windows
+
+1. Téléchargez **OllamaSetup.exe** sur <https://ollama.com/download> et installez-le (pas besoin d'être
+   administrateur). Ollama démarre tout seul et reste dans la barre des tâches, près de l'horloge.
+2. Ouvrez **PowerShell** (menu Démarrer → « PowerShell ») et téléchargez les modèles :
 
    ```
    ollama pull qwen2.5vl:7b
    ollama pull qwen2.5:14b
    ```
 
-3. Dans **Paramètres → Correction assistée (IA locale)**, entrez `http://localhost:11434`, cliquez **Tester**, puis
-   **Enregistrer**. L'entrée **Correction assistée** apparaît dans le menu, sous Évaluations.
+3. Vérifiez : ouvrez <http://localhost:11434> dans un navigateur. La page doit afficher « Ollama is running ».
 
-**Application web (Docker)** : sur un serveur partagé, l'adresse n'est pas modifiable dans l'application (un enseignant
-ne doit pas pouvoir faire appeler n'importe quelle adresse par le serveur). L'administrateur la définit avec une variable
-d'environnement, par exemple dans `docker-compose.yml` :
+Pilote : une carte NVIDIA a besoin d'un pilote récent (GeForce Experience ou nvidia.com/drivers). `ollama ps`, pendant
+une correction, indique si le modèle tourne sur la carte graphique (« 100% GPU ») ou en partie sur le processeur.
+
+### macOS
+
+1. Téléchargez Ollama sur <https://ollama.com/download>, glissez-le dans **Applications** et ouvrez-le une fois.
+2. Dans **Terminal** : `ollama pull qwen2.5vl:7b` puis `ollama pull qwen2.5:14b` (ou `qwen2.5:7b` avec 16 Go de mémoire).
+3. Vérifiez <http://localhost:11434>.
+
+### Linux
+
+```
+curl -fsSL https://ollama.com/install.sh | sh
+ollama pull qwen2.5vl:7b
+ollama pull qwen2.5:14b
+```
+
+Ollama s'installe comme service (`systemctl status ollama`).
+
+### Brancher CourseGen
+
+Dans **Paramètres → Correction assistée (IA locale)**, entrez `http://localhost:11434`, cliquez **Tester** (la liste des
+modèles installés apparaît), choisissez les modèles, puis **Enregistrer**. L'entrée **Correction assistée** apparaît dans
+le menu, sous Évaluations. Si un modèle manque, l'écran de correction affiche la commande `ollama pull` à lancer.
+
+## Utiliser l'IA d'un autre ordinateur du réseau
+
+Utile si vous corrigez sur un portable et que le PC avec la carte graphique est ailleurs dans la maison ou au bureau.
+Sur le **PC qui a la carte graphique** :
+
+- **Windows** : Paramètres → Système → Informations système → Paramètres système avancés → Variables d'environnement,
+  ajoutez une variable utilisateur `OLLAMA_HOST` = `0.0.0.0`. Quittez Ollama (icône près de l'horloge → Quit) et relancez-le.
+  Quand Windows demande l'accès réseau, autorisez les **réseaux privés** seulement.
+- **macOS** : `launchctl setenv OLLAMA_HOST "0.0.0.0"`, puis quittez et rouvrez Ollama.
+- **Linux** : `sudo systemctl edit ollama`, ajoutez
+  ```
+  [Service]
+  Environment="OLLAMA_HOST=0.0.0.0"
+  ```
+  puis `sudo systemctl restart ollama`.
+
+Trouvez son adresse (`ipconfig` sous Windows, ligne « Adresse IPv4 », par exemple `192.168.1.42`). Dans CourseGen, sur le
+portable, entrez `http://192.168.1.42:11434` et cliquez **Tester**.
+
+⚠️ Ollama n'a pas de mot de passe : ne l'ouvrez que sur un réseau de confiance (maison, réseau privé), jamais sur
+Internet ni sur le Wi-Fi public du cégep.
+
+## Application web (Docker)
+
+Sur un serveur partagé, l'adresse n'est pas modifiable dans l'application (un enseignant ne doit pas pouvoir faire
+appeler n'importe quelle adresse par le serveur). L'administrateur la définit avec une variable d'environnement, par
+exemple dans `docker-compose.yml` :
 
 ```yaml
     environment:
@@ -42,13 +120,21 @@ d'environnement, par exemple dans `docker-compose.yml` :
       - "host.docker.internal:host-gateway"
 ```
 
-**Matériel.** Avec deux RTX 3080 (10 Go chacune), les deux modèles restent chargés en même temps ; comptez de l'ordre
-de quelques secondes par page lue et d'une demi-minute par rapport de laboratoire (estimations, selon la longueur). Avec une seule carte de 8 à 12 Go, ça fonctionne
-aussi, plus lentement quand les deux modèles alternent. Un portable sans carte graphique est trop lent pour un groupe
-entier.
+## Envoyer les copies avec un téléphone
 
-Autres modèles possibles (à changer dans Paramètres) : `gemma3:12b` (vision et texte dans un seul modèle),
-`qwen2.5:7b` pour un texte plus rapide, `qwen2.5vl:32b` si vous avez plus de 24 Go de mémoire vidéo.
+Plutôt que de numériser, photographiez les copies : dans **Nouvelle correction**, cliquez **Photographier les copies avec
+un téléphone**. Un code QR s'affiche (valide 30 minutes) ; scannez-le avec l'appareil photo du téléphone.
+
+1. Le téléphone doit être sur le **même Wi-Fi** que l'ordinateur.
+2. Sur le téléphone : tapez le nom de l'étudiant, **Photo** pour chaque page (le bouton devient « Page suivante »), puis
+   **Envoyer la copie**. Les photos prises ainsi vont directement à l'ordinateur et ne sont pas gardées dans la galerie
+   du téléphone. **Galerie** permet aussi d'envoyer des photos déjà prises.
+3. Chaque copie arrive aussitôt sur l'ordinateur, en un PDF par étudiant. Quand tout est envoyé : **Lancer la lecture**.
+
+Le code QR donne accès à une seule chose : ajouter des copies à cette correction, pendant 30 minutes. Dans l'application
+de bureau, un petit serveur s'ouvre sur le réseau local (port 8766) qui ne sert que cette page ; Windows peut demander
+d'autoriser l'accès réseau la première fois : choisissez **réseaux privés**. Conseils photo : feuille à plat, bien
+éclairée, sans ombre, toute la page dans le cadre.
 
 ## Corriger un examen
 

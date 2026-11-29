@@ -14,6 +14,7 @@ dependencies = [
   "openpyxl>=3.1",      # correction assistée: Excel lab data
   "pypdfium2>=4",       # correction assistée: scanned copies as page images
   "pillow>=10",
+  "segno>=1.5",         # correction assistée: QR code to send copies from a phone
 ]
 
 [project.optional-dependencies]
@@ -31,4 +32,4 @@ build-backend = "setuptools.build_meta"
 include = ["examgen*"]
 
 [tool.setuptools.package-data]
-examgen = ["templates/*", "static/**/*"]
+examgen = ["templates/*", "static/**/*", "phone/*"]

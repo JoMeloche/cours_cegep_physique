@@ -5,10 +5,10 @@ import json
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Body, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Body, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 
-from . import correction as CR
+from . import correction as CR, correction_phone as PH
 
 router = APIRouter(prefix="/api/correction")
 MAX_FILE = 40 * 1024 * 1024
@@ -132,7 +132,9 @@ def list_jobs() -> list[dict[str, Any]]:
 
 @router.post("/jobs")
 async def create_job(kind: str = Form(...), course: str = Form(""), folder: str = Form(""), lab: str = Form(""),
-                     title: str = Form(""), start: bool = Form(True), files: list[UploadFile] = File(...)) -> dict[str, Any]:
+                     title: str = Form(""), start: bool = Form(True), phone: str = Form(""),
+                     files: list[UploadFile] = File(default=[])) -> dict[str, Any]:
+    """files: uploaded from the computer; phone: id of a phone session whose copies are added (and then cleared)."""
     s = _enabled()
     if len(files) > MAX_FILES:
         raise HTTPException(413, f"Au plus {MAX_FILES} fichiers à la fois")
@@ -150,15 +152,105 @@ async def create_job(kind: str = Form(...), course: str = Form(""), folder: str 
         if len(b) > MAX_FILE:
             raise HTTPException(413, f"Fichier trop gros : {f.filename} (40 Mo au plus)")
         data.append((f.filename or "copie", b))
+    ph = None
+    if phone:
+        try:
+            ph = PH.get(phone, _api()._user_key())
+        except CR.CorrectionError as exc:
+            raise _err(exc) from exc
+        data += PH.files_for_job(ph)
     try:
         job = CR.new_job(_store(), kind=kind, title=title[:160], files=data, course=course, folder=folder, lab=lab)
     except CR.CorrectionError as exc:
         raise _err(exc) from exc
+    if ph is not None:
+        PH.close(ph, delete_files=True)   # the copies now live in the job
     ctx = _context(job, s)
     if start:
         CR.start(ctx, job["id"])
         job = ctx.store.load(job["id"])
     return _with_key(job, ctx)
+
+
+# ------------------------------------------------------------------ copies sent from a phone (QR code)
+@router.post("/phone")
+def phone_start(request: Request, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """A QR code for the phone: its page adds copies to this correction-to-be, for 30 minutes."""
+    s = _enabled()
+    api = _api()
+    kind = str(payload.get("kind") or "")
+    course, folder, lab = (str(payload.get(k) or "") for k in ("course", "folder", "lab"))
+    if kind == "exam":
+        _record(course, folder)
+        title = f"{course} · {folder.replace('_', ' ')}"
+    elif kind == "lab":
+        lb, _ = api._get_lab(lab)
+        title = f"{lb.course} · {lb.title}"
+    else:
+        raise HTTPException(422, "Type de correction inconnu")
+    prev = str(payload.get("replace") or "")
+    if prev:   # a new QR code for the same pending copies: keep what the phone already sent
+        try:
+            old = PH.get(prev, api._user_key())
+            old.expires = 0
+        except CR.CorrectionError:
+            old = None
+    else:
+        old = None
+    sess = PH.create(api.own_lib().root, api._user_key(), kind, title, {"course": course, "folder": folder, "lab": lab})
+    if old is not None:
+        for c in old.copies:
+            src = old.dir / c["file"]
+            if src.is_file():
+                src.replace(sess.dir / c["file"])
+                sess.copies.append(c)
+        PH.close(old, delete_files=True)
+    try:
+        base, warning = PH.phone_url(str(request.base_url), desktop=api.desktop_mode(),
+                                     configured=str(s.get("phone_url") or ""), port=int(s.get("phone_port") or PH.DEFAULT_PORT))
+    except OSError as exc:
+        raise HTTPException(500, f"Impossible d'ouvrir l'accès réseau pour le téléphone : {exc}") from exc
+    url = f"{base}/m/{sess.token}"
+    return {**sess.public(), "url": url, "qr": PH.qr_svg(url), "warning": warning}
+
+
+@router.get("/phone/{session_id}")
+def phone_status(session_id: str) -> dict[str, Any]:
+    try:
+        return PH.get(session_id, _api()._user_key()).public()
+    except CR.CorrectionError as exc:
+        raise _err(exc) from exc
+
+
+@router.get("/phone/{session_id}/files/{name}")
+def phone_file(session_id: str, name: str):
+    try:
+        sess = PH.get(session_id, _api()._user_key())
+    except CR.CorrectionError as exc:
+        raise _err(exc) from exc
+    p = sess.dir / Path(name).name
+    if Path(name).name != name or not p.is_file():
+        raise HTTPException(404, "Copie introuvable")
+    return FileResponse(p, media_type="application/pdf")
+
+
+@router.delete("/phone/{session_id}/copies/{name}")
+def phone_remove(session_id: str, name: str) -> dict[str, Any]:
+    try:
+        sess = PH.get(session_id, _api()._user_key())
+    except CR.CorrectionError as exc:
+        raise _err(exc) from exc
+    PH.remove_copy(sess, name)
+    return sess.public()
+
+
+@router.delete("/phone/{session_id}")
+def phone_close(session_id: str) -> dict[str, bool]:
+    try:
+        PH.close(PH.get(session_id, _api()._user_key()), delete_files=True)
+    except CR.CorrectionError:
+        pass
+    return {"closed": True}
 
 
 def _job(job_id: str) -> dict[str, Any]:

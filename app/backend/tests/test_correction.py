@@ -258,3 +258,74 @@ def test_lab_job_with_excel(client, root, monkeypatch):
     assert client.get("/api/correction/status").json()["training"]["lab_feedback"] == 1
     # the next report of this lab gets the teacher's corrections as examples
     assert CR.Store(root).lab_examples(f"{C}/pendule")[0]["criteria"][1]["points"] == 3
+
+
+# ------------------------------------------------------------------ copies sent from a phone (QR code)
+def _jpeg(w=400, h=300) -> bytes:
+    from PIL import Image
+    b = io.BytesIO()
+    Image.new("RGB", (w, h), "white").save(b, "JPEG")
+    return b.getvalue()
+
+
+def test_phone_upload_flow(client, exported, monkeypatch):
+    from examgen import correction_phone as PH
+    L, plan = exported
+    FakeOllama.key = CR.exam_key(L, plan.to_dict(L))
+    monkeypatch.setattr(CR, "Ollama", FakeOllama)
+    cfg = client.get("/api/config").json()
+    client.put("/api/config", json={"correction": {**cfg["correction"], "url": "http://localhost:11434",
+                                                   "phone_url": "http://192.168.1.20:8765"}})
+    r = client.post("/api/correction/phone", json={"kind": "exam", "course": C, "folder": "Examen_1_A26"})
+    assert r.status_code == 200, r.text
+    ph = r.json()
+    assert ph["url"].startswith("http://192.168.1.20:8765/m/") and ph["qr"].lstrip().startswith("<svg")
+    token = ph["url"].rsplit("/", 1)[1]
+    assert len(token) >= 30
+
+    # the phone: its page, the exam's name, then two copies (one of two pages)
+    page = client.get(f"/m/{token}")
+    assert page.status_code == 200 and "phone.js" in page.text
+    assert client.get("/m/phone.js").status_code == 200
+    assert client.get(f"/m/{token}/info").json()["title"].startswith(C)
+    r = client.post(f"/m/{token}/copy", data={"name": "Léa Tremblay"},
+                    files=[("photos", ("p1.jpg", _jpeg(), "image/jpeg")), ("photos", ("p2.jpg", _jpeg(300, 400), "image/jpeg"))])
+    assert r.status_code == 200 and r.json()["copy"] == {**r.json()["copy"], "file": "Lea_Tremblay.pdf", "pages": 2}
+    assert client.post(f"/m/{token}/copy", files=[("photos", ("p.jpg", _jpeg(), "image/jpeg"))]).json()["n_copies"] == 2
+    assert client.post(f"/m/{token}/copy", files=[("photos", ("p.jpg", b"not an image", "image/jpeg"))]).status_code == 422
+    # a wrong token reaches nothing
+    assert client.get("/m/nope").status_code == 404
+    assert client.post("/m/nope/copy", files=[("photos", ("p.jpg", _jpeg(), "image/jpeg"))]).status_code == 404
+
+    st = client.get(f"/api/correction/phone/{ph['id']}").json()
+    assert [c["file"] for c in st["copies"]] == ["Lea_Tremblay.pdf", "copie_02.pdf"]
+    assert client.get(f"/api/correction/phone/{ph['id']}/files/Lea_Tremblay.pdf").headers["content-type"] == "application/pdf"
+    client.delete(f"/api/correction/phone/{ph['id']}/copies/copie_02.pdf")
+
+    # the teacher launches the reading with the phone's copies, no file from the computer
+    r = client.post("/api/correction/jobs", data={"kind": "exam", "course": C, "folder": "Examen_1_A26", "phone": ph["id"]})
+    assert r.status_code == 200, r.text
+    job = _wait(client, r.json()["id"])
+    assert [c["files"] for c in job["copies"]] == [["Lea_Tremblay.pdf"]]
+    c = job["copies"][0]
+    assert c["status"] == "done", c.get("error")
+    assert len(c["pages"]) == 2                                   # both photos, as pages
+    # the phone session is over: its link and its files are gone
+    assert client.get(f"/m/{token}").status_code == 404
+    assert client.get(f"/api/correction/phone/{ph['id']}").status_code == 404
+
+    # expired QR code
+    s = PH.create(L.root, "local", "exam", "x", {})
+    s.expires = 0
+    assert client.get(f"/m/{s.token}").status_code == 410
+
+
+def test_phone_url_choice(monkeypatch):
+    from examgen import correction_phone as PH
+    assert PH.phone_url("http://x/", desktop=False, configured="https://cours.cegep.ca/") == ("https://cours.cegep.ca", "")
+    assert PH.phone_url("https://coursegen.cegep.ca/", desktop=False) == ("https://coursegen.cegep.ca", "")
+    monkeypatch.setattr(PH, "lan_ip", lambda: "192.168.0.9")
+    base, warn = PH.phone_url("http://127.0.0.1:8765/", desktop=False)
+    assert base == "http://192.168.0.9:8765" and warn
+    monkeypatch.setattr(PH, "ensure_lan_server", lambda port=8766: 8766)
+    assert PH.phone_url("http://127.0.0.1:51234/", desktop=True) == ("http://192.168.0.9:8766", "")

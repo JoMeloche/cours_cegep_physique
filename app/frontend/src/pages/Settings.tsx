@@ -13,7 +13,7 @@ import { api, authApi, type AdaptOptions, type Config, type PrintOptions } from 
 import { useAuth } from '@/lib/auth'
 import { PasswordInput, passwordHint } from '@/pages/Auth'
 import { fileBaseName, sessionCode } from '@/lib/utils'
-import { correction, type CorrectionSettings } from '@/lib/correction'
+import { correction, DOCS_URL, type CorrectionSettings } from '@/lib/correction'
 
 const MONTHS = ['jan', 'fév', 'mar', 'avr', 'mai', 'juin', 'juil', 'août', 'sep', 'oct', 'nov', 'déc']
 
@@ -288,6 +288,8 @@ function CorrectionCard({ value, onChange }: { value?: CorrectionSettings; onCha
           {modelField('Modèle de vision', 'vision_model', 'Lit l’écriture, les équations et les tableaux des copies numérisées.')}
           {modelField('Modèle texte', 'text_model', 'Lit les PDF remplis à l’ordinateur et rédige les commentaires des rapports.')}
           <p className="text-xs text-muted-foreground">La note d'un examen n'est jamais décidée par l'IA : elle lit la réponse finale, l'application la compare à la clé de la version.</p>
+          <p className="text-xs text-muted-foreground">Ordinateur conseillé : carte graphique de 12 à 16 Go (8 Go minimum) ou Mac à puce Apple de 32 Go.{' '}
+            <a href={DOCS_URL} target="_blank" rel="noreferrer" className="font-medium text-primary hover:underline">Installer Ollama (Windows, macOS, Linux) et configurations</a></p>
         </div>
       </CardBody>
     </Card>
