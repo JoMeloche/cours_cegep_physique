@@ -28,7 +28,7 @@ from .latex import LatexError, find_engine
 from .library import ExamDef, Library, exam_id
 from .model import NAME_RE, VREF_RE, Question, QuestionError
 from .opener import open_with_os
-from . import course_pack as CP, planner as PL
+from . import course_pack as CP, labs as LB, planner as PL
 from .solve import SolveError, solve_parts
 from .validate import validate_question
 
@@ -669,7 +669,7 @@ def _plan_and_calendar(payload: dict[str, Any]) -> tuple[PL.CoursePlan, PL.Calen
 @app.post("/api/plans/schedule")
 def plan_schedule(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
     plan, cal = _plan_and_calendar(payload)
-    return PL.schedule_payload(cal, plan, session_code(cal.start, lib().config.get("sessions")))
+    return PL.schedule_payload(cal, plan, session_code(cal.start, lib().config.get("sessions")), labs=_lab_index())
 
 
 @app.post("/api/plans/pdf")
@@ -682,12 +682,231 @@ def plan_pdf(payload: dict[str, Any] = Body(...)) -> dict[str, str]:
     from .generate import printed_code
     plan_for_pdf = PL.CoursePlan(**{**plan.__dict__, "course": printed_code(plan.course, cfg)})
     tex = PL.plan_tex(cal, plan_for_pdf, session_code(cal.start, cfg.get("sessions")),
-                      course_title=str(info.get("full_title") or info.get("title") or ""))
+                      course_title=str(info.get("full_title") or info.get("title") or ""), labs=_lab_index())
     pid = uuid.uuid4().hex
     wd = _PREVIEWS / _user_key() / pid
     lcfg = cfg.get("latex") or {}
     LX.compile_tex(tex, wd, "apercu", engine=lcfg.get("engine", "pdflatex"), engine_path=lcfg.get("path", ""), runs=2)
     return {"pdf": pid}
+
+
+# ------------------------------------------------------------------ lab bank
+@app.exception_handler(LB.LabError)
+async def _lab_error(_, exc: LB.LabError):
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+
+def _labs() -> LB.LabStore:
+    return LB.LabStore(lib().root)
+
+
+def _shared_labs() -> dict[str, LB.SharedLab]:
+    return LB.shared_with(auth.current_user.get(), _labs()) if sharing_on() else {}
+
+
+def _lab_index() -> dict[str, LB.Lab]:
+    """Every lab the teacher can link from an échéancier: their own, then colleagues' (suffixed ids)."""
+    own, _ = _labs().all()
+    out: dict[str, LB.Lab] = {lab.id: lab for lab in own}
+    out.update({nid: sl.lab for nid, sl in _shared_labs().items()})
+    return out
+
+
+def _lab_share_map() -> dict[str, str]:
+    m = _my_share_map()
+    return {k[4:]: v for k, v in m.items() if k.startswith("lab:")} | ({"*": m["*"]} if "*" in m else {})
+
+
+def _lab_payload(lab: LB.Lab, shared: LB.SharedLab | None = None, shares: dict[str, str] | None = None) -> dict[str, Any]:
+    d = lab.full()
+    if shared:
+        d.update({"shared_by": shared.owner_name, "read_only": True})
+    elif shares is not None:
+        d["my_share"] = shares.get(lab.id) or shares.get("*")
+    return d
+
+
+def _get_lab(lab_id: str) -> tuple[LB.Lab, LB.SharedLab | None]:
+    if LB.split_shared(lab_id):
+        sl = _shared_labs().get(lab_id)
+        if not sl:
+            raise HTTPException(404, "Laboratoire introuvable")
+        return sl.lab, sl
+    try:
+        return _labs().get_id(lab_id), None
+    except FileNotFoundError:
+        raise HTTPException(404, "Laboratoire introuvable") from None
+
+
+@app.get("/api/labs")
+def list_labs(course: str | None = None, scope: str = "mine") -> dict[str, Any]:
+    """scope: mine (default) | shared (colleagues' labs shared with me) | all."""
+    items: list[dict[str, Any]] = []
+    errors: dict[str, str] = {}
+    if scope in {"mine", "all"}:
+        own, errors = _labs().all(course)
+        shares = _lab_share_map()
+        items += [{**lab.summary(), "my_share": shares.get(lab.id) or shares.get("*")} for lab in own]
+    if scope in {"shared", "all"}:
+        items += [{**sl.lab.summary(), "shared_by": sl.owner_name, "read_only": True}
+                  for sl in _shared_labs().values() if not course or sl.lab.course == course]
+    items.sort(key=lambda x: (x["course"], x["number"] if x["number"] is not None else 999, x["title"].lower()))
+    return {"items": items, "errors": errors}
+
+
+@app.get("/api/labs/{course}/{name}")
+def get_lab(course: str, name: str) -> dict[str, Any]:
+    lab, shared = _get_lab(f"{course}/{name}")
+    return _lab_payload(lab, shared, _lab_share_map())
+
+
+def _lab_from_payload(p: dict[str, Any]) -> LB.Lab:
+    return LB.Lab.from_dict(p.get("course", ""), p.get("name", ""), p.get("meta") or {}, p.get("body", ""))
+
+
+@app.put("/api/labs")
+def save_lab(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    lab = _lab_from_payload(payload)
+    if LB.split_shared(lab.id):
+        raise HTTPException(403, "Laboratoire partagé : copiez-le dans votre banque pour le modifier.")
+    st = _labs()
+    old_id = payload.get("original_id") or ""
+    if old_id != lab.id and st.path(lab.course, lab.name).exists() and not payload.get("overwrite"):
+        raise HTTPException(409, f"Un laboratoire {lab.id} existe déjà")
+    st.save(lab)
+    if old_id and old_id != lab.id and not LB.split_shared(old_id):
+        c, _, n = old_id.partition("/")
+        try:
+            st.delete(c, n)
+        except LB.LabError:
+            pass
+        if sharing_on():
+            auth.store().x("UPDATE shares SET target = ? WHERE owner_id = ? AND target = ?",
+                           (f"lab:{lab.id}", auth.current_user.get().id, f"lab:{old_id}"))  # type: ignore[union-attr]
+    return _lab_payload(st.get(lab.course, lab.name), None, _lab_share_map())
+
+
+@app.delete("/api/labs/{course}/{name}")
+def delete_lab(course: str, name: str) -> dict[str, Any]:
+    if LB.split_shared(f"{course}/{name}"):
+        raise HTTPException(403, "Laboratoire partagé : seul son auteur peut le supprimer.")
+    if not _labs().delete(course, name):
+        raise HTTPException(404, "Laboratoire introuvable")
+    if sharing_on():
+        auth.store().x("DELETE FROM shares WHERE owner_id = ? AND target = ?",
+                       (auth.current_user.get().id, f"lab:{course}/{name}"))  # type: ignore[union-attr]
+    return {"deleted": f"{course}/{name}"}
+
+
+@app.post("/api/labs/copy")
+def copy_lab(payload: dict[str, Any] = Body(...)) -> dict[str, str]:
+    """Copy a lab a colleague shared into my bank."""
+    sl = _shared_labs().get(str(payload.get("id") or ""))
+    if not sl:
+        raise HTTPException(404, "Laboratoire partagé introuvable")
+    return {"id": LB.copy_to(_labs(), sl)}
+
+
+def _compile_lab(lab: LB.Lab, ctx: LB.LabContext, wd: Path, jobname: str = "apercu",
+                 shared: LB.SharedLab | None = None) -> Path:
+    L = lib()
+    cfg = L.config
+    tex = LB.render_tex(L.template("lab.tex", lab.course), lab, ctx, cfg)
+    extra = [shared.store.figures_dir] if shared else [sl.store.figures_dir for sl in _shared_labs().values()]
+    LB.LabStore(L.root).copy_figures(lab.figures, wd, extra)
+    lcfg = cfg.get("latex") or {}
+    return LX.compile_tex(tex, wd, jobname, engine=lcfg.get("engine", "pdflatex"), engine_path=lcfg.get("path", ""),
+                          runs=2).pdf
+
+
+@app.post("/api/labs/preview")
+def preview_lab(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """Compile a lab as edited on screen. Optional: session (A26), number, variant, due_date, lab_date."""
+    lab = _lab_from_payload(payload)
+    shared = _shared_labs().get(lab.id) if LB.split_shared(lab.id) else None
+    problems = lab.problems()
+    if [p for p in problems if "accolades" in p.lower() or "documentclass" in p or "begin{document}" in p]:
+        return {"pdf": None, "problems": problems}
+    o = payload.get("options") or {}
+    try:
+        ctx = LB.LabContext(
+            session=str(o.get("session") or session_code(dt.date.today(), lib().config.get("sessions"))),
+            number=int(o["number"]) if o.get("number") not in (None, "") else None,
+            variant=o.get("variant") or None, box_text=str(o.get("box_text") or ""),
+            due_date=PL.to_date(o["due_date"]) if o.get("due_date") else None,
+            lab_date=PL.to_date(o["lab_date"]) if o.get("lab_date") else None)
+    except (ValueError, PL.PlanError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    pid = uuid.uuid4().hex
+    try:
+        _compile_lab(lab, ctx, _PREVIEWS / _user_key() / pid, shared=shared)
+    except LatexError as exc:
+        return {"pdf": None, "problems": problems + [str(exc)], "log": exc.log_excerpt}
+    return {"pdf": pid, "problems": problems}
+
+
+def _plan_lab_contexts(plan: PL.CoursePlan, cal: PL.Calendar) -> list[tuple[LB.Lab, LB.LabContext, LB.SharedLab | None]]:
+    """Every linked lab of a plan with what the échéancier says about it (number, dates, box)."""
+    sch = PL.build_schedule(cal, plan)
+    index = _lab_index()
+    shared = _shared_labs()
+    code = cal.session or session_code(cal.start, lib().config.get("sessions"))
+    out = []
+    for lab_id, u in PL.lab_uses(plan, sch).items():
+        lab = index.get(lab_id)
+        if lab is None:
+            raise HTTPException(422, f"Laboratoire introuvable dans la banque : {lab_id}")
+        out.append((lab, LB.LabContext(session=code, number=u.number, variant=u.remettre or None,
+                                       box_text=u.remettre_text, lab_date=u.lab_date, due_date=u.due_date),
+                    shared.get(lab_id)))
+    return out
+
+
+@app.post("/api/plans/lab-pdf")
+def plan_lab_pdf(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """One lab of an échéancier, printed with its number, the session code and its due date."""
+    plan, cal = _plan_and_calendar(payload)
+    want = str(payload.get("lab") or "")
+    for lab, ctx, shared in _plan_lab_contexts(plan, cal):
+        if lab.id == want:
+            pid = uuid.uuid4().hex
+            _compile_lab(lab, ctx, _PREVIEWS / _user_key() / pid, shared=shared)
+            return {"pdf": pid, "name": _lab_file_name(lab, ctx, plan)}
+    raise HTTPException(404, "Ce laboratoire n'est pas dans l'échéancier")
+
+
+def _lab_file_name(lab: LB.Lab, ctx: LB.LabContext, plan: PL.CoursePlan) -> str:
+    from .generate import printed_code
+    n = f"Lab{ctx.number}_" if ctx.number is not None else ""
+    title = re.sub(r"[^A-Za-z0-9À-ÿ]+", "_", lab.title).strip("_")
+    return re.sub(r'[<>:"/\\|?*\s]+', "_", f"{printed_code(plan.course, lib().config)}_{n}{title}_{ctx.session}") + ".pdf"
+
+
+@app.post("/api/plans/labs.zip")
+def plan_labs_zip(payload: dict[str, Any] = Body(...)):
+    """All the labs of an échéancier, each with its number, session code and due date, in one ZIP."""
+    plan, cal = _plan_and_calendar(payload)
+    items = _plan_lab_contexts(plan, cal)
+    if not items:
+        raise HTTPException(404, "Aucun laboratoire de la banque n'est lié à cet échéancier")
+    import zipfile
+    from starlette.background import BackgroundTask
+    work = Path(tempfile.mkdtemp(prefix="examgen-labs-"))
+    tmp = tempfile.NamedTemporaryFile(prefix="examgen-", suffix=".zip", delete=False)
+    try:
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+            for k, (lab, ctx, shared) in enumerate(items):
+                pdf = _compile_lab(lab, ctx, work / str(k), "lab", shared=shared)
+                z.write(pdf, _lab_file_name(lab, ctx, plan))
+        tmp.close()
+    except BaseException:
+        tmp.close()
+        os.unlink(tmp.name)
+        raise
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return FileResponse(tmp.name, media_type="application/zip", filename=f"{plan.course}_{plan.name}_laboratoires.zip",
+                        background=BackgroundTask(os.unlink, tmp.name))
 
 
 # ------------------------------------------------------------------ whole courses: duplicate, export, import, share

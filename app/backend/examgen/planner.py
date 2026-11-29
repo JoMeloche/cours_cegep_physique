@@ -25,6 +25,8 @@ MONTHS_SHORT = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juill.", "ao�
 KINDS = {"theorie": "Théorie", "labo": "Laboratoire"}
 KIND_SHORT = {"theorie": "Théo", "labo": "Labo"}
 CODE_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
+LAB_ID_RE = re.compile(r"^[A-Za-z0-9_-]+/[A-Za-z0-9_-]+$")
+LAB_NUM_RE = re.compile(r"\blabo(?:ratoire)?\s*(?:n[°o]\s*)?(\d{1,2})\b", re.I)
 
 
 class PlanError(ValueError):
@@ -222,7 +224,12 @@ class Session:
     due: list[str] = field(default_factory=list)   # what students hand in at this session
     exam: int | str | None = None  # links the session to the exam generator (1, 2, …, "final")
     note: str = ""
-    extra: dict[str, Any] = field(default_factory=dict)  # other keys (lab, quiz, …), kept as they are
+    lab: str = ""                 # a lab of the bank, "<course>/<name>"
+    lab_number: int | None = None  # printed number; default from the activity text or the order of the labs
+    remettre: str = ""            # « travail à remettre » variant of the lab, "aucun", or "" = the lab's default
+    remettre_text: str = ""       # custom box text for this semester (replaces the variant's)
+    remettre_date: dt.date | None = None  # due date; default = the next lab period after the lab
+    extra: dict[str, Any] = field(default_factory=dict)  # other keys (quiz, …), kept as they are
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "Session":
@@ -241,9 +248,19 @@ class Session:
                 raise PlanError(str(exc)) from exc
         else:
             exam = None
+        lab = str(d.get("lab") or "").strip()
+        if lab and not LAB_ID_RE.match(lab):
+            raise PlanError(f"Laboratoire invalide : {lab!r}")
+        num = d.get("lab_number")
+        try:
+            lab_number = int(num) if num not in (None, "") else None
+        except (TypeError, ValueError) as exc:
+            raise PlanError(f"Numéro de laboratoire invalide : {num!r}") from exc
+        due = to_date(d["remettre_date"], "Date de remise") if d.get("remettre_date") else None
         extra = {k: v for k, v in d.items() if k not in _SESSION_KEYS and isinstance(k, str)}
         return cls(kind, _text_list(d.get("topics")), str(d.get("activity") or "").strip(),
-                   _text_list(d.get("due")), exam, str(d.get("note") or "").strip(), extra)
+                   _text_list(d.get("due")), exam, str(d.get("note") or "").strip(), lab, lab_number,
+                   str(d.get("remettre") or "").strip(), str(d.get("remettre_text") or "").rstrip(), due, extra)
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {"kind": self.kind}
@@ -257,11 +274,22 @@ class Session:
             out["exam"] = self.exam
         if self.note:
             out["note"] = self.note
+        if self.lab:
+            out["lab"] = self.lab
+            if self.lab_number is not None:
+                out["lab_number"] = self.lab_number
+            if self.remettre:
+                out["remettre"] = self.remettre
+            if self.remettre_text.strip():
+                out["remettre_text"] = self.remettre_text
+            if self.remettre_date:
+                out["remettre_date"] = self.remettre_date.isoformat()
         out.update(self.extra)
         return out
 
 
-_SESSION_KEYS = {"kind", "topics", "activity", "due", "exam", "note"}
+_SESSION_KEYS = {"kind", "topics", "activity", "due", "exam", "note", "lab", "lab_number", "remettre", "remettre_text",
+                 "remettre_date"}
 
 
 @dataclass
@@ -410,10 +438,120 @@ def build_schedule(cal: Calendar, plan: CoursePlan) -> Schedule:
     return Schedule(rows, warnings, counts)
 
 
-def schedule_payload(cal: Calendar, plan: CoursePlan, session_code: str) -> dict[str, Any]:
+# ------------------------------------------------------------------ labs of the bank in the plan
+@dataclass
+class LabUse:
+    """One lab of the bank as the plan uses it: its number, when it is done, and when its work is due."""
+    lab: str
+    number: int | None
+    sessions: list[int]
+    lab_date: dt.date | None
+    due_date: dt.date | None
+    remettre: str                 # variant choice ("" = the lab's default, "aucun" = no box)
+    remettre_text: str
+    due_row: int | None = None    # index in schedule.rows where the work shows as « à remettre »
+
+
+def lab_uses(plan: CoursePlan, sch: Schedule) -> dict[str, LabUse]:
+    """Labs linked from the plan's sessions, in order of first use. A lab spread over two sessions
+    (« partie 1 », « partie 2 ») is one lab: it is due at the first lab period after its last session."""
+    row_of: dict[int, int] = {i_s: i for i, r in enumerate(sch.rows) if (i_s := r.session) is not None}
+    uses: dict[str, LabUse] = {}
+    ordinal = 0
+    for i, s in enumerate(plan.sessions):
+        if not s.lab:
+            continue
+        u = uses.get(s.lab)
+        if u is None:
+            ordinal += 1
+            m = LAB_NUM_RE.search(s.activity)
+            number = s.lab_number if s.lab_number is not None else int(m.group(1)) if m else ordinal
+            r = sch.rows[row_of[i]] if i in row_of else None
+            u = uses[s.lab] = LabUse(s.lab, number, [], r.date if r else None, None, s.remettre, s.remettre_text)
+        u.sessions.append(i)
+        if s.lab_number is not None:
+            u.number = s.lab_number
+        if s.remettre:
+            u.remettre = s.remettre
+        if s.remettre_text.strip():
+            u.remettre_text = s.remettre_text
+        if s.remettre_date:
+            u.due_date = s.remettre_date
+    for u in uses.values():
+        last = max((row_of[i] for i in u.sessions if i in row_of), default=None)
+        if u.due_date is not None:
+            u.due_row = next((j for j, r in enumerate(sch.rows) if r.date == u.due_date and r.status == "class"), None)
+            continue
+        if last is None:
+            continue
+        after = [j for j in range(last + 1, len(sch.rows))
+                 if sch.rows[j].status in {"class", "free"} and sch.rows[j].date > sch.rows[last].date]
+        nxt = next((j for j in after if sch.rows[j].kind == "labo"), after[0] if after else None)
+        if nxt is not None:
+            u.due_row, u.due_date = nxt, sch.rows[nxt].date
+    return uses
+
+
+def _lab_variant_name(lab: Any, choice: str) -> str | None:
+    """What students hand in for this lab ("Fichier Excel"), or None for no box."""
+    if lab is None:
+        return None if choice in {"", "aucun"} else choice
+    v = lab.variant(choice) if choice != "aucun" else None
+    return v.name if v else None
+
+
+def lab_due_items(plan: CoursePlan, sch: Schedule, labs: dict[str, Any] | None) -> tuple[dict[str, LabUse], dict[int, list[str]]]:
+    """The lab uses, and the « à remettre » lines they add to rows (row index -> lines)."""
+    uses = lab_uses(plan, sch)
+    extra: dict[int, list[str]] = {}
+    for u in uses.values():
+        if u.due_row is None:
+            continue
+        lab = (labs or {}).get(u.lab)
+        what = "travail" if u.remettre_text.strip() and u.remettre != "aucun" else _lab_variant_name(lab, u.remettre)
+        if what:
+            extra.setdefault(u.due_row, []).append(f"Labo {u.number} : {what[:1].lower() + what[1:]}" if u.number else what)
+    return uses, extra
+
+
+def lab_activity(s: Session, use: LabUse | None, labs: dict[str, Any] | None) -> str:
+    """The activity text of a session, « Laboratoire 8 : Transferts de chaleur » by default for a linked lab."""
+    if s.activity or not s.lab:
+        return s.activity
+    lab = (labs or {}).get(s.lab)
+    title = lab.title if lab is not None else s.lab.split("/", 1)[-1].replace("_", " ")
+    n = use.number if use else None
+    return f"Laboratoire {n} : {title}" if n is not None else f"Laboratoire : {title}"
+
+
+def schedule_payload(cal: Calendar, plan: CoursePlan, session_code: str,
+                     labs: dict[str, Any] | None = None) -> dict[str, Any]:
     sch = build_schedule(cal, plan)
-    return {"rows": [r.to_dict(plan) for r in sch.rows], "warnings": sch.warnings, "counts": sch.counts,
-            "session": cal.session or session_code, "calendar": cal.to_dict()}
+    uses, extra_due = lab_due_items(plan, sch, labs)
+    rows = []
+    for j, r in enumerate(sch.rows):
+        d = r.to_dict(plan)
+        s = plan.sessions[r.session] if r.session is not None else None
+        u = uses.get(s.lab) if s and s.lab else None
+        d["lab"] = s.lab if s and s.lab else None
+        d["lab_number"] = u.number if u else None
+        d["lab_missing"] = bool(s and s.lab and labs is not None and s.lab not in labs)
+        if s:
+            d["activity"] = lab_activity(s, u, labs)
+        d["due_labs"] = extra_due.get(j, [])
+        rows.append(d)
+    warnings = list(sch.warnings)
+    for u in uses.values():
+        if labs is not None and u.lab not in labs:
+            warnings.append(f"Laboratoire introuvable dans la banque : {u.lab}")
+        elif u.due_date is None and _lab_variant_name((labs or {}).get(u.lab), u.remettre):
+            warnings.append(f"Laboratoire {u.number} : aucune période après le labo pour la remise ; indiquez une date de remise.")
+    return {"rows": rows, "warnings": warnings, "counts": sch.counts,
+            "session": cal.session or session_code, "calendar": cal.to_dict(),
+            "labs": {k: {"number": u.number, "sessions": u.sessions,
+                         "lab_date": u.lab_date.isoformat() if u.lab_date else None,
+                         "due_date": u.due_date.isoformat() if u.due_date else None,
+                         "remettre": u.remettre} for k, u in uses.items()}}
 
 
 # ------------------------------------------------------------------ storage
@@ -495,9 +633,11 @@ def _cell_lines(lines: list[str]) -> str:
     return r"\newline ".join(tex_escape(x) for x in lines if x)
 
 
-def plan_tex(cal: Calendar, plan: CoursePlan, session_code: str, *, course_title: str = "", school: str = "") -> str:
+def plan_tex(cal: Calendar, plan: CoursePlan, session_code: str, *, course_title: str = "", school: str = "",
+             labs: dict[str, Any] | None = None) -> str:
     """The day-to-day plan as a landscape LaTeX table, in the layout of a cégep « échéancier »."""
     sch = build_schedule(cal, plan)
+    uses, extra_due = lab_due_items(plan, sch, labs)
     session = cal.session or session_code
     left = tex_escape(" · ".join(x for x in (plan.course, course_title) if x))
     title = tex_escape(plan.title or f"Échéancier — {cal.title or session}" + (f" · Groupe {plan.group}" if plan.group else ""))
@@ -506,8 +646,10 @@ def plan_tex(cal: Calendar, plan: CoursePlan, session_code: str, *, course_title
                       for m in plan.meetings)
     body = []
     last_week = None
-    for r in sch.rows:
+    for j, r in enumerate(sch.rows):
         s = plan.sessions[r.session] if r.session is not None else None
+        due = (s.due if s else []) + extra_due.get(j, [])
+        act_text = lab_activity(s, uses.get(s.lab), labs) if s else ""
         if last_week is not None and r.week != last_week:
             body.append(r"\hline")
         last_week = r.week
@@ -523,19 +665,20 @@ def plan_tex(cal: Calendar, plan: CoursePlan, session_code: str, *, course_title
             continue
         slot = f"{KIND_SHORT[r.kind]} {r.number}"
         if r.status == "free":
-            body.append(f"{date} & {slot} & \\textit{{Période libre}} & & {tex_escape(r.room)} \\\\")
+            free_due = _cell_lines(["À remettre : " + ", ".join(due)]) if due else ""
+            body.append(f"{date} & {slot} & \\textit{{Période libre}} & {free_due} & {tex_escape(r.room)} \\\\")
             continue
-        activity = [s.activity] if s and s.activity else []
-        if s and s.due:
-            activity.append("À remettre : " + ", ".join(s.due))
+        activity = [act_text] if act_text else []
+        if due:
+            activity.append("À remettre : " + ", ".join(due))
         remark = [r.room] if r.room else []
         if r.swap_label:
             remark.append(r.swap_label)
         if s and s.note:
             remark.append(s.note)
         act = _cell_lines(activity)
-        if s and s.exam is not None and s.activity:
-            act = r"\textbf{" + tex_escape(s.activity) + "}" + (r"\newline " + _cell_lines(activity[1:]) if activity[1:] else "")
+        if s and s.exam is not None and act_text:
+            act = r"\textbf{" + tex_escape(act_text) + "}" + (r"\newline " + _cell_lines(activity[1:]) if activity[1:] else "")
         body.append(f"{date} & {slot} & {_cell_lines(s.topics if s else [])} & {act} & {_cell_lines(remark)} \\\\")
     warn = ""
     if sch.warnings:

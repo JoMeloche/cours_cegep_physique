@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { shareApi, type Person, type Share } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
-/** Share one question (target = its id), the whole bank (target = '*') or a course (target = 'cours:<course>/<name>'). */
+/** Share one question (target = its id), one lab ('lab:<course>/<name>'), a course ('cours:<course>/<name>') or the whole bank ('*'). */
 export function ShareDialog({ target, title, open, onOpenChange, onChanged }: {
   target: string; title: string; open: boolean; onOpenChange: (v: boolean) => void; onChanged?: () => void
 }) {
@@ -56,13 +56,16 @@ export function ShareDialog({ target, title, open, onOpenChange, onChanged }: {
     <Dialog open={open} onOpenChange={onOpenChange} title={target === '*' ? 'Partager toute ma banque' : `Partager « ${title} »`}
       description={target.startsWith('cours:')
         ? "Les personnes choisies voient votre échéancier, son calendrier, vos structures d'examen, les questions, labos et quiz du cours, et peuvent tout copier dans leur banque pour l'adapter. Vos fichiers ne changent pas."
+        : target.startsWith('lab:')
+        ? "Les personnes choisies voient le laboratoire en lecture seule, peuvent le copier dans leur banque et le lier à leurs échéanciers."
+        : target === '*' ? "Les personnes choisies voient vos questions et vos laboratoires en lecture seule et peuvent les copier dans leur banque."
         : "Les personnes choisies voient la question en lecture seule, peuvent la copier dans leur banque et l'utiliser dans leurs examens."}>
       {!shares ? <div className="py-10 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" /></div> : (
         <div className="space-y-4">
           {whole && (
             <p className="rounded-lg bg-accent px-3 py-2 text-xs text-primary">
               Toute votre banque est déjà partagée {whole.audience === 'all' ? 'avec tous les utilisateurs' : `avec ${whole.users.map((u) => u.name).join(', ')}`}.
-              Ce partage s'ajoute pour cette question.
+              Ce partage s'ajoute pour cet élément.
             </p>
           )}
           <div className="grid grid-cols-2 gap-2">

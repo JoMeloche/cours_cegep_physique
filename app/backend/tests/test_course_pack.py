@@ -20,7 +20,7 @@ C, N = "203-SN3-RE", "A26-g2"
 def src(tmp_path):
     root = copy_library(tmp_path / "src")
     # a lab and a quiz (the formats of the lab bank and quiz threads), and session keys pointing at them
-    (root / "labs" / C).mkdir(parents=True)
+    (root / "labs" / C).mkdir(parents=True, exist_ok=True)
     (root / "labs" / C / "pendule.yaml").write_text("title: Pendule simple\nfigures: [scie-sauteuse.png]\n", encoding="utf-8")
     (root / "labs" / C / "pendule.tex").write_text(r"\section*{Pendule}", encoding="utf-8")
     (root / "quizzes" / C).mkdir(parents=True)
@@ -29,7 +29,7 @@ def src(tmp_path):
                                                      encoding="utf-8")
     st = PL.PlanStore(root)
     p = st.plan(C, N)
-    p.sessions[1].extra.update({"lab": f"{C}/pendule", "remettre": "complet"})
+    p.sessions[1].lab, p.sessions[1].remettre = f"{C}/pendule", "complet"   # typed fields (lab bank)
     p.sessions[2].extra["quiz"] = "quiz1"
     st.save_plan(p)
     return Library(root), other.id
@@ -49,7 +49,7 @@ def test_pack_holds_the_whole_course(src):
     assert f"questions/{other}.yaml" in names                          # another course's question, used by the quiz
     assert not any(n.startswith("questions/203-SN2-RE/") for n in names)
     pack = CP.read_pack(data)
-    assert pack.manifest["author"] == "Jo" and pack.manifest["contents"]["labs"] == 1
+    assert pack.manifest["author"] == "Jo" and pack.manifest["contents"]["labs"] == 2   # the seed lab + pendule
     assert pack.plan["sessions"][1]["lab"] == f"{C}/pendule"
     for n, b in pack.files.items():                                     # usage history stays home
         if n.startswith("questions/") and n.endswith(".yaml"):
@@ -66,7 +66,7 @@ def test_import_into_an_empty_bank_and_again(src, tmp_path):
     assert rep["course_added"] and C in dst.config["courses"]
     st = PL.PlanStore(dst.root)
     p = st.plan(C, N)
-    assert p.sessions[1].extra["lab"] == f"{C}/pendule" and p.sessions[2].extra["quiz"] == "quiz1"
+    assert p.sessions[1].lab == f"{C}/pendule" and p.sessions[2].extra["quiz"] == "quiz1"
     assert PL.build_schedule(st.calendar("A26"), p).warnings == []
     assert dst.exam_def(C, 1).sections and dst.get(other)
     assert (dst.root / "labs" / C / "pendule.tex").exists() and (dst.figures_dir / "scie-sauteuse.png").exists()
@@ -74,7 +74,7 @@ def test_import_into_an_empty_bank_and_again(src, tmp_path):
     rep2 = CP.import_pack(dst, pack)
     assert rep2["name"] == f"{N}-2" and rep2["renamed_plan"]
     assert rep2["calendar"]["status"] == "same" and rep2["questions"]["added"] == 0
-    assert rep2["exams"]["same"] and rep2["files"]["same"] == 3 and not rep2["warnings"]
+    assert rep2["exams"]["same"] and rep2["files"]["same"] == 5 and not rep2["warnings"]  # 2 lab pairs + quiz
 
 
 def test_import_never_clobbers(src, tmp_path):
@@ -145,7 +145,7 @@ def test_duplicate_for_next_semester(src):
         cal.end.replace(year=2027, month=5), [], [], None
     st.save_calendar(cal)
     p = CP.duplicate_plan(L, C, N, "H27-g2", "H27")
-    assert p.calendar == "H27" and st.plan(C, "H27-g2").sessions[1].extra["lab"] == f"{C}/pendule"
+    assert p.calendar == "H27" and st.plan(C, "H27-g2").sessions[1].lab == f"{C}/pendule"
     with pytest.raises(CP.PackError):
         CP.duplicate_plan(L, C, N, "H27-g2")
 

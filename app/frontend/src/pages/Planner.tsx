@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
-  AlertTriangle, ArrowDown, ArrowUp, CalendarDays, Copy, CopyPlus, Download, FileDown, FileUp, FlaskConical, GraduationCap,
-  ListChecks, Loader2, Plus, Save, Share2, Sparkles, Trash2, UserRound, X,
+  AlertTriangle, ArrowDown, ArrowUp, CalendarDays, Copy, CopyPlus, Download, ExternalLink, FileArchive, FileDown, FileUp, FlaskConical,
+  GraduationCap, ListChecks, Loader2, Plus, Save, Share2, Sparkles, Trash2, UserRound, X,
 } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
@@ -17,8 +17,8 @@ import { ShareDialog } from '@/components/ShareDialog'
 import { DuplicateDialog, ImportCourseDialog, SharedCoursesDialog } from '@/components/CourseDialogs'
 import { useAuth } from '@/lib/auth'
 import {
-  api, courseExportUrl, courseTarget, type CalendarSummary, type Course, type CoursePlan, type ExamId, type Meeting, type MeetingKind, type PlanSession,
-  type PlanSummary, type Schedule, type ScheduleRow, type SemesterCalendar, type Weekday,
+  api, courseExportUrl, courseTarget, type CalendarSummary, type Course, type CoursePlan, type ExamId, type LabSummary, type Meeting,
+  type MeetingKind, type PlanLabUse, type PlanSession, type PlanSummary, type Schedule, type ScheduleRow, type SemesterCalendar, type Weekday,
 } from '@/lib/api'
 import { cn, examLabel } from '@/lib/utils'
 
@@ -43,7 +43,10 @@ export default function Planner() {
   const [schedule, setSchedule] = useState<Schedule | null>(null)
   const [scheduleError, setScheduleError] = useState('')
   const [tab, setTab] = useState<'sessions' | 'schedule' | 'calendar'>('sessions')
-  const [busy, setBusy] = useState<'save' | 'pdf' | null>(null)
+  const [busy, setBusy] = useState<'save' | 'pdf' | 'zip' | null>(null)
+  const [labs, setLabs] = useState<LabSummary[]>([])
+  const [labPdf, setLabPdf] = useState<{ pdf: string; name: string } | null>(null)
+  const [labBusy, setLabBusy] = useState<string | null>(null)
   const [pdf, setPdf] = useState<string | null>(null)
   const [newOpen, setNewOpen] = useState(false)
   const [dialog, setDialog] = useState<'duplicate' | 'import' | 'shared' | 'share' | null>(null)
@@ -106,6 +109,29 @@ export default function Planner() {
     return () => clearTimeout(t)
   }, [plan, calendar])
 
+  const planCourse = plan?.course
+  useEffect(() => {
+    if (!planCourse) { setLabs([]); return }
+    api.labs({ course: planCourse, scope: 'all' }).then((r) => setLabs(r.items)).catch(() => setLabs([]))
+  }, [planCourse])
+
+  async function openLabPdf(lab: string) {
+    if (!plan) return
+    setLabBusy(lab)
+    try { setLabPdf(await api.planLabPdf(plan, lab, calendar ?? undefined)) } catch (e) { toast.error((e as Error).message) } finally { setLabBusy(null) }
+  }
+
+  async function labsZip() {
+    if (!plan) return
+    setBusy('zip')
+    try {
+      const blob = await api.planLabsZip(plan, calendar ?? undefined)
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob); a.download = `${plan.course}_${plan.name}_laboratoires.zip`; a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
+    } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
+  }
+
   const whenBySession = useMemo(() => {
     const m = new Map<number, ScheduleRow>()
     schedule?.rows.forEach((r) => { if (r.session !== null) m.set(r.session, r) })
@@ -167,6 +193,9 @@ export default function Planner() {
               </>} />
           </div>
           {plan && <>
+            {plan.sessions.some((s) => s.lab) && <Button variant="outline" onClick={labsZip} disabled={busy !== null} title="Tous les laboratoires liés, avec leur numéro, la session et la date de remise">
+              {busy === 'zip' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileArchive className="h-4 w-4" />}Labos (ZIP)
+            </Button>}
             <Link to={`/quiz?course=${encodeURIComponent(plan.course)}&plan=${encodeURIComponent(plan.name)}`}>
               <Button variant="outline"><ListChecks className="h-4 w-4" />Quiz</Button>
             </Link>
@@ -205,13 +234,14 @@ export default function Planner() {
           <div className="min-w-0 space-y-4">
             <Segmented aria-label="Section" value={tab} onChange={setTab} className="w-full [&>button]:flex-1"
               options={[{ value: 'sessions', label: `Séances (${plan.sessions.length})` }, { value: 'schedule', label: 'Horaire' }, { value: 'calendar', label: 'Calendrier' }]} />
-            {tab === 'sessions' && <SessionsEditor plan={plan} edit={editPlan} when={whenBySession} exams={courseInfo?.exams ?? []} />}
+            {tab === 'sessions' && <SessionsEditor plan={plan} edit={editPlan} when={whenBySession} exams={courseInfo?.exams ?? []}
+              labs={labs} labUses={schedule?.labs ?? {}} onLabPdf={openLabPdf} labBusy={labBusy} />}
             {tab === 'schedule' && <ScheduleEditor plan={plan} edit={editPlan} calendars={calendars} onCalendar={switchCalendar} onDelete={removePlan} />}
             {tab === 'calendar' && (calendar
               ? <CalendarEditor cal={calendar} edit={editCalendar} plans={plans} />
               : <Card><CardBody className="text-sm text-muted-foreground">Calendrier « {plan.calendar} » introuvable. <button className="font-medium text-primary hover:underline cursor-pointer" onClick={() => { setCalendar(blankCalendar(plan.calendar)); setDirty((d) => ({ ...d, calendar: true })) }}>Le créer</button></CardBody></Card>)}
           </div>
-          <PlanPreview plan={plan} schedule={schedule} error={scheduleError} courseLabel={courseInfo?.full_title} />
+          <PlanPreview plan={plan} schedule={schedule} error={scheduleError} courseLabel={courseInfo?.full_title} onLabPdf={openLabPdf} labBusy={labBusy} />
         </div>
       )}
 
@@ -226,6 +256,10 @@ export default function Planner() {
           } catch (e) { toast.error((e as Error).message) }
         }} />
 
+      <Dialog open={!!labPdf} onOpenChange={(v) => !v && setLabPdf(null)} title="Laboratoire (PDF)" className="max-w-4xl"
+        description={labPdf && <a className="font-medium text-primary hover:underline" href={`/api/previews/${labPdf.pdf}.pdf`} download={labPdf.name}>Télécharger {labPdf.name}</a>}>
+        {labPdf && <PdfView title="Laboratoire" url={`/api/previews/${labPdf.pdf}.pdf`} className="h-[70vh]" />}
+      </Dialog>
       <ImportCourseDialog open={dialog === 'import'} onOpenChange={(v) => setDialog(v ? 'import' : null)} onDone={openNew} />
       {auth.sharing && <SharedCoursesDialog open={dialog === 'shared'} onOpenChange={(v) => setDialog(v ? 'shared' : null)} onDone={openNew} />}
       {plan && <DuplicateDialog plan={plan} calendars={calendars} open={dialog === 'duplicate'} onOpenChange={(v) => setDialog(v ? 'duplicate' : null)} onDone={openNew} />}
@@ -243,8 +277,9 @@ export default function Planner() {
 }
 
 /* ------------------------------------------------------------------ sessions */
-function SessionsEditor({ plan, edit, when, exams }: {
+function SessionsEditor({ plan, edit, when, exams, labs, labUses, onLabPdf, labBusy }: {
   plan: CoursePlan; edit: (f: (p: CoursePlan) => CoursePlan) => void; when: Map<number, ScheduleRow>; exams: ExamId[]
+  labs: LabSummary[]; labUses: Record<string, PlanLabUse>; onLabPdf: (lab: string) => void; labBusy: string | null
 }) {
   const kinds = new Set(plan.meetings.map((m) => m.kind))
   const set = (i: number, s: Partial<PlanSession>) => edit((p) => ({ ...p, sessions: p.sessions.map((x, j) => (j === i ? { ...x, ...s } : x)) }))
@@ -289,11 +324,13 @@ function SessionsEditor({ plan, edit, when, exams }: {
                   placeholder="Section 1.1 : les MHS" />
               </Field>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Laboratoire / évaluation"><Input value={s.activity ?? ''} onChange={(e) => set(i, { activity: e.target.value })} /></Field>
+                <Field label="Laboratoire / évaluation"><Input value={s.activity ?? ''} placeholder={s.lab ? (r?.activity || 'Laboratoire N : titre') : ''} onChange={(e) => set(i, { activity: e.target.value })} /></Field>
                 <Field label="Examen généré"><Select placeholder="Aucun" value={s.exam == null ? '' : String(s.exam)} onChange={(v) => set(i, { exam: v === '' ? null : v === 'final' ? 'final' : Number(v) })} options={examOptions} /></Field>
                 <Field label="À remettre"><Input value={(s.due ?? []).join(', ')} onChange={(e) => set(i, { due: e.target.value.split(',').map((x) => x.trimStart()) })} /></Field>
                 <Field label="Remarque"><Input value={s.note ?? ''} onChange={(e) => set(i, { note: e.target.value })} /></Field>
               </div>
+              {(s.kind === 'labo' || s.lab) && <LabLink s={s} i={i} set={set} labs={labs} use={s.lab ? labUses[s.lab] : undefined}
+                first={!s.lab || plan.sessions.findIndex((x) => x.lab === s.lab) === i} onLabPdf={onLabPdf} busy={labBusy === s.lab} />}
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <ListChecks className="h-4 w-4 text-muted-foreground" />
                 {s.quiz
@@ -308,9 +345,67 @@ function SessionsEditor({ plan, edit, when, exams }: {
       })}
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" onClick={() => insert(plan.sessions.length, { kind: nextKind(), topics: [] })}><Plus className="h-4 w-4" />Séance</Button>
-        <Button variant="outline" size="sm" onClick={() => insert(plan.sessions.length, { kind: 'labo', activity: 'Laboratoire ' })}><FlaskConical className="h-4 w-4" />Labo</Button>
+        <Button variant="outline" size="sm" onClick={() => insert(plan.sessions.length, { kind: 'labo', activity: labs.length ? '' : 'Laboratoire ' })}><FlaskConical className="h-4 w-4" />Labo</Button>
         <Button variant="outline" size="sm" onClick={() => insert(plan.sessions.length, { kind: nextKind(), activity: 'Examen ', exam: null })}><GraduationCap className="h-4 w-4" />Examen</Button>
       </div>
+    </div>
+  )
+}
+
+const NO_BOX = 'aucun'
+const CUSTOM_BOX = '__custom'
+
+/** Link a session to a lab of the bank, and choose what students hand in for it this semester. */
+function LabLink({ s, i, set, labs, use, first, onLabPdf, busy }: {
+  s: PlanSession; i: number; set: (i: number, s: Partial<PlanSession>) => void; labs: LabSummary[]
+  use?: PlanLabUse; first: boolean; onLabPdf: (lab: string) => void; busy: boolean
+}) {
+  const lab = labs.find((l) => l.id === s.lab)
+  const missing = !!s.lab && !lab && labs.length > 0
+  const boxValue = s.remettre_text?.trim() ? CUSTOM_BOX : s.remettre || ''
+  const options = [{ value: '', label: 'Aucun' }, ...labs.map((l) => ({
+    value: l.id, label: `${l.number != null ? `Labo ${l.number} · ` : ''}${l.title}${l.shared_by ? ` (${l.shared_by})` : ''}`,
+  }))]
+  if (missing) options.push({ value: s.lab!, label: `${s.lab} (introuvable)` })
+  const dateLabel = (d: string | null | undefined) => d ? new Date(`${d}T12:00`).toLocaleDateString('fr-CA', { weekday: 'short', day: 'numeric', month: 'short' }) : ''
+  return (
+    <div className="space-y-3 rounded-lg border border-dashed p-3">
+      <div className="flex flex-wrap items-end gap-2">
+        <Field label="Laboratoire de la banque" className="min-w-0 flex-1">
+          <Select value={s.lab ?? ''} placeholder="Aucun" onChange={(v) => set(i, v ? { lab: v } : { lab: undefined, lab_number: undefined, remettre: undefined, remettre_text: undefined, remettre_date: undefined })} options={options} />
+        </Field>
+        {s.lab && lab && <>
+          <Button variant="outline" size="sm" onClick={() => onLabPdf(s.lab!)} disabled={busy} title="Le labo avec son numéro, la session et la date de remise">
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}PDF
+          </Button>
+          <Link to={`/labs?id=${encodeURIComponent(s.lab)}`} className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground" title="Modifier le laboratoire"><ExternalLink className="h-4 w-4" /></Link>
+        </>}
+      </div>
+      {missing && <p className="flex gap-1.5 text-xs text-danger"><AlertTriangle className="h-3.5 w-3.5 shrink-0" />Ce laboratoire n'est plus dans la banque.</p>}
+      {s.lab && !first && <p className="text-xs text-muted-foreground">Suite du laboratoire {use?.number ?? ''} : le travail à remettre se règle à sa première séance.</p>}
+      {s.lab && first && <>
+        {use && <div className="flex flex-wrap gap-1.5">
+          <Badge tone="primary">Laboratoire {use.number}</Badge>
+          {use.due_date && boxValue !== NO_BOX && <Badge>Remise : {dateLabel(use.due_date)}{s.remettre_date ? '' : ' (période suivante)'}</Badge>}
+        </div>}
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="Numéro"><Input type="number" min={1} max={99} value={s.lab_number ?? ''} placeholder={use?.number != null ? String(use.number) : ''}
+            onChange={(e) => set(i, { lab_number: e.target.value === '' ? undefined : Number(e.target.value) })} /></Field>
+          <Field label="Travail à remettre" className="sm:col-span-2">
+            <Select value={boxValue || '__default'} onChange={(v) => set(i, v === CUSTOM_BOX
+              ? { remettre: undefined, remettre_text: s.remettre_text || 'Remettez … avant le <<date_remise>>.' }
+              : { remettre: v === '__default' ? undefined : v, remettre_text: undefined })}
+              options={[{ value: '__default', label: `Par défaut${lab?.default_variant && lab.default_variant !== NO_BOX ? ` (${lab.default_variant})` : lab?.variants[0] && !lab?.default_variant ? ` (${lab.variants[0]})` : ''}` },
+                ...(lab?.variants ?? []).map((v) => ({ value: v, label: v })), { value: CUSTOM_BOX, label: 'Texte propre à cette session…' }, { value: NO_BOX, label: 'Aucun encadré' }]} />
+          </Field>
+        </div>
+        {boxValue === CUSTOM_BOX && <Field label="Texte de l'encadré (LaTeX)" hint="<<date_remise>> et <<date_labo>> sont remplacés par les dates de l'échéancier.">
+          <Textarea rows={3} value={s.remettre_text ?? ''} onChange={(e) => set(i, { remettre_text: e.target.value })} />
+        </Field>}
+        {boxValue !== NO_BOX && <Field label="Date de remise" hint="Vide : la période de labo qui suit.">
+          <Input type="date" value={s.remettre_date ?? ''} onChange={(e) => set(i, { remettre_date: e.target.value || undefined })} />
+        </Field>}
+      </>}
     </div>
   )
 }
@@ -404,7 +499,9 @@ function CalendarEditor({ cal, edit, plans }: { cal: SemesterCalendar; edit: (f:
 }
 
 /* ------------------------------------------------------------------ the dated plan */
-function PlanPreview({ plan, schedule, error, courseLabel }: { plan: CoursePlan; schedule: Schedule | null; error: string; courseLabel?: string }) {
+function PlanPreview({ plan, schedule, error, courseLabel, onLabPdf, labBusy }: {
+  plan: CoursePlan; schedule: Schedule | null; error: string; courseLabel?: string; onLabPdf: (lab: string) => void; labBusy: string | null
+}) {
   return (
     <Card className="min-w-0 self-start xl:sticky xl:top-24">
       <CardHeader
@@ -439,12 +536,18 @@ function PlanPreview({ plan, schedule, error, courseLabel }: { plan: CoursePlan;
                   <td className="whitespace-nowrap px-3 py-2 font-medium">{off ? <span className="italic font-normal">Congé</span> : r.slot_label}
                     {r.hours_label && !off && <div className="text-xs font-normal text-muted-foreground">{r.hours_label}{r.room ? ` · ${r.room}` : ''}</div>}</td>
                   {off ? <td colSpan={2} className="px-3 py-2 italic">{r.label}</td>
-                    : r.status === 'free' ? <td colSpan={2} className="px-3 py-2 italic text-muted-foreground">Période libre</td>
+                    : r.status === 'free' ? <td colSpan={2} className="px-3 py-2 italic text-muted-foreground">Période libre
+                        {r.due_labs.length > 0 && <div className="text-xs not-italic font-medium text-primary">À remettre : {r.due_labs.join(', ')}</div>}</td>
                     : <>
                       <td className="px-3 py-2">{r.topics.map((t) => <div key={t}>{t}</div>)}{r.note && <div className="text-xs text-muted-foreground">{r.note}</div>}</td>
                       <td className="px-3 py-2">
                         {r.activity && <div className={cn(r.exam != null && 'font-semibold')}>{r.activity}</div>}
+                        {r.lab && !r.lab_missing && <button type="button" onClick={() => onLabPdf(r.lab!)} disabled={labBusy === r.lab}
+                          className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline cursor-pointer disabled:opacity-50">
+                          {labBusy === r.lab ? <Loader2 className="h-3 w-3 animate-spin" /> : <FlaskConical className="h-3 w-3" />}PDF du labo</button>}
+                        {r.lab_missing && <div className="text-xs text-danger">Labo introuvable : {r.lab}</div>}
                         {r.due.length > 0 && <div className="text-xs text-muted-foreground">À remettre : {r.due.join(', ')}</div>}
+                        {r.due_labs.length > 0 && <div className="text-xs font-medium text-primary">À remettre : {r.due_labs.join(', ')}</div>}
                         {r.session !== null && plan.sessions[r.session]?.quiz && <Link to={`/quiz?course=${encodeURIComponent(plan.course)}&plan=${encodeURIComponent(plan.name)}&quiz=${encodeURIComponent(plan.sessions[r.session].quiz!)}`} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"><ListChecks className="h-3 w-3" />Quiz de préparation</Link>}
                         {r.exam != null && <Link to={`/?course=${encodeURIComponent(plan.course)}&exam=${r.exam}&date=${r.date}`} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"><Sparkles className="h-3 w-3" />Générer l'examen</Link>}
                       </td>

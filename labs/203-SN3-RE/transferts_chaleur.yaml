@@ -1,0 +1,29 @@
+# Laboratoire de la banque : le texte est dans transferts_chaleur.tex.
+# « remettre » : les variantes de l'encadré « Travail à remettre ». L'échéancier de chaque session choisit
+# la variante (ou aucune) ; <<date_remise>> est remplacé par la date calculée par l'échéancier.
+title: Transferts de chaleur
+number: 8
+duration_h: 3
+tags:
+- chaleur
+- loi du refroidissement de Newton
+- Excel
+remettre:
+  title: Rapport à remettre
+  default: Fichier Excel
+  variants:
+  - name: Fichier Excel
+    text: |-
+      Remettez votre fichier \textit{Excel} complété en ligne sur le site \textit{Moodle} avant le <<date_remise>> à 8\,h\,10.
+      Vous n'avez besoin de faire qu'un seul dépôt par équipe de laboratoire ; cependant, il faut que tous les membres de l'équipe confirment le dépôt pour qu'il soit accepté.
+  - name: Rapport complet
+    text: |-
+      Remettez un rapport complet (une remise par équipe) sur \textit{Moodle} avant le <<date_remise>> à 8\,h\,10 :
+      \begin{itemize}
+        \item votre fichier \textit{Excel} complété, avec les deux graphiques sur des feuilles séparées ;
+        \item les réponses aux questions a) à d) de l'analyse, avec le calcul des incertitudes ;
+        \item une conclusion qui compare les trois coefficients de convection et explique l'effet du ventilateur.
+      \end{itemize}
+  - name: Analyse seulement
+    text: |-
+      Répondez aux questions c) et d) de l'analyse sur la feuille fournie et remettez-la à la fin de la période (<<date_labo>>).
