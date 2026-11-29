@@ -89,7 +89,9 @@ export interface PlanSession {
   lab?: string; lab_number?: number | null
   /** « travail à remettre » variant of the lab, 'aucun', or empty for the lab's default */
   remettre?: string; remettre_text?: string; remettre_date?: string | null
-  /** Other keys (quiz, …) are kept as they are. */
+  /** Name of the quiz (quizzes/<course>/<name>.yaml) that prepares this session. */
+  quiz?: string
+  /** Other keys are kept as they are. */
   [key: string]: unknown
 }
 export interface CoursePlan {
@@ -147,6 +149,36 @@ export interface LabSummary {
 }
 export interface LabFull extends LabSummary { meta: LabMeta; body: string; problems: string[] }
 export interface LabPreviewOptions { session?: string; number?: number | null; variant?: string; box_text?: string; due_date?: string; lab_date?: string }
+/* ---------- quizzes (exported as Moodle XML) */
+export interface QuizItem { question: string; parts?: string[]; points?: number }
+export interface QuizSlot {
+  plan: string; session: number; date: string; date_label: string; weekday: Weekday; week: number; label: string
+  topics: string[]; opens: string; closes: string
+}
+export interface Quiz {
+  course: string; name: string; title: string; intro?: string; questions: (string | QuizItem)[]
+  comments: boolean; tolerance: number; opens?: string; closes?: string; sessions?: QuizSlot[]
+}
+export interface QuizSummary { course: string; name: string; title: string; n_questions: number; sessions: QuizSlot[]; error?: string }
+export interface PreviewQuestion {
+  kind: 'multichoice' | 'calculated' | 'numerical' | 'essay'; name: string; html: string; source: string; grade: number
+  note: string; warnings: string[]; answers?: { html: string; correct: boolean }[]; feedback?: string
+  formula?: string; sets?: number; example?: Record<string, number>; answer?: number
+}
+export interface QuizPreview { questions: PreviewQuestion[]; skipped: string[]; intro_html: string }
+export interface MoodleReport {
+  questions: number; calculated: number; fixed: string[]; skipped: string[]; warnings: string[]; category_root: string
+  quizzes: { name: string; title: string; category: string; opens: string; closes: string; date_label: string; week: number | null; intro_html: string; intro: string }[]
+}
+export const quizItem = (x: string | QuizItem): QuizItem => (typeof x === 'string' ? { question: x } : x)
+
+export function moodleXmlUrl(course: string, o: { plan?: string; names?: string[] } = {}) {
+  const s = new URLSearchParams()
+  if (o.plan) s.set('plan', o.plan)
+  if (o.names?.length) s.set('names', o.names.join(','))
+  return `/api/quizzes/${encodeURIComponent(course)}/export/moodle.xml?${s}`
+}
+export const planIcsUrl = (course: string, name: string) => `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}/calendar.ics`
 
 export class ApiError extends Error {
   constructor(message: string, public status: number, public data: unknown) { super(message) }
@@ -260,6 +292,17 @@ export const api = {
     if (!r.ok) { let m = `Erreur ${r.status}`; try { m = (await r.json()).detail ?? m } catch { /* not JSON */ } throw new ApiError(m, r.status, null) }
     return r.blob()
   },
+  quizzes: (course: string) => req<QuizSummary[]>('GET', `/api/quizzes?course=${encodeURIComponent(course)}`),
+  quiz: (course: string, name: string) => req<Quiz>('GET', `/api/quizzes/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
+  saveQuiz: (q: Quiz, attach?: { plan: string; session: number }) =>
+    req<Quiz>('PUT', `/api/quizzes/${encodeURIComponent(q.course)}/${encodeURIComponent(q.name)}`, { ...q, attach }),
+  deleteQuiz: (course: string, name: string) => req<{ deleted: boolean }>('DELETE', `/api/quizzes/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
+  previewQuiz: (q: Quiz) => req<QuizPreview>('POST', '/api/quizzes/preview', q),
+  suggestQuestions: (p: { course: string; topics: string[]; n?: number; numeric?: boolean; exclude?: string[] }) => req<QuestionSummary[]>('POST', '/api/quizzes/suggest', p),
+  moodleReport: (course: string, o: { plan?: string; names?: string[] } = {}) =>
+    req<MoodleReport>('GET', moodleXmlUrl(course, o).replace('/export/moodle.xml?', '/export/report?')),
+  autoQuizzes: (course: string, plan: string, o: { n_questions?: number; kinds?: MeetingKind[]; numeric?: boolean } = {}) =>
+    req<{ created: string[]; notes: string[] }>('POST', `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(plan)}/quizzes/auto`, o),
   duplicatePlan: (course: string, name: string, newName: string, calendar?: string) =>
     req<CoursePlan>('POST', `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}/duplicate`, { name: newName, calendar }),
   exportCourseFile: (course: string, name: string) =>
