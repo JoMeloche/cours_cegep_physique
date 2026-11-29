@@ -82,7 +82,7 @@ export interface SemesterCalendar {
   days_off: DayOff[]; swaps: DaySwap[]; final_exams?: { start: string; end: string } | null
 }
 export interface CalendarSummary { code: string; title?: string; start?: string; end?: string; session?: string; error?: string }
-export interface Meeting { day: Weekday; kind: MeetingKind; hours?: number; room?: string }
+export interface Meeting { day: Weekday; kind: MeetingKind; start?: string; hours?: number; room?: string }
 export interface PlanSession {
   kind: MeetingKind | 'final'; topics?: string[]; activity?: string; due?: string[]; exam?: ExamId | null; note?: string
   /** a lab of the bank, "<course>/<name>" */
@@ -132,7 +132,7 @@ export const courseExportUrl = (course: string, name: string) => `/api/plans/${e
 export interface ScheduleRow {
   date: string; end: string | null; date_label: string; weekday: Weekday; week: number
   status: 'class' | 'off' | 'cancelled' | 'free' | 'final'; kind: MeetingKind | 'final' | ''; number: number
-  slot_label: string; hours: number; hours_label: string; room: string; session: number | null
+  slot_label: string; hours: number; hours_label: string; room: string; session: number | null; start: string | null
   swap_label: string; label: string; topics: string[]; activity: string; due: string[]; exam: ExamId | null; note: string
   lab: string | null; lab_number: number | null; lab_missing: boolean; due_labs: string[]
 }
@@ -148,7 +148,7 @@ export interface Schedule {
 /* ---------- the whole course as a Moodle backup (.mbz) */
 export interface MoodleCourseOptions {
   layout?: 'themes' | 'weeks'; newest_first?: boolean; reveal_weeks?: boolean; due_time?: string
-  hand_in_assignments?: boolean; lab_grade?: number; quiz_grade?: number | null
+  hand_in_assignments?: boolean; lab_grade?: number; quiz_grade?: number | null; calendar_file?: boolean
 }
 export interface MoodleCourseReport {
   sections: number; quizzes: number; questions: number; labs: number; lab_pdfs: number; assignments: number; exams: number
@@ -204,8 +204,12 @@ export function moodleXmlUrl(course: string, o: { plan?: string; names?: string[
   if (o.names?.length) s.set('names', o.names.join(','))
   return `/api/quizzes/${encodeURIComponent(course)}/export/moodle.xml?${s}`
 }
-export const planIcsUrl = (course: string, name: string, group?: string) =>
-  `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}/calendar.ics${group ? `?group=${encodeURIComponent(group)}` : ''}`
+export type IcsVersion = 'etudiant' | 'enseignant'
+export const planIcsUrl = (course: string, name: string, group?: string, version: IcsVersion = 'etudiant') => {
+  const q = new URLSearchParams({ version })
+  if (group) q.set('group', group)
+  return `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}/calendar.ics?${q}`
+}
 
 export class ApiError extends Error {
   constructor(message: string, public status: number, public data: unknown) { super(message) }

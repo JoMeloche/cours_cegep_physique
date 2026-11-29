@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime as dt
+from urllib.parse import quote
 import json
 import os
 import platform
@@ -1361,23 +1362,43 @@ def auto_quizzes(course: str, name: str, payload: dict[str, Any] = Body(default=
     return {"created": [q.name for q in made], "notes": notes}
 
 
+def _plan_ics(plan: PL.CoursePlan, cal: PL.Calendar, version: str = "etudiant",
+              hand_in_time: dt.time | None = None) -> tuple[str, str]:
+    """The échéancier as an .ics (text, file name)."""
+    from .generate import printed_code
+    quizzes = {}
+    for _, n in _quizzes().names(plan.course):
+        try:
+            quizzes[n] = _quizzes().get(plan.course, n).display_title
+        except (QZ.QuizError, OSError, ValueError):
+            pass
+    cfg = lib().config
+    info = (cfg.get("courses") or {}).get(plan.course) or {}
+    code = printed_code(plan.course, cfg)
+    try:
+        body = ICS.plan_ics(cal, plan, quiz_titles=quizzes, version=version, code=code, labs=_lab_index(),
+                            course_title=str(info.get("title") or ""), hand_in_time=hand_in_time)
+    except PL.PlanError as exc:
+        raise HTTPException(422, str(exc)) from None
+    return body, ICS.filename(plan, version, code)
+
+
 @app.get("/api/plans/{course}/{name}/calendar.ics")
-def plan_ics(course: str, name: str, group: str = ""):
-    """The calendar of one group (default: the first group)."""
+def plan_ics(course: str, name: str, version: str = "etudiant", group: str = ""):
+    """One group's échéancier for a calendar app (default: the first group). ?version=etudiant (to share
+    with the group) or enseignant."""
     st = _plans()
     plan = st.plan(course, name).for_group(group)
     cal = st.calendar(plan.calendar)
-    quizzes = {}
-    for _, n in _quizzes().names(course):
-        try:
-            quizzes[n] = _quizzes().get(course, n).display_title
-        except (QZ.QuizError, OSError, ValueError):
-            pass
     from fastapi.responses import Response
-    body = ICS.plan_ics(cal, plan, quiz_titles=quizzes)
-    suffix = re.sub(r"[^A-Za-z0-9_-]+", "_", f"_gr{plan.group}") if plan.n_groups > 1 and plan.group else ""
-    return Response(body, media_type="text/calendar",
-                    headers={"Content-Disposition": f'attachment; filename="{course}_{name}{suffix}.ics"'})
+    body, fname = _plan_ics(plan, cal, version)
+    headers = {"Content-Disposition": f'attachment; filename="{fname}"'}
+    if desktop_mode():  # the desktop window cannot download files: write it in the course folder
+        d = _course_dir(plan, cal, create=True) / "Echeancier"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / fname).write_text(body, encoding="utf-8", newline="")
+        headers["X-Saved-Path"] = quote(str(d / fname))
+    return Response(body, media_type="text/calendar; charset=utf-8", headers=headers)
 
 
 # ------------------------------------------------------------------ the whole course for Moodle (.mbz)
@@ -1483,10 +1504,12 @@ def plan_moodle_course(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
     labs = _course_labs(plan, cal, wd / "labs") if any(s.lab for s in plan.sessions) else []
     quizzes = _course_quizzes(plan, cal)
     teacher = _author()
+    ics_body, ics_name = _plan_ics(plan, cal, "etudiant", opts.due_time)
     backup, rep = CX.build_course(
         cal, plan, session=session, course_title=str(info.get("full_title") or info.get("title") or ""),
         code=printed_code(plan.course, cfg), teacher=teacher, school=str(cfg.get("school") or ""),
-        labs=labs, quizzes=quizzes, plan_pdf=plan_pdf, options=opts)
+        labs=labs, quizzes=quizzes, plan_pdf=plan_pdf, options=opts,
+        ics=(ics_name, ics_body.encode()) if opts.calendar_file else None)
     rep.warnings = warnings + rep.warnings
     name = re.sub(r'[<>:"/\\|?*\s]+', "_", f"moodle_{printed_code(plan.course, cfg)}_{session}"
                   + (f"_gr{plan.group}" if plan.group else "")) + ".mbz"
