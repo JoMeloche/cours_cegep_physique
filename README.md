@@ -73,8 +73,13 @@ et produit un PDF d'examen et un PDF de solutionnaire par version, par exemple `
 - **Horaire de la semaine** : jours, durée, théorie ou labo, local.
 - **Séances dans l'ordre** : notions, activité, « À remettre », examen, labo ou quiz lié. Chaque séance reçoit sa date ;
   l'aperçu se met à jour à chaque modification et signale les séances de trop et les périodes libres.
-- **Sorties** : échéancier en PDF, calendrier `.ics` (séances, remises, fermeture des quiz). Une séance d'examen ouvre
-  l'écran Générer avec le cours, le numéro et la date déjà remplis.
+- **Sorties** : échéancier en PDF. Une séance d'examen ouvre l'écran Générer avec le cours, le numéro et la date déjà
+  remplis.
+- **Agenda (`.ics`)** : le bouton **Agenda** donne un fichier par groupe, en version étudiants et en version enseignant.
+  Avec une heure de début pour chaque période, les cours deviennent des événements à l'heure du Québec avec le local ;
+  sinon, des événements d'une journée. Chaque événement liste les notions, l'activité, le travail à remettre, la note
+  et, pour un examen, la matière couverte ; remises et fermetures de quiz ont leurs propres événements. S'importe dans
+  Google Agenda, Apple Calendrier, Outlook et Moodle ; réimporter un fichier modifié met à jour les mêmes événements.
 - **Dupliquer** un échéancier pour une autre session ou un autre groupe.
 - **Plusieurs groupes par cours** : un même échéancier sert à tous les groupes (ex. 3 groupes de SN1). Séances,
   notions, labos, examens et quiz sont communs ; chaque groupe a son horaire de la semaine, ses locaux, ses jours sans
@@ -101,7 +106,7 @@ session. Format : [docs/lab_format.md](docs/lab_format.md).
   développement en questions **calculées** dont les valeurs changent d'un étudiant à l'autre, LaTeX rendu par MathJax,
   images et dessins TikZ inclus. Les 774 questions de la banque s'importent et se corrigent dans Moodle 5.1.
 - **Cours Moodle complet (`.mbz`)** : le bouton **Moodle** de l'échéancier crée une sauvegarde à restaurer dans Moodle :
-  une section par semaine avec ses séances et un encadré « À faire », l'échéancier en PDF, les quiz avec leurs dates,
+  une section par semaine avec ses séances et un encadré « À faire », l'échéancier en PDF et l'agenda `.ics` des étudiants, les quiz avec leurs dates,
   chaque labo en PDF avec un devoir « Travail à remettre », un devoir par remise et les examens dans le calendrier du
   cours. Détails : [docs/moodle_course.md](docs/moodle_course.md).
 
@@ -285,8 +290,12 @@ course that uses LaTeX.
 **Échéancier (course schedule)**
 - Semester calendar with holidays, day swaps ("Friday follows a Monday schedule") and the final-exam period;
   weekly schedule (days, length, lecture or lab, room); ordered sessions that each get a date.
-- Live preview that flags extra sessions and free periods; PDF and `.ics` calendar; an exam session opens the
-  Generate screen pre-filled. Duplicate a schedule for another semester or group.
+- Live preview that flags extra sessions and free periods; PDF; an exam session opens the Generate screen pre-filled.
+  Duplicate a schedule for another semester or group.
+- 📆 **Calendar (`.ics`)**: the **Agenda** button gives one file per group, in a student and a teacher version. Timed
+  events in Québec time with the room when periods have a start time, all-day events otherwise; topics, activity,
+  hand-ins, notes and exam coverage in each event, plus hand-in and quiz-closing events. Imports into Google, Apple,
+  Outlook and Moodle; re-importing an updated file updates the same events.
 - 👥 **Several groups per course**: one échéancier for all groups; sessions, labs, exams and quizzes are shared, each
   group has its own weekly timetable, rooms and dates. PDF, lab due dates, `.ics`, quiz dates and the Moodle course
   (group overrides) are per group.
@@ -303,7 +312,7 @@ course that uses LaTeX.
   One click creates a preparation quiz for each lecture.
 - **Moodle XML export**: conceptual questions as multiple choice, problems as **calculated** questions with
   per-student values, LaTeX via MathJax, images and TikZ included. All 774 bank questions import into Moodle 5.1.
-- **Whole course as a Moodle backup (`.mbz`)**: weekly sections with a to-do box, the schedule PDF, quizzes with dates,
+- **Whole course as a Moodle backup (`.mbz`)**: weekly sections with a to-do box, the schedule PDF and the student `.ics`, quizzes with dates,
   lab PDFs with assignments, exams in the course calendar. See [docs/moodle_course.md](docs/moodle_course.md) (French).
 
 **Sharing and accounts**
