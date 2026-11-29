@@ -11,6 +11,19 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   s'impriment sur la page couverture (« Professeurs : A, B et C »). Le choix est retenu par cours dans le navigateur.
   Le mot au pluriel se règle dans Paramètres > Page couverture. En ligne de commande, répétez `--professor`.
   Several teachers per exam, all printed on the cover page.
+- **Cours Moodle** (bouton « Moodle » de l'écran Échéancier) : tout le cours dans une sauvegarde Moodle (`.mbz`) à
+  restaurer (Administration du cours › Restauration). Une section par semaine, « Semaine 3 (31 août – 4 septembre) »,
+  avec les séances de la semaine (date, période, local, notions, activité) et un encadré « À faire » (quiz à faire,
+  travaux à remettre avec la date et l'heure limites, examens) ; l'échéancier en PDF en tête de cours ; les quiz de
+  préparation avec leurs questions (banque de questions du cours), leurs dates d'ouverture et de fermeture ; chaque
+  laboratoire lié en PDF (numéro, session, date de remise) et un devoir « Travail à remettre » avec sa date limite
+  (l'heure est lue dans l'encadré, « à 8 h 10 ») ; un devoir pour chaque « À remettre » ; les examens avec la matière
+  couverte, aussi dans le calendrier du cours. Organisation au choix : comme le cours de Jo (semaines les plus récentes
+  en haut, puis sections Préparations aux cours, Laboratoires, Remises, Examens) ou tout dans les semaines ; chaque
+  semaine peut s'ouvrir le lundi. Testé en restaurant le cours 203-SN3-RE A26 dans Moodle 5.1 : 23 sections, 10 quiz
+  (questions à choix multiple, calculées, numériques) qui s'affichent et se corrigent, labo, devoirs et événements.
+  Whole course as a Moodle backup (.mbz): weekly sections, Échéancier PDF, quizzes with dates, lab PDFs and
+  assignments with due dates, exams; restores into Moodle 5.1.
 - 40 nouvelles questions (774 au total) : 203-SN1-RE 10, 203-SN2-RE 14, MAN-SEC4 8, MAN-SEC5 8.
   40 new questions.
 - **Échéancier** (nouvel écran) : le calendrier de la session (congés, journées qui suivent l'horaire d'un autre
