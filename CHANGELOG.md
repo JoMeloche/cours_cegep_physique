@@ -6,31 +6,9 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [2.1.0] - 2026-11-29
+
 ### Ajouté / Added
-- **Agenda (.ics)** (bouton « Agenda » de l'écran Échéancier) : l'échéancier de chaque groupe dans un fichier à
-  importer dans Google Agenda, Apple Calendrier, Outlook ou Moodle. Une heure de début par période de l'horaire
-  (« lundi 13 h, 3 h ») donne des événements à l'heure du cours, avec le local, à l'heure du Québec ; sans heure, des
-  événements « toute la journée ». Chaque séance porte les notions, l'activité, le travail à remettre (labos compris)
-  et, pour un examen, la matière couverte depuis l'examen précédent ; remises et fermetures de quiz ont leurs propres
-  événements. Deux versions : **étudiants** (ce qui est sur l'échéancier imprimé, à partager avec le groupe) et
-  **enseignant** (en plus : l'examen du générateur, le labo de la banque et sa variante de remise, le quiz de
-  préparation). Réimporter un fichier à jour met à jour les mêmes événements. L'export Moodle (.mbz) ajoute la version
-  étudiants en tête de cours (option). Calendar file per group, timed classes, student and teacher versions, in the
-  Moodle backup.
-- **Plusieurs groupes par cours** (écran Échéancier) : un même échéancier sert à tous les groupes d'un cours
-  (ex. 3 groupes de SN1). Les séances, notions, labos, examens et quiz sont communs ; chaque groupe a son horaire de
-  la semaine (jours, durée, local), ses propres jours sans cours au besoin, et donc ses propres dates. Un sélecteur de
-  groupe montre l'échéancier, le PDF, les labos (date de remise) et le calendrier .ics de chaque groupe ; un
-  avertissement signale le groupe à qui il manque des périodes. Les quiz se datent pour chaque groupe et l'export
-  Moodle donne les dates de chaque groupe (dérogations de groupe dans Moodle). Les fichiers d'un seul groupe gardent
-  leur format ; un fichier à plusieurs groupes utilise `groups:`.
-  Several groups per course: shared sessions, per-group weekly schedule and dates; per-group quiz dates in the Moodle export.
-- **Dossier du cours** : créer un échéancier crée le dossier `Enseignant/Session/Cours/` (ex. `Jo/A26/203-SN3-RE/`)
-  dans le dossier des examens produits, avec `Examens`, `Echeancier`, `Laboratoires`, `Quiz` et `Moodle`, partagé par
-  tous les groupes du cours. Les examens d'un cours qui a un échéancier pour cette session s'y enregistrent (les anciens
-  examens restent visibles), tout comme le fichier `.cours` et la sauvegarde Moodle de l'application de bureau. Champ
-  « Enseignant » de l'échéancier (par défaut, le professeur par défaut des Paramètres) ; bouton « Dossier ».
-  Course folder Teacher/Session/Course/ made with the échéancier and shared by its groups; exams are saved in it.
 - **Numéro de tirage** (écran Générer) : le numéro qui décide des questions et des valeurs est affiché en gros, se
   copie en un clic et s'explique sans jargon (« même numéro = même examen »). Il est imprimé sur les solutionnaires et
   la clé de correction ; un champ permet de le retaper pour refaire un examen. Numéros à six chiffres.
@@ -61,6 +39,48 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 - **Historique et corbeille de la banque** : chaque enregistrement d'une question garde la version précédente (30
   dernières, bouton Historique de l'éditeur) ; une question supprimée ou renommée va dans la corbeille (Bibliothèque),
   d'où on la remet dans la banque. Question history and trash.
+
+### Modifié / Changed
+- **Accueil « Mes cours »** : l'application s'ouvre sur les étapes d'une session (échéancier, plan de cours,
+  laboratoires, quiz, examens, cours Moodle) et une carte par cours avec son échéancier, ses labos, ses quiz, ses
+  examens et sa banque de questions ; chaque ligne ouvre l'écran sur ce cours. Home screen with one card per course.
+- **Menu regroupé** selon la session : Planifier (Échéancier, Plan de cours), Contenu (Laboratoires, Quiz),
+  Évaluations (Générer un examen, Examens produits), Banque de questions (Questions, Nouvelle question).
+  L'écran Générer passe à l'adresse `#/examens`. Menu grouped by semester steps.
+- **CourseGen** : nouveau nom affiché dans l'application (menu, connexion, onglet, fenêtre de bureau) et dans le README,
+  avec de nouvelles captures d'écran. Les installateurs, la commande `examgen` et l'image Docker gardent leur nom.
+  The app is now called CourseGen; installers, CLI and Docker image keep their names.
+
+## [2.0.0] - 2026-11-29
+
+Cours complet : échéancier, laboratoires, quiz et cours Moodle.
+Whole semester course builder: schedule, labs, quizzes and Moodle course.
+
+### Ajouté / Added
+- **Agenda (.ics)** (bouton « Agenda » de l'écran Échéancier) : l'échéancier de chaque groupe dans un fichier à
+  importer dans Google Agenda, Apple Calendrier, Outlook ou Moodle. Une heure de début par période de l'horaire
+  (« lundi 13 h, 3 h ») donne des événements à l'heure du cours, avec le local, à l'heure du Québec ; sans heure, des
+  événements « toute la journée ». Chaque séance porte les notions, l'activité, le travail à remettre (labos compris)
+  et, pour un examen, la matière couverte depuis l'examen précédent ; remises et fermetures de quiz ont leurs propres
+  événements. Deux versions : **étudiants** (ce qui est sur l'échéancier imprimé, à partager avec le groupe) et
+  **enseignant** (en plus : l'examen du générateur, le labo de la banque et sa variante de remise, le quiz de
+  préparation). Réimporter un fichier à jour met à jour les mêmes événements. L'export Moodle (.mbz) ajoute la version
+  étudiants en tête de cours (option). Calendar file per group, timed classes, student and teacher versions, in the
+  Moodle backup.
+- **Plusieurs groupes par cours** (écran Échéancier) : un même échéancier sert à tous les groupes d'un cours
+  (ex. 3 groupes de SN1). Les séances, notions, labos, examens et quiz sont communs ; chaque groupe a son horaire de
+  la semaine (jours, durée, local), ses propres jours sans cours au besoin, et donc ses propres dates. Un sélecteur de
+  groupe montre l'échéancier, le PDF, les labos (date de remise) et le calendrier .ics de chaque groupe ; un
+  avertissement signale le groupe à qui il manque des périodes. Les quiz se datent pour chaque groupe et l'export
+  Moodle donne les dates de chaque groupe (dérogations de groupe dans Moodle). Les fichiers d'un seul groupe gardent
+  leur format ; un fichier à plusieurs groupes utilise `groups:`.
+  Several groups per course: shared sessions, per-group weekly schedule and dates; per-group quiz dates in the Moodle export.
+- **Dossier du cours** : créer un échéancier crée le dossier `Enseignant/Session/Cours/` (ex. `Jo/A26/203-SN3-RE/`)
+  dans le dossier des examens produits, avec `Examens`, `Echeancier`, `Laboratoires`, `Quiz` et `Moodle`, partagé par
+  tous les groupes du cours. Les examens d'un cours qui a un échéancier pour cette session s'y enregistrent (les anciens
+  examens restent visibles), tout comme le fichier `.cours` et la sauvegarde Moodle de l'application de bureau. Champ
+  « Enseignant » de l'échéancier (par défaut, le professeur par défaut des Paramètres) ; bouton « Dossier ».
+  Course folder Teacher/Session/Course/ made with the échéancier and shared by its groups; exams are saved in it.
 - **Plusieurs professeurs par examen** (écran Générer) : choisissez un ou plusieurs professeurs ; tous les noms
   s'impriment sur la page couverture (« Professeurs : A, B et C »). Le choix est retenu par cours dans le navigateur.
   Le mot au pluriel se règle dans Paramètres > Page couverture. En ligne de commande, répétez `--professor`.
@@ -176,6 +196,8 @@ Première version publique / First public release.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/exam_cegep_physique/compare/v1.0.1...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.0.0...v2.1.0
+[2.0.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v1.0.1...v2.0.0
 [1.0.1]: https://github.com/JoMeloche/exam_cegep_physique/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/JoMeloche/exam_cegep_physique/releases/tag/v1.0.0
