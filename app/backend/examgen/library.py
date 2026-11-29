@@ -83,7 +83,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     # session letter -> months (1-12). Québec default: Automne, Hiver, Été.
     "sessions": {"A": [8, 9, 10, 11, 12], "H": [1, 2, 3, 4, 5], "E": [6, 7]},
     "cover": {"instructions": DEFAULT_COVER_INSTRUCTIONS, "note": DEFAULT_COVER_NOTE,
-              "professor_label": "Professeur", "name_label": "NOM"},
+              "professor_label": "Professeur", "professors_label": "", "name_label": "NOM"},
 }
 
 
