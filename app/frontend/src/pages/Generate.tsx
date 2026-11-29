@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import {
   AlertTriangle, ArrowLeftRight, Clock, Download, FileCheck2, FolderOpen, Loader2, Lock, Minus, Plus,
-  RefreshCw, Sparkles, Trash2, Unlock, UserPlus, Wand2, FilePlus2, GraduationCap,
+  RefreshCw, Sparkles, Trash2, Unlock, UserPlus, Wand2, X, FilePlus2, GraduationCap,
 } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
@@ -20,6 +20,41 @@ import { cn, durationText, examLabel, fileBaseName, frNumber, isoDate, sessionCo
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '@/lib/auth'
 
+const PROFS_KEY = 'examgen.professors.'
+
+/** Teachers last chosen for this course on this browser (co-taught courses keep their team). */
+function rememberedProfessors(course: string): string[] | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(PROFS_KEY + course) || 'null')
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && !!x) : null
+  } catch { return null }
+}
+
+/** One or several teachers: removable chips in print order, plus a menu to add a colleague. */
+function ProfessorsPicker({ value, onChange, options, onNew }: { value: string[]; onChange: (v: string[]) => void; options: string[]; onNew: () => void }) {
+  const rest = options.filter((p) => !value.includes(p))
+  const newButton = <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-primary hover:bg-muted cursor-pointer" onClick={onNew}><UserPlus className="h-4 w-4" />Nouveau professeur</button>
+  return (
+    <div className="space-y-2">
+      {value.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5" aria-label="Professeurs de l'examen">
+          {value.map((p) => (
+            <li key={p} className="inline-flex items-center gap-1 rounded-full border bg-muted/60 py-0.5 pl-3 pr-1 text-sm">
+              {p}
+              <button type="button" className="rounded-full p-0.5 text-muted-foreground hover:bg-background hover:text-foreground cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                aria-label={`Retirer ${p}`} title={value.length === 1 ? 'Au moins un professeur' : 'Retirer'} disabled={value.length === 1}
+                onClick={() => onChange(value.filter((x) => x !== p))}><X className="h-3.5 w-3.5" /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Select key={value.join("\u0001")} value="" onChange={(v) => onChange([...value, v])} aria-label="Ajouter un professeur"
+        placeholder={value.length ? 'Ajouter un co-enseignant…' : 'Choisir un professeur…'}
+        options={rest.map((p) => ({ value: p, label: p }))} footer={newButton} />
+    </div>
+  )
+}
+
 const DURATIONS = [60, 75, 90, 105, 120, 135, 150, 165, 180, 210, 240]
 
 function nextExamDate() {
@@ -29,7 +64,7 @@ function nextExamDate() {
 export default function Generate() {
   const [config, setConfig] = useState<Config | null>(null)
   const [courses, setCourses] = useState<Course[]>([])
-  const [professor, setProfessor] = useState('')
+  const [professors, setProfessors] = useState<string[]>([])
   const [course, setCourse] = useState('')
   const [examNumber, setExamNumber] = useState<ExamId>(1)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -55,7 +90,8 @@ export default function Generate() {
   useEffect(() => {
     Promise.all([api.config(), api.courses(), api.health()]).then(([cfg, cs, h]) => {
       setConfig(cfg); setCourses(cs); setDesktop(h.desktop)
-      setProfessor(cfg.default_professor || cfg.professors[0] || '')
+      const def = cfg.default_professor || cfg.professors[0]
+      setProfessors(def ? [def] : [])
       setNVersions(cfg.default_versions || 3)
       // opened from a course plan: /?course=203-SN3-RE&exam=1&date=2026-09-28
       const q = new URLSearchParams(location.search)
@@ -71,6 +107,8 @@ export default function Generate() {
 
   useEffect(() => {
     if (!course) return
+    const remembered = rememberedProfessors(course)
+    if (remembered?.length) setProfessors(remembered)
     api.examDef(course, examNumber).then((d) => { setExamDef(d); setDuration(d.duration_min || 120) })
     setPlan(null); setResult(null); setLocked(new Set())
   }, [course, examNumber])
@@ -82,7 +120,7 @@ export default function Generate() {
 
   function buildRequest(extra: Partial<ExamRequest> = {}): ExamRequest {
     return {
-      course, exam_number: examNumber, date: isoDate(date), professor, duration_min: duration, n_versions: nVersions,
+      course, exam_number: examNumber, date: isoDate(date), professors, duration_min: duration, n_versions: nVersions,
       mode, shuffle_conceptual: shuffle, shuffle_choices: shuffle, include_shared: auth.sharing && includeShared, exam_def: examDef ? { ...examDef, duration_min: duration } : undefined,
       ...extra,
     }
@@ -174,11 +212,16 @@ export default function Generate() {
     } catch (e) { toast.error((e as Error).message) }
   }
 
+  function pickProfessors(list: string[]) {
+    setProfessors(list)
+    if (course) try { localStorage.setItem(PROFS_KEY + course, JSON.stringify(list)) } catch { /* private mode */ }
+  }
+
   async function addProfessor(name: string) {
     if (!config || !name.trim()) return
     const professors = Array.from(new Set([...config.professors, name.trim()]))
     const cfg = await api.saveConfig({ professors })
-    setConfig(cfg); setProfessor(name.trim()); setAddProfOpen(false)
+    setConfig(cfg); pickProfessors([...professors.filter((p) => p !== name.trim()), name.trim()]); setAddProfOpen(false)
   }
 
   const solSuffix = config?.naming?.solution_suffix || '_solution'
@@ -229,10 +272,8 @@ export default function Generate() {
           <Card>
             <CardHeader title="Paramètres" description="Ce qui apparaît sur la page couverture" />
             <CardBody className="space-y-4">
-              <Field label="Professeur">
-                <Select value={professor} onChange={setProfessor}
-                  options={(config?.professors ?? []).map((p) => ({ value: p, label: p }))}
-                  footer={<button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-primary hover:bg-muted cursor-pointer" onClick={() => setAddProfOpen(true)}><UserPlus className="h-4 w-4" />Ajouter un professeur</button>} />
+              <Field label={professors.length > 1 ? 'Professeurs' : 'Professeur'} hint={professors.length > 1 ? 'Tous les noms sont imprimés sur la page couverture, dans cet ordre.' : undefined}>
+                <ProfessorsPicker value={professors} onChange={pickProfessors} options={config?.professors ?? []} onNew={() => setAddProfOpen(true)} />
               </Field>
               <Field label="Cours">
                 <Select value={course} onChange={setCourse}

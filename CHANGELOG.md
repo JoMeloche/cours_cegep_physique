@@ -25,6 +25,10 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   Moodle donne les dates de chaque groupe (dérogations de groupe dans Moodle). Les fichiers d'un seul groupe gardent
   leur format ; un fichier à plusieurs groupes utilise `groups:`.
   Several groups per course: shared sessions, per-group weekly schedule and dates; per-group quiz dates in the Moodle export.
+- **Plusieurs professeurs par examen** (écran Générer) : choisissez un ou plusieurs professeurs ; tous les noms
+  s'impriment sur la page couverture (« Professeurs : A, B et C »). Le choix est retenu par cours dans le navigateur.
+  Le mot au pluriel se règle dans Paramètres > Page couverture. En ligne de commande, répétez `--professor`.
+  Several teachers per exam, all printed on the cover page.
 - **Cours Moodle** (bouton « Moodle » de l'écran Échéancier) : tout le cours dans une sauvegarde Moodle (`.mbz`) à
   restaurer (Administration du cours › Restauration). Une section par semaine, « Semaine 3 (31 août – 4 septembre) »,
   avec les séances de la semaine (date, période, local, notions, activité) et un encadré « À faire » (quiz à faire,

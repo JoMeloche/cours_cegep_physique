@@ -18,7 +18,7 @@ export interface Config {
   default_versions: number
   naming: { file_pattern: string; solution_suffix: string; exam_label: string; version_label: string }
   sessions: Record<string, number[]>
-  cover: { instructions: string; note: string; professor_label: string; name_label: string }
+  cover: { instructions: string; note: string; professor_label: string; professors_label?: string; name_label: string }
 }
 export interface QuestionSummary {
   id: string; course: string; topic: string; name: string; title: string; type: QType; points: number
@@ -53,7 +53,7 @@ export interface Plan {
   versions: { number: number; basename: string; placed: Placed[] }[]
 }
 export interface ExamRequest {
-  course: string; exam_number: ExamId; date: string; professor: string; duration_min: number; n_versions: number
+  course: string; exam_number: ExamId; date: string; professors: string[]; duration_min: number; n_versions: number
   mode: 'same' | 'different'; seed?: number; locks?: Record<string, string>; exam_def?: ExamDef
   shuffle_conceptual?: boolean; shuffle_choices?: boolean; include_shared?: boolean
 }
@@ -62,7 +62,7 @@ export interface TestResult { problems: string[]; pdf: string | null; draws: Rec
 
 export interface ExportItem {
   course: string; name: string; files: string[]; folder: string; modified: string
-  date?: string; professor?: string; n_versions?: number | null
+  date?: string; professor?: string; professors?: string[]; n_versions?: number | null
   pairs?: { exam: string | null; solution: string | null }[]
 }
 
