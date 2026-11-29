@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { shareApi, type Person, type Share } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
-/** Share one question (target = its id), one lab (target = 'lab:<course>/<name>') or the whole bank (target = '*'). */
+/** Share one question (target = its id), one lab ('lab:<course>/<name>'), a course ('cours:<course>/<name>') or the whole bank ('*'). */
 export function ShareDialog({ target, title, open, onOpenChange, onChanged }: {
   target: string; title: string; open: boolean; onOpenChange: (v: boolean) => void; onChanged?: () => void
 }) {
@@ -30,7 +30,7 @@ export function ShareDialog({ target, title, open, onOpenChange, onChanged }: {
   }, [open, target])
 
   const current = shares?.find((s) => s.target === target)
-  const whole = target !== '*' ? shares?.find((s) => s.target === '*') : undefined
+  const whole = target !== '*' && !target.includes(':') ? shares?.find((s) => s.target === '*') : undefined
   const shown = useMemo(() => {
     const f = filter.trim().toLowerCase()
     return f ? people.filter((p) => (p.name + ' ' + p.email).toLowerCase().includes(f)) : people
@@ -54,7 +54,9 @@ export function ShareDialog({ target, title, open, onOpenChange, onChanged }: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={target === '*' ? 'Partager toute ma banque' : `Partager « ${title} »`}
-      description={target.startsWith('lab:')
+      description={target.startsWith('cours:')
+        ? "Les personnes choisies voient votre échéancier, son calendrier, vos structures d'examen, les questions, labos et quiz du cours, et peuvent tout copier dans leur banque pour l'adapter. Vos fichiers ne changent pas."
+        : target.startsWith('lab:')
         ? "Les personnes choisies voient le laboratoire en lecture seule, peuvent le copier dans leur banque et le lier à leurs échéanciers."
         : target === '*' ? "Les personnes choisies voient vos questions et vos laboratoires en lecture seule et peuvent les copier dans leur banque."
         : "Les personnes choisies voient la question en lecture seule, peuvent la copier dans leur banque et l'utiliser dans leurs examens."}>

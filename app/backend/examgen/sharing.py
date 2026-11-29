@@ -19,13 +19,24 @@ from .library import Library
 from .model import Question
 
 SUFFIX = "__p"
-# Other things a teacher can share, as "<kind>:<course>/<name>" (e.g. "lab:203-SN3-RE/transferts_chaleur").
+# Share targets other than questions: "<kind>:<course>/<name>", e.g. "cours:203-SN3-RE/A26-g2" (an échéancier and
+# everything it uses), "lab:203-SN3-RE/pendule". The whole-bank share ('*') does not cover courses.
 PREFIXED_TARGETS = {"cours", "lab", "quiz"}
 
 
-def is_prefixed_target(target: str) -> bool:
+def split_target(target: str) -> tuple[str, str, str] | None:
+    """'cours:203-SN3-RE/A26-g2' -> ('cours', '203-SN3-RE', 'A26-g2'); None for '*' and question ids."""
     kind, sep, rest = target.partition(":")
-    return bool(sep) and kind in PREFIXED_TARGETS and rest.count("/") == 1
+    if not sep or kind not in PREFIXED_TARGETS or rest.count("/") != 1:
+        return None
+    course, name = rest.split("/")
+    if not course or not name:
+        return None
+    return kind, course, name
+
+
+def course_target(course: str, name: str) -> str:
+    return f"cours:{course}/{name}"
 
 
 def shared_id(qid: str, owner_id: int) -> str:
@@ -55,8 +66,8 @@ def my_shares(owner: auth.User) -> list[dict[str, Any]]:
 def set_share(owner: auth.User, target: str, audience: str, user_ids: list[int]) -> dict[str, Any]:
     if audience not in {"all", "users"}:
         raise auth.AuthError(400, "Audience invalide")
-    if target != "*" and not is_prefixed_target(target) and target.count("/") != 2:
-        raise auth.AuthError(400, "Question invalide")
+    if target != "*" and target.count("/") != 2 and not split_target(target):
+        raise auth.AuthError(400, "Partage invalide")
     s = auth.store()
     ids = sorted({int(u) for u in user_ids if int(u) != owner.id})
     if audience == "users":
@@ -96,6 +107,29 @@ def visible_shares(viewer: auth.User) -> dict[int, set[str]]:
     for owner, target in rows:
         out.setdefault(owner, set()).add(target)
     return out
+
+
+def shared_courses(viewer: auth.User) -> list[tuple[auth.User, str, str]]:
+    """(owner, course, échéancier name) of every course colleagues shared with `viewer`."""
+    s = auth.store()
+    out = []
+    for owner_id, targets in visible_shares(viewer).items():
+        owner = s.user_by_id(owner_id)
+        if not owner:
+            continue
+        for t in sorted(targets):
+            st = split_target(t)
+            if st and st[0] == "cours":
+                out.append((owner, st[1], st[2]))
+    return out
+
+
+def can_see(viewer: auth.User, owner_id: int, target: str) -> bool:
+    return target in visible_shares(viewer).get(owner_id, set())
+
+
+def owner_library(owner: auth.User) -> Library:
+    return _owner_lib(auth.library_root(owner))
 
 
 def directory(viewer: auth.User) -> list[dict[str, Any]]:

@@ -374,15 +374,24 @@ def put_share(payload: dict[str, Any] = Body(...)):
     try:
         u = _sharer()
         target = _str(payload, "target", 400)
-        if target.startswith("lab:"):
+        prefixed = sharing.split_target(target)
+        if prefixed and prefixed[0] == "cours":
+            from .api import own_lib
+            from .planner import PlanError, PlanStore
+            try:
+                found = PlanStore(own_lib().root).plan_path(prefixed[1], prefixed[2]).exists()
+            except PlanError:
+                found = False
+            if not found:
+                raise AuthError(404, "Échéancier introuvable dans votre banque")
+        elif prefixed and prefixed[0] == "lab":
             from .api import own_lib
             from .labs import LabError, LabStore
-            course, _, name = target[4:].partition("/")
             try:
-                LabStore(own_lib().root).get(course, name)
+                LabStore(own_lib().root).get(prefixed[1], prefixed[2])
             except (FileNotFoundError, LabError) as exc:
                 raise AuthError(404, "Laboratoire introuvable dans votre banque") from exc
-        elif target != "*" and not sharing.is_prefixed_target(target):
+        elif target != "*" and not prefixed:
             from .api import own_lib
             try:
                 own_lib().get(target)

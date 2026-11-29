@@ -89,12 +89,37 @@ export interface PlanSession {
   lab?: string; lab_number?: number | null
   /** « travail à remettre » variant of the lab, 'aucun', or empty for the lab's default */
   remettre?: string; remettre_text?: string; remettre_date?: string | null
+  /** Other keys (quiz, …) are kept as they are. */
+  [key: string]: unknown
 }
 export interface CoursePlan {
   course: string; name: string; calendar: string; title?: string; group?: string; intro?: string
   meetings: Meeting[]; sessions: PlanSession[]
 }
-export interface PlanSummary { course: string; name: string; calendar?: string; title?: string; group?: string; n_sessions?: number; error?: string }
+export interface PlanSummary { course: string; name: string; calendar?: string; title?: string; group?: string; n_sessions?: number; error?: string; my_share?: 'all' | 'users' | null }
+
+/* ---------- whole courses: .cours files, duplicates, sharing */
+export interface CoursePackSummary {
+  course: string; name: string; title: string; calendar: string; calendar_title: string; author: string; created: string
+  app_version: string; contents: Record<string, number>; course_info: CourseInfo
+}
+export interface ImportReport {
+  course: string; name: string; renamed_plan: boolean; course_added?: boolean; warnings: string[]
+  calendar: { code: string; original: string; status: 'added' | 'same' | 'renamed' }
+  exams: { added: string[]; same: string[]; kept: string[]; replaced: string[] }
+  questions: { added: number; same: number; renamed: string[] }
+  figures: { added: number; same: number; kept: string[] }
+  files: { added: number; same: number; kept: string[] }
+}
+export interface SharedCourse {
+  owner_id: number; owner: string; course: string; name: string; title?: string; group?: string
+  calendar: { code: string; title?: string; start?: string }; n_sessions: number
+}
+export interface SharedCourseView {
+  owner: string; plan: CoursePlan; calendar: SemesterCalendar | null; summary: CoursePackSummary; report: ImportReport
+}
+export const courseTarget = (course: string, name: string) => `cours:${course}/${name}`
+export const courseExportUrl = (course: string, name: string) => `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}/export`
 export interface ScheduleRow {
   date: string; end: string | null; date_label: string; weekday: Weekday; week: number
   status: 'class' | 'off' | 'cancelled' | 'free' | 'final'; kind: MeetingKind | 'final' | ''; number: number
@@ -174,6 +199,16 @@ async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
   return data as T
 }
 
+async function upload<T>(url: string, file: File, fields: Record<string, string> = {}): Promise<T> {
+  const fd = new FormData(); fd.append('file', file)
+  for (const [k, v] of Object.entries(fields)) fd.append(k, v)
+  const r = await fetch(url, { method: 'POST', body: fd, credentials: 'same-origin', headers: headersFor('POST', false) })
+  let data = null
+  try { data = await r.json() } catch { data = null }
+  if (!r.ok) throw new ApiError(typeof data?.detail === 'string' ? data.detail : `Erreur ${r.status}`, r.status, data)
+  return data as T
+}
+
 const enc = (id: string) => id.split('/').map(encodeURIComponent).join('/')
 
 export const api = {
@@ -225,6 +260,18 @@ export const api = {
     if (!r.ok) { let m = `Erreur ${r.status}`; try { m = (await r.json()).detail ?? m } catch { /* not JSON */ } throw new ApiError(m, r.status, null) }
     return r.blob()
   },
+  duplicatePlan: (course: string, name: string, newName: string, calendar?: string) =>
+    req<CoursePlan>('POST', `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}/duplicate`, { name: newName, calendar }),
+  exportCourseFile: (course: string, name: string) =>
+    req<{ path: string; name: string }>('POST', `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}/export-file`, {}),
+  inspectCourse: (file: File) => upload<{ summary: CoursePackSummary; report: ImportReport }>('/api/course-packs/inspect', file),
+  importCourse: (file: File, opts: { name?: string; replace_exams?: boolean }) =>
+    upload<ImportReport>('/api/course-packs/import', file, { name: opts.name ?? '', replace_exams: opts.replace_exams ? 'true' : 'false' }),
+  sharedCourses: () => req<SharedCourse[]>('GET', '/api/shared-courses'),
+  sharedCourse: (c: { owner_id: number; course: string; name: string }) =>
+    req<SharedCourseView>('GET', `/api/shared-courses/${c.owner_id}/${encodeURIComponent(c.course)}/${encodeURIComponent(c.name)}`),
+  copySharedCourse: (p: { owner_id: number; course: string; name: string; new_name?: string; replace_exams?: boolean }) =>
+    req<ImportReport>('POST', '/api/shared-courses/copy', p),
   uploadFigure: async (file: File) => {
     const fd = new FormData(); fd.append('file', file)
     const r = await fetch('/api/figures', { method: 'POST', body: fd, headers: headersFor('POST', false) })

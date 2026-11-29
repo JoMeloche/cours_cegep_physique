@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
-  AlertTriangle, ArrowDown, ArrowUp, CalendarDays, Copy, ExternalLink, FileArchive, FileDown, FlaskConical, GraduationCap,
-  Loader2, Plus, Save, Sparkles, Trash2, X,
+  AlertTriangle, ArrowDown, ArrowUp, CalendarDays, Copy, CopyPlus, Download, ExternalLink, FileArchive, FileDown, FileUp, FlaskConical,
+  GraduationCap, Loader2, Plus, Save, Share2, Sparkles, Trash2, UserRound, X,
 } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
@@ -13,9 +13,12 @@ import { Field, Input, Textarea } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Segmented } from '@/components/ui/switch'
 import { PdfView } from '@/components/PdfView'
+import { ShareDialog } from '@/components/ShareDialog'
+import { DuplicateDialog, ImportCourseDialog, SharedCoursesDialog } from '@/components/CourseDialogs'
+import { useAuth } from '@/lib/auth'
 import {
-  api, type CalendarSummary, type Course, type CoursePlan, type ExamId, type LabSummary, type Meeting, type MeetingKind,
-  type PlanLabUse, type PlanSession, type PlanSummary, type Schedule, type ScheduleRow, type SemesterCalendar, type Weekday,
+  api, courseExportUrl, courseTarget, type CalendarSummary, type Course, type CoursePlan, type ExamId, type LabSummary, type Meeting,
+  type MeetingKind, type PlanLabUse, type PlanSession, type PlanSummary, type Schedule, type ScheduleRow, type SemesterCalendar, type Weekday,
 } from '@/lib/api'
 import { cn, examLabel } from '@/lib/utils'
 
@@ -46,6 +49,10 @@ export default function Planner() {
   const [labBusy, setLabBusy] = useState<string | null>(null)
   const [pdf, setPdf] = useState<string | null>(null)
   const [newOpen, setNewOpen] = useState(false)
+  const [dialog, setDialog] = useState<'duplicate' | 'import' | 'shared' | 'share' | null>(null)
+  const [desktop, setDesktop] = useState(false)
+  const { state: auth } = useAuth()
+  useEffect(() => { api.health().then((h) => setDesktop(h.desktop)).catch(() => {}) }, [])
 
   async function refreshLists() {
     const [ps, cs] = await Promise.all([api.plans(), api.calendars()])
@@ -67,6 +74,22 @@ export default function Planner() {
       setPlan(p)
       setCalendar(await api.calendar(p.calendar).catch(() => null))
       setDirty({ plan: false, calendar: false })
+    } catch (e) { toast.error((e as Error).message) }
+  }
+
+  async function openNew(course: string, name: string) {
+    await refreshLists()
+    await open(course, name)
+  }
+
+  async function exportCourse() {
+    if (!plan) return
+    if (isDirty) toast.info("Le fichier contient la dernière version enregistrée.")
+    if (!desktop) { window.location.href = courseExportUrl(plan.course, plan.name); return }
+    try {
+      const f = await api.exportCourseFile(plan.course, plan.name)
+      toast.success(`Cours exporté : ${f.name}`)
+      api.open(f.path, true).catch(() => {})
     } catch (e) { toast.error((e as Error).message) }
   }
 
@@ -163,12 +186,23 @@ export default function Planner() {
             <Select aria-label="Échéancier" value={plan ? planKey(plan) : undefined} placeholder="Choisir un échéancier"
               onChange={(v) => { const [c, ...n] = v.split('/'); if (!isDirty || confirm('Abandonner les modifications non enregistrées ?')) open(c, n.join('/')) }}
               options={plans.filter((p) => !p.error).map((p) => ({ value: planKey(p), label: `${p.course} · ${p.name}` }))}
-              footer={<button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted cursor-pointer" onClick={() => setNewOpen(true)}><Plus className="h-4 w-4" />Nouvel échéancier</button>} />
+              footer={<>
+                <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted cursor-pointer" onClick={() => setNewOpen(true)}><Plus className="h-4 w-4" />Nouvel échéancier</button>
+                <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted cursor-pointer" onClick={() => setDialog('import')}><FileUp className="h-4 w-4" />Importer un cours (.cours)</button>
+                {auth.sharing && <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted cursor-pointer" onClick={() => setDialog('shared')}><UserRound className="h-4 w-4" />Cours partagés avec moi</button>}
+              </>} />
           </div>
           {plan && <>
             {plan.sessions.some((s) => s.lab) && <Button variant="outline" onClick={labsZip} disabled={busy !== null} title="Tous les laboratoires liés, avec leur numéro, la session et la date de remise">
               {busy === 'zip' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileArchive className="h-4 w-4" />}Labos (ZIP)
             </Button>}
+            <Button variant="outline" onClick={() => setDialog('duplicate')} disabled={isDirty} title={isDirty ? 'Enregistrez d\'abord' : 'Dupliquer pour une autre session ou un autre groupe'}><CopyPlus className="h-4 w-4" />Dupliquer</Button>
+            {auth.sharing && (
+              <Button variant="outline" onClick={() => setDialog('share')} title="Partager ce cours avec des collègues">
+                <Share2 className="h-4 w-4" />{plans.find((p) => p.course === plan.course && p.name === plan.name)?.my_share ? 'Partagé' : 'Partager'}
+              </Button>
+            )}
+            <Button variant="outline" onClick={exportCourse} title="Tout le cours dans un fichier .cours : échéancier, calendrier, examens, questions, labos, quiz"><Download className="h-4 w-4" />Exporter</Button>
             <Button variant="outline" onClick={makePdf} disabled={busy !== null}>
               {busy === 'pdf' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}PDF
             </Button>
@@ -185,7 +219,11 @@ export default function Planner() {
             <CalendarDays className="mx-auto h-10 w-10 text-muted-foreground" />
             <h2 className="mt-3 text-lg font-semibold">Aucun échéancier</h2>
             <p className="mt-1 text-sm text-muted-foreground">Créez un échéancier pour un cours et une session : l'horaire de la semaine, puis les séances dans l'ordre.</p>
-            <Button className="mt-4" onClick={() => setNewOpen(true)}><Plus className="h-4 w-4" />Nouvel échéancier</Button>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <Button onClick={() => setNewOpen(true)}><Plus className="h-4 w-4" />Nouvel échéancier</Button>
+              <Button variant="outline" onClick={() => setDialog('import')}><FileUp className="h-4 w-4" />Importer un cours</Button>
+              {auth.sharing && <Button variant="outline" onClick={() => setDialog('shared')}><UserRound className="h-4 w-4" />Cours partagés avec moi</Button>}
+            </div>
           </div>
         </div>
       ) : (
@@ -219,6 +257,13 @@ export default function Planner() {
         description={labPdf && <a className="font-medium text-primary hover:underline" href={`/api/previews/${labPdf.pdf}.pdf`} download={labPdf.name}>Télécharger {labPdf.name}</a>}>
         {labPdf && <PdfView title="Laboratoire" url={`/api/previews/${labPdf.pdf}.pdf`} className="h-[70vh]" />}
       </Dialog>
+      <ImportCourseDialog open={dialog === 'import'} onOpenChange={(v) => setDialog(v ? 'import' : null)} onDone={openNew} />
+      {auth.sharing && <SharedCoursesDialog open={dialog === 'shared'} onOpenChange={(v) => setDialog(v ? 'shared' : null)} onDone={openNew} />}
+      {plan && <DuplicateDialog plan={plan} calendars={calendars} open={dialog === 'duplicate'} onOpenChange={(v) => setDialog(v ? 'duplicate' : null)} onDone={openNew} />}
+      {plan && auth.sharing && (
+        <ShareDialog open={dialog === 'share'} onOpenChange={(v) => setDialog(v ? 'share' : null)} target={courseTarget(plan.course, plan.name)}
+          title={`${plan.course} · ${plan.name}`} onChanged={refreshLists} />
+      )}
 
       <Dialog open={!!pdf} onOpenChange={(v) => !v && setPdf(null)} title="Échéancier (PDF)" className="max-w-5xl"
         description={pdf && <a className="font-medium text-primary hover:underline" href={`/api/previews/${pdf}.pdf`} download={`${plan?.course}_${plan?.name}_echeancier.pdf`}>Télécharger le PDF</a>}>

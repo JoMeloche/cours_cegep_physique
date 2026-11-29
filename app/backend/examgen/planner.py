@@ -229,6 +229,7 @@ class Session:
     remettre: str = ""            # « travail à remettre » variant of the lab, "aucun", or "" = the lab's default
     remettre_text: str = ""       # custom box text for this semester (replaces the variant's)
     remettre_date: dt.date | None = None  # due date; default = the next lab period after the lab
+    extra: dict[str, Any] = field(default_factory=dict)  # other keys (quiz, …), kept as they are
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "Session":
@@ -256,9 +257,10 @@ class Session:
         except (TypeError, ValueError) as exc:
             raise PlanError(f"Numéro de laboratoire invalide : {num!r}") from exc
         due = to_date(d["remettre_date"], "Date de remise") if d.get("remettre_date") else None
+        extra = {k: v for k, v in d.items() if k not in _SESSION_KEYS and isinstance(k, str)}
         return cls(kind, _text_list(d.get("topics")), str(d.get("activity") or "").strip(),
                    _text_list(d.get("due")), exam, str(d.get("note") or "").strip(), lab, lab_number,
-                   str(d.get("remettre") or "").strip(), str(d.get("remettre_text") or "").rstrip(), due)
+                   str(d.get("remettre") or "").strip(), str(d.get("remettre_text") or "").rstrip(), due, extra)
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {"kind": self.kind}
@@ -282,7 +284,12 @@ class Session:
                 out["remettre_text"] = self.remettre_text
             if self.remettre_date:
                 out["remettre_date"] = self.remettre_date.isoformat()
+        out.update(self.extra)
         return out
+
+
+_SESSION_KEYS = {"kind", "topics", "activity", "due", "exam", "note", "lab", "lab_number", "remettre", "remettre_text",
+                 "remettre_date"}
 
 
 @dataclass
