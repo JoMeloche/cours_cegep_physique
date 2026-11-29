@@ -14,8 +14,9 @@ from typing import Any
 
 from . import latex, values as V
 from .library import ExamDef, ExamSection, Library, exam_heading, exam_id
-from .model import Question
+from .model import GradeItem, Question
 from .solve import SolveError, solve_parts, auto_solution_tex
+from .values import fmt_sig
 
 MONTHS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre",
              "octobre", "novembre", "décembre"]
@@ -103,6 +104,11 @@ class ExamRequest:
     locks: dict[str, str] = field(default_factory=dict)       # slot key -> question id
     swaps: dict[str, str] = field(default_factory=dict)       # same as locks, applied once
     time_margin: float | None = None
+    makeup: bool = False          # examen de reprise: avoid every question of the regular exam of this session
+    print_copies: int = 0         # > 0: one print-ready PDF with the versions alternated, this many copies
+    duplex: bool = True           # in that PDF, each copy starts on a new sheet (blank page after odd page counts)
+    adapted: "AdaptOptions | None" = None   # copies for students with accommodations (SAIDE)
+    formula_sheet: bool | None = None       # None: as the exam structure says (include it when one exists)
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "ExamRequest":
@@ -120,12 +126,19 @@ class ExamRequest:
             exam_def=ExamDef.from_dict(ed) if isinstance(ed, dict) else ed,
             locks=dict(d.get("locks") or {}), swaps=dict(d.get("swaps") or {}),
             time_margin=d.get("time_margin"),
+            makeup=bool(d.get("makeup", False)),
+            print_copies=max(0, min(int(d.get("print_copies") or 0), 500)),
+            duplex=bool(d.get("duplex", True)),
+            adapted=AdaptOptions.from_dict(d["adapted"]) if isinstance(d.get("adapted"), dict) and
+            d["adapted"].get("enabled", True) else None,
+            formula_sheet=d.get("formula_sheet") if isinstance(d.get("formula_sheet"), bool) else None,
         )
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
         d["date"] = self.date.isoformat()
         d["exam_def"] = self.exam_def.to_dict() if self.exam_def else None
+        d["adapted"] = self.adapted.to_dict() if self.adapted else None
         d["professor"] = self.professor  # older readers of record.json
         return d
 
@@ -133,6 +146,38 @@ class ExamRequest:
     def professor(self) -> str:
         """The teachers as one line: "A", "A et B", "A, B et C"."""
         return join_names(self.professors)
+
+
+@dataclass
+class AdaptOptions:
+    """Adapted copies (services adaptés / SAIDE): more time, larger print, a plainer font, more space."""
+    extra_time: int = 33          # percent of the exam's duration added for these students
+    font_size: int = 14           # points (the regular copy is 11 pt)
+    sans: bool = True             # sans-serif text, often easier to read for dyslexic students
+    spacing: float = 1.5          # line spacing
+    one_per_page: bool = True     # every question on its own page, conceptual ones too
+    versions: list[int] = field(default_factory=list)   # versions to adapt; empty: all of them
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> "AdaptOptions":
+        def num(k: str, default: float, lo: float, hi: float) -> float:
+            try:
+                v = float(str(d.get(k, default)).replace(",", "."))
+            except ValueError:
+                v = default
+            return min(max(v, lo), hi)
+        return cls(extra_time=int(num("extra_time", 33, 0, 200)), font_size=int(num("font_size", 14, 10, 24)),
+                   sans=bool(d.get("sans", True)), spacing=num("spacing", 1.5, 1, 2.5),
+                   one_per_page=bool(d.get("one_per_page", True)),
+                   versions=sorted({int(v) for v in d.get("versions") or [] if str(v).isdigit()}))
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    def duration(self, minutes: int) -> int:
+        """Adapted duration, rounded up to 5 minutes."""
+        m = minutes * (1 + self.extra_time / 100)
+        return int(-(-m // 5) * 5)
 
 
 @dataclass
@@ -168,10 +213,11 @@ class ExamPlan:
     seed: int
     versions: list[VersionPlan]
     warnings: list[str] = field(default_factory=list)
+    excluded: int = 0             # make-up exam: questions of the regular exam that were set aside
 
     def to_dict(self, lib: Library | None = None) -> dict[str, Any]:
         out = {"request": self.request.to_dict(), "exam_def": self.exam_def.to_dict(), "seed": self.seed,
-               "warnings": self.warnings, "versions": []}
+               "warnings": self.warnings, "excluded": self.excluded, "versions": []}
         for v in self.versions:
             items = []
             for p in v.placed:
@@ -185,9 +231,8 @@ class ExamPlan:
                         pass
                 items.append(item)
             out["versions"].append({"number": v.number, "placed": items,
-                                    "basename": exam_basename(self.request.course, self.request.exam_number,
-                                                              self.request.date, v.number,
-                                                              lib.config if lib is not None else None)})
+                                    "basename": version_basename(self.request, v.number,
+                                                                 lib.config if lib is not None else None)})
         return out
 
 
@@ -286,7 +331,7 @@ def _choice_shuffle(q: Question, rng: random.Random, shuffle: bool) -> tuple[lis
 def plan_exam(lib: Library, req: ExamRequest) -> ExamPlan:
     ed = req.exam_def or lib.exam_def(req.course, req.exam_number)
     ed.duration_min = req.duration_min
-    seed = req.seed if req.seed is not None else random.randrange(1, 2**31)
+    seed = int(req.seed) if req.seed not in (None, "") else new_seed()
     rng = random.Random(seed)
     margin = req.time_margin if req.time_margin is not None else float(lib.config.get("time_margin", 0.2))
     target = req.duration_min * (1 - margin)
@@ -305,18 +350,29 @@ def plan_exam(lib: Library, req: ExamRequest) -> ExamPlan:
                     out[slot] = v
         return out
 
+    regular: set[str] = makeup_exclusions(lib, req) if req.makeup else set()
+    if req.makeup and not regular:
+        warnings.append("Reprise : aucun examen régulier exporté pour cette session n'a été trouvé ; "
+                        "les questions récentes sont évitées, sans exclusion.")
     picks_per_version: list[dict[str, Question]] = []
     if req.mode == "different":
-        seen: set[str] = set()
+        seen: set[str] = set(regular)
         for n in range(1, req.n_versions + 1):
             chosen, w = pick_questions(lib, slots, req.course, rng, target, version_locks(n), seen, usage)
             warnings += w
             seen |= {q.id for q in chosen.values()}
             picks_per_version.append(chosen)
     else:
-        chosen, w = pick_questions(lib, slots, req.course, rng, target, version_locks(1), set(), usage)
+        chosen, w = pick_questions(lib, slots, req.course, rng, target, version_locks(1), set(regular), usage)
         warnings += w
         picks_per_version = [chosen] * req.n_versions
+    if regular:
+        pinned = {k for n in range(1, req.n_versions + 1) for k in version_locks(n)}
+        for chosen in picks_per_version:
+            for key, q in chosen.items():
+                if q.id in regular and key not in pinned:
+                    warnings.append(f"Reprise : pas assez de questions inédites pour « {q.topic.replace('_', ' ')} » ; "
+                                    f"« {q.title} » de l'examen régulier est reprise avec d'autres valeurs.")
 
     history: dict[str, list[dict[str, Any]]] = {}
     versions: list[VersionPlan] = []
@@ -345,7 +401,33 @@ def plan_exam(lib: Library, req: ExamRequest) -> ExamPlan:
                 for i, p in zip(idx, items):
                     placed[i] = p
         versions.append(VersionPlan(vi, placed))
-    return ExamPlan(req, ed, seed, versions, sorted(set(warnings)))
+    return ExamPlan(req, ed, seed, versions, sorted(set(warnings)), excluded=len(regular))
+
+
+def new_seed() -> int:
+    """A six-digit draw number: short enough to write down and type back."""
+    return random.randrange(100000, 1000000)
+
+
+def usage_tag(lib: Library, req: ExamRequest, *, makeup: bool | None = None) -> str:
+    tag = f"Examen_{req.exam_number}_{session_code(req.date, lib.config.get('sessions'))}"
+    return tag + "_reprise" if (req.makeup if makeup is None else makeup) else tag
+
+
+def makeup_exclusions(lib: Library, req: ExamRequest) -> set[str]:
+    """Questions of the regular exam (and earlier make-ups) of the same course, exam and session."""
+    tags = {usage_tag(lib, req, makeup=False), usage_tag(lib, req, makeup=True)}
+    out = {qid for qid, entries in load_usage(lib).items()
+           for e in entries if e.get("exam") in tags and e.get("course") == req.course}
+    folder = export_dir(lib, req)
+    for rec in (folder / "record.json", folder / "record_reprise.json"):
+        if rec.is_file():
+            try:
+                data = json.loads(rec.read_text(encoding="utf-8"))
+                out |= {it["question_id"] for v in data.get("versions") or [] for it in v.get("placed") or []}
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+    return out
 
 
 def alternatives(lib: Library, ed: ExamDef, course: str, slot_key: str, exclude: set[str]) -> list[Question]:
@@ -428,7 +510,100 @@ def logo_tex(lib: Library) -> str:
     return ""
 
 
-def build_document(lib: Library, plan: ExamPlan, vp: VersionPlan, *, with_solutions: bool) -> tuple[str, list[str]]:
+def scaled_bareme(q: Question, points: float) -> list[GradeItem]:
+    """The question's barème, scaled when the exam gives the question other points than the bank."""
+    if not q.bareme:
+        return []
+    total = sum(b.points for b in q.bareme)
+    if total <= 0 or abs(total - points) < 1e-9:
+        return list(q.bareme)
+    out = [GradeItem(b.part, round(b.points * points / total * 2) / 2, b.note) for b in q.bareme]
+    out[-1].points = round(points - sum(b.points for b in out[:-1]), 2)   # keep the exact total
+    return out
+
+
+def _part_label(part: str) -> str:
+    p = latex_escape(part)
+    return f"{p})" if len(part) <= 2 and part.isalnum() else p
+
+
+def bareme_line(items: list[GradeItem]) -> str:
+    """One line under a question on the student's copy: « Barème : a) 5 pts · b) 10 pts »."""
+    if not items:
+        return ""
+    bits = r" \quad ".join(rf"{_part_label(b.part)}~{_fmt_points(b.points)}~pt{'s' if b.points >= 2 else ''}"
+                           for b in items)
+    return rf"\par\medskip{{\small\textit{{Barème :}} {bits}}}\par"
+
+
+def bareme_table(items: list[GradeItem], disp: dict[str, str], si: dict[str, str]) -> str:
+    """The grading scale in the solutionnaire, with what earns the points."""
+    if not items:
+        return ""
+    rows = [rf"{_part_label(b.part)} & {_fmt_points(b.points)} & {latex.substitute(b.note, disp, si) if b.note else ''} \\ \hline"
+            for b in items]
+    return (r"\par\medskip\noindent{\small\begin{tabular}{|l|r|p{0.7\linewidth}|}\hline" "\n"
+            r"\textbf{Partie} & \textbf{Points} & \textbf{Critères} \\ \hline" "\n" + "\n".join(rows) + "\n"
+            r"\end{tabular}}\par")
+
+
+def footer_tex(lib: Library, plan: ExamPlan, vp: VersionPlan, *, adapted: bool = False, solution: bool = False) -> str:
+    """Course, exam, version and « Page 3 de 7 » at the bottom of every page (exam document class)."""
+    if not (lib.config.get("print") or {}).get("footer", True):
+        return ""
+    req = plan.request
+    naming = lib.config.get("naming") or {}
+    heading = exam_heading(req.exam_number, latex_escape(plan.exam_def.title), naming.get("exam_label", "Examen"))
+    if req.makeup:
+        ver = "Reprise" + (f" {vp.number}" if len(plan.versions) > 1 else "")
+    else:
+        ver = f"{naming.get('version_label', 'Version')} {vp.number}"
+    if adapted:
+        ver += " (copie adaptée)"
+    if solution:
+        ver += " · Solutionnaire"
+    left = f"{latex_escape(printed_code(req.course, lib.config))} · {heading}"
+    return ("\\ifdefined\\footer\n\\pagestyle{headandfoot}\n"
+            rf"\footer{{\small {left}}}{{}}{{\small {ver} · Page \thepage\ de \numpages}}" "\n\\fi\n")
+
+
+def adapted_preamble(a: AdaptOptions) -> str:
+    lines = [r"\usepackage{scrextend}", rf"\changefontsizes{{{a.font_size}pt}}"]
+    if a.sans:
+        lines.append(r"\renewcommand{\familydefault}{\sfdefault}")
+    if a.spacing and a.spacing != 1:
+        lines.append(rf"\linespread{{{a.spacing:g}}}")
+    return "\n".join(lines) + "\n"
+
+
+def formula_sheet_tex(lib: Library, plan: ExamPlan) -> str:
+    """The course's (or this exam's) aide-mémoire, on its own page at the end of the copy."""
+    req = plan.request
+    want = req.formula_sheet if req.formula_sheet is not None else plan.exam_def.formula_sheet
+    if not want:
+        return ""
+    text = lib.formula_sheet(req.course, req.exam_number)
+    if not text or not text.strip():
+        return ""
+    return "\n".join([r"\newpage", r"\section*{Aide-mémoire}", text.strip()])
+
+
+def version_basename(req: ExamRequest, number: int, cfg: dict | None = None) -> str:
+    """File name of one version: the configured pattern, or « …_reprise » for a make-up exam."""
+    if req.makeup:
+        prefix = f"{printed_code(req.course, cfg)}_Examen_{req.exam_number}_{session_code(req.date, (cfg or {}).get('sessions'))}"
+        return re.sub(r'[<>:"/\\|?*]+', "-", f"{prefix}_reprise" + (str(number) if number > 1 else ""))
+    return exam_basename(req.course, req.exam_number, req.date, number, cfg)
+
+
+def exam_prefix(lib: Library, req: ExamRequest) -> str:
+    """Name shared by the exam's extra files: 203-NYC-05_Examen_1_A26 (+ _reprise)."""
+    base = f"{printed_code(req.course, lib.config)}_Examen_{req.exam_number}_{session_code(req.date, lib.config.get('sessions'))}"
+    return re.sub(r'[<>:"/\\|?*]+', "-", base + ("_reprise" if req.makeup else ""))
+
+
+def build_document(lib: Library, plan: ExamPlan, vp: VersionPlan, *, with_solutions: bool,
+                   adapted: AdaptOptions | None = None) -> tuple[str, list[str]]:
     req, ed = plan.request, plan.exam_def
     cfg = lib.config
     course_cfg = (cfg.get("courses") or {}).get(req.course, {})
@@ -436,8 +611,21 @@ def build_document(lib: Library, plan: ExamPlan, vp: VersionPlan, *, with_soluti
     total = sum(p.points for p in vp.placed)
     naming = cfg.get("naming") or {}
     cover = cfg.get("cover") or {}
+    printing = cfg.get("print") or {}
+    duration = duration_text(req.duration_min)
+    if adapted:
+        duration = f"{duration_text(adapted.duration(req.duration_min))} (temps adapté)"
+    banner = ""
+    if with_solutions:
+        banner = r"\\[0.3cm]\Large\textbf{SOLUTIONNAIRE}"
+        if printing.get("seed_on_solution", True):
+            banner += rf"\\[0.15cm]\normalsize\textmd{{N\textsuperscript{{o}} de tirage : {plan.seed}}}"
+    version_label = naming.get("version_label", "Version")
+    version = str(vp.number)
+    if req.makeup:
+        version_label, version = "Reprise", (str(vp.number) if len(plan.versions) > 1 else "")
     fields = {
-        "version": str(vp.number),
+        "version": version,
         "school": cfg.get("school", ""),
         "course": latex_escape(printed_code(req.course, cfg)),
         "course_title": course_cfg.get("title", ""),
@@ -445,14 +633,14 @@ def build_document(lib: Library, plan: ExamPlan, vp: VersionPlan, *, with_soluti
         "date_long": date_long_fr(req.date),
         # each name stays on one line when several teachers wrap onto a second line
         "professor": join_names([rf"\mbox{{{latex_escape(n)}}}" for n in req.professors]),
-        "duration": duration_text(req.duration_min),
+        "duration": duration,
         "exam_number": str(req.exam_number),
         "exam_heading": exam_heading(req.exam_number, latex_escape(ed.title), naming.get("exam_label", "Examen")),
         "total": _fmt_points(total),
         "summary": _summary_text(ed, vp.placed, lib),
-        "solution_banner": r"\\[0.3cm]\Large\textbf{SOLUTIONNAIRE}" if with_solutions else "",
+        "solution_banner": banner,
         "exam_label": naming.get("exam_label", "Examen"),
-        "version_label": naming.get("version_label", "Version"),
+        "version_label": version_label,
         "professor_label": _professor_label(cover, len(req.professors)),
         "name_label": cover.get("name_label", "NOM"),
         "instructions": cover.get("instructions", ""),
@@ -462,9 +650,15 @@ def build_document(lib: Library, plan: ExamPlan, vp: VersionPlan, *, with_soluti
     cover_tex = lib.template("cover.tex", req.course)
     # covers written before named/final exams print "<<exam_label>> \#<<exam_number>>"
     cover_tex = cover_tex.replace(r"<<exam_label>> \#<<exam_number>>", "<<exam_heading>>")
-    out = [latex.fill(lib.template("preamble.tex", req.course), fields), r"\begin{document}",
-           latex.fill(cover_tex, fields)]
+    if req.makeup and len(plan.versions) == 1:
+        cover_tex = cover_tex.replace("<<version_label>> <<version>>", "<<version_label>>")
+    preamble = latex.fill(lib.template("preamble.tex", req.course), fields)
+    preamble += "\n" + footer_tex(lib, plan, vp, adapted=bool(adapted), solution=with_solutions)
+    if adapted:
+        preamble += adapted_preamble(adapted)
+    out = [preamble, r"\begin{document}", latex.fill(cover_tex, fields)]
     figures: list[str] = []
+    show_bareme = printing.get("bareme_on_copy", True)
     for si, sec in enumerate(ed.sections):
         items = [p for p in vp.placed if p.section == si]
         if not items:
@@ -483,15 +677,145 @@ def build_document(lib: Library, plan: ExamPlan, vp: VersionPlan, *, with_soluti
             else:
                 out.append(rf"\subsection{{(\rule{{1cm}}{{0.4pt}}/{_fmt_points(p.points)} points)}}")
             out.append(question_tex(q, p))
+            scale = scaled_bareme(q, p.points)
+            if scale and (show_bareme or with_solutions):
+                out.append(bareme_line(scale))
             if with_solutions:
                 out.append(r"\par\medskip\noindent\rule{\linewidth}{0.8pt}\par\textbf{\large Solution}\par")
                 out.append(solution_tex(q, p))
-            if sec.type != "conceptuel":
+                if scale:
+                    out.append(bareme_table(scale, V.formatted(q, p.values), V.formatted_si(q, p.values)))
+            if sec.type != "conceptuel" or (adapted and adapted.one_per_page):
                 out.append(r"\newpage")
         out.append(f"{latex.MARKER}")
     out.append(rf"\hfill \textbf{{Total : {_fmt_points(total)} points}}")
+    if not with_solutions:
+        sheet = formula_sheet_tex(lib, plan)
+        if sheet:
+            out.append(sheet)
     out.append(r"\end{document}")
     return "\n\n".join(out) + "\n", sorted(set(figures))
+
+
+# ------------------------------------------------------------------ answer key (clé de correction)
+def key_answers(q: Question, p: Placed) -> list[tuple[str, str]]:
+    """[(part, LaTeX answer)] for one placed question: the final values, or the letter for a conceptual one."""
+    if q.type == "conceptuel":
+        return [("", rf"\textbf{{\large {p.answer}}}" if p.answer else r"\textit{?}")]
+    if not q.parts:
+        return [("", r"\textit{voir le solutionnaire}")]
+    try:
+        results = solve_parts(q, p.values, with_latex=False)
+    except Exception as exc:  # noqa: BLE001 - shown in the key, never fatal
+        return [("", rf"\textit{{calcul impossible : {latex_escape(str(exc))[:80]}}}")]
+    sig = {pt.key: pt.sigfigs for pt in q.parts}
+    out = []
+    for r in results:
+        val = fmt_sig(r.value, sig.get(r.key, 3))
+        out.append((r.key, rf"\qty{{{val}}}{{{r.unit}}}" if r.unit else rf"\num{{{val}}}"))
+    return out
+
+
+def key_tex(lib: Library, plan: ExamPlan) -> str:
+    """One page (or a few) with every version side by side: the grader's answer key."""
+    req, ed = plan.request, plan.exam_def
+    cfg = lib.config
+    naming = cfg.get("naming") or {}
+    nv = len(plan.versions)
+    landscape = nv > 3
+    width = 25.0 if landscape else 18.0
+    first_cols = 0.7 + 4.2 + 1.0
+    col = max(2.4, (width - first_cols) / max(nv, 1) - 0.25)
+    heading = exam_heading(req.exam_number, latex_escape(ed.title), naming.get("exam_label", "Examen"))
+    if req.makeup:
+        heading += " --- Reprise"
+    vlabel = "Reprise" if req.makeup else naming.get("version_label", "Version")
+    head = " & ".join([r"\textbf{\#}", r"\textbf{Question}", r"\textbf{Pts}"] +
+                      [rf"\textbf{{{vlabel} {v.number}}}" for v in plan.versions])
+    rows: list[str] = []
+    n_rows = max((len(v.placed) for v in plan.versions), default=0)
+    last_section = None
+    for i in range(n_rows):
+        cells = [v.placed[i] if i < len(v.placed) else None for v in plan.versions]
+        first = next((c for c in cells if c), None)
+        if first is None:
+            continue
+        if first.section != last_section:
+            last_section = first.section
+            rows.append(rf"\multicolumn{{{3 + nv}}}{{l}}{{\rule{{0pt}}{{3ex}}\textbf{{{latex_escape(ed.sections[first.section].title)}}}}} \\ \hline")
+        ids = {c.question_id for c in cells if c}
+        same = len(ids) == 1
+        try:
+            title = latex_escape(lib.get(first.question_id).title) if same else r"\textit{selon la version}"
+        except KeyError:
+            title = latex_escape(first.question_id)
+        pts = {_fmt_points(c.points) for c in cells if c}
+        out_cells = []
+        for c in cells:
+            if c is None:
+                out_cells.append("")
+                continue
+            try:
+                q = lib.get(c.question_id)
+            except KeyError:
+                out_cells.append(r"\textit{question introuvable}")
+                continue
+            lines = [(rf"{_part_label(k)}~" if k else "") + a for k, a in key_answers(q, c)]
+            scale = scaled_bareme(q, c.points)
+            if scale and q.type != "conceptuel":
+                lines.append(r"{\scriptsize\textit{Barème : " + ", ".join(f"{_part_label(b.part)}~{_fmt_points(b.points)}" for b in scale) + "}}")
+            if not same:
+                lines.insert(0, rf"{{\scriptsize\textit{{{latex_escape(q.title)}}}}}")
+            out_cells.append(r"\newline ".join(lines))
+        rows.append(" & ".join([str(i + 1), title, "/".join(sorted(pts))] + out_cells) + r" \\ \hline")
+    cols = r"|p{0.5cm}|>{\raggedright\arraybackslash}p{4.0cm}|p{0.8cm}|" + "|".join([rf">{{\raggedright\arraybackslash}}p{{{col:.2f}cm}}"] * nv) + "|"
+    school = latex_escape(str(cfg.get("school") or ""))
+    return rf"""\documentclass[10pt]{{article}}
+\usepackage[T1]{{fontenc}}
+\usepackage[utf8]{{inputenc}}
+\usepackage{{lmodern}}
+\usepackage[french]{{babel}}
+\usepackage[letterpaper,{'landscape,' if landscape else ''}margin=1.5cm]{{geometry}}
+\usepackage{{amsmath,amssymb,longtable,array}}
+\usepackage{{siunitx}}
+\sisetup{{locale = FR, group-digits = none}}
+\setlength{{\parindent}}{{0pt}}
+\renewcommand{{\arraystretch}}{{1.3}}
+\pagestyle{{plain}}
+\begin{{document}}
+{{\small {school}\hfill {latex_escape(printed_code(req.course, cfg))} · {session_code(req.date, cfg.get('sessions'))}}}
+\begin{{center}}
+{{\Large\bfseries Clé de correction --- {heading}}}\\[3pt]
+{{\small {date_long_fr(req.date)} · {nv} version{'s' if nv > 1 else ''} · N\textsuperscript{{o}} de tirage : {plan.seed}}}
+\end{{center}}
+\begin{{longtable}}{{{cols}}}
+\hline
+{head} \\ \hline
+\endhead
+{chr(10).join(rows)}
+\end{{longtable}}
+{{\footnotesize Réponses finales calculées pour les valeurs de chaque version ; la démarche complète est dans les solutionnaires.}}
+\end{{document}}
+"""
+
+
+# ------------------------------------------------------------------ print-ready bundle
+def print_bundle(version_pdfs: list[Path], copies: int, dest: Path, *, duplex: bool = True) -> Path:
+    """All copies in one PDF, versions alternated (v1, v2, v3, v1…) so they come out ready to hand out by seat.
+    With duplex, a version with an odd number of pages gets a blank page so the next copy starts on a new sheet."""
+    from pypdf import PdfReader, PdfWriter
+    readers = [PdfReader(str(p)) for p in version_pdfs]
+    w = PdfWriter()
+    for i in range(copies):
+        r = readers[i % len(readers)]
+        for page in r.pages:
+            w.add_page(page)
+        if duplex and len(r.pages) % 2:
+            box = r.pages[-1].mediabox
+            w.add_blank_page(width=float(box.width), height=float(box.height))
+    with open(dest, "wb") as f:
+        w.write(f)
+    return dest
 
 
 # ------------------------------------------------------------------ export
@@ -514,25 +838,45 @@ def export_exam(lib: Library, plan: ExamPlan, *, record_usage: bool = True, keep
     cfg = lib.config.get("latex") or {}
     files: list[Path] = []
     warnings = list(plan.warnings)
+    exam_pdfs: list[Path] = []
+
+    def compile_into(tex: str, figs: list[str], tmpd: Path, name: str) -> Path:
+        if lib.config.get("logo"):
+            figs = figs + [Path(lib.config["logo"]).name]
+        missing = lib.copy_figures(figs, tmpd)
+        warnings.extend(f"Figure introuvable : {m}" for m in missing)
+        res = latex.compile_tex(tex, tmpd, name, engine=cfg.get("engine", "pdflatex"), engine_path=cfg.get("path", ""))
+        dest = folder / f"{name}.pdf"
+        shutil.copy2(res.pdf, dest)
+        files.append(dest)
+        if keep_tex:
+            (folder / "tex").mkdir(exist_ok=True)
+            (folder / "tex" / f"{name}.tex").write_text(tex, encoding="utf-8")
+        return dest
+
     with tempfile.TemporaryDirectory(prefix="examgen-") as tmp:
         tmpd = Path(tmp)
         for vp in plan.versions:
-            base = exam_basename(req.course, req.exam_number, req.date, vp.number, lib.config)
+            base = version_basename(req, vp.number, lib.config)
             for with_sol, suffix in ((False, ""), (True, solution_suffix(lib.config))):
                 tex, figs = build_document(lib, plan, vp, with_solutions=with_sol)
-                if lib.config.get("logo"):
-                    figs = figs + [Path(lib.config["logo"]).name]
-                missing = lib.copy_figures(figs, tmpd)
-                warnings += [f"Figure introuvable : {m}" for m in missing]
-                res = latex.compile_tex(tex, tmpd, base + suffix, engine=cfg.get("engine", "pdflatex"),
-                                        engine_path=cfg.get("path", ""))
-                dest = folder / f"{base}{suffix}.pdf"
-                shutil.copy2(res.pdf, dest)
-                files.append(dest)
-                if keep_tex:
-                    (folder / "tex").mkdir(exist_ok=True)
-                    (folder / "tex" / f"{base}{suffix}.tex").write_text(tex, encoding="utf-8")
-    record = folder / "record.json"
+                pdf = compile_into(tex, figs, tmpd, base + suffix)
+                if not with_sol:
+                    exam_pdfs.append(pdf)
+            a = req.adapted
+            if a and (not a.versions or vp.number in a.versions):
+                tex, figs = build_document(lib, plan, vp, with_solutions=False, adapted=a)
+                compile_into(tex, figs, tmpd, base + "_adapte")
+        if (lib.config.get("print") or {}).get("answer_key", True):
+            try:
+                compile_into(key_tex(lib, plan), [], tmpd, exam_prefix(lib, req) + "_cle")
+            except latex.LatexError as exc:
+                warnings.append(f"Clé de correction non produite : {exc}")
+    if req.print_copies and exam_pdfs:
+        dest = folder / f"{exam_prefix(lib, req)}_impression.pdf"
+        print_bundle(exam_pdfs, req.print_copies, dest, duplex=req.duplex)
+        files.append(dest)
+    record = folder / ("record_reprise.json" if req.makeup else "record.json")
     data = plan.to_dict(lib)
     data["generated_at"] = dt.datetime.now().isoformat(timespec="seconds")
     data["files"] = [f.name for f in files]
@@ -570,7 +914,7 @@ def load_usage(lib: Library) -> dict[str, list[dict]]:
 def add_usage(lib: Library, plan: ExamPlan) -> None:
     usage = load_usage(lib)
     req = plan.request
-    tag = f"Examen_{req.exam_number}_{session_code(req.date, lib.config.get('sessions'))}"
+    tag = usage_tag(lib, req)
     for vp in plan.versions:
         for p in vp.placed:
             entries = usage.setdefault(p.question_id, [])

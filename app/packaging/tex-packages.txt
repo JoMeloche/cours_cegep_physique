@@ -26,3 +26,4 @@ infwarerr
 ltxcmds
 pdftexcmds
 dvisvgm
+koma-script

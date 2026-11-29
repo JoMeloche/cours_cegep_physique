@@ -225,15 +225,15 @@ class SharedLibrary(Library):
                 still.append(n)
         return still
 
-    def save_question(self, q: Question) -> Path:
+    def save_question(self, q: Question, **kw: Any) -> Path:
         if split_shared_id(q.id):
             raise auth.AuthError(403, "Question partagée : copiez-la dans votre banque pour la modifier.")
-        return self.own.save_question(q)
+        return self.own.save_question(q, **kw)
 
-    def delete_question(self, qid: str) -> None:
+    def delete_question(self, qid: str, **kw: Any) -> None:
         if qid in self.origins or split_shared_id(qid):
             raise auth.AuthError(403, "Question partagée : seul son auteur peut la supprimer.")
-        self.own.delete_question(qid)
+        self.own.delete_question(qid, **kw)
 
 
 def copy_to_own(view: SharedLibrary, qid: str) -> str:

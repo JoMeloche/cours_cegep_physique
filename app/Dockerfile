@@ -27,6 +27,8 @@ COPY exams/ /app/seed/exams/
 COPY calendars/ /app/seed/calendars/
 COPY echeanciers/ /app/seed/echeanciers/
 COPY labs/ /app/seed/labs/
+COPY formulas/ /app/seed/formulas/
+COPY plans_de_cours/ /app/seed/plans_de_cours/
 COPY config.yaml /app/seed/config.yaml
 COPY app/docker-entrypoint.sh /usr/local/bin/
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh \
