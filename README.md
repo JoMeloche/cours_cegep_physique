@@ -64,7 +64,7 @@ et produit un PDF d'examen et un PDF de solutionnaire par version, par exemple `
 | 🏷️ **Code du cours imprimé** | Un cours rangé dans le dossier `203-SN3-RE` peut s'imprimer `203-NYC-05` sur l'en-tête et dans le nom des fichiers. |
 | ⏱️ **Durée respectée** | Le temps estimé de chaque question guide le choix pour remplir la durée sans la dépasser. |
 | 📚 **Banque de départ** | 774 questions de physique : 203-SN1-RE, 203-SN2-RE, 203-SN3-RE, MAN-SEC4 et MAN-SEC5, à modifier, compléter ou remplacer. |
-| 👩‍🏫 **Plusieurs professeurs par examen** *(en cours pour la 2.0)* | Un examen commun à plusieurs enseignants du même cours : tous les noms sur la page couverture. |
+| 👩‍🏫 **Plusieurs professeurs par examen** | Un examen commun à plusieurs enseignants : choisissez-les dans **Générer** (mémorisés par cours) ; la page couverture imprime « Professeurs : A, B et C » et **Examens produits** affiche tous les noms. Le libellé au pluriel se règle dans **Paramètres › Page couverture**. |
 
 ### 📅 Échéancier
 
@@ -182,13 +182,13 @@ Vos questions, échéanciers, labos, quiz, examens et PDF sont conservés dans l
 ### Depuis le code source
 
 Voir [app/README.md](app/README.md) (Python 3.11+, Node 20+ et une installation LaTeX). En ligne de commande :
-`examgen generate` (dont `--exam final`), `validate`, `import-folder`, `serve` et `create-admin`.
+`examgen generate` (dont `--exam final` et `--professor` répété pour plusieurs professeurs), `validate`, `import-folder`, `serve` et `create-admin`.
 
 ## 🏫 Adapter l'application à votre cégep
 
 Tout se fait dans **Paramètres** :
 
-- **Établissement, logo, professeurs** : imprimés sur la page couverture.
+- **Établissement, logo, professeurs** : imprimés sur la page couverture (un ou plusieurs professeurs par examen).
 - **Cours** : dossier, code imprimé (ex. `203-NYC-05`), discipline, nom, groupe. Un cours peut **utiliser la banque
   d'un autre dossier** : votre `203-NYC-05` peut piger dans les questions du dossier `203-SN3-RE` sans rien renommer.
 - **Noms des fichiers** : modèle avec `{course} {exam} {session} {version} {date} {year}`.
@@ -274,7 +274,8 @@ course that uses LaTeX.
 - 🗓️ **Any number of exams per course plus a final exam** drawing from every topic; custom title on each exam.
 - 🏷️ **Printed course code** different from the bank folder (e.g. `203-NYC-05` using the `203-SN3-RE` bank).
 - 📚 **Starter bank**: 774 physics questions (mechanics, E&M, waves & modern physics, upgrading courses).
-- 👩‍🏫 **Several teachers per exam** *(in progress for 2.0)*: one shared exam, every name on the cover page.
+- 👩‍🏫 **Several teachers per exam**: pick them in **Générer** (remembered per course); the cover page prints
+  "Professeurs : A, B et C" and **Examens produits** lists every name. The plural label is set in Settings › Cover page.
 
 **Échéancier (course schedule)**
 - Semester calendar with holidays, day swaps ("Friday follows a Monday schedule") and the final-exam period;
@@ -330,7 +331,7 @@ Stop: `docker compose down`. Update: `docker compose pull && docker compose up -
 `EXAMGEN_VERSION=2.0.0` in `.env`; build from a source clone with `docker compose up -d --build`.
 Port and data folder: copy `.env.example` to `.env`.
 
-**From source**: see [app/README.md](app/README.md). CLI: `examgen generate` (incl. `--exam final`), `validate`,
+**From source**: see [app/README.md](app/README.md). CLI: `examgen generate` (incl. `--exam final`, `--professor` repeated for several teachers), `validate`,
 `import-folder`, `serve`, `create-admin`.
 
 ## 🏫 Adapting it
