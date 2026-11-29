@@ -98,6 +98,10 @@ export interface PlanSession {
 export interface PlanGroup { code: string; title?: string; meetings: Meeting[]; days_off?: DayOff[]; swaps?: DaySwap[] }
 export interface CoursePlan {
   course: string; name: string; calendar: string; title?: string; intro?: string
+  /** Names the course folder <teacher>/<session>/<course>/ (default: the default teacher in Settings). */
+  teacher?: string
+  /** Read only: the course folder, relative to the exports folder, e.g. "Jo/A26/203-SN3-RE". */
+  folder?: string
   /** Every group follows the same sessions, on its own days. The API always sends at least one group. */
   groups: PlanGroup[]; sessions: PlanSession[]
 }
@@ -291,6 +295,8 @@ export const api = {
   exportExam: (r: ExamRequest) => req<ExportResult>('POST', '/api/exams/export', r),
   exports: () => req<ExportItem[]>('GET', '/api/exports'),
   deleteExport: (course: string, name: string) => req<{ ok: boolean }>('DELETE', `/api/exports/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
+  coursePlanFolder: (course: string, name: string) =>
+    req<{ path: string; relative: string }>('POST', `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}/folder`, {}),
   open: (path: string, reveal = false) => req<{ ok: boolean }>('POST', '/api/open', { path, reveal }),
   figures: () => req<string[]>('GET', '/api/figures'),
   calendars: () => req<CalendarSummary[]>('GET', '/api/calendars'),

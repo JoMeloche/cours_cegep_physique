@@ -507,9 +507,12 @@ def export_dir(lib: Library, req: ExamRequest) -> Path:
     return lib.exports_dir / req.course / f"Examen_{req.exam_number}_{session_code(req.date, lib.config.get('sessions'))}"
 
 
-def export_exam(lib: Library, plan: ExamPlan, *, record_usage: bool = True, keep_tex: bool = True) -> ExportResult:
+def export_exam(lib: Library, plan: ExamPlan, *, record_usage: bool = True, keep_tex: bool = True,
+                root: Path | None = None) -> ExportResult:
+    """Compile every version. `root`: the folder that receives Examen_<n>_<session> (default exports/<course>/),
+    e.g. the course folder's Examens/ (planner.course_folder)."""
     req = plan.request
-    folder = export_dir(lib, req)
+    folder = root / export_dir(lib, req).name if root else export_dir(lib, req)
     folder.mkdir(parents=True, exist_ok=True)
     cfg = lib.config.get("latex") or {}
     files: list[Path] = []

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
   AlertTriangle, ArrowDown, ArrowUp, CalendarDays, Copy, CopyPlus, Download, ExternalLink, FileArchive, FileDown, FileUp, FlaskConical,
-  GraduationCap, ListChecks, Loader2, Plus, Save, Share2, Sparkles, Trash2, UserRound, X,
+  FolderOpen, GraduationCap, ListChecks, Loader2, Plus, Save, Share2, Sparkles, Trash2, UserRound, X,
 } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
@@ -59,6 +59,8 @@ export default function Planner() {
   const [newOpen, setNewOpen] = useState(false)
   const [dialog, setDialog] = useState<'duplicate' | 'import' | 'shared' | 'share' | 'moodle' | 'ics' | null>(null)
   const [desktop, setDesktop] = useState(false)
+  const [teachers, setTeachers] = useState<{ list: string[]; default: string }>({ list: [], default: '' })
+  useEffect(() => { api.config().then((c) => setTeachers({ list: c.professors ?? [], default: c.default_professor || c.professors?.[0] || '' })).catch(() => {}) }, [])
   const { state: auth } = useAuth()
   useEffect(() => { api.health().then((h) => setDesktop(h.desktop)).catch(() => {}) }, [])
 
@@ -89,6 +91,15 @@ export default function Planner() {
   async function openNew(course: string, name: string) {
     await refreshLists()
     await open(course, name)
+  }
+
+  async function openFolder() {
+    if (!plan) return
+    try {
+      const f = await api.coursePlanFolder(plan.course, plan.name)
+      if (desktop) api.open(f.path).catch(() => {})
+      else toast.success(`Dossier du cours : ${f.relative}`, { description: 'Dans le dossier des examens produits. Tous les groupes du cours le partagent.' })
+    } catch (e) { toast.error((e as Error).message) }
   }
 
   async function exportCourse() {
@@ -217,6 +228,7 @@ export default function Planner() {
             )}
             <Button variant="outline" onClick={() => setDialog('moodle')} title="Tout le cours dans une sauvegarde Moodle (.mbz) à restaurer : semaines, labos, remises, quiz, examens"><GraduationCap className="h-4 w-4" />Moodle</Button>
             <Button variant="outline" onClick={() => setDialog('ics')} title="L'échéancier dans un fichier .ics pour Google Agenda, Apple Calendrier ou Outlook, à partager avec le groupe"><CalendarDays className="h-4 w-4" />Agenda</Button>
+            <Button variant="outline" onClick={openFolder} disabled={dirty.plan} title={`Dossier du cours${plan.folder ? ` : ${plan.folder}` : ''} (examens, échéancier, labos, quiz, Moodle)`}><FolderOpen className="h-4 w-4" />Dossier</Button>
             <Button variant="outline" onClick={exportCourse} title="Tout le cours dans un fichier .cours : échéancier, calendrier, examens, questions, labos, quiz"><Download className="h-4 w-4" />Exporter</Button>
             <Button variant="outline" onClick={makePdf} disabled={busy !== null}>
               {busy === 'pdf' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}PDF
@@ -249,7 +261,7 @@ export default function Planner() {
               options={[{ value: 'sessions', label: `Séances (${plan.sessions.length})` }, { value: 'schedule', label: 'Horaire' }, { value: 'calendar', label: 'Calendrier' }]} />
             {tab === 'sessions' && <SessionsEditor plan={plan} group={group} edit={editPlan} when={whenBySession} exams={courseInfo?.exams ?? []}
               labs={labs} labUses={schedule?.labs ?? {}} onLabPdf={openLabPdf} labBusy={labBusy} />}
-            {tab === 'schedule' && <ScheduleEditor plan={plan} group={group} onGroup={setGroup} edit={editPlan} calendars={calendars} onCalendar={switchCalendar} onDelete={removePlan} />}
+            {tab === 'schedule' && <ScheduleEditor plan={plan} teachers={teachers} group={group} onGroup={setGroup} edit={editPlan} calendars={calendars} onCalendar={switchCalendar} onDelete={removePlan} />}
             {tab === 'calendar' && (calendar
               ? <CalendarEditor cal={calendar} edit={editCalendar} plans={plans} />
               : <Card><CardBody className="text-sm text-muted-foreground">Calendrier « {plan.calendar} » introuvable. <button className="font-medium text-primary hover:underline cursor-pointer" onClick={() => { setCalendar(blankCalendar(plan.calendar)); setDirty((d) => ({ ...d, calendar: true })) }}>Le créer</button></CardBody></Card>)}
@@ -258,7 +270,7 @@ export default function Planner() {
         </div>
       )}
 
-      <NewPlanDialog open={newOpen} onOpenChange={setNewOpen} courses={courses} calendars={calendars}
+      <NewPlanDialog open={newOpen} onOpenChange={setNewOpen} courses={courses} calendars={calendars} teachers={teachers}
         onCreate={async (p, cal) => {
           try {
             if (cal) await api.saveCalendar(cal)
@@ -470,8 +482,8 @@ function GroupBar({ plan, group, onGroup, edit, schedule }: {
 }
 
 /* ------------------------------------------------------------------ weekly schedule */
-function ScheduleEditor({ plan, group, onGroup, edit, calendars, onCalendar, onDelete }: {
-  plan: CoursePlan; group: string; onGroup: (g: string) => void; edit: (f: (p: CoursePlan) => CoursePlan) => void; calendars: CalendarSummary[]
+function ScheduleEditor({ plan, teachers, group, onGroup, edit, calendars, onCalendar, onDelete }: {
+  plan: CoursePlan; teachers: { list: string[]; default: string }; group: string; onGroup: (g: string) => void; edit: (f: (p: CoursePlan) => CoursePlan) => void; calendars: CalendarSummary[]
   onCalendar: (code: string) => void; onDelete: () => void
 }) {
   const gi = groupIndex(plan, group)
@@ -535,6 +547,11 @@ function ScheduleEditor({ plan, group, onGroup, edit, calendars, onCalendar, onD
         <CardHeader title="Session et titre" description={many ? 'Communs à tous les groupes.' : undefined} />
         <CardBody className="grid gap-3 sm:grid-cols-2">
           <Field label="Calendrier de la session" className="sm:col-span-2"><Select value={plan.calendar} onChange={onCalendar} options={calendars.filter((c) => !c.error).map((c) => ({ value: c.code, label: c.title ? `${c.code} · ${c.title}` : c.code }))} /></Field>
+          <Field label="Enseignant" className="sm:col-span-2"
+            hint={`Nomme le dossier du cours${plan.folder ? ` : ${plan.folder}` : ' : Enseignant/Session/Cours'}, partagé par tous les groupes.`}>
+            <Input list="planner-teachers" value={plan.teacher ?? ''} placeholder={teachers.default} onChange={(e) => edit((p) => ({ ...p, teacher: e.target.value }))} />
+            <datalist id="planner-teachers">{teachers.list.map((t) => <option key={t} value={t} />)}</datalist>
+          </Field>
           <Field label="Titre de l'échéancier" className="sm:col-span-2" hint={many ? 'Vide : « Échéancier — Automne 2026 · Groupe 2 ». Le numéro de chaque groupe est ajouté au titre.' : 'Vide : « Échéancier — Automne 2026 · Groupe 2 ».'}><Input value={plan.title ?? ''} onChange={(e) => edit((p) => ({ ...p, title: e.target.value }))} /></Field>
           <Field label="Ligne sous le titre" className="sm:col-span-2"><Input value={plan.intro ?? ''} onChange={(e) => edit((p) => ({ ...p, intro: e.target.value }))} placeholder="Les numéros de section renvoient au manuel…" /></Field>
         </CardBody>
@@ -657,16 +674,18 @@ function PlanPreview({ plan, group, schedule, error, courseLabel, onLabPdf, labB
 }
 
 /* ------------------------------------------------------------------ new plan */
-function NewPlanDialog({ open, onOpenChange, courses, calendars, onCreate }: {
-  open: boolean; onOpenChange: (v: boolean) => void; courses: Course[]; calendars: CalendarSummary[]
+function NewPlanDialog({ open, onOpenChange, courses, calendars, teachers, onCreate }: {
+  open: boolean; onOpenChange: (v: boolean) => void; courses: Course[]; calendars: CalendarSummary[]; teachers: { list: string[]; default: string }
   onCreate: (p: CoursePlan, newCalendar?: SemesterCalendar) => void
 }) {
   const [course, setCourse] = useState('')
   const [cal, setCal] = useState('')
   const [newCal, setNewCal] = useState('')
   const [group, setGroup] = useState('')
+  const [teacher, setTeacher] = useState('')
   useEffect(() => {
     if (!open) return
+    setTeacher((t) => t || teachers.default)
     setCourse((c) => c || courses[0]?.code || '')
     setCal((c) => c || calendars.find((x) => !x.error)?.code || '__new')
   }, [open, courses, calendars])
@@ -681,11 +700,15 @@ function NewPlanDialog({ open, onOpenChange, courses, calendars, onCreate }: {
           <Select value={cal} onChange={setCal} options={[...calendars.filter((c) => !c.error).map((c) => ({ value: c.code, label: c.title ? `${c.code} · ${c.title}` : c.code })), { value: '__new', label: 'Nouveau calendrier…' }]} />
         </Field>
         {cal === '__new' && <Field label="Code du nouveau calendrier" hint="Ex. H27 : les congés se règlent ensuite dans l'onglet Calendrier."><Input value={newCal} onChange={(e) => setNewCal(e.target.value.toUpperCase())} placeholder="H27" /></Field>}
+        <Field label="Enseignant" hint={`Crée le dossier du cours ${[teacher.trim(), calCode || 'Session', courses.find((c) => c.code === course)?.print_code || course].filter(Boolean).join('/')}/ (examens, échéancier, labos, quiz, Moodle), partagé par tous les groupes.`}>
+          <Input list="new-plan-teachers" value={teacher} onChange={(e) => setTeacher(e.target.value)} placeholder="Votre nom" />
+          <datalist id="new-plan-teachers">{teachers.list.map((t) => <option key={t} value={t} />)}</datalist>
+        </Field>
         <Field label="Premier groupe (facultatif)"><Input value={group} onChange={(e) => setGroup(e.target.value)} placeholder="2" /></Field>
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Annuler</Button>
           <Button disabled={!valid} onClick={() => onCreate(
-            { course, name, calendar: calCode, groups: [{ code: group, meetings: [{ day: 'lundi', kind: 'theorie', hours: 1.5 }, { day: 'mardi', kind: 'labo', hours: 2 }, { day: 'vendredi', kind: 'theorie', hours: 1.5 }] }], sessions: [] },
+            { course, name, calendar: calCode, teacher: teacher.trim() || undefined, groups: [{ code: group, meetings: [{ day: 'lundi', kind: 'theorie', hours: 1.5 }, { day: 'mardi', kind: 'labo', hours: 2 }, { day: 'vendredi', kind: 'theorie', hours: 1.5 }] }], sessions: [] },
             cal === '__new' ? blankCalendar(calCode) : undefined)}>
             <Plus className="h-4 w-4" />Créer {valid ? name : ''}
           </Button>

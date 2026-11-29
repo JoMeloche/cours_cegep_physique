@@ -379,6 +379,7 @@ class CoursePlan:
     calendar: str
     title: str = ""
     intro: str = ""               # a line under the title, e.g. which textbook the sections refer to
+    teacher: str = ""             # names the course folder: <teacher>/<session>/<course>/ (planner.course_folder)
     groups: list[Group] = field(default_factory=lambda: [Group()])
     sessions: list[Session] = field(default_factory=list)
     n_groups: int = 0             # in a view from for_group(): how many groups the whole plan has
@@ -403,14 +404,15 @@ class CoursePlan:
         if len(groups) > 30:
             raise PlanError("Un échéancier ne peut pas compter plus de 30 groupes")
         return cls(course=check_code(course, "Cours"), name=check_code(name), calendar=check_code(d.get("calendar"), "Calendrier"),
-                   title=str(d.get("title") or "").strip(), intro=str(d.get("intro") or "").strip(), groups=groups,
+                   title=str(d.get("title") or "").strip(), intro=str(d.get("intro") or "").strip(),
+                   teacher=str(d.get("teacher") or "").strip(), groups=groups,
                    sessions=[Session.from_dict(s) for s in d.get("sessions") or []])
 
     def to_dict(self, *, as_groups: bool = False) -> dict[str, Any]:
         """The file's content. One plain group keeps the one-group form (files stay readable by 1.x) unless
         `as_groups`, which the API uses so the screen always gets a `groups` list."""
         out: dict[str, Any] = {"calendar": self.calendar}
-        for k in ("title", "intro"):
+        for k in ("title", "intro", "teacher"):
             if getattr(self, k):
                 out[k] = getattr(self, k)
         if not as_groups and len(self.groups) == 1 and self.groups[0].simple:
@@ -772,6 +774,28 @@ class PlanStore:
             p.unlink()
             return True
         return False
+
+
+# ------------------------------------------------------------------ course folder
+COURSE_SUBFOLDERS = ("Examens", "Echeancier", "Laboratoires", "Quiz", "Moodle")
+
+
+def folder_name(s: str) -> str:
+    """A name usable as a folder on Windows, macOS and Linux."""
+    s = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", str(s or "")).strip(" ._")
+    return s[:80]
+
+
+def course_folder(exports_dir: Path, teacher: str, session: str, course_code: str, *, create: bool = False) -> Path:
+    """Where everything made for one course in one semester goes: <teacher>/<session>/<course>/, e.g.
+    exports/Jo Meloche/A26/203-NYC-05/, with Examens/, Echeancier/, Laboratoires/, Quiz/ and Moodle/. Every group
+    of the course shares it. Without a teacher name: <session>/<course>/."""
+    parts = [p for p in (folder_name(teacher), folder_name(session), folder_name(course_code)) if p]
+    d = Path(exports_dir).joinpath(*parts)
+    if create:
+        for sub in COURSE_SUBFOLDERS:
+            (d / sub).mkdir(parents=True, exist_ok=True)
+    return d
 
 
 # ------------------------------------------------------------------ PDF
