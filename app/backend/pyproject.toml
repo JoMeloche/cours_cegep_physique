@@ -11,6 +11,9 @@ dependencies = [
   "python-multipart>=0.0.9",
   "argon2-cffi>=23.1",
   "pypdf>=4",
+  "openpyxl>=3.1",      # correction assistée: Excel lab data
+  "pypdfium2>=4",       # correction assistée: scanned copies as page images
+  "pillow>=10",
 ]
 
 [project.optional-dependencies]

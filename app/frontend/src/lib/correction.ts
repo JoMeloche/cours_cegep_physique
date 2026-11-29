@@ -1,0 +1,74 @@
+/* Correction assistée (local AI through Ollama): types and calls. Kept apart from api.ts. */
+import { ApiError, csrfToken } from '@/lib/api'
+
+export interface CorrectionSettings { url: string; vision_model: string; text_model: string; tolerance_pct: number; min_confidence: number }
+export interface CorrectionStatus extends CorrectionSettings {
+  enabled: boolean; locked: boolean; reachable: boolean; models: string[]; missing: string[]; error?: string
+  training: { folder: string; exam_reads: number; lab_feedback: number }
+}
+export interface CorrectionSources {
+  exams: { course: string; folder: string; date?: string; n_versions?: number | null; modified?: string }[]
+  labs: { id: string; course: string; title: string; number: number | null; grid_total: number; n_criteria: number }[]
+}
+export type CopyStatus = 'pending' | 'queued' | 'running' | 'done' | 'error'
+export interface Read { question: number; part: string; value: string; unit: string; choice: string; confidence: number; page?: number | null }
+export interface GradedPart {
+  key: string; label: string; expected: number | string | null; unit: string; sigfigs: number
+  student_raw: string; student_unit: string; student_value: number | null; confidence: number; correct: boolean
+  points_max: number; points_auto: number; points: number; overridden: boolean; flagged: boolean; notes: string[]; page?: number | null
+}
+export interface GradedQuestion { number: number; question_id: string; title: string; type: string; points: number; score: number; parts: GradedPart[] }
+export interface GradedCriterion {
+  index: number; criterion: string; description: string; points_max: number; points_auto: number; points: number
+  comment: string; comment_auto: string; confidence: number; flagged: boolean; overridden: boolean
+}
+export interface CopyResult { total: number; max: number; flags: number; questions?: GradedQuestion[]; criteria?: GradedCriterion[] }
+export interface Copy {
+  id: string; files: string[]; student: string; status: CopyStatus; error?: string; confirmed: boolean
+  version?: number; version_source?: string; reads?: Read[]; overrides?: Record<string, unknown>
+  pages?: string[]; result?: CopyResult; summary?: string; model?: string
+}
+export interface JobSummary {
+  id: string; kind: 'exam' | 'lab'; title: string; course: string; folder: string; lab: string
+  created_at: string; updated_at?: string; status: string; error?: string; running: boolean
+  n_copies: number; n_done: number; n_confirmed: number; n_flags: number; n_errors: number
+}
+export interface KeyPart { key: string; label: string; value: number | null; unit: string; points: number; sigfigs: number }
+export interface KeyQuestion { number: number; question_id: string; title: string; type: string; points: number; parts: KeyPart[]; answer: string }
+export interface Job extends JobSummary {
+  copies: Copy[]; versions?: Record<string, KeyQuestion[]>; grid?: { criterion: string; points: number; description?: string }[]
+  lab_title?: string; key_error?: string
+}
+
+async function call<T>(method: string, url: string, body?: unknown | FormData): Promise<T> {
+  const form = body instanceof FormData
+  const headers: Record<string, string> = {}
+  if (body !== undefined && !form) headers['Content-Type'] = 'application/json'
+  if (method !== 'GET') headers['X-CSRF-Token'] = csrfToken()
+  const r = await fetch(url, { method, credentials: 'same-origin', headers, body: form ? body : body !== undefined ? JSON.stringify(body) : undefined })
+  let data = null
+  try { data = await r.json() } catch { data = null }
+  if (!r.ok) throw new ApiError(typeof data?.detail === 'string' ? data.detail : `Erreur ${r.status}`, r.status, data)
+  return data as T
+}
+
+const base = '/api/correction'
+export const correction = {
+  status: (probe = true) => call<CorrectionStatus>('GET', `${base}/status${probe ? '' : '?probe=false'}`),
+  test: (url: string) => call<{ ok: boolean; models: string[]; error?: string; url?: string }>('POST', `${base}/test`, { url }),
+  sources: () => call<CorrectionSources>('GET', `${base}/sources`),
+  jobs: () => call<JobSummary[]>('GET', `${base}/jobs`),
+  job: (id: string) => call<Job>('GET', `${base}/jobs/${id}`),
+  create: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; files: File[] }) => {
+    const fd = new FormData()
+    fd.append('kind', p.kind)
+    for (const k of ['course', 'folder', 'lab'] as const) if (p[k]) fd.append(k, p[k]!)
+    for (const f of p.files) fd.append('files', f)
+    return call<Job>('POST', `${base}/jobs`, fd)
+  },
+  run: (id: string, copies?: string[]) => call<Job>('POST', `${base}/jobs/${id}/run`, { copies: copies ?? [] }),
+  review: (id: string, copy: string, p: Record<string, unknown>) => call<Copy>('PUT', `${base}/jobs/${id}/copies/${copy}`, p),
+  remove: (id: string) => call<{ deleted: boolean }>('DELETE', `${base}/jobs/${id}`),
+}
+export const pageUrl = (job: string, name: string) => `${base}/jobs/${job}/pages/${encodeURIComponent(name)}`
+export const gradesUrl = (job: string) => `${base}/jobs/${job}/grades.csv`

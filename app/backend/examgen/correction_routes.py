@@ -1,0 +1,237 @@
+"""/api/correction: AI-assisted grading with a local Ollama server (see correction.py). Off until an address is set."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from fastapi import APIRouter, Body, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse, Response
+
+from . import correction as CR
+
+router = APIRouter(prefix="/api/correction")
+MAX_FILE = 40 * 1024 * 1024
+MAX_FILES = 300
+
+
+def _api():
+    from . import api   # late: api includes this router
+    return api
+
+
+def _settings() -> dict[str, Any]:
+    from . import latex as LX
+    try:
+        return CR.settings(_api().lib().config, restricted=LX.RESTRICTED)
+    except CR.CorrectionError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+def _enabled() -> dict[str, Any]:
+    s = _settings()
+    if not s["enabled"]:
+        raise HTTPException(409, "Correction assistée désactivée : entrez l'adresse du serveur Ollama dans Paramètres")
+    return s
+
+
+def _store() -> CR.Store:
+    return CR.Store(_api().own_lib().root)
+
+
+def _err(exc: Exception) -> HTTPException:
+    return HTTPException(404 if "introuvable" in str(exc) else 422, str(exc))
+
+
+def _record(course: str, folder: str) -> dict[str, Any]:
+    d = _api()._export_folder(_api().lib(), course, folder)
+    rec = d / "record.json"
+    if not rec.is_file():
+        raise HTTPException(404, "Cet examen n'a pas de fiche (record.json) : générez-le de nouveau")
+    return json.loads(rec.read_text(encoding="utf-8"))
+
+
+def _context(job: dict[str, Any], s: dict[str, Any] | None = None) -> CR.Context:
+    L = _api().lib()
+    ctx = CR.Context(_store(), s or _settings(), version_label=(L.config.get("naming") or {}).get("version_label") or "Version")
+    if job["kind"] == "exam":
+        ctx.exam = CR.exam_key(L, _record(job["course"], job["folder"]))
+        if not ctx.exam:
+            raise HTTPException(422, "Cet examen n'a aucune version")
+    else:
+        ctx.lab, _ = _api()._get_lab(job["lab"])
+    return ctx
+
+
+def _with_key(job: dict[str, Any], ctx: CR.Context | None = None) -> dict[str, Any]:
+    """The job, plus the answer key per version (exam) or the grid (lab) for the review screen."""
+    out = {**job, **CR.summary(job), "running": CR.is_running(job["id"])}
+    try:
+        ctx = ctx or _context(job)
+    except HTTPException as exc:
+        out["key_error"] = exc.detail
+        return out
+    if ctx.exam:
+        out["versions"] = {str(v): [CR.as_dict(q) for q in qs] for v, qs in ctx.exam.items()}
+    if ctx.lab is not None:
+        out["grid"] = [g.to_dict() for g in ctx.lab.grid]
+        out["lab_title"] = ctx.lab.title
+    return out
+
+
+# ------------------------------------------------------------------ status and settings
+@router.get("/status")
+def status(probe: bool = True) -> dict[str, Any]:
+    """probe=false: only whether the feature is on (the menu), without calling the server."""
+    s = _settings()
+    out = {k: s[k] for k in ("enabled", "locked", "url", "vision_model", "text_model", "tolerance_pct", "min_confidence")}
+    out.update(reachable=False, models=[], missing=[])
+    if not probe:
+        return out
+    if s["enabled"]:
+        try:
+            out["models"] = CR.Ollama(s["url"]).models()
+            out["reachable"] = True
+            have = set(out["models"]) | {m.split(":")[0] for m in out["models"] if m.endswith(":latest")}
+            out["missing"] = [m for m in {s["vision_model"], s["text_model"]} if m not in have]
+        except CR.OllamaError as exc:
+            out["error"] = str(exc)
+    out["training"] = _store().training_stats()
+    return out
+
+
+@router.post("/test")
+def test_server(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """Try an address before saving it (desktop / single-user only: a server decides its own address)."""
+    s = _settings()
+    url = s["url"] if s["locked"] else str(payload.get("url") or "")
+    try:
+        return {"ok": True, "models": CR.Ollama(url).models(), "url": CR.normalize_url(url)}
+    except (CR.OllamaError, CR.CorrectionError) as exc:
+        return {"ok": False, "error": str(exc), "models": []}
+
+
+@router.get("/sources")
+def sources() -> dict[str, Any]:
+    """What can be corrected: generated exams with a record, and labs with a grading grid."""
+    api = _api()
+    exams = [{"course": e["course"], "folder": e["name"], "date": e.get("date"), "n_versions": e.get("n_versions"),
+              "modified": e.get("modified")}
+             for e in api.list_exports() if any(not r.get("makeup") for r in e.get("records") or [])]
+    own, _ = api._labs().all()
+    labs = [{"id": lab.id, "course": lab.course, "title": lab.title, "number": lab.number,
+             "grid_total": lab.grid_total, "n_criteria": len(lab.grid)} for lab in own if lab.grid]
+    return {"exams": exams, "labs": labs}
+
+
+# ------------------------------------------------------------------ jobs
+@router.get("/jobs")
+def list_jobs() -> list[dict[str, Any]]:
+    return [{**j, "running": CR.is_running(j["id"])} for j in _store().list()]
+
+
+@router.post("/jobs")
+async def create_job(kind: str = Form(...), course: str = Form(""), folder: str = Form(""), lab: str = Form(""),
+                     title: str = Form(""), start: bool = Form(True), files: list[UploadFile] = File(...)) -> dict[str, Any]:
+    s = _enabled()
+    if len(files) > MAX_FILES:
+        raise HTTPException(413, f"Au plus {MAX_FILES} fichiers à la fois")
+    if kind == "exam":
+        _record(course, folder)   # 404 early
+        title = title or f"{course} · {folder.replace('_', ' ')}"
+    elif kind == "lab":
+        lb, _ = _api()._get_lab(lab)
+        if not lb.grid:
+            raise HTTPException(422, "Ce laboratoire n'a pas de grille d'évaluation : ajoutez-en une dans Laboratoires")
+        title = title or f"{lb.course} · {lb.title}"
+    data = []
+    for f in files:
+        b = await f.read(MAX_FILE + 1)
+        if len(b) > MAX_FILE:
+            raise HTTPException(413, f"Fichier trop gros : {f.filename} (40 Mo au plus)")
+        data.append((f.filename or "copie", b))
+    try:
+        job = CR.new_job(_store(), kind=kind, title=title[:160], files=data, course=course, folder=folder, lab=lab)
+    except CR.CorrectionError as exc:
+        raise _err(exc) from exc
+    ctx = _context(job, s)
+    if start:
+        CR.start(ctx, job["id"])
+        job = ctx.store.load(job["id"])
+    return _with_key(job, ctx)
+
+
+def _job(job_id: str) -> dict[str, Any]:
+    try:
+        return _store().load(job_id)
+    except CR.CorrectionError as exc:
+        raise _err(exc) from exc
+
+
+@router.get("/jobs/{job_id}")
+def get_job(job_id: str) -> dict[str, Any]:
+    return _with_key(_job(job_id))
+
+
+@router.post("/jobs/{job_id}/run")
+def run_job(job_id: str, payload: dict[str, Any] = Body(default={})) -> dict[str, Any]:
+    """Read again the pending copies, or the given ones (« Relire avec l'IA »)."""
+    s = _enabled()
+    job = _job(job_id)
+    ids = [str(x) for x in payload.get("copies") or []] or None
+    if ids:
+        job = _store().update(job_id, lambda j: [c.update(confirmed=False) for c in j["copies"] if c["id"] in ids])
+    ctx = _context(job, s)
+    if not CR.start(ctx, job_id, ids):
+        raise HTTPException(409, "Cette correction est déjà en cours")
+    return _with_key(ctx.store.load(job_id), ctx)
+
+
+@router.put("/jobs/{job_id}/copies/{copy_id}")
+def review_copy(job_id: str, copy_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    job = _job(job_id)
+    ctx = _context(job)
+    store = ctx.store
+
+    def apply(j: dict[str, Any]) -> None:
+        c = next((c for c in j["copies"] if c["id"] == copy_id), None)
+        if c is None:
+            raise CR.CorrectionError("Copie introuvable")
+        if c.get("status") != "done":
+            raise CR.CorrectionError("Cette copie n'a pas encore été lue")
+        CR.review(ctx, j, c, payload)
+    try:
+        job = store.update(job_id, apply)
+    except (CR.CorrectionError, ValueError, TypeError) as exc:
+        raise _err(exc) from exc
+    return next(c for c in job["copies"] if c["id"] == copy_id)
+
+
+@router.get("/jobs/{job_id}/pages/{name}")
+def page_image(job_id: str, name: str):
+    d = _store().job_dir(job_id) if CR._ID_RE.match(job_id) else None
+    if d is None or Path(name).name != name:
+        raise HTTPException(404, "Page introuvable")
+    for sub in ("pages", "files"):
+        p = d / sub / name
+        if p.is_file():
+            return FileResponse(p, headers={"Cache-Control": "private, max-age=3600"})
+    raise HTTPException(404, "Page introuvable")
+
+
+@router.get("/jobs/{job_id}/grades.csv")
+def grades(job_id: str) -> Response:
+    job = _job(job_id)
+    name = CR.safe_name(job.get("title") or "notes").replace(".", "_") + "_notes.csv"
+    return Response(CR.grades_csv(job), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+@router.delete("/jobs/{job_id}")
+def delete_job(job_id: str) -> dict[str, bool]:
+    if CR.is_running(job_id):
+        raise HTTPException(409, "Attendez la fin de la lecture avant de supprimer")
+    try:
+        return {"deleted": _store().delete(job_id)}
+    except CR.CorrectionError as exc:
+        raise _err(exc) from exc

@@ -1,5 +1,5 @@
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { BookOpenCheck, CalendarDays, FileText, FlaskConical, GraduationCap, Home as HomeIcon, ListChecks, Library as LibraryIcon, LogOut, Menu, Moon, PlusCircle, Settings as SettingsIcon, Sun, Sparkles, Users, X } from 'lucide-react'
+import { Bot, BookOpenCheck, CalendarDays, FileText, FlaskConical, GraduationCap, Home as HomeIcon, ListChecks, Library as LibraryIcon, LogOut, Menu, Moon, PlusCircle, Settings as SettingsIcon, Sun, Sparkles, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/api'
@@ -15,6 +15,8 @@ import Planner from '@/pages/Planner'
 import Labs from '@/pages/Labs'
 import Quizzes from '@/pages/Quizzes'
 import CourseOutline from '@/pages/CourseOutline'
+import Correction from '@/pages/Correction'
+import { correction } from '@/lib/correction'
 import { useAuth } from '@/lib/auth'
 
 type NavItem = { to: string; label: string; icon: typeof HomeIcon; end?: boolean }
@@ -38,7 +40,9 @@ const navGroups: { title?: string; items: NavItem[] }[] = [
     { to: '/question/new', label: 'Nouvelle question', icon: PlusCircle },
   ] },
 ]
-const nav: NavItem[] = [...navGroups.flatMap((g) => g.items), { to: '/settings', label: 'Paramètres', icon: SettingsIcon }]
+/** Shown in Évaluations once an Ollama server is set in Paramètres. */
+const correctionItem: NavItem = { to: '/correction', label: 'Correction assistée', icon: Bot }
+const nav: NavItem[] = [...navGroups.flatMap((g) => g.items), correctionItem, { to: '/settings', label: 'Paramètres', icon: SettingsIcon }]
 const linkClass = ({ isActive }: { isActive: boolean }) => cn('flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
   isActive ? 'bg-accent text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground')
 
@@ -50,6 +54,7 @@ export default function App() {
   const [needsSetup, setNeedsSetup] = useState<boolean | null>(null)
   const [version, setVersion] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
+  const [aiOn, setAiOn] = useState(false)
   const location = useLocation()
   useEffect(() => { setMenuOpen(false) }, [location.pathname])
   useEffect(() => {
@@ -69,6 +74,12 @@ export default function App() {
   }, [dark])
   useEffect(() => { api.health().then((h) => { setLatexOk(!!h.latex); setVersion(h.version) }).catch(() => setLatexOk(false)) }, [])
   useEffect(() => { api.config().then((c) => setNeedsSetup(!c.setup_done)).catch(() => setNeedsSetup(false)) }, [])
+  useEffect(() => {
+    const check = () => correction.status(false).then((s) => setAiOn(s.enabled)).catch(() => setAiOn(false))
+    check()
+    window.addEventListener('examgen:config-saved', check)
+    return () => window.removeEventListener('examgen:config-saved', check)
+  }, [])
 
   if (needsSetup === null) return null
   if (needsSetup) return <Setup onDone={() => setNeedsSetup(false)} />
@@ -88,7 +99,7 @@ export default function App() {
         {navGroups.map((g, i) => (
           <div key={g.title ?? i} className="flex flex-col gap-1">
             {g.title && <div className="px-3 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">{g.title}</div>}
-            {g.items.map(({ to, label, icon: Icon, end }) => (
+            {(aiOn && g.title === 'Évaluations' ? [...g.items, correctionItem] : g.items).map(({ to, label, icon: Icon, end }) => (
               <NavLink key={to} to={to} end={end} className={linkClass}>
                 <Icon className="h-4 w-4" aria-hidden />{label}
               </NavLink>
@@ -168,6 +179,8 @@ export default function App() {
           <Route path="/quiz" element={<Quizzes />} />
           <Route path="/plan-de-cours" element={<CourseOutline />} />
           <Route path="/exports" element={<Exports />} />
+          <Route path="/correction" element={<Correction />} />
+          <Route path="/correction/:id" element={<Correction />} />
           <Route path="/settings" element={<Settings />} />
           {isAdmin && <Route path="/admin" element={<Admin />} />}
           <Route path="*" element={<NotFound />} />

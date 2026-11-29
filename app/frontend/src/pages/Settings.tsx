@@ -13,6 +13,7 @@ import { api, authApi, type AdaptOptions, type Config, type PrintOptions } from 
 import { useAuth } from '@/lib/auth'
 import { PasswordInput, passwordHint } from '@/pages/Auth'
 import { fileBaseName, sessionCode } from '@/lib/utils'
+import { correction, type CorrectionSettings } from '@/lib/correction'
 
 const MONTHS = ['jan', 'fév', 'mar', 'avr', 'mai', 'juin', 'juil', 'août', 'sep', 'oct', 'nov', 'déc']
 
@@ -40,7 +41,7 @@ export default function Settings() {
   const preview = fileBaseName(cfg.naming.file_pattern, { course: firstCourse, exam: 1, session: sessionCode(today, cfg.sessions), version: 1, date: today })
 
   async function save() {
-    try { const c = await api.saveConfig({ ...cfg!, professors: cfg!.professors.filter((p) => p.trim()) }); setCfg(c); setSaved(JSON.stringify(c)); setHealth(await api.health()); toast.success('Paramètres enregistrés') } catch (e) { toast.error((e as Error).message) }
+    try { const c = await api.saveConfig({ ...cfg!, professors: cfg!.professors.filter((p) => p.trim()) }); setCfg(c); setSaved(JSON.stringify(c)); setHealth(await api.health()); window.dispatchEvent(new Event('examgen:config-saved')); toast.success('Paramètres enregistrés') } catch (e) { toast.error((e as Error).message) }
   }
 
   function monthOwner(m: number) { return Object.entries(cfg!.sessions).find(([, ms]) => ms.includes(m))?.[0] ?? '' }
@@ -155,6 +156,8 @@ export default function Settings() {
             </div>
           </CardBody>
         </Card>
+        <CorrectionCard value={(cfg as Config & { correction?: CorrectionSettings }).correction}
+          onChange={(c) => setCfg({ ...cfg, correction: c } as Config)} />
         {auth.user && <AccountCard />}
       </div>
     </div>
@@ -223,6 +226,68 @@ function PrintCard({ print, onPrint, adapted, onAdapted }: { print: PrintOptions
           </div>
           <label className="flex items-center gap-2 text-sm"><Switch checked={adapted.sans} onChange={(v) => onAdapted({ ...adapted, sans: v })} aria-label="Police sans empattement" />Police sans empattement</label>
           <label className="flex items-center gap-2 text-sm"><Switch checked={adapted.one_per_page} onChange={(v) => onAdapted({ ...adapted, one_per_page: v })} aria-label="Une question par page" />Une question par page</label>
+        </div>
+      </CardBody>
+    </Card>
+  )
+}
+
+const AI_DEFAULTS: CorrectionSettings = { url: '', vision_model: 'qwen2.5vl:7b', text_model: 'qwen2.5:14b', tolerance_pct: 2, min_confidence: 0.7 }
+
+/** Correction assistée: the local Ollama server and its models. Off while the address is empty. */
+function CorrectionCard({ value, onChange }: { value?: CorrectionSettings; onChange: (c: CorrectionSettings) => void }) {
+  const c = { ...AI_DEFAULTS, ...value }
+  const [locked, setLocked] = useState<{ locked: boolean; url: string } | null>(null)
+  const [test, setTest] = useState<{ ok: boolean; models: string[]; error?: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { correction.status(false).then((s) => setLocked({ locked: s.locked, url: s.url })).catch(() => {}) }, [])
+  useEffect(() => { if (window.location.hash.includes('section=correction')) document.getElementById('correction')?.scrollIntoView({ behavior: 'smooth' }) }, [])
+  const set = (p: Partial<CorrectionSettings>) => onChange({ ...c, ...p })
+  async function probe() {
+    setBusy(true)
+    try { setTest(await correction.test(c.url)) } catch (e) { setTest({ ok: false, models: [], error: (e as Error).message }) } finally { setBusy(false) }
+  }
+  const models = test?.models ?? []
+  const modelField = (label: string, key: 'vision_model' | 'text_model', hint: string) => (
+    <Field label={label} hint={hint}>
+      {models.length
+        ? <Select value={c[key]} onChange={(v) => set({ [key]: v })} options={[...new Set([c[key], ...models])].map((m) => ({ value: m, label: models.includes(m) ? m : `${m} (absent du serveur)` }))} />
+        : <Input className="font-mono text-sm" value={c[key]} onChange={(e) => set({ [key]: e.target.value })} />}
+    </Field>
+  )
+  return (
+    <Card className="xl:col-span-2" id="correction">
+      <CardHeader title="Correction assistée (IA locale)"
+        description="Lecture des copies et commentaires des rapports par un modèle qui tourne sur votre ordinateur avec Ollama. Laissez l'adresse vide pour ne pas afficher cette fonction." />
+      <CardBody className="grid gap-6 md:grid-cols-2">
+        <div className="space-y-4">
+          {locked?.locked
+            ? <div className="rounded-lg bg-muted p-3 text-sm">{locked.url ? <>Serveur fourni par l'administrateur : <span className="font-mono text-xs">{locked.url}</span></> : <>Sur un serveur partagé, l'adresse d'Ollama est définie par l'administrateur (variable <span className="font-mono text-xs">EXAMGEN_OLLAMA_URL</span>).</>}</div>
+            : <Field label="Adresse du serveur Ollama" hint="Ex. http://localhost:11434, ou l'adresse du PC qui a la carte graphique.">
+                <div className="flex gap-2">
+                  <Input className="font-mono text-sm" value={c.url} placeholder="http://localhost:11434" onChange={(e) => { set({ url: e.target.value }); setTest(null) }} />
+                  <Button variant="outline" onClick={probe} disabled={busy || !c.url}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Tester'}</Button>
+                </div>
+              </Field>}
+          {test && (
+            <div className={`flex items-start gap-2 rounded-lg p-3 text-sm ${test.ok ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`} role="status">
+              {test.ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0" />}
+              <span>{test.ok ? `Connecté · ${test.models.length} modèle${test.models.length > 1 ? 's' : ''} installé${test.models.length > 1 ? 's' : ''}` : test.error}</span>
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Tolérance (%)" hint="Écart accepté avec la clé.">
+              <Input type="number" min={0} max={20} step={0.5} value={c.tolerance_pct} onChange={(e) => set({ tolerance_pct: Number(e.target.value) })} />
+            </Field>
+            <Field label="Seuil de certitude" hint="En dessous, la lecture est à vérifier.">
+              <Input type="number" min={0} max={1} step={0.05} value={c.min_confidence} onChange={(e) => set({ min_confidence: Number(e.target.value) })} />
+            </Field>
+          </div>
+        </div>
+        <div className="space-y-4">
+          {modelField('Modèle de vision', 'vision_model', 'Lit l’écriture, les équations et les tableaux des copies numérisées.')}
+          {modelField('Modèle texte', 'text_model', 'Lit les PDF remplis à l’ordinateur et rédige les commentaires des rapports.')}
+          <p className="text-xs text-muted-foreground">La note d'un examen n'est jamais décidée par l'IA : elle lit la réponse finale, l'application la compare à la clé de la version.</p>
         </div>
       </CardBody>
     </Card>

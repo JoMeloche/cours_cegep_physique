@@ -95,9 +95,12 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     # default options for adapted copies (services adaptés)
     "adapted": {"extra_time": 33, "font_size": 14, "sans": True, "spacing": 1.5, "one_per_page": True},
+    # correction assistée with a local AI (Ollama): off while url is empty
+    "correction": {"url": "", "vision_model": "qwen2.5vl:7b", "text_model": "qwen2.5:14b",
+                   "tolerance_pct": 2, "min_confidence": 0.7},
 }
 
-NESTED_CONFIG = {"naming", "cover", "latex", "print", "adapted"}
+NESTED_CONFIG = {"naming", "cover", "latex", "print", "adapted", "correction"}
 
 
 def merged_config(user: dict[str, Any]) -> dict[str, Any]:
