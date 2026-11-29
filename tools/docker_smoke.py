@@ -58,7 +58,9 @@ t0 = time.time()
 res = call("POST", "/api/exams/export", {"course": "203-SN3-RE", "exam_number": 1, "date": "2026-09-28",
                                          "professor": "Test CI", "duration_min": 120, "n_versions": 1, "seed": 1})
 names = [f["name"] for f in res["files"]]
-assert names == ["203-SN3-RE_Examen_1_A26_v1.pdf", "203-SN3-RE_Examen_1_A26_v1_solution.pdf"], names
+assert names == ["203-SN3-RE_Examen_1_A26_v1.pdf", "203-SN3-RE_Examen_1_A26_v1_solution.pdf",
+                 "203-SN3-RE_Examen_1_A26_cle.pdf"], names
+assert [f["kind"] for f in res["files"]] == ["exam", "solution", "key"], res["files"]
 pdf = call("GET", res["files"][0]["url"], raw=True)
 assert pdf[:5] == b"%PDF-" and len(pdf) > 20_000, len(pdf)
 z = zipfile.ZipFile(io.BytesIO(call("GET", f"/api/exports/{res['course']}/{res['name']}.zip", raw=True)))

@@ -1,5 +1,5 @@
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { CalendarDays, FileText, FlaskConical, ListChecks, Library as LibraryIcon, LogOut, Menu, Moon, PlusCircle, Settings as SettingsIcon, Sun, Sparkles, Users, X } from 'lucide-react'
+import { BookOpenCheck, CalendarDays, FileText, FlaskConical, ListChecks, Library as LibraryIcon, LogOut, Menu, Moon, PlusCircle, Settings as SettingsIcon, Sun, Sparkles, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/api'
@@ -13,6 +13,7 @@ import Admin from '@/pages/Admin'
 import Planner from '@/pages/Planner'
 import Labs from '@/pages/Labs'
 import Quizzes from '@/pages/Quizzes'
+import CourseOutline from '@/pages/CourseOutline'
 import { useAuth } from '@/lib/auth'
 
 const nav = [
@@ -21,6 +22,7 @@ const nav = [
   { to: '/echeancier', label: 'Échéancier', icon: CalendarDays },
   { to: '/labs', label: 'Laboratoires', icon: FlaskConical },
   { to: '/quiz', label: 'Quiz', icon: ListChecks },
+  { to: '/plan-de-cours', label: 'Plan de cours', icon: BookOpenCheck },
   { to: '/question/new', label: 'Importer', icon: PlusCircle },
   { to: '/exports', label: 'Examens produits', icon: FileText },
   { to: '/settings', label: 'Paramètres', icon: SettingsIcon },
@@ -145,6 +147,7 @@ export default function App() {
           <Route path="/echeancier" element={<Planner />} />
           <Route path="/labs" element={<Labs />} />
           <Route path="/quiz" element={<Quizzes />} />
+          <Route path="/plan-de-cours" element={<CourseOutline />} />
           <Route path="/exports" element={<Exports />} />
           <Route path="/settings" element={<Settings />} />
           {isAdmin && <Route path="/admin" element={<Admin />} />}

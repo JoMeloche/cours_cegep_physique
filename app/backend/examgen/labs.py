@@ -62,6 +62,38 @@ class BoxVariant:
 
 
 @dataclass
+class GridItem:
+    """One criterion of a lab's grading grid (grille d'évaluation)."""
+    criterion: str                # « Tableau des mesures avec incertitudes »
+    points: float
+    description: str = ""         # what a complete answer looks like (plain text)
+
+    def to_dict(self) -> dict[str, Any]:
+        d: dict[str, Any] = {"criterion": self.criterion,
+                             "points": int(self.points) if float(self.points).is_integer() else self.points}
+        if self.description:
+            d["description"] = self.description
+        return d
+
+
+def _grid(raw: Any) -> list[GridItem]:
+    out = []
+    for g in raw or []:
+        g = g or {}
+        crit = str(g.get("criterion") or "").strip()
+        if not crit:
+            raise LabError("Chaque critère de la grille d'évaluation doit avoir un nom")
+        try:
+            pts = float(str(g.get("points", 0)).replace(",", "."))
+        except ValueError as exc:
+            raise LabError(f"Points invalides pour le critère « {crit} »") from exc
+        if pts < 0:
+            raise LabError(f"Points négatifs pour le critère « {crit} »")
+        out.append(GridItem(crit, pts, str(g.get("description") or "").strip()))
+    return out
+
+
+@dataclass
 class Lab:
     course: str
     name: str
@@ -74,7 +106,13 @@ class Lab:
     box_title: str = DEFAULT_BOX_TITLE
     variants: list[BoxVariant] = field(default_factory=list)
     default_variant: str = ""     # name of a variant, NO_BOX, or "" = the first variant
+    grid: list[GridItem] = field(default_factory=list)   # grading grid, printed after the lab and sent to Moodle
+    grid_print: bool = True       # print the grid at the end of the student's copy
     extra: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def grid_total(self) -> float:
+        return sum(g.points for g in self.grid)
 
     @property
     def id(self) -> str:
@@ -115,12 +153,17 @@ class Lab:
         default = str(box.get("default") or "").strip()
         if default and default != NO_BOX and default not in {v.name for v in variants}:
             raise LabError(f"Variante par défaut inconnue : {default!r}")
+        grid_raw = meta.pop("grille", None) or {}
+        if isinstance(grid_raw, list):
+            grid_raw = {"criteria": grid_raw}
+        grid = _grid(grid_raw.get("criteria"))
+        grid_print = grid_raw.get("print", True) is not False
         figs = meta.pop("figures", None) or []
         tags = meta.pop("tags", None) or []
         return cls(course=check_name(course, "Cours"), name=check_name(name, "Nom"), title=title, body=body,
                    number=number, duration_h=duration, figures=[str(f) for f in figs], tags=[str(t) for t in tags],
                    box_title=str(box.get("title") or DEFAULT_BOX_TITLE).strip(), variants=variants,
-                   default_variant=default, extra=meta)
+                   default_variant=default, grid=grid, grid_print=grid_print, extra=meta)
 
     def meta_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {"title": self.title}
@@ -139,13 +182,19 @@ class Lab:
             box["default"] = self.default_variant
         box["variants"] = [v.to_dict() for v in self.variants]
         out["remettre"] = box
+        if self.grid:
+            g: dict[str, Any] = {"criteria": [c.to_dict() for c in self.grid]}
+            if not self.grid_print:
+                g["print"] = False
+            out["grille"] = g
         out.update(self.extra)
         return out
 
     def summary(self) -> dict[str, Any]:
         return {"id": self.id, "course": self.course, "name": self.name, "title": self.title, "number": self.number,
                 "duration_h": self.duration_h, "tags": self.tags, "figures": self.figures,
-                "variants": [v.name for v in self.variants], "default_variant": self.default_variant}
+                "variants": [v.name for v in self.variants], "default_variant": self.default_variant,
+                "grid_total": self.grid_total if self.grid else None}
 
     def full(self) -> dict[str, Any]:
         return {**self.summary(), "meta": self.meta_dict(), "body": self.body, "problems": self.problems()}
@@ -302,6 +351,37 @@ def box_latex(lab: Lab, ctx: LabContext, cfg: dict[str, Any]) -> str:
             "\n" + r"\end{minipage}}\par")
 
 
+def _pts(x: float) -> str:
+    return (str(int(x)) if float(x).is_integer() else f"{x:g}").replace(".", ",")
+
+
+def grid_latex(lab: Lab) -> str:
+    """The grading grid as a table with an empty column for the mark."""
+    if not lab.grid:
+        return ""
+    rows = []
+    for g in lab.grid:
+        desc = rf"\newline{{\small {_tex_escape(g.description)}}}" if g.description else ""
+        rows.append(rf"{_tex_escape(g.criterion)}{desc} & & /{_pts(g.points)} \\ \hline")
+    return ("\n" r"\par\bigskip\noindent\labboxtitle{Grille d'évaluation}" "\n"
+            r"\noindent\begin{tabular}{|p{0.66\linewidth}|p{0.12\linewidth}|r|}\hline" "\n"
+            r"\textbf{Critère} & \textbf{Note} & \textbf{Points} \\ \hline" "\n" + "\n".join(rows) + "\n"
+            rf"\multicolumn{{2}}{{|r|}}{{\textbf{{Total}}}} & \textbf{{/{_pts(lab.grid_total)}}} \\ \hline" "\n"
+            r"\end{tabular}\par")
+
+
+def grid_html(lab: Lab) -> str:
+    """The grid for the Moodle assignment description."""
+    import html
+    if not lab.grid:
+        return ""
+    rows = "".join(f"<tr><td>{html.escape(g.criterion)}" + (f"<br><small>{html.escape(g.description)}</small>" if g.description else "")
+                   + f"</td><td style=\"text-align:right\">{_pts(g.points)}</td></tr>" for g in lab.grid)
+    return ("<h4>Grille d'évaluation</h4><table border=\"1\" cellpadding=\"4\" style=\"border-collapse:collapse\">"
+            "<tr><th>Critère</th><th>Points</th></tr>" + rows +
+            f"<tr><th style=\"text-align:right\">Total</th><th style=\"text-align:right\">{_pts(lab.grid_total)}</th></tr></table>")
+
+
 def render_tex(template: str, lab: Lab, ctx: LabContext, cfg: dict[str, Any]) -> str:
     from .latex import fill
     box = box_latex(lab, ctx, cfg)
@@ -310,6 +390,9 @@ def render_tex(template: str, lab: Lab, ctx: LabContext, cfg: dict[str, Any]) ->
         body = body.replace(r"\TravailARemettre", box)
     else:
         body += "\n\n" + box
+    if lab.grid and lab.grid_print:
+        grid = grid_latex(lab)
+        body = body.replace(r"\GrilleEvaluation", grid) if r"\GrilleEvaluation" in body else body + "\n" + grid
     return fill(template, {
         "course": _tex_escape(course_label(lab.course, cfg)),
         "session": _tex_escape(ctx.session),

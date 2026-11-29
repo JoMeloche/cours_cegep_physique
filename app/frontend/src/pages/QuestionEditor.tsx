@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { AlertTriangle, CheckCircle2, FlaskConical, ImagePlus, Loader2, Plus, Save, Trash2, Wand2, X } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, FlaskConical, History, ImagePlus, ListOrdered, Loader2, Plus, Save, Trash2, Wand2, X } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { useConfirm } from '@/components/ui/confirm'
 import { LatexEditor } from '@/components/LatexEditor'
@@ -11,7 +11,8 @@ import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field, Input, Textarea } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Segmented } from '@/components/ui/switch'
-import { api, type Course, type PartSpec, type QType, type QuestionMeta, type TestResult, type VariableSpec } from '@/lib/api'
+import { api, type Course, type GradeItem, type PartSpec, type QType, type QuestionFull, type QuestionMeta, type TestResult, type VariableSpec } from '@/lib/api'
+import { QuestionHistoryDialog } from '@/components/HistoryDialog'
 import { cn } from '@/lib/utils'
 
 type Mode = QuestionMeta['solution']['mode']
@@ -36,6 +37,19 @@ function guessUnit(text: string, name: string) {
   const esc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const m = text.match(new RegExp(`\\\\qty\\{\\\\v\\{${esc}\\}\\}\\{([^}]*)\\}`)) ?? text.match(new RegExp(`\\\\v\\{${esc}\\}\\s*\\\\text\\{\\s*([^}]*)\\}`))
   return m ? m[1].trim() : ''
+}
+
+/** Sub-questions of the statement: the \item of its first enumerate (a, b, c…). */
+function countItems(body: string) {
+  const m = body.match(/\\begin\{enumerate\}([\s\S]*?)\\end\{enumerate\}/)
+  return m ? (m[1].match(/\\item\b/g) ?? []).length : 0
+}
+
+/** Points split evenly between the parts, in half points, the remainder on the last part. */
+function evenScale(n: number, total: number): GradeItem[] {
+  if (n <= 0) return []
+  const each = Math.floor((total / n) * 2) / 2
+  return Array.from({ length: n }, (_, i) => ({ part: String.fromCharCode(97 + i), points: i === n - 1 ? Math.round((total - each * (n - 1)) * 100) / 100 : each }))
 }
 
 function emptyVar(name: string, text = ''): VarRow {
@@ -72,6 +86,8 @@ export default function QuestionEditor() {
   const [explanation, setExplanation] = useState('')
   const [figures, setFigures] = useState<string[]>([])
   const [extra, setExtra] = useState<Record<string, unknown>>({})
+  const [bareme, setBareme] = useState<GradeItem[]>([])
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [test, setTest] = useState<TestResult | null>(null)
   const [busy, setBusy] = useState<'test' | 'save' | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -85,7 +101,11 @@ export default function QuestionEditor() {
 
   useEffect(() => {
     if (!editId) return
-    api.question(editId).then((q) => {
+    api.question(editId).then(loadQuestion).catch((e) => toast.error(e.message))
+  }, [editId])
+
+  function loadQuestion(q: QuestionFull) {
+    {
       const m = q.meta
       setCourse(q.course); setTopic(q.topic); setName(q.name); setTitle(m.title); setQtype(m.type)
       setPoints(m.points); setTime(m.time_min); setDifficulty(m.difficulty); setBody(q.body); setSolution(q.solution_tex)
@@ -95,10 +115,11 @@ export default function QuestionEditor() {
       setParts(ps.length ? ps : [{ key: 'a', kind: 'equation' }])
       setChoices(m.choices ?? []); setAnswer(m.answer ?? ''); setPinLast(Number(m.pin_last ?? 0)); setExplanation(m.explanation ?? '')
       setFigures(m.figures ?? [])
-      const known = new Set(['title', 'type', 'points', 'time_min', 'difficulty', 'figures', 'tags', 'variables', 'constraints', 'solution', 'answer', 'explanation', 'choices', 'pin_last', 'history'])
+      setBareme(m.bareme ?? [])
+      const known = new Set(['title', 'type', 'points', 'time_min', 'difficulty', 'figures', 'tags', 'variables', 'constraints', 'solution', 'answer', 'explanation', 'choices', 'pin_last', 'history', 'bareme'])
       setExtra(Object.fromEntries(Object.entries(m).filter(([k]) => !known.has(k))))
-    }).catch((e) => toast.error(e.message))
-  }, [editId])
+    }
+  }
 
   // keep one row per \v{...} found in the LaTeX
   const detected = useMemo(() => detect(body, solution, explanation), [body, solution, explanation])
@@ -149,6 +170,8 @@ export default function QuestionEditor() {
       variables, constraints: constraints.filter((c) => c.trim()),
       solution: { mode, ...(Object.keys(partsOut).length ? { parts: partsOut } : {}) },
     }
+    const scale = bareme.filter((b) => b.part.trim())
+    if (!isConcept && scale.length) meta.bareme = scale.map((b) => (b.note?.trim() ? { part: b.part.trim(), points: Number(b.points) || 0, note: b.note.trim() } : { part: b.part.trim(), points: Number(b.points) || 0 }))
     if (isConcept) {
       if (answer) meta.answer = answer
       if (explanation) meta.explanation = explanation
@@ -172,7 +195,7 @@ export default function QuestionEditor() {
   }
 
   async function remove() {
-    if (!editId || !(await ask({ title: 'Supprimer cette question ?', description: `« ${title || name} » sera retirée de votre banque. Les examens déjà produits ne changent pas.` }))) return
+    if (!editId || !(await ask({ title: 'Supprimer cette question ?', description: `« ${title || name} » sera retirée de votre banque et placée dans la corbeille (Bibliothèque › Corbeille). Les examens déjà produits ne changent pas.` }))) return
     try { await api.deleteQuestion(editId); toast.success('Question supprimée'); nav('/library') } catch (e) { toast.error((e as Error).message) }
   }
 
@@ -191,6 +214,7 @@ export default function QuestionEditor() {
       <PageHeader title={editId ? 'Modifier la question' : 'Importer une question'}
         subtitle={editId ? <span className="font-mono text-xs">{editId}</span> : 'Écrivez la question en LaTeX ; chaque \\v{nom} devient une variable.'}
         actions={<>
+          {editId && <Button variant="ghost" onClick={() => setHistoryOpen(true)}><History className="h-4 w-4" />Historique</Button>}
           {editId && <Button variant="ghost" onClick={remove}><Trash2 className="h-4 w-4" />Supprimer</Button>}
           <Button variant="outline" onClick={runTest} disabled={!!busy}>{busy === 'test' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FlaskConical className="h-4 w-4" />}Tester (5 tirages)</Button>
           <Button onClick={save} disabled={!!busy || !fileName} title={fileName ? undefined : 'Donnez un titre ou un nom de fichier'}>{busy === 'save' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Enregistrer</Button>
@@ -308,6 +332,8 @@ export default function QuestionEditor() {
             </Card>
           )}
 
+          {!isConcept && <BaremeCard value={bareme} onChange={setBareme} points={points} items={countItems(body)} />}
+
           <Card>
             <CardHeader title="Solution" description="Automatique quand c'est possible, sinon en LaTeX." />
             <CardBody className="space-y-4">
@@ -354,7 +380,37 @@ export default function QuestionEditor() {
         </div>
       </div>
       {confirmDialog}
+      {editId && <QuestionHistoryDialog id={editId} open={historyOpen} onClose={() => setHistoryOpen(false)} onRestored={loadQuestion} />}
     </div>
+  )
+}
+
+/** Points per part of the question, for consistent marking; printed under the question and in the solutionnaire. */
+function BaremeCard({ value, onChange, points, items }: { value: GradeItem[]; onChange: (v: GradeItem[]) => void; points: number; items: number }) {
+  const total = value.reduce((a, b) => a + (Number(b.points) || 0), 0)
+  const off = value.length > 0 && Math.abs(total - points) > 1e-6
+  const set = (i: number, p: Partial<GradeItem>) => onChange(value.map((b, j) => (j === i ? { ...b, ...p } : b)))
+  return (
+    <Card>
+      <CardHeader title="Barème" description="Points par sous-question : imprimés sous la question et, avec les critères, dans le solutionnaire et la clé de correction."
+        action={value.length > 0 && <Badge tone={off ? 'warning' : 'success'}>{String(total).replace('.', ',')} / {points} pts</Badge>} />
+      <CardBody className="space-y-2">
+        {value.map((b, i) => (
+          <div key={i} className="grid grid-cols-12 items-end gap-2">
+            <Field label={i === 0 ? 'Partie' : ''} className="col-span-2"><Input className="h-8 px-2 text-xs" value={b.part} aria-label={`Partie ${i + 1}`} onChange={(e) => set(i, { part: e.target.value })} /></Field>
+            <Field label={i === 0 ? 'Points' : ''} className="col-span-2"><Input className="h-8 px-2 text-xs" type="number" step="0.5" min={0} value={b.points} aria-label={`Points de la partie ${b.part}`} onChange={(e) => set(i, { points: Number(e.target.value) })} /></Field>
+            <Field label={i === 0 ? 'Critères de correction (optionnel)' : ''} className="col-span-7"><Input className="h-8 text-xs" value={b.note ?? ''} placeholder="Ex. 2 pts schéma, 3 pts équation, 1 pt unité" aria-label={`Critères, partie ${b.part}`} onChange={(e) => set(i, { note: e.target.value })} /></Field>
+            <div className="col-span-1 flex justify-end"><Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Retirer la partie ${b.part}`} onClick={() => onChange(value.filter((_, j) => j !== i))}><Trash2 className="h-3.5 w-3.5" /></Button></div>
+          </div>
+        ))}
+        {off && <p className="text-xs text-warning">La somme des parties ({String(total).replace('.', ',')}) doit égaler les points de la question ({points}).</p>}
+        <div className="flex flex-wrap gap-2 pt-1">
+          <Button size="sm" variant="ghost" className="text-primary" onClick={() => onChange([...value, { part: String.fromCharCode(97 + value.length), points: 0 }])}><Plus className="h-3.5 w-3.5" />Ajouter une partie</Button>
+          {items > 0 && <Button size="sm" variant="ghost" className="text-primary" onClick={() => onChange(evenScale(items, points))} title="Une ligne par \item de l'énoncé, points répartis également"><ListOrdered className="h-3.5 w-3.5" />Répartir sur les {items} sous-questions</Button>}
+          {value.length > 0 && <Button size="sm" variant="ghost" onClick={() => onChange([])}>Retirer le barème</Button>}
+        </div>
+      </CardBody>
+    </Card>
   )
 }
 

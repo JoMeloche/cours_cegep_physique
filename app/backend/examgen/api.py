@@ -30,7 +30,7 @@ from .latex import LatexError, find_engine
 from .library import ExamDef, Library, exam_id
 from .model import NAME_RE, VREF_RE, Question, QuestionError
 from .opener import open_with_os
-from . import course_pack as CP, labs as LB, planner as PL
+from . import course_pack as CP, labs as LB, plan_cours as PC, planner as PL
 from .solve import SolveError, solve_parts
 from .validate import validate_question
 
@@ -251,10 +251,10 @@ def save_question(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
     if errs and not payload.get("force"):
         raise HTTPException(422, {"detail": "Question invalide", "problems": errs})
     q.extra.pop("needs_review", None) if payload.get("reviewed") else None
-    L.save_question(q)
+    L.save_question(q, author=_author())
     if old_id and old_id != q.id and not (sharing_on() and sharing.split_shared_id(old_id)):
         try:
-            L.delete_question(old_id)
+            L.delete_question(old_id, author=_author(), reason=f"renommée en {q.id}")
         except KeyError:
             pass
     return _full(L.get(q.id))
@@ -265,7 +265,7 @@ def delete_question(qid: str) -> dict[str, str]:
     if sharing_on() and sharing.split_shared_id(qid):
         raise HTTPException(403, "Question partagée : seul son auteur peut la supprimer.")
     try:
-        lib().delete_question(qid)
+        lib().delete_question(qid, author=_author())
         if sharing_on():
             sharing.unshare_question(auth.current_user.get(), qid)  # type: ignore[arg-type]
     except KeyError as exc:
@@ -322,6 +322,10 @@ def get_preview(pid: str):
     p = _PREVIEWS / _user_key() / pid / "apercu.pdf"
     if not p.exists():
         raise HTTPException(404)
+    n = p.parent / "name.txt"
+    if n.is_file():  # a plan de cours keeps its real name when the teacher saves it
+        return FileResponse(p, media_type="application/pdf", filename=n.read_text(encoding="utf-8"),
+                            content_disposition_type="inline")
     return FileResponse(p, media_type="application/pdf")
 
 
@@ -415,7 +419,33 @@ def plan(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
             item.update(_share_info(L, item["question_id"]))
     out["session"] = session_code(req.date, L.config.get("sessions"))
     out["export_dir"] = str(export_dir(L, req))
+    out["formula_sheet"] = bool(L.formula_sheet(req.course, req.exam_number).strip())
+    out["coverage"] = _coverage(L, p)
     return out
+
+
+def _coverage(L: Library, p) -> dict[str, Any] | None:
+    """Points per element of the competency, for each version (when the course has a competency)."""
+    try:
+        info = PC.CourseInfoStore(L.root).get(p.request.course)
+    except (PC.CourseInfoError, OSError, ValueError):
+        return None
+    if not info.competency.elements:
+        return None
+    per_version = []
+    for v in p.versions:
+        items = []
+        for it in v.placed:
+            try:
+                items.append((L.get(it.question_id).topic, it.points))
+            except KeyError:
+                pass
+        per_version.append(PC.coverage(info, items))
+    first = dict(per_version[0]) if per_version and per_version[0] else None
+    if first is not None:
+        first["versions"] = per_version
+        first["is_final"] = p.exam_def.is_final
+    return first
 
 
 @app.post("/api/exams/alternatives")
@@ -435,9 +465,21 @@ def export(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
     root = _exam_course_folder(req)
     res = export_exam(L, p, record_usage=bool(payload.get("record_usage", True)), root=root)
     base = f"/api/exports/{quote(req.course)}/{quote(res.folder.name)}"
-    return {"folder": str(res.folder), "course": req.course, "name": res.folder.name, "files": [{"name": f.name, "url": f"{base}/{quote(f.name)}",
-                                                  "path": str(f)} for f in res.files],
+    return {"folder": str(res.folder), "course": req.course, "name": res.folder.name,
+            "files": [{"name": f.name, "url": f"{base}/{quote(f.name)}", "path": str(f),
+                       "kind": _file_kind(f.name, _sol_suffix(L))} for f in res.files],
             "warnings": res.warnings, "seed": p.seed}
+
+
+def _file_kind(name: str, suffix: str) -> str:
+    """exam | solution | key | print | adapted, from the file name."""
+    stem = Path(name).stem
+    if stem.endswith(suffix or "_solution"):
+        return "solution"
+    for end, kind in (("_cle", "key"), ("_impression", "print"), ("_adapte", "adapted")):
+        if stem.endswith(end):
+            return kind
+    return "exam"
 
 
 @app.get("/api/exports")
@@ -449,18 +491,27 @@ def list_exports() -> list[dict[str, Any]]:
             if d.is_dir():
                 pdfs = sorted(f.name for f in d.glob("*.pdf"))
                 info: dict[str, Any] = {}
-                rec = d / "record.json"
-                if rec.is_file():
-                    try:
-                        r = json.loads(rec.read_text(encoding="utf-8"))
+                records = []
+                for name in ("record.json", "record_reprise.json"):
+                    rec = d / name
+                    if rec.is_file():
+                        try:
+                            r = json.loads(rec.read_text(encoding="utf-8"))
+                        except (OSError, ValueError):
+                            continue
                         rq = r.get("request") or {}
-                        profs = rq.get("professors") or ([rq["professor"]] if rq.get("professor") else [])
-                        info = {"date": rq.get("date"), "professor": rq.get("professor"), "professors": profs,
-                                "n_versions": len(r.get("versions") or []) or None}
-                    except (OSError, ValueError):
-                        pass
-                out.append({"course": course, "name": d.name, "files": pdfs, **info,
-                            "pairs": _pair_pdfs(pdfs, _sol_suffix(L)),
+                        records.append({"makeup": bool(rq.get("makeup")), "seed": r.get("seed"), "request": rq,
+                                        "generated_at": r.get("generated_at"),
+                                        "n_versions": len(r.get("versions") or []) or None})
+                        if name == "record.json" or not info:
+                            profs = rq.get("professors") or ([rq["professor"]] if rq.get("professor") else [])
+                            info = {"date": rq.get("date"), "professor": rq.get("professor"), "professors": profs,
+                                    "n_versions": len(r.get("versions") or []) or None, "seed": r.get("seed")}
+                suffix = _sol_suffix(L)
+                main = [f for f in pdfs if _file_kind(f, suffix) in {"exam", "solution"}]
+                extras = [{"name": f, "kind": _file_kind(f, suffix)} for f in pdfs if f not in main]
+                out.append({"course": course, "name": d.name, "files": pdfs, **info, "records": records,
+                            "extras": extras, "pairs": _pair_pdfs(main, suffix),
                             "folder": str(d), "modified": dt.datetime.fromtimestamp(d.stat().st_mtime).isoformat()})
     return out
 
@@ -556,9 +607,9 @@ def zip_export(course: str, folder: str, which: str = Query("all", pattern="^(al
     suffix = _sol_suffix(L)
     pdfs = sorted(d.glob("*.pdf"))
     if which == "exams":
-        pdfs = [f for f in pdfs if not f.stem.endswith(suffix)]
+        pdfs = [f for f in pdfs if _file_kind(f.name, suffix) in {"exam", "adapted"}]
     elif which == "solutions":
-        pdfs = [f for f in pdfs if f.stem.endswith(suffix)]
+        pdfs = [f for f in pdfs if _file_kind(f.name, suffix) in {"solution", "key"}]
     if not pdfs:
         raise HTTPException(404, "Aucun PDF dans cet examen")
     import zipfile
@@ -1442,7 +1493,7 @@ def _course_labs(plan: PL.CoursePlan, cal: PL.Calendar, work: Path) -> list[CX.L
             pdf = None
         what, html, t = _box_html(lab, ctx, cfg)
         out.append(CX.LabItem(ctx.number, lab.title, ctx.lab_date, ctx.due_date, pdf, _lab_file_name(lab, ctx, plan),
-                              what, html, t))
+                              what, html, t, LB.grid_html(lab), lab.grid_total or None))
     return out
 
 
@@ -1534,6 +1585,169 @@ def get_moodle_course(pid: str):
         raise HTTPException(404, "Sauvegarde expirée : relancez l'export")
     name = (wd / "name.txt").read_text(encoding="utf-8") if (wd / "name.txt").exists() else "course.mbz"
     return FileResponse(wd / "course.mbz", media_type="application/vnd.moodle.backup", filename=name)
+
+
+# ------------------------------------------------------------------ bank history and trash
+def _history_lib() -> Library:
+    return own_lib()
+
+
+@app.get("/api/history/questions/{qid:path}")
+def question_history(qid: str) -> list[dict[str, Any]]:
+    return _history_lib().question_history(qid)
+
+
+@app.get("/api/history/snapshot")
+def history_snapshot(id: str, version: str, trash: bool = False) -> dict[str, Any]:
+    try:
+        files = _history_lib().history_snapshot(id, version, trash=trash)
+    except KeyError as exc:
+        raise HTTPException(404, "Version introuvable") from exc
+    return {"id": id, "version": version, "files": files}
+
+
+@app.post("/api/history/restore")
+def history_restore(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    L = _history_lib()
+    qid, version, trash = str(payload.get("id") or ""), str(payload.get("version") or ""), bool(payload.get("trash"))
+    if trash and not payload.get("overwrite"):
+        try:
+            L.get(qid)
+            raise HTTPException(409, f"Une question {qid} existe déjà dans la banque")
+        except KeyError:
+            pass
+    try:
+        L.restore_question(qid, version, trash=trash, author=_author())
+    except KeyError as exc:
+        raise HTTPException(404, "Version introuvable") from exc
+    return _full(L.get(qid))
+
+
+@app.get("/api/trash")
+def list_trash() -> list[dict[str, Any]]:
+    return _history_lib().trash()
+
+
+@app.delete("/api/trash")
+def empty_trash(id: str | None = None, version: str | None = None) -> dict[str, int]:
+    try:
+        return {"deleted": _history_lib().purge_trash(id, version)}
+    except KeyError as exc:
+        raise HTTPException(404, "Version introuvable") from exc
+
+
+# ------------------------------------------------------------------ formula sheets (aide-mémoire)
+def _sheet_number(exam: str | None) -> int | str | None:
+    return _exam_id(exam) if exam not in (None, "") else None
+
+
+@app.get("/api/formula-sheets/{course}")
+def get_formula_sheet(course: str, exam: str | None = None) -> dict[str, Any]:
+    L = lib()
+    n = _sheet_number(exam)
+    try:
+        own_exam = L.formula_sheet_path(course, n).is_file() if n is not None else False
+        own_course = L.formula_sheet_path(course).is_file()
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    text = L.formula_sheet(course, n)
+    source = "exam" if own_exam else "course" if own_course else ("bank" if text else "")
+    return {"course": course, "exam": n, "text": text, "source": source,
+            "course_text": L.formula_sheet_path(course).read_text(encoding="utf-8") if own_course else ""}
+
+
+@app.put("/api/formula-sheets/{course}")
+def put_formula_sheet(course: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    L = lib()
+    n = _sheet_number(payload.get("exam")) if payload.get("for_exam") else None
+    try:
+        L.save_formula_sheet(course, str(payload.get("text") or ""), n)
+        if payload.get("for_exam") is False and payload.get("exam") not in (None, ""):
+            L.save_formula_sheet(course, "", _sheet_number(payload.get("exam")))  # back to the course's sheet
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return get_formula_sheet(course, str(payload.get("exam")) if payload.get("exam") not in (None, "") else None)
+
+
+@app.post("/api/formula-sheets/preview")
+def preview_formula_sheet(payload: dict[str, Any] = Body(...)) -> dict[str, str]:
+    L = lib()
+    course = str(payload.get("course") or "")
+    text = str(payload.get("text") or "")
+    if re.search(r"\\documentclass|\\begin\{document\}", text):
+        raise HTTPException(422, "L'aide-mémoire ne doit pas contenir \\documentclass ni \\begin{document}")
+    tex = "\n".join([LX.fill(L.template("preamble.tex", course or None), {"version": "1"}), r"\begin{document}",
+                     r"\section*{Aide-mémoire}", text, r"\end{document}"])
+    pid = uuid.uuid4().hex
+    wd = _PREVIEWS / _user_key() / pid
+    lcfg = L.config.get("latex") or {}
+    LX.compile_tex(tex, wd, "apercu", engine=lcfg.get("engine", "pdflatex"), engine_path=lcfg.get("path", ""), runs=1)
+    return {"pdf": pid}
+
+
+# ------------------------------------------------------------------ plan de cours and competency
+@app.exception_handler(PC.CourseInfoError)
+async def _course_info_error(_, exc: PC.CourseInfoError):
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+
+def _course_infos() -> PC.CourseInfoStore:
+    return PC.CourseInfoStore(lib().root)
+
+
+def _info_payload(info: PC.CourseInfo) -> dict[str, Any]:
+    return {"course": info.course, **info.to_dict(), "total_weight": info.total_weight, "problems": info.problems(),
+            "saved": _course_infos().exists(info.course)}
+
+
+@app.get("/api/plans-de-cours/{course}")
+def get_course_info(course: str) -> dict[str, Any]:
+    return _info_payload(_course_infos().get(course))
+
+
+@app.put("/api/plans-de-cours/{course}")
+def put_course_info(course: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    info = PC.CourseInfo.from_dict(course, payload)
+    _course_infos().save(info)
+    return _info_payload(info)
+
+
+@app.post("/api/plans-de-cours/{course}/suggest")
+def suggest_course_evaluations(course: str, payload: dict[str, Any] = Body(...)) -> list[dict[str, Any]]:
+    """Evaluations read from an échéancier of the course: its exams, labs and quizzes."""
+    st = _plans()
+    try:
+        plan = st.plan(course, PL.check_code(payload.get("plan") or "", "Échéancier"))
+    except FileNotFoundError:
+        raise HTTPException(404, "Échéancier introuvable") from None
+    labs = len({s.lab for s in plan.sessions if s.lab})
+    quizzes = sum(1 for s in plan.sessions if s.extra.get("quiz"))
+    return [e.to_dict() for e in PC.suggest_evaluations(plan, labs, quizzes)]
+
+
+@app.post("/api/plans-de-cours/{course}/pdf")
+def course_info_pdf(course: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """Compile the plan de cours with the dates of one échéancier; served like a question preview."""
+    L = lib()
+    info = PC.CourseInfo.from_dict(course, payload.get("info")) if isinstance(payload.get("info"), dict) else _course_infos().get(course)
+    st = _plans()
+    try:
+        plan = st.plan(course, PL.check_code(payload.get("plan") or "", "Échéancier"))
+        cal = st.calendar(plan.calendar)
+    except FileNotFoundError:
+        raise HTTPException(404, "Échéancier ou calendrier introuvable") from None
+    from .generate import printed_code
+    cfg = L.config
+    tex = PC.plan_de_cours_tex(info, cal, plan, cfg, printed_code=printed_code(course, cfg),
+                               session=cal.session or session_code(cal.start, cfg.get("sessions")),
+                               professors=list(cfg.get("professors") or [])[:1])
+    pid = uuid.uuid4().hex
+    wd = _PREVIEWS / _user_key() / pid
+    lcfg = cfg.get("latex") or {}
+    LX.compile_tex(tex, wd, "apercu", engine=lcfg.get("engine", "pdflatex"), engine_path=lcfg.get("path", ""), runs=2)
+    name = f"{printed_code(course, cfg)}_Plan_de_cours_{cal.session or plan.name}.pdf"
+    (wd / "name.txt").write_text(name, encoding="utf-8")
+    return {"pdf": pid, "name": name, "problems": info.problems()}
 
 
 # ------------------------------------------------------------------ static UI

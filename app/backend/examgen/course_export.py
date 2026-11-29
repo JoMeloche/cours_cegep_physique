@@ -39,6 +39,8 @@ class LabItem:
     hand_in: str = ""             # what students hand in (« Fichier Excel »); empty: no assignment
     hand_in_html: str = ""        # the box text, as HTML, for the assignment description
     due_time: dt.time | None = None   # read from the box text (« avant le … à 8 h 10 »)
+    grid_html: str = ""           # the grading grid, added to the assignment description
+    grid_total: float | None = None   # the assignment is marked out of the grid's total
 
     @property
     def heading(self) -> str:
@@ -323,9 +325,11 @@ def build_course(cal: PL.Calendar, plan: PL.CoursePlan, *, session: str, course_
             intro = lab.hand_in_html or f"<p>{_e(lab.hand_in)}</p>"
             if lab.due_date:
                 intro += f"<p><strong>Date limite : {_e(day_long(lab.due_date))}, {_e(time_fr(t))}.</strong></p>"
+            intro += lab.grid_html
             n = f" {lab.number}" if lab.number is not None else ""
             b.assign(sec, f"Travail à remettre — laboratoire{n} : {lab.title}", intro,
-                     opens=at(lab.lab_date, dt.time(0, 0)) if lab.lab_date else 0, due=due, grade=o.lab_grade)
+                     opens=at(lab.lab_date, dt.time(0, 0)) if lab.lab_date else 0, due=due,
+                     grade=lab.grid_total if lab.grid_total else o.lab_grade)
             rep.assignments += 1
 
     if o.hand_in_assignments:

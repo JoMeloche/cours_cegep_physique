@@ -165,6 +165,32 @@ class Part:
 
 
 @dataclass
+class GradeItem:
+    """One line of a question's grading scale (barème): a part of the question and its points."""
+    part: str                     # "a", "b", "c" or any label the teacher uses ("a et b", "Schéma")
+    points: float
+    note: str = ""                # what earns the points, printed in the solutionnaire (LaTeX)
+
+    @classmethod
+    def from_dict(cls, d: Any) -> "GradeItem":
+        d = dict(d or {})
+        part = str(d.get("part", "") or "").strip()
+        if not part:
+            raise QuestionError("barème : chaque ligne doit nommer sa partie (a, b, c…)")
+        try:
+            pts = float(str(d.get("points", 0)).replace(",", "."))
+        except ValueError as exc:
+            raise QuestionError(f"barème : points invalides pour {part!r}") from exc
+        return cls(part, pts, str(d.get("note", "") or "").strip())
+
+    def to_dict(self) -> dict[str, Any]:
+        d: dict[str, Any] = {"part": self.part, "points": _intify(self.points)}
+        if self.note:
+            d["note"] = self.note
+        return d
+
+
+@dataclass
 class Question:
     id: str                       # <course>/<topic>/<name>
     course: str
@@ -189,6 +215,7 @@ class Question:
     choices: list[str] = field(default_factory=list)
     pin_last: int = 0
     history: list[dict[str, Any]] = field(default_factory=list)
+    bareme: list[GradeItem] = field(default_factory=list)   # points per part (a, b, c…) for the grader
     extra: dict[str, Any] = field(default_factory=dict)
     path: Path | None = None
 
@@ -216,7 +243,7 @@ class Question:
         course, topic, name = qid.split("/")
         meta = dict(meta or {})
         known = {"title", "type", "points", "time_min", "difficulty", "variables", "constraints", "solution",
-                 "figures", "tags", "answer", "explanation", "choices", "pin_last", "history"}
+                 "figures", "tags", "answer", "explanation", "choices", "pin_last", "history", "bareme"}
         sol = dict(meta.get("solution") or {})
         mode = sol.get("mode", "none")
         if mode not in SOLUTION_MODES:
@@ -255,6 +282,7 @@ class Question:
             choices=[str(c) for c in (meta.get("choices") or [])],
             pin_last=int(meta.get("pin_last", 0) or 0),
             history=list(meta.get("history") or []),
+            bareme=[GradeItem.from_dict(b) for b in (meta.get("bareme") or [])],
             extra={k: v for k, v in meta.items() if k not in known},
         )
         return q
@@ -273,6 +301,13 @@ class Question:
             errs.append("time_min manquant")
         if self.points <= 0:
             errs.append("points manquant")
+        if self.bareme:
+            if any(b.points < 0 for b in self.bareme):
+                errs.append("barème : points négatifs")
+            tot = sum(b.points for b in self.bareme)
+            if abs(tot - self.points) > 1e-6:
+                errs.append(f"barème : la somme des parties ({_intify(round(tot, 4))}) n'égale pas les points "
+                            f"de la question ({_intify(self.points)})")
         for label, text in (("question", self.body), ("solution", self.solution_tex)):
             for _, ref in VREF_RE.findall(text):
                 if ref not in self.variables:
@@ -345,6 +380,8 @@ class Question:
                 d["choices"] = self.choices
             if self.pin_last:
                 d["pin_last"] = self.pin_last
+        if self.bareme:
+            d["bareme"] = [b.to_dict() for b in self.bareme]
         d.update(self.extra)
         d["history"] = self.history
         return d
@@ -370,6 +407,7 @@ class Question:
             "last_used": max((h.get("date", "") for h in self.history), default=""),
             "times_used": len(self.history),
             "needs_review": bool(self.extra.get("needs_review")),
+            "has_bareme": bool(self.bareme),
         }
 
 

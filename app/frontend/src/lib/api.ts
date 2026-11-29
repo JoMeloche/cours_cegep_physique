@@ -19,13 +19,21 @@ export interface Config {
   naming: { file_pattern: string; solution_suffix: string; exam_label: string; version_label: string }
   sessions: Record<string, number[]>
   cover: { instructions: string; note: string; professor_label: string; professors_label?: string; name_label: string }
+  print?: PrintOptions
+  adapted?: AdaptOptions
 }
+/** What goes with every exported exam. */
+export interface PrintOptions { footer?: boolean; bareme_on_copy?: boolean; answer_key?: boolean; seed_on_solution?: boolean }
+/** Adapted copies for students with accommodations (services adaptés). */
+export interface AdaptOptions { extra_time: number; font_size: number; sans: boolean; spacing: number; one_per_page: boolean; versions?: number[] }
 export interface QuestionSummary {
   id: string; course: string; topic: string; name: string; title: string; type: QType; points: number
   time_min: number; difficulty: number; solution_mode: string; n_variables: number; tags: string[]
   last_used: string; times_used: number; needs_review: boolean; excerpt?: string; answer?: string
-  shared_by?: string; read_only?: boolean; my_share?: 'all' | 'users' | null
+  shared_by?: string; read_only?: boolean; my_share?: 'all' | 'users' | null; has_bareme?: boolean
 }
+/** One line of a question's grading scale: a part and its points. */
+export interface GradeItem { part: string; points: number; note?: string }
 export interface VariableSpec {
   type: 'integer' | 'decimal' | 'sigfig' | 'choice' | 'text'
   min?: number; max?: number; step?: number; decimals?: number; sigfigs?: number; values?: (string | number)[]
@@ -36,34 +44,65 @@ export interface QuestionMeta {
   title: string; type: QType; points: number; time_min: number; difficulty: number; figures: string[]; tags?: string[]
   variables?: Record<string, VariableSpec>; constraints?: string[]
   solution: { mode: 'manual' | 'auto' | 'answers_only' | 'none'; file?: string; parts?: Record<string, PartSpec> }
-  answer?: string; explanation?: string; choices?: string[]; [k: string]: unknown
+  answer?: string; explanation?: string; choices?: string[]; bareme?: GradeItem[]; [k: string]: unknown
 }
 export interface QuestionFull extends QuestionSummary {
   meta: QuestionMeta; body: string; solution_tex: string; problems: string[]; usage: { date: string; exam: string }[]
 }
 export interface ExamSlot { topic?: string; topics?: string[]; count: number; points?: number | null }
 export interface ExamSection { title: string; type: QType; points?: number | null; slots: ExamSlot[] }
-export interface ExamDef { course: string; number: ExamId; title?: string; duration_min: number; sections: ExamSection[]; saved?: boolean }
+export interface ExamDef { course: string; number: ExamId; title?: string; duration_min: number; sections: ExamSection[]; saved?: boolean; formula_sheet?: boolean }
 export interface Placed {
   slot: string; section: number; question_id: string; points: number; values: Record<string, unknown>
   answer: string; title?: string; time_min?: number; difficulty?: number; type?: QType; topic?: string; shared_by?: string
 }
+export interface Coverage {
+  code: string; elements: { id: string; text: string; points: number; pct: number }[]; missing: string[]
+  unmapped_points: number; unmapped_topics: string[]; mapped: boolean; is_final?: boolean
+}
 export interface Plan {
   seed: number; warnings: string[]; session: string; export_dir: string; exam_def: ExamDef
   versions: { number: number; basename: string; placed: Placed[] }[]
+  excluded?: number; formula_sheet?: boolean; coverage?: Coverage | null
 }
 export interface ExamRequest {
   course: string; exam_number: ExamId; date: string; professors: string[]; duration_min: number; n_versions: number
   mode: 'same' | 'different'; seed?: number; locks?: Record<string, string>; exam_def?: ExamDef
   shuffle_conceptual?: boolean; shuffle_choices?: boolean; include_shared?: boolean
+  swaps?: Record<string, string>
+  /** examen de reprise: no question of the regular exam of this session */
+  makeup?: boolean
+  /** one print-ready PDF with the versions alternated, this many copies */
+  print_copies?: number; duplex?: boolean
+  adapted?: (AdaptOptions & { enabled?: boolean }) | null
+  formula_sheet?: boolean | null
 }
-export interface ExportResult { folder: string; course: string; name: string; files: { name: string; url: string; path: string }[]; warnings: string[]; seed: number }
+export type ExportFileKind = 'exam' | 'solution' | 'key' | 'print' | 'adapted'
+export interface ExportResult { folder: string; course: string; name: string; files: { name: string; url: string; path: string; kind?: ExportFileKind }[]; warnings: string[]; seed: number }
 export interface TestResult { problems: string[]; pdf: string | null; draws: Record<string, string>[]; answers: { key: string; name: string; value: string; unit: string }[][]; log?: string }
 
 export interface ExportItem {
   course: string; name: string; files: string[]; folder: string; modified: string
   date?: string; professor?: string; professors?: string[]; n_versions?: number | null
   pairs?: { exam: string | null; solution: string | null }[]
+  seed?: number
+  extras?: { name: string; kind: ExportFileKind }[]
+  records?: { makeup: boolean; seed: number; request: ExamRequest; generated_at?: string; n_versions?: number | null }[]
+}
+
+/* ---------- bank history and trash */
+export interface HistoryEntry { version: string; date: string; author: string; reason: string; title: string }
+export interface TrashEntry extends HistoryEntry { id: string }
+
+/* ---------- plan de cours and competency */
+export interface Competency { code: string; statement: string; elements: { id: string; text: string }[] }
+export interface Contact { name: string; office?: string; email?: string; phone?: string; availability?: string }
+export interface Evaluation { label: string; weight: number; ref?: string; when?: string; note?: string }
+export interface CourseOutline {
+  course: string; competency: Competency; topic_elements: Record<string, string[]>
+  ponderation: string; credits: string; program: string; prerequisites: string; description: string
+  contacts: Contact[]; evaluations: Evaluation[]; materials: string; policies: { title: string; text: string }[]
+  total_weight?: number; problems?: string[]; saved?: boolean
 }
 
 /** Link to a ZIP of one generated exam's PDFs. */
@@ -159,9 +198,11 @@ export const moodleCourseUrl = (id: string) => `/api/moodle-course/${id}.mbz`
 
 /* ---------- lab bank */
 export interface LabVariant { name: string; text: string }
+export interface GridCriterion { criterion: string; points: number; description?: string }
 export interface LabMeta {
   title: string; number?: number | null; duration_h?: number | null; figures?: string[]; tags?: string[]
-  remettre?: { title?: string; default?: string; variants: LabVariant[] }; [k: string]: unknown
+  remettre?: { title?: string; default?: string; variants: LabVariant[] }
+  grille?: { criteria: GridCriterion[]; print?: boolean }; [k: string]: unknown
 }
 export interface LabSummary {
   id: string; course: string; name: string; title: string; number: number | null; duration_h: number | null
@@ -350,6 +391,24 @@ export const api = {
     req<SharedCourseView>('GET', `/api/shared-courses/${c.owner_id}/${encodeURIComponent(c.course)}/${encodeURIComponent(c.name)}`),
   copySharedCourse: (p: { owner_id: number; course: string; name: string; new_name?: string; replace_exams?: boolean }) =>
     req<ImportReport>('POST', '/api/shared-courses/copy', p),
+  questionHistory: (id: string) => req<HistoryEntry[]>('GET', `/api/history/questions/${enc(id)}`),
+  historySnapshot: (id: string, version: string, trash = false) =>
+    req<{ id: string; version: string; files: Record<string, string> }>('GET', `/api/history/snapshot?id=${encodeURIComponent(id)}&version=${encodeURIComponent(version)}&trash=${trash}`),
+  restoreQuestion: (id: string, version: string, trash = false, overwrite = false) =>
+    req<QuestionFull>('POST', '/api/history/restore', { id, version, trash, overwrite }),
+  trash: () => req<TrashEntry[]>('GET', '/api/trash'),
+  purgeTrash: (id?: string, version?: string) =>
+    req<{ deleted: number }>('DELETE', `/api/trash${id && version ? `?id=${encodeURIComponent(id)}&version=${encodeURIComponent(version)}` : ''}`),
+  formulaSheet: (course: string, exam?: ExamId) =>
+    req<{ course: string; exam: ExamId | null; text: string; source: '' | 'exam' | 'course' | 'bank'; course_text: string }>('GET', `/api/formula-sheets/${encodeURIComponent(course)}${exam !== undefined ? `?exam=${exam}` : ''}`),
+  saveFormulaSheet: (course: string, p: { text: string; exam?: ExamId; for_exam?: boolean }) =>
+    req<{ text: string; source: '' | 'exam' | 'course' | 'bank'; course_text: string }>('PUT', `/api/formula-sheets/${encodeURIComponent(course)}`, p),
+  previewFormulaSheet: (course: string, text: string) => req<{ pdf: string }>('POST', '/api/formula-sheets/preview', { course, text }),
+  courseOutline: (course: string) => req<CourseOutline>('GET', `/api/plans-de-cours/${encodeURIComponent(course)}`),
+  saveCourseOutline: (o: CourseOutline) => req<CourseOutline>('PUT', `/api/plans-de-cours/${encodeURIComponent(o.course)}`, o),
+  suggestEvaluations: (course: string, plan: string) => req<Evaluation[]>('POST', `/api/plans-de-cours/${encodeURIComponent(course)}/suggest`, { plan }),
+  courseOutlinePdf: (course: string, plan: string, info?: CourseOutline) =>
+    req<{ pdf: string; name: string; problems: string[] }>('POST', `/api/plans-de-cours/${encodeURIComponent(course)}/pdf`, { plan, info }),
   uploadFigure: async (file: File) => {
     const fd = new FormData(); fd.append('file', file)
     const r = await fetch('/api/figures', { method: 'POST', body: fd, headers: headersFor('POST', false) })
