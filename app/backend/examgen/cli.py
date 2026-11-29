@@ -19,7 +19,7 @@ def cmd_generate(args) -> int:
     lib = _lib(args)
     req = ExamRequest(
         course=args.course, exam_number=args.exam, date=dt.date.fromisoformat(args.date),
-        professor=args.professor or lib.config.get("default_professor", ""),
+        professors=args.professor or [lib.config.get("default_professor", "")],
         duration_min=args.duration, n_versions=args.versions, mode=args.mode, seed=args.seed,
     )
     plan = plan_exam(lib, req)
@@ -103,7 +103,7 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--course", required=True)
     g.add_argument("--exam", type=exam_id, required=True, help="numéro de l'examen (1, 2, …) ou « final »")
     g.add_argument("--date", default=dt.date.today().isoformat())
-    g.add_argument("--professor")
+    g.add_argument("--professor", action="append", help="répéter pour plusieurs professeurs")
     g.add_argument("--duration", type=int, default=120)
     g.add_argument("--versions", type=int, default=3)
     g.add_argument("--mode", choices=["same", "different"], default="same")

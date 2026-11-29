@@ -119,8 +119,9 @@ export default function Settings() {
         <Card className="xl:col-span-2">
           <CardHeader title="Page couverture" description="Texte LaTeX imprimé sous l'en-tête de chaque examen." />
           <CardBody className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2 md:w-1/2">
+            <div className="grid gap-3 sm:grid-cols-3 md:w-3/4">
               <Field label="Mot « Professeur »"><Input value={cfg.cover.professor_label} onChange={(e) => set({ cover: { ...cfg.cover, professor_label: e.target.value } })} /></Field>
+              <Field label="Pluriel (plusieurs professeurs)" hint="Laissez vide pour ajouter un « s »."><Input value={cfg.cover.professors_label ?? ''} placeholder={`${cfg.cover.professor_label || 'Professeur'}s`} onChange={(e) => set({ cover: { ...cfg.cover, professors_label: e.target.value } })} /></Field>
               <Field label="Mot « NOM »"><Input value={cfg.cover.name_label} onChange={(e) => set({ cover: { ...cfg.cover, name_label: e.target.value } })} /></Field>
             </div>
             <Field label="Consignes"><LatexEditor value={cfg.cover.instructions} onChange={(v) => set({ cover: { ...cfg.cover, instructions: v } })} minHeight="180px" /></Field>
