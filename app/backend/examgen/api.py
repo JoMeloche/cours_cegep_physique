@@ -11,6 +11,7 @@ import shutil
 import tempfile
 import threading
 import uuid
+from urllib.parse import quote
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -430,9 +431,10 @@ def export(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
     L = lib(include_shared=bool(payload.get("include_shared")))
     req = ExamRequest.from_dict(payload)
     p = plan_exam(L, req)
-    res = export_exam(L, p, record_usage=bool(payload.get("record_usage", True)))
-    rel = res.folder.relative_to(L.exports_dir)
-    return {"folder": str(res.folder), "course": rel.parts[0], "name": rel.parts[-1], "files": [{"name": f.name, "url": f"/api/exports/{rel.as_posix()}/{f.name}",
+    root = _exam_course_folder(req)
+    res = export_exam(L, p, record_usage=bool(payload.get("record_usage", True)), root=root)
+    base = f"/api/exports/{quote(req.course)}/{quote(res.folder.name)}"
+    return {"folder": str(res.folder), "course": req.course, "name": res.folder.name, "files": [{"name": f.name, "url": f"{base}/{quote(f.name)}",
                                                   "path": str(f)} for f in res.files],
             "warnings": res.warnings, "seed": p.seed}
 
@@ -442,7 +444,7 @@ def list_exports() -> list[dict[str, Any]]:
     L = lib()
     out = []
     if L.exports_dir.exists():
-        for d in sorted(L.exports_dir.glob("*/*"), key=lambda p: p.stat().st_mtime, reverse=True):
+        for course, d in sorted(_exam_dirs(L), key=lambda x: x[1].stat().st_mtime, reverse=True):
             if d.is_dir():
                 pdfs = sorted(f.name for f in d.glob("*.pdf"))
                 info: dict[str, Any] = {}
@@ -455,7 +457,7 @@ def list_exports() -> list[dict[str, Any]]:
                                 "n_versions": len(r.get("versions") or []) or None}
                     except (OSError, ValueError):
                         pass
-                out.append({"course": d.parent.name, "name": d.name, "files": pdfs, **info,
+                out.append({"course": course, "name": d.name, "files": pdfs, **info,
                             "pairs": _pair_pdfs(pdfs, _sol_suffix(L)),
                             "folder": str(d), "modified": dt.datetime.fromtimestamp(d.stat().st_mtime).isoformat()})
     return out
@@ -480,12 +482,68 @@ def _sol_suffix(L: Library) -> str:
     return (L.config.get("naming") or {}).get("solution_suffix") or "_solution"
 
 
+def _exam_dirs(L: Library) -> list[tuple[str, Path]]:
+    """Every generated exam folder with its course: exports/<course>/Examen_1_A26 (before 2.0), and
+    <teacher>/<session>/<course>/Examens/Examen_1_A26 in the course folders."""
+    out: list[tuple[str, Path]] = []
+    base = L.exports_dir
+    for d in base.glob("*/*"):
+        if d.is_dir() and (any(d.glob("*.pdf")) or (d / "record.json").is_file()):
+            out.append((d.parent.name, d))
+    for pattern in ("*/*/Examens/*", "*/*/*/Examens/*"):
+        for d in base.glob(pattern):
+            if not d.is_dir():
+                continue
+            course = ""
+            try:
+                course = str((json.loads((d / "record.json").read_text(encoding="utf-8")).get("request") or {}).get("course") or "")
+            except (OSError, ValueError):
+                pass
+            out.append((course or d.parent.parent.name, d))
+    return out
+
+
 def _export_folder(L: Library, course: str, folder: str) -> Path:
     base = L.exports_dir.resolve()
-    d = (base / course / folder).resolve()
-    if d.parent.parent != base or not d.is_dir():
-        raise HTTPException(404, "Examen introuvable")
-    return d
+    for c, d in _exam_dirs(L):
+        if c == course and d.name == folder and base in d.resolve().parents:
+            return d
+    raise HTTPException(404, "Examen introuvable")
+
+
+def _plan_teacher(plan: PL.CoursePlan) -> str:
+    cfg = lib().config
+    return plan.teacher or str(cfg.get("default_professor") or "") or next(iter(cfg.get("professors") or []), "")
+
+
+def _course_dir(plan: PL.CoursePlan, cal: PL.Calendar, *, create: bool = False) -> Path:
+    """The course folder <teacher>/<session>/<course>/ (shared by every group of the échéancier)."""
+    from .generate import printed_code
+    L = own_lib()
+    session = cal.session or session_code(cal.start, L.config.get("sessions"))
+    return PL.course_folder(L.exports_dir, _plan_teacher(plan), session, printed_code(plan.course, L.config), create=create)
+
+
+def _exam_course_folder(req: ExamRequest) -> Path | None:
+    """Examens/ of the course folder of the échéancier of this course and semester, if there is one."""
+    st = _plans()
+    want = session_code(req.date, lib().config.get("sessions"))
+    profs = getattr(req, "professors", None) or [getattr(req, "professor", "")]
+    found = []
+    for c, n in st.plan_ids():
+        if c != req.course:
+            continue
+        try:
+            p = st.plan(c, n)
+            cal = st.calendar(p.calendar)
+        except (PL.PlanError, ValueError, OSError):
+            continue
+        if (cal.session or session_code(cal.start, lib().config.get("sessions"))) == want:
+            found.append((_plan_teacher(p) not in profs, p, cal))
+    if not found:
+        return None
+    _, p, cal = min(found, key=lambda x: x[0])   # the échéancier of the exam's teacher first
+    return _course_dir(p, cal, create=True) / "Examens"
 
 
 @app.get("/api/exports/{course}/{folder}.zip")
@@ -519,8 +577,8 @@ def delete_export(course: str, folder: str) -> dict[str, bool]:
     L = lib()
     d = _export_folder(L, course, folder)
     shutil.rmtree(d)
-    if d.parent.is_dir() and not any(d.parent.iterdir()):
-        d.parent.rmdir()
+    if d.parent.parent.resolve() == L.exports_dir.resolve() and d.parent.is_dir() and not any(d.parent.iterdir()):
+        d.parent.rmdir()   # exports/<course>/ (before 2.0); a course folder's Examens/ stays
     return {"ok": True}
 
 
@@ -628,7 +686,12 @@ def get_plan(course: str, name: str) -> dict[str, Any]:
         p = _plans().plan(course, name)
     except FileNotFoundError:
         raise HTTPException(404, "Plan introuvable") from None
-    return {"course": p.course, "name": p.name, **p.to_dict(as_groups=True)}
+    out = {"course": p.course, "name": p.name, **p.to_dict(as_groups=True)}
+    try:
+        out["folder"] = _course_dir(p, _plans().calendar(p.calendar)).relative_to(own_lib().exports_dir).as_posix()
+    except (OSError, PL.PlanError, ValueError):
+        pass
+    return out
 
 
 @app.put("/api/plans/{course}/{name}")
@@ -640,7 +703,21 @@ def put_plan(course: str, name: str, payload: dict[str, Any] = Body(...)) -> dic
     except FileNotFoundError:
         raise HTTPException(422, f"Calendrier introuvable : {p.calendar}") from None
     st.save_plan(p)
+    try:  # the course folder <teacher>/<session>/<course>/ is made with the échéancier
+        _course_dir(p, st.calendar(p.calendar), create=True)
+    except (OSError, PL.PlanError, ValueError):
+        pass
     return {"course": p.course, "name": p.name, **p.to_dict(as_groups=True)}
+
+
+@app.post("/api/plans/{course}/{name}/folder")
+def plan_folder(course: str, name: str) -> dict[str, str]:
+    """Make (if needed) and give the course folder: <teacher>/<session>/<course>/ with Examens, Echeancier,
+    Laboratoires, Quiz and Moodle. The desktop app opens it."""
+    st = _plans()
+    p = st.plan(course, name)
+    d = _course_dir(p, st.calendar(p.calendar), create=True)
+    return {"path": str(d), "relative": d.relative_to(own_lib().exports_dir).as_posix()}
 
 
 @app.delete("/api/plans/{course}/{name}")
@@ -975,8 +1052,9 @@ def export_course(course: str, name: str) -> Response:
 def export_course_file(course: str, name: str) -> dict[str, str]:
     """Desktop: write the .cours file next to the exported exams (the window cannot download files)."""
     data = _build(course, name)
-    d = own_lib().exports_dir / "cours"
-    d.mkdir(parents=True, exist_ok=True)
+    st = _plans()
+    p = st.plan(course, name)
+    d = _course_dir(p, st.calendar(p.calendar), create=True)
     p = d / CP.pack_filename(course, name)
     p.write_bytes(data)
     return {"path": str(p), "name": p.name}
@@ -1417,8 +1495,7 @@ def plan_moodle_course(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
         shutil.rmtree(wd / sub, ignore_errors=True)
     out = {"id": pid, "name": name, "size": (wd / "course.mbz").stat().st_size, "report": rep.to_dict()}
     if desktop_mode():  # the desktop window cannot download files: write it next to the exported exams
-        d = own_lib().exports_dir / "moodle"
-        d.mkdir(parents=True, exist_ok=True)
+        d = _course_dir(plan, cal, create=True) / "Moodle"
         shutil.copy(wd / "course.mbz", d / name)
         out["path"] = str(d / name)
     return out

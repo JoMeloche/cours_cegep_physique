@@ -144,3 +144,38 @@ def test_moodle_course_backup_per_group(client):
     r = client.post("/api/plans/moodle-course", json={"plan": p, "group": "3"})
     assert r.status_code == 200, r.text
     assert r.json()["name"] == "moodle_203-SN3-RE_A26_gr3.mbz"
+
+
+# ------------------------------------------------------------------ course folder <teacher>/<session>/<course>/
+def test_course_folder_shared_by_groups(client):
+    import json
+    from examgen import api
+    from examgen.generate import ExamRequest
+    p = client.get("/api/plans/203-SN3-RE/A26-g2").json()
+    p["teacher"] = "Jo Meloche"
+    p["groups"].append({"code": "3", "meetings": G1})
+    assert client.put("/api/plans/203-SN3-RE/A26-g2", json=p).status_code == 200
+    course_dir = client.root / "exports" / "Jo Meloche" / "A26" / "203-SN3-RE"
+    assert all((course_dir / sub).is_dir() for sub in PL.COURSE_SUBFOLDERS)
+    assert client.get("/api/plans/203-SN3-RE/A26-g2").json()["folder"] == "Jo Meloche/A26/203-SN3-RE"
+    assert client.post("/api/plans/203-SN3-RE/A26-g2/folder").json()["relative"] == "Jo Meloche/A26/203-SN3-RE"
+
+    # exams of that course and semester go in its Examens/ folder; another semester keeps exports/<course>/
+    req = ExamRequest.from_dict({"course": "203-SN3-RE", "exam_number": 1, "date": "2026-10-09", "professor": "Jo Meloche"})
+    assert api._exam_course_folder(req) == course_dir / "Examens"
+    assert api._exam_course_folder(ExamRequest.from_dict({**req.__dict__, "exam_number": 1, "date": "2027-03-01"})) is None
+
+    # the Exports screen finds exams there (and the older layout), and serves and deletes them
+    ex = course_dir / "Examens" / "Examen_1_A26"
+    ex.mkdir()
+    (ex / "a_v1.pdf").write_bytes(b"%PDF-1.4")
+    (ex / "record.json").write_text(json.dumps({"request": {"course": "203-SN3-RE", "date": "2026-10-09"}}))
+    old = client.root / "exports" / "203-SN1-RE" / "Examen_2_H26"
+    old.mkdir(parents=True)
+    (old / "b_v1.pdf").write_bytes(b"%PDF-1.4")
+    items = {(e["course"], e["name"]) for e in client.get("/api/exports").json()}
+    assert items == {("203-SN3-RE", "Examen_1_A26"), ("203-SN1-RE", "Examen_2_H26")}
+    assert client.get("/api/exports/203-SN3-RE/Examen_1_A26/a_v1.pdf").content == b"%PDF-1.4"
+    assert client.get("/api/exports/203-SN1-RE/Examen_1_A26/a_v1.pdf").status_code == 404
+    assert client.delete("/api/exports/203-SN3-RE/Examen_1_A26").json()["ok"]
+    assert (course_dir / "Examens").is_dir() and not ex.exists()
