@@ -65,6 +65,22 @@ class _SafeDict(dict):
         return "{" + key + "}"
 
 
+def professor_list(v: Any) -> list[str]:
+    """A teacher name, a list of them, or nothing -> clean list without blanks or duplicates."""
+    items = [v] if isinstance(v, str) else list(v or [])
+    out: list[str] = []
+    for x in items:
+        x = str(x).strip()
+        if x and x not in out:
+            out.append(x)
+    return out
+
+
+def join_names(names: list[str]) -> str:
+    names = [n for n in names if n]
+    return names[0] if len(names) == 1 else (", ".join(names[:-1]) + " et " + names[-1] if names else "")
+
+
 def solution_suffix(cfg: dict | None) -> str:
     return ((cfg or {}).get("naming") or {}).get("solution_suffix", "_solution")
 
@@ -75,7 +91,7 @@ class ExamRequest:
     course: str
     exam_number: int | str        # 1, 2, … or "final"
     date: dt.date
-    professor: str
+    professors: list[str] = field(default_factory=list)   # one or several teachers, printed on the cover
     duration_min: int = 120
     n_versions: int = 3
     mode: str = "same"            # same | different
@@ -97,7 +113,7 @@ class ExamRequest:
         ed = d.get("exam_def")
         return cls(
             course=d["course"], exam_number=exam_id(d["exam_number"]), date=date or dt.date.today(),
-            professor=d.get("professor", ""), duration_min=int(d.get("duration_min", 120)),
+            professors=professor_list(d.get("professors", d.get("professor"))), duration_min=int(d.get("duration_min", 120)),
             n_versions=int(d.get("n_versions", 3)), mode=d.get("mode", "same"), seed=d.get("seed"),
             shuffle_conceptual=bool(d.get("shuffle_conceptual", True)),
             shuffle_choices=bool(d.get("shuffle_choices", True)), group=d.get("group"),
@@ -110,7 +126,13 @@ class ExamRequest:
         d = asdict(self)
         d["date"] = self.date.isoformat()
         d["exam_def"] = self.exam_def.to_dict() if self.exam_def else None
+        d["professor"] = self.professor  # older readers of record.json
         return d
+
+    @property
+    def professor(self) -> str:
+        """The teachers as one line: "A", "A et B", "A, B et C"."""
+        return join_names(self.professors)
 
 
 @dataclass
@@ -391,6 +413,14 @@ def _summary_text(ed: ExamDef, placed: list[Placed], lib: Library) -> str:
     return " et ".join(bits) or "0 question"
 
 
+def _professor_label(cover: dict, n: int) -> str:
+    """"Professeur" for one teacher; "Professeurs" (or the configured plural) for several."""
+    one = cover.get("professor_label") or "Professeur"
+    if n <= 1:
+        return one
+    return cover.get("professors_label") or (one if one.endswith(("s", "x")) else one + "s")
+
+
 def logo_tex(lib: Library) -> str:
     logo = (lib.config.get("logo") or "").strip()
     if logo and (lib.figures_dir / Path(logo).name).exists():
@@ -413,7 +443,8 @@ def build_document(lib: Library, plan: ExamPlan, vp: VersionPlan, *, with_soluti
         "course_title": course_cfg.get("title", ""),
         "group_paren": f" ({group})" if group else "",
         "date_long": date_long_fr(req.date),
-        "professor": req.professor,
+        # each name stays on one line when several teachers wrap onto a second line
+        "professor": join_names([rf"\mbox{{{latex_escape(n)}}}" for n in req.professors]),
         "duration": duration_text(req.duration_min),
         "exam_number": str(req.exam_number),
         "exam_heading": exam_heading(req.exam_number, latex_escape(ed.title), naming.get("exam_label", "Examen")),
@@ -422,7 +453,7 @@ def build_document(lib: Library, plan: ExamPlan, vp: VersionPlan, *, with_soluti
         "solution_banner": r"\\[0.3cm]\Large\textbf{SOLUTIONNAIRE}" if with_solutions else "",
         "exam_label": naming.get("exam_label", "Examen"),
         "version_label": naming.get("version_label", "Version"),
-        "professor_label": cover.get("professor_label", "Professeur"),
+        "professor_label": _professor_label(cover, len(req.professors)),
         "name_label": cover.get("name_label", "NOM"),
         "instructions": cover.get("instructions", ""),
         "note": cover.get("note", ""),

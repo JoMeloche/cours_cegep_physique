@@ -76,7 +76,7 @@ export default function Exports() {
         )}
         {shown.map((e) => {
           const pairs = e.pairs ?? e.files.map((f) => ({ exam: f, solution: null }))
-          const meta = [e.date && examDate(e.date), e.professor, e.n_versions && `${e.n_versions} version${e.n_versions > 1 ? 's' : ''}`].filter(Boolean).join(' · ')
+          const meta = [e.date && examDate(e.date), e.professors?.length ? e.professors.join(', ') : e.professor, e.n_versions && `${e.n_versions} version${e.n_versions > 1 ? 's' : ''}`].filter(Boolean).join(' · ')
           return (
             <Card key={e.course + e.name}>
               <CardHeader

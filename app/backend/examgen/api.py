@@ -453,7 +453,8 @@ def list_exports() -> list[dict[str, Any]]:
                     try:
                         r = json.loads(rec.read_text(encoding="utf-8"))
                         rq = r.get("request") or {}
-                        info = {"date": rq.get("date"), "professor": rq.get("professor"),
+                        profs = rq.get("professors") or ([rq["professor"]] if rq.get("professor") else [])
+                        info = {"date": rq.get("date"), "professor": rq.get("professor"), "professors": profs,
                                 "n_versions": len(r.get("versions") or []) or None}
                     except (OSError, ValueError):
                         pass
