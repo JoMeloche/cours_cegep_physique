@@ -1,0 +1,260 @@
+"""Correction assistée: answer key from an export, deterministic grading, the job flow with a fake Ollama."""
+import datetime as dt
+import io
+import json
+import os
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+
+from conftest import copy_library
+from examgen import correction as CR
+from examgen.generate import ExamRequest, plan_exam
+from examgen.labs import Lab, LabStore
+from examgen.library import Library
+
+C = "203-SN3-RE"
+
+
+@pytest.fixture()
+def root(tmp_path):
+    r = tmp_path / "lib"
+    copy_library(r)
+    return r
+
+
+@pytest.fixture()
+def exported(root):
+    """An exam of the bank, planned and saved as an export folder with its record (no LaTeX needed)."""
+    L = Library(root).ensure()
+    req = ExamRequest.from_dict({"course": C, "exam_number": 1, "date": "2026-10-15", "n_versions": 2,
+                                 "mode": "different", "seed": 42})
+    plan = plan_exam(L, req)
+    folder = L.exports_dir / C / "Examen_1_A26"
+    folder.mkdir(parents=True)
+    (folder / "record.json").write_text(json.dumps(plan.to_dict(L), default=str), encoding="utf-8")
+    return L, plan
+
+
+@pytest.fixture()
+def client(root, monkeypatch):
+    monkeypatch.setenv("EXAMGEN_AUTH", "0")
+    monkeypatch.delenv(CR.ENV_URL, raising=False)
+    os.environ["EXAM_APP_HOME"] = str(root)
+    from examgen.api import app
+    return TestClient(app)
+
+
+def test_parse_number_and_units():
+    assert CR.parse_number("3,2 × 10^4") == 32000
+    assert CR.parse_number("3.2e-3 m") == pytest.approx(0.0032)
+    assert CR.parse_number("-1 250,5") == -1250.5
+    assert CR.parse_number("4,5·10⁻²") == pytest.approx(0.045)
+    assert CR.parse_number(r"$2{,}5\times10^{3}$") == 2500
+    assert CR.parse_number("") is None and CR.parse_number("illisible") is None
+    assert CR.norm_unit("m/s^{2}") == CR.norm_unit("m/s²") == "m/s2"
+    assert CR.compare(101.5, 100, 2) and not CR.compare(103, 100, 2)
+
+
+def test_parse_json_fences():
+    assert CR.parse_json('```json\n{"a": 1}\n```') == {"a": 1}
+    assert CR.parse_json('Voici : {"a": [1, 2]} fin') == {"a": [1, 2]}
+    with pytest.raises(CR.OllamaError):
+        CR.parse_json("rien")
+
+
+def test_settings_off_until_url_and_locked_on_server(monkeypatch):
+    monkeypatch.delenv(CR.ENV_URL, raising=False)
+    assert CR.settings({})["enabled"] is False
+    s = CR.settings({"correction": {"url": "localhost:11434/"}})
+    assert s["enabled"] and s["url"] == "http://localhost:11434" and not s["locked"]
+    # on a shared server the teacher's address is ignored: only the server's
+    assert CR.settings({"correction": {"url": "http://evil:1"}}, restricted=True)["enabled"] is False
+    monkeypatch.setenv(CR.ENV_URL, "http://gpu:11434")
+    assert CR.settings({"correction": {"url": "http://evil:1"}}, restricted=True)["url"] == "http://gpu:11434"
+    with pytest.raises(CR.CorrectionError):
+        CR.normalize_url("http://a b")
+
+
+def test_exam_key_and_grade(exported):
+    L, plan = exported
+    record = plan.to_dict(L)
+    key = CR.exam_key(L, record)
+    assert sorted(key) == [1, 2]
+    qs = key[1]
+    assert sum(q.points for q in qs) == pytest.approx(sum(p.points for p in plan.versions[0].placed))
+    for q in qs:   # the parts' points add up to the question's
+        assert sum(p.points for p in q.parts) == pytest.approx(q.points)
+    dev = next(q for q in qs if q.type != "conceptuel" and q.parts[0].value is not None)
+    con = next((q for q in qs if q.type == "conceptuel"), None)
+    p0 = dev.parts[0]
+    reads = [{"question": dev.number, "part": p0.key, "value": f"{p0.value * 1.01:.6g}".replace(".", ","),
+              "unit": p0.unit, "choice": "", "confidence": 0.95}]
+    if con:
+        reads.append({"question": con.number, "part": "", "value": "", "unit": "", "choice": con.answer.lower(), "confidence": 0.9})
+    g = CR.grade_exam(qs, reads, {}, 2.0, 0.7)
+    qd = next(q for q in g["questions"] if q["number"] == dev.number)
+    assert qd["parts"][0]["correct"] and qd["parts"][0]["points"] == p0.points
+    if con:
+        assert next(q for q in g["questions"] if q["number"] == con.number)["parts"][0]["correct"]
+    # 1000 × the key: wrong, with a hint about the unit prefix
+    reads[0]["value"] = str(p0.value * 1000)
+    g = CR.grade_exam(qs, reads, {}, 2.0, 0.7)
+    part = next(q for q in g["questions"] if q["number"] == dev.number)["parts"][0]
+    assert not part["correct"] and part["points"] == 0 and any("10^3" in n for n in part["notes"])
+    # the teacher's points win, within the part's maximum
+    g = CR.grade_exam(qs, reads, {f"{dev.number}/{p0.key}": 999}, 2.0, 0.7)
+    assert next(q for q in g["questions"] if q["number"] == dev.number)["parts"][0]["points"] == p0.points
+    # what was not found is flagged
+    assert g["flags"] >= len([p for q in qs for p in q.parts]) - len(reads)
+
+
+def test_structure_prompt_never_leaks_answers(exported):
+    L, plan = exported
+    qs = CR.exam_key(L, plan.to_dict(L))[1]
+    txt = CR.structure_prompt(qs)
+    for q in qs:
+        for p in q.parts:
+            shown = f"{p.value:.3g}" if p.value else ""
+            if len(shown) >= 3:
+                assert shown not in txt and shown.replace(".", ",") not in txt
+
+
+class FakeOllama:
+    """Answers like a vision model that reads a perfect copy of version 2."""
+    calls: list = []
+    key: dict = {}
+
+    def __init__(self, url, timeout=600):
+        pass
+
+    def models(self):
+        return ["qwen2.5vl:7b", "qwen2.5:14b"]
+
+    def chat(self, model, prompt, *, system="", images=None, schema=None, num_ctx=16384):
+        FakeOllama.calls.append((model, bool(images)))
+        if schema is CR.LAB_SCHEMA:
+            return {"student_name": "Léa Tremblay", "summary": "Bon travail.",
+                    "criteria": [{"index": 1, "points": 5.3, "comment": "Mesures complètes.", "confidence": 0.9},
+                                 {"index": 2, "points": 9, "comment": "Analyse courte.", "confidence": 0.4}]}
+        if schema is None:
+            return "Transcription"
+        answers = []
+        for q in FakeOllama.key[2]:
+            for p in q.parts:
+                if q.type == "conceptuel":
+                    answers.append({"question": q.number, "part": "", "value": "", "unit": "", "choice": q.answer, "confidence": 0.9})
+                elif p.value is not None:
+                    answers.append({"question": q.number, "part": p.key, "value": f"{p.value:.4g}", "unit": p.unit,
+                                    "choice": "", "confidence": 0.9})
+        return {"student_name": "Léa Tremblay", "version": 2, "answers": answers}
+
+
+def _png() -> bytes:
+    from PIL import Image
+    b = io.BytesIO()
+    Image.new("RGB", (40, 50), "white").save(b, "PNG")
+    return b.getvalue()
+
+
+def _wait(client, job_id):
+    for _ in range(100):
+        j = client.get(f"/api/correction/jobs/{job_id}").json()
+        if not j["running"] and all(c["status"] in {"done", "error", "pending"} for c in j["copies"]):
+            return j
+        time.sleep(0.05)
+    raise AssertionError("correction never finished")
+
+
+def test_feature_off_by_default(client):
+    st = client.get("/api/correction/status").json()
+    assert st["enabled"] is False
+    r = client.post("/api/correction/jobs", data={"kind": "exam", "course": C, "folder": "x"},
+                    files=[("files", ("a.png", _png(), "image/png"))])
+    assert r.status_code == 409
+
+
+def test_exam_job_flow(client, exported, monkeypatch):
+    L, plan = exported
+    FakeOllama.key = CR.exam_key(L, plan.to_dict(L))
+    FakeOllama.calls = []
+    monkeypatch.setattr(CR, "Ollama", FakeOllama)
+    cfg = client.get("/api/config").json()
+    assert cfg["correction"]["url"] == ""
+    client.put("/api/config", json={"correction": {**cfg["correction"], "url": "http://localhost:11434"}})
+    st = client.get("/api/correction/status").json()
+    assert st["enabled"] and st["reachable"] and st["missing"] == []
+    src = client.get("/api/correction/sources").json()
+    assert any(e["folder"] == "Examen_1_A26" for e in src["exams"])
+
+    r = client.post("/api/correction/jobs", data={"kind": "exam", "course": C, "folder": "Examen_1_A26"},
+                    files=[("files", ("tremblay_lea.png", _png(), "image/png")),
+                           ("files", ("virus.exe", b"x", "application/octet-stream"))])
+    assert r.status_code == 422   # only PDFs and images for an exam
+    r = client.post("/api/correction/jobs", data={"kind": "exam", "course": C, "folder": "Examen_1_A26"},
+                    files=[("files", ("tremblay_lea.png", _png(), "image/png"))])
+    assert r.status_code == 200, r.text
+    job = _wait(client, r.json()["id"])
+    c = job["copies"][0]
+    assert c["status"] == "done", c.get("error")
+    assert c["version"] == 2 and c["version_source"] == "ia" and c["student"] == "Léa Tremblay"
+    assert FakeOllama.calls and FakeOllama.calls[0] == ("qwen2.5vl:7b", True)
+    auto = [p for q in c["result"]["questions"] for p in q["parts"] if p["expected"] not in ("", None)]
+    assert auto and all(p["correct"] for p in auto)
+    assert set(job["versions"]) == {"1", "2"}
+    assert client.get(f"/api/correction/jobs/{job['id']}/pages/{c['pages'][0]}").status_code == 200
+    assert client.get(f"/api/correction/jobs/{job['id']}/pages/..%2Fjob.json").status_code == 404
+
+    # the teacher says it was version 1: graded again against version 1, no new AI call
+    n = len(FakeOllama.calls)
+    r = client.put(f"/api/correction/jobs/{job['id']}/copies/{c['id']}", json={"version": 1, "confirmed": True})
+    assert r.status_code == 200 and r.json()["version"] == 1 and r.json()["version_source"] == "professeur"
+    assert len(FakeOllama.calls) == n
+    stats = client.get("/api/correction/status").json()["training"]
+    assert stats["exam_reads"] == 1
+    # the training examples are outside the bank and its git-tracked folders
+    ex = json.loads((L.root / ".correction" / "training" / "exam_reads.jsonl").read_text(encoding="utf-8"))
+    assert ex["pages"] and all(".correction/training/files/" in p.replace("\\", "/") for p in ex["pages"])
+
+    csv = client.get(f"/api/correction/jobs/{job['id']}/grades.csv")
+    assert csv.status_code == 200 and "Léa Tremblay" in csv.text and "oui" in csv.text
+    assert client.delete(f"/api/correction/jobs/{job['id']}").json()["deleted"]
+    assert not (L.root / ".correction" / "jobs" / job["id"]).exists()
+    assert all(os.path.isfile(p) for p in ex["pages"])     # the training example survives the deletion
+    assert client.get(f"/api/correction/jobs/{job['id']}").status_code == 404
+    assert client.get("/api/correction/jobs/../../etc").status_code == 404
+
+
+def test_lab_job_with_excel(client, root, monkeypatch):
+    import openpyxl
+    FakeOllama.calls = []
+    monkeypatch.setattr(CR, "Ollama", FakeOllama)
+    LabStore(root).save(Lab.from_dict(C, "pendule", {"title": "Le pendule", "grille": {"criteria": [
+        {"criterion": "Mesures", "points": 6}, {"criterion": "Analyse", "points": 4}]}}, "corps"))
+    cfg = client.get("/api/config").json()
+    client.put("/api/config", json={"correction": {**cfg["correction"], "url": "http://localhost:11434"}})
+    wb = openpyxl.Workbook()
+    wb.active.append(["L (m)", "T (s)"])
+    wb.active.append([0.5, 1.42])
+    b = io.BytesIO()
+    wb.save(b)
+    r = client.post("/api/correction/jobs", data={"kind": "lab", "lab": f"{C}/pendule"},
+                    files=[("files", ("tremblay.xlsx", b.getvalue(), "application/octet-stream")),
+                           ("files", ("tremblay.png", _png(), "image/png"))])
+    assert r.status_code == 200, r.text
+    job = _wait(client, r.json()["id"])
+    assert len(job["copies"]) == 1                     # same name: one student's copy
+    c = job["copies"][0]
+    assert c["status"] == "done", c.get("error")
+    crit = c["result"]["criteria"]
+    assert [x["points"] for x in crit] == [5.5, 4]     # half points, clamped to each criterion's max
+    assert crit[1]["flagged"] and not crit[0]["flagged"]
+    text = (root / ".correction" / "jobs" / job["id"] / "text" / f"{c['id']}.txt").read_text(encoding="utf-8")
+    assert "1.42" in text and "Transcription" in text
+    r = client.put(f"/api/correction/jobs/{job['id']}/copies/{c['id']}",
+                   json={"overrides": {"2": {"points": 3, "comment": "Il manque l'incertitude."}}, "confirmed": True})
+    assert r.json()["result"]["total"] == 8.5
+    assert client.get("/api/correction/status").json()["training"]["lab_feedback"] == 1
+    # the next report of this lab gets the teacher's corrections as examples
+    assert CR.Store(root).lab_examples(f"{C}/pendule")[0]["criteria"][1]["points"] == 3

@@ -163,6 +163,20 @@ session. Une **grille d'évaluation** (critères et points) s'imprime avec le la
   </tr>
 </table>
 
+### 🤖 Correction assistée (optionnelle, IA locale)
+
+- **Copies d'examen** : déposez les PDF numérisés ou les photos ; un modèle de vision qui tourne sur votre ordinateur
+  ([Ollama](https://ollama.com)) lit le nom, la version et chaque réponse finale. L'application compare la réponse à la
+  clé **de la version de l'étudiant** (tolérance réglable) et signale les lectures douteuses, les unités et les préfixes
+  oubliés. L'IA ne voit jamais les bonnes réponses ; vous confirmez chaque copie et exportez les notes en CSV.
+- **Rapports de laboratoire** : PDF, photos et fichiers Excel ; points et commentaires proposés pour chaque critère de la
+  grille d'évaluation, à ajuster.
+- Désactivée tant qu'aucun serveur Ollama n'est entré dans Paramètres. Les copies restent dans `.correction/`, hors de
+  Git ; les copies confirmées servent d'exemples pour ajuster les modèles plus tard (LoRA).
+  Détails : [docs/correction_ia.md](docs/correction_ia.md).
+
+<p align="center"><img src="docs/assets/correction.png" alt="Correction assistée : pages numérisées, réponses lues, clé de la version et points" width="90%"></p>
+
 ### 👥 Partage et comptes
 
 - **Cours complets** : exportez tout un cours dans un fichier `.cours` (échéancier, calendrier, structures d'examen,
@@ -391,6 +405,12 @@ cours), *Contenu* (Laboratoires, Quiz), *Évaluations* (Générer un examen, Exa
   per-student values, LaTeX via MathJax, images and TikZ included. All 774 bank questions import into Moodle 5.1.
 - **Whole course as a Moodle backup (`.mbz`)**: weekly sections with a to-do box, the schedule PDF and the student `.ics`, quizzes with dates,
   lab PDFs with assignments, exams in the course calendar. See [docs/moodle_course.md](docs/moodle_course.md) (French).
+
+**AI-assisted grading (optional, local)**
+- A vision model running on your own GPU through Ollama reads each scanned copy (name, version, final answers); the app
+  grades them against the key of that student's version, flags doubtful reads, and you confirm every copy. Lab reports
+  (PDF, photos, Excel) get suggested points and comments per grid criterion. Off until an Ollama address is set.
+  Confirmed copies are kept as fine-tuning examples. See [docs/correction_ia.md](docs/correction_ia.md) (French).
 
 **Sharing and accounts**
 - Export a whole course as a `.cours` file and import it elsewhere; nothing is overwritten.

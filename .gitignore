@@ -23,3 +23,6 @@ mes_examens/
 *.tsbuildinfo
 app/packaging/linux/build/
 app/packaging/linux/dist/
+
+# correction assistée: student copies and training examples, never in git
+.correction/

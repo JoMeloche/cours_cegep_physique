@@ -1,0 +1,1035 @@
+"""Correction assistée: read student copies with a local AI (Ollama), grade final answers against the
+answer key of their version, draft lab-report comments against the lab's grid, and let the teacher confirm.
+
+The feature stays off until an Ollama address is set (Paramètres, or EXAMGEN_OLLAMA_URL on a server).
+
+Who decides what:
+- the AI only *reads*: it transcribes the student's final answers (value, unit, letter) from a scan or a PDF,
+  and it drafts comments for lab reports. It never sees the expected answers, so it cannot "agree" with them.
+- the grade of an exam question is computed here, deterministically: the value read is compared to the
+  answer computed for that student's version, with a tolerance.
+- the teacher confirms every copy. Their corrections are kept (outside the bank, never in git) as examples for
+  a later fine-tuning of the models (docs/correction_ia.md).
+
+Everything lives in <library>/.correction/: the uploaded copies, the page images, the results and the
+training examples. Deleting a correction deletes its copies.
+"""
+from __future__ import annotations
+
+import base64
+import csv
+import datetime as dt
+import io
+import json
+import math
+import os
+import re
+import shutil
+import threading
+import unicodedata
+import urllib.error
+import urllib.request
+import uuid
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any, Callable
+
+DEFAULTS: dict[str, Any] = {
+    "url": "",                         # http://localhost:11434 ; empty = feature off
+    "vision_model": "qwen2.5vl:7b",    # reads scans: handwriting, equations, tables
+    "text_model": "qwen2.5:14b",       # lab-report comments, typed PDFs
+    "tolerance_pct": 2.0,              # a final answer within 2 % of the key is right
+    "min_confidence": 0.7,             # below this, the read is flagged for the teacher
+    "timeout_s": 600,
+    "dpi": 150,                        # page rendering for the vision model
+}
+ENV_URL = "EXAMGEN_OLLAMA_URL"
+MAX_PAGES = 30                         # per copy
+EXAM_EXT = {".pdf", ".png", ".jpg", ".jpeg", ".webp"}
+LAB_EXT = EXAM_EXT | {".xlsx", ".xlsm", ".csv", ".txt"}
+_ID_RE = re.compile(r"^[a-f0-9]{12}$")
+
+
+class CorrectionError(ValueError):
+    pass
+
+
+class OllamaError(RuntimeError):
+    pass
+
+
+# ------------------------------------------------------------------ settings
+def settings(cfg: dict[str, Any] | None, *, restricted: bool = False) -> dict[str, Any]:
+    """The correction settings. On a shared server (restricted) the address comes from the server only:
+    a teacher must not make the server call any address they like."""
+    s = {**DEFAULTS, **((cfg or {}).get("correction") or {})}
+    env = os.environ.get(ENV_URL, "").strip()
+    if restricted or env:
+        s["url"] = env
+    s["url"] = normalize_url(s.get("url") or "")
+    s["locked"] = bool(restricted or env)
+    for k in ("tolerance_pct", "min_confidence", "timeout_s", "dpi"):
+        try:
+            s[k] = float(s[k])
+        except (TypeError, ValueError):
+            s[k] = DEFAULTS[k]
+    s["enabled"] = bool(s["url"])
+    return s
+
+
+def normalize_url(url: str) -> str:
+    url = url.strip().rstrip("/")
+    if not url:
+        return ""
+    if not re.match(r"^https?://", url):
+        url = "http://" + url
+    if not re.match(r"^https?://[A-Za-z0-9.\-\[\]:]+(/[\w.\-/]*)?$", url):
+        raise CorrectionError(f"Adresse du serveur Ollama invalide : {url}")
+    return url
+
+
+# ------------------------------------------------------------------ Ollama client
+class Ollama:
+    """The two calls the app needs from an Ollama server, with the standard library only."""
+
+    def __init__(self, url: str, timeout: float = 600):
+        self.url = normalize_url(url)
+        self.timeout = timeout
+
+    def _call(self, method: str, path: str, body: dict | None = None, timeout: float | None = None) -> dict:
+        data = json.dumps(body).encode() if body is not None else None
+        rq = urllib.request.Request(self.url + path, data=data, method=method,
+                                    headers={"Content-Type": "application/json"} if data else {})
+        try:
+            with urllib.request.urlopen(rq, timeout=timeout or self.timeout) as r:  # noqa: S310 - teacher's own server
+                return json.loads(r.read().decode("utf-8") or "{}")
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", "replace")[:300]
+            if exc.code == 404 and "model" in detail:
+                raise OllamaError(f"Modèle absent du serveur Ollama ({detail}). Faites « ollama pull <modèle> ».") from exc
+            raise OllamaError(f"Ollama a répondu {exc.code} : {detail}") from exc
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:
+            raise OllamaError(f"Serveur Ollama injoignable à {self.url} : {getattr(exc, 'reason', exc)}") from exc
+
+    def models(self) -> list[str]:
+        return sorted(m.get("name", "") for m in self._call("GET", "/api/tags", timeout=5).get("models") or [])
+
+    def chat(self, model: str, prompt: str, *, system: str = "", images: list[bytes] | None = None,
+             schema: dict | None = None, num_ctx: int = 16384) -> Any:
+        msgs = []
+        if system:
+            msgs.append({"role": "system", "content": system})
+        user: dict[str, Any] = {"role": "user", "content": prompt}
+        if images:
+            user["images"] = [base64.b64encode(b).decode() for b in images]
+        msgs.append(user)
+        body: dict[str, Any] = {"model": model, "messages": msgs, "stream": False,
+                                "options": {"temperature": 0, "num_ctx": num_ctx}}
+        if schema:
+            body["format"] = schema
+        content = ((self._call("POST", "/api/chat", body).get("message") or {}).get("content") or "").strip()
+        if not schema:
+            return content
+        return parse_json(content)
+
+
+def parse_json(text: str) -> Any:
+    """The model's JSON, even wrapped in ```json fences or followed by a remark."""
+    t = text.strip()
+    m = re.search(r"```(?:json)?\s*(.*?)```", t, re.S)
+    if m:
+        t = m.group(1).strip()
+    try:
+        return json.loads(t)
+    except ValueError:
+        start = min([i for i in (t.find("{"), t.find("[")) if i >= 0] or [-1])
+        if start >= 0:
+            end = max(t.rfind("}"), t.rfind("]"))
+            try:
+                return json.loads(t[start:end + 1])
+            except ValueError:
+                pass
+    raise OllamaError("Réponse du modèle illisible (JSON attendu)")
+
+
+# ------------------------------------------------------------------ numbers and units
+_SUP = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺", "0123456789-+")
+
+
+def parse_number(raw: Any) -> float | None:
+    """« 3,2 × 10^4 », « 3.2e4 », « -1 250,5 », « 3,2·10⁻³ » -> float. None when no number is there."""
+    if raw is None:
+        return None
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+        return float(raw) if math.isfinite(raw) else None
+    s = str(raw).strip().translate(_SUP)
+    if not s:
+        return None
+    s = s.replace("−", "-").replace("–", "-").replace("\u202f", " ").replace("\xa0", " ")
+    s = re.sub(r"\\(?:times|cdot)", "×", s)
+    s = s.replace("{", "").replace("}", "").replace("$", "")
+    m = re.match(r"^\s*([-+]?\s*[\d\s]*[.,]?\d+(?:[.,]\d+)?)\s*(?:(?:[×xX*·]\s*10\s*\^?\s*\(?([-+]?\d+)\)?)|(?:[eE]\s*([-+]?\d+)))?", s)
+    if not m:
+        return None
+    mant = m.group(1).replace(" ", "")
+    if mant.count(",") == 1 and mant.count(".") == 0:
+        mant = mant.replace(",", ".")
+    elif mant.count(",") and mant.count("."):
+        mant = mant.replace(",", "")   # 1,250.5
+    try:
+        v = float(mant)
+    except ValueError:
+        return None
+    exp = m.group(2) or m.group(3)
+    if exp:
+        v *= 10 ** int(exp)
+    return v if math.isfinite(v) else None
+
+
+def norm_unit(u: str) -> str:
+    u = unicodedata.normalize("NFKC", str(u or "")).translate(_SUP)
+    u = re.sub(r"\\(?:mathrm|text|si|unit)\s*", "", u)
+    u = re.sub(r"[\s{}$\\]", "", u)
+    u = u.replace("·", ".").replace("*", ".").replace("^", "").replace("°", "deg").replace("µ", "u").replace("μ", "u")
+    u = u.replace("ohm", "Ω").replace("Ohm", "Ω")
+    return u
+
+
+def compare(student: float | None, expected: float, tol_pct: float) -> bool:
+    if student is None or expected is None or not math.isfinite(expected):
+        return False
+    tol = abs(expected) * tol_pct / 100
+    return abs(student - expected) <= max(tol, 1e-12)
+
+
+def _power_of_ten_off(student: float | None, expected: float) -> int | None:
+    """3 when the student's value is 1000 × the key (a unit prefix forgotten), else None."""
+    if not student or not expected:
+        return None
+    r = abs(student / expected)
+    for k in (-9, -6, -3, -2, 2, 3, 6, 9):
+        if abs(r / 10 ** k - 1) < 0.03:
+            return k
+    return None
+
+
+# ------------------------------------------------------------------ answer key from an exported exam
+@dataclass
+class PartKey:
+    key: str                 # "a", "b", … ; "" for a conceptual question
+    label: str
+    value: float | None      # None for a conceptual question
+    unit: str
+    points: float
+    sigfigs: int = 3
+
+
+@dataclass
+class QuestionKey:
+    number: int              # 1, 2, … in the order of the copy
+    question_id: str
+    title: str
+    type: str                # developpement | conceptuel
+    points: float
+    section: int
+    parts: list[PartKey] = field(default_factory=list)
+    answer: str = ""         # letter of a conceptual question for this version
+    n_choices: int = 0
+
+
+def exam_key(lib, record: dict[str, Any]) -> dict[int, list[QuestionKey]]:
+    """{version number: [QuestionKey]} from an export's record.json (answers saved at export time first;
+    computed again when the record has none)."""
+    from .generate import scaled_bareme
+    from .solve import solve_parts
+    out: dict[int, list[QuestionKey]] = {}
+    for v in record.get("versions") or []:
+        qs: list[QuestionKey] = []
+        for i, item in enumerate(v.get("placed") or [], start=1):
+            try:
+                q = lib.get(item["question_id"])
+            except KeyError:
+                q = None
+            points = float(item.get("points") or 0)
+            qtype = item.get("type") or (q.type if q else "developpement")
+            qk = QuestionKey(i, item["question_id"], item.get("title") or (q.title if q else item["question_id"]),
+                             qtype, points, int(item.get("section") or 0))
+            if qtype == "conceptuel":
+                qk.answer = str(item.get("answer") or (q.answer if q else "") or "").strip().upper()
+                qk.n_choices = len(q.choices) if q and q.choices else 0
+                qk.parts = [PartKey("", "Choix de réponse", None, "", points)]
+                qs.append(qk)
+                continue
+            answers = item.get("answers") or {}
+            if not answers and q is not None and q.parts:
+                try:
+                    answers = {r.key: {"name": r.name, "value": r.value, "unit": r.unit}
+                               for r in solve_parts(q, item.get("values") or {}, with_latex=False)}
+                except Exception:  # noqa: BLE001 - a question without a computable key is graded by hand
+                    answers = {}
+            meta = {p.key: p for p in (q.parts if q else [])}
+            keys = list(answers) or list(meta)
+            bareme = {b.part.strip().lower().rstrip(")"): b.points for b in (scaled_bareme(q, points) if q else [])}
+            share = points / len(keys) if keys else points
+            for k in keys:
+                a = answers.get(k) or {}
+                pm = meta.get(k)
+                qk.parts.append(PartKey(
+                    k, (pm.label or pm.find) if pm else str(a.get("name") or k),
+                    float(a["value"]) if a.get("value") is not None else None,
+                    str(a.get("unit") or (pm.unit if pm else "")),
+                    float(bareme.get(k.lower(), share)), pm.sigfigs if pm else 3))
+            if not qk.parts:   # no computed answer: one line for the teacher to grade
+                qk.parts = [PartKey("", "Correction manuelle", None, "", points)]
+            qs.append(qk)
+        out[int(v.get("number") or len(out) + 1)] = qs
+    return out
+
+
+def structure_prompt(questions: list[QuestionKey]) -> str:
+    """What the model must look for, WITHOUT the expected answers."""
+    lines = []
+    for q in questions:
+        if q.type == "conceptuel":
+            letters = "ABCDEFGH"[: q.n_choices] if q.n_choices else "A, B, C, D…"
+            lines.append(f"- Question {q.number} (choix de réponse, une lettre parmi {', '.join(letters)})")
+        else:
+            parts = ", ".join(f"{p.key}) {p.label}" + (f" [{p.unit}]" if p.unit else "") for p in q.parts if p.key)
+            lines.append(f"- Question {q.number} : {q.title}" + (f" — parties : {parts}" if parts else " — réponse finale"))
+    return "\n".join(lines)
+
+
+# ------------------------------------------------------------------ reading files
+def pdf_text_pages(path: Path) -> list[str]:
+    from pypdf import PdfReader
+    try:
+        return [(p.extract_text() or "").strip() for p in PdfReader(str(path)).pages[:MAX_PAGES]]
+    except Exception as exc:  # noqa: BLE001
+        raise CorrectionError(f"PDF illisible : {path.name} ({exc})") from exc
+
+
+def is_scanned(texts: list[str]) -> bool:
+    return not texts or sum(len(t) for t in texts) < 40 * len(texts)
+
+
+def render_pdf(path: Path, dest: Path, stem: str, dpi: float = 150) -> list[Path]:
+    """Every page as a PNG: pypdfium2 when installed, else pdftoppm, else the scan image embedded in each page."""
+    dest.mkdir(parents=True, exist_ok=True)
+    out: list[Path] = []
+    try:
+        import pypdfium2 as pdfium  # type: ignore
+        doc = pdfium.PdfDocument(str(path))
+        for i in range(min(len(doc), MAX_PAGES)):
+            img = doc[i].render(scale=dpi / 72).to_pil()
+            p = dest / f"{stem}-p{i + 1}.png"
+            img.save(p, optimize=True)
+            out.append(p)
+        return out
+    except ImportError:
+        pass
+    if shutil.which("pdftoppm"):
+        import subprocess
+        subprocess.run(["pdftoppm", "-png", "-r", str(int(dpi)), "-l", str(MAX_PAGES), str(path), str(dest / stem)],
+                       check=True, capture_output=True, timeout=300)
+        pages = sorted(dest.glob(f"{stem}-*.png"), key=lambda p: int(re.findall(r"(\d+)\.png$", p.name)[0]))
+        for i, p in enumerate(pages, start=1):
+            target = dest / f"{stem}-p{i}.png"
+            p.rename(target)
+            out.append(target)
+        return out
+    from pypdf import PdfReader
+    for i, page in enumerate(PdfReader(str(path)).pages[:MAX_PAGES], start=1):
+        imgs = sorted(page.images, key=lambda im: len(im.data), reverse=True)
+        if imgs:
+            ext = Path(imgs[0].name).suffix or ".png"
+            p = dest / f"{stem}-p{i}{ext}"
+            p.write_bytes(imgs[0].data)
+            out.append(p)
+    return out
+
+
+def sheet_text(path: Path, max_rows: int = 300, max_cols: int = 30) -> str:
+    """An Excel workbook (or CSV) as plain tables: what the text model reads."""
+    if path.suffix.lower() in {".csv", ".txt"}:
+        return path.read_text(encoding="utf-8", errors="replace")[:60000]
+    try:
+        import openpyxl  # type: ignore
+    except ImportError as exc:
+        raise CorrectionError("Lecture des fichiers Excel : installez openpyxl (pip install openpyxl)") from exc
+    try:
+        wb = openpyxl.load_workbook(str(path), data_only=True, read_only=True)
+    except Exception as exc:  # noqa: BLE001
+        raise CorrectionError(f"Classeur illisible : {path.name} ({exc})") from exc
+    chunks = []
+    for ws in wb.worksheets:
+        rows = []
+        for r in ws.iter_rows(max_row=max_rows, max_col=max_cols, values_only=True):
+            cells = ["" if c is None else (f"{c:.6g}" if isinstance(c, float) else str(c)) for c in r]
+            while cells and not cells[-1]:
+                cells.pop()
+            if cells:
+                rows.append("\t".join(cells))
+        if rows:
+            chunks.append(f"### Feuille « {ws.title} »\n" + "\n".join(rows))
+    wb.close()
+    return "\n\n".join(chunks)[:60000]
+
+
+def find_version(texts: list[str], label: str = "Version") -> int | None:
+    pat = re.compile(rf"\b(?:{re.escape(label)}|Version|Reprise)\s*[:#]?\s*(\d{{1,2}})\b", re.I)
+    for t in texts:
+        m = pat.search(t or "")
+        if m:
+            return int(m.group(1))
+    return None
+
+
+# ------------------------------------------------------------------ prompts
+READ_SYSTEM = ("Tu es un assistant de correction pour un professeur de physique au cégep. Tu transcris fidèlement "
+               "ce que l'étudiant a écrit, sans corriger, sans calculer et sans deviner. Si une réponse est absente "
+               "ou illisible, laisse la valeur vide et mets une confiance basse. Réponds uniquement en JSON.")
+
+READ_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "student_name": {"type": "string"},
+        "version": {"type": ["integer", "null"]},
+        "answers": {"type": "array", "items": {"type": "object", "properties": {
+            "question": {"type": "integer"}, "part": {"type": "string"},
+            "value": {"type": "string"}, "unit": {"type": "string"}, "choice": {"type": "string"},
+            "confidence": {"type": "number"}},
+            "required": ["question", "part", "value", "unit", "choice", "confidence"]}},
+    },
+    "required": ["student_name", "version", "answers"],
+}
+
+
+def read_prompt(structure: str, page: int, n_pages: int, text: str = "") -> str:
+    src = ("Voici le texte de la page :\n<<<\n" + text[:12000] + "\n>>>\n") if text else "L'image jointe est la page.\n"
+    return (f"Page {page} de {n_pages} d'une copie d'examen.\n{src}\n"
+            f"L'examen contient ces questions :\n{structure}\n\n"
+            "Pour chaque réponse FINALE visible sur cette page (souvent encadrée ou soulignée), donne : "
+            "question (numéro), part (lettre a, b, c… ou \"\" pour une question à choix), value (le nombre tel qu'écrit, "
+            "ex. « 3,2 × 10^4 »), unit (telle qu'écrite), choice (la lettre encerclée pour une question à choix, sinon \"\"), "
+            "confidence (0 à 1 : ta certitude d'avoir bien lu). N'invente aucune réponse absente de la page. "
+            "Donne aussi student_name (le nom écrit sur la copie, sinon \"\") et version (le numéro de version imprimé, "
+            "sinon null).")
+
+
+TRANSCRIBE_PROMPT = ("Transcris fidèlement tout le contenu de cette page d'un rapport de laboratoire : texte, tableaux "
+                     "(une ligne par rangée, colonnes séparées par des tabulations), équations en LaTeX, légendes et "
+                     "titres des graphiques. N'ajoute aucun commentaire.")
+
+LAB_SYSTEM = ("Tu aides un professeur de physique au cégep à corriger des rapports de laboratoire. Tu es juste, précis "
+              "et bienveillant. Tu proposes des points selon la grille et un commentaire court et concret par critère "
+              "(ce qui est réussi, ce qui manque). Le professeur décide de la note finale. Réponds uniquement en JSON.")
+
+LAB_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "student_name": {"type": "string"},
+        "criteria": {"type": "array", "items": {"type": "object", "properties": {
+            "index": {"type": "integer"}, "points": {"type": "number"}, "comment": {"type": "string"},
+            "confidence": {"type": "number"}}, "required": ["index", "points", "comment", "confidence"]}},
+        "summary": {"type": "string"},
+    },
+    "required": ["student_name", "criteria", "summary"],
+}
+
+
+def lab_prompt(lab, report: str, examples: list[dict] | None = None) -> str:
+    grid = "\n".join(f"{i}. {g.criterion} — {g.points:g} pt" + (f" : {g.description}" if g.description else "")
+                     for i, g in enumerate(lab.grid, start=1))
+    ex = ""
+    for e in (examples or [])[:3]:
+        ex += ("\nExemple de correction du professeur (même laboratoire) :\n"
+               + "\n".join(f"{c['index']}. {c['points']:g} pt — {c['comment']}" for c in e.get("criteria", [])) + "\n")
+    return (f"Laboratoire : {lab.title}\n\nGrille d'évaluation :\n{grid}\n{ex}\n"
+            f"Rapport de l'étudiant :\n<<<\n{report[:40000]}\n>>>\n\n"
+            "Pour chaque critère (index de 1 à n), propose des points (entre 0 et le maximum du critère, par demi-point) "
+            "et un commentaire de une ou deux phrases adressé à l'étudiant. confidence : ta certitude (0 à 1). "
+            "summary : un commentaire général de deux ou trois phrases. student_name : le nom sur le rapport, sinon \"\".")
+
+
+# ------------------------------------------------------------------ grading (deterministic)
+def grade_exam(questions: list[QuestionKey], reads: list[dict], overrides: dict[str, float],
+               tol_pct: float, min_conf: float) -> dict[str, Any]:
+    """The grade of a copy from what was read: no AI here."""
+    by_key: dict[tuple[int, str], dict] = {}
+    for r in reads:
+        try:
+            k = (int(r.get("question")), str(r.get("part") or "").strip().lower().rstrip(")"))
+        except (TypeError, ValueError):
+            continue
+        by_key[k] = r
+    out_q = []
+    total = maxi = 0.0
+    flags = 0
+    for q in questions:
+        parts = []
+        for p in q.parts:
+            r = by_key.get((q.number, p.key.lower())) or (by_key.get((q.number, "")) if len(q.parts) == 1 else None) or {}
+            conf = float(r.get("confidence", 0) or 0) if r else 0.0
+            notes: list[str] = []
+            if q.type == "conceptuel":
+                got = str(r.get("choice") or r.get("value") or "").strip().upper()[:1]
+                ok = bool(got) and got == q.answer
+                expected, student_value, unit_ok = q.answer, None, True
+                raw = got
+            elif p.value is None:
+                ok, expected, student_value, unit_ok = False, "", parse_number(r.get("value")), True
+                raw = str(r.get("value") or "")
+                notes.append("à corriger à la main")
+            else:
+                raw = str(r.get("value") or "")
+                student_value = parse_number(raw)
+                ok = compare(student_value, p.value, tol_pct)
+                expected = p.value
+                su, eu = norm_unit(r.get("unit") or ""), norm_unit(p.unit)
+                unit_ok = not su or not eu or su == eu
+                if not unit_ok:
+                    notes.append(f"unité : {r.get('unit')} (attendu {p.unit})")
+                if not ok and student_value is not None:
+                    k = _power_of_ten_off(student_value, p.value)
+                    if k:
+                        notes.append(f"facteur 10^{k} : préfixe d'unité ?")
+                if student_value is not None and p.value and student_value * p.value < 0 and abs(abs(student_value) - abs(p.value)) <= abs(p.value) * tol_pct / 100:
+                    notes.append("signe")
+            if not r:
+                notes.append("réponse non trouvée")
+            auto = p.points if ok else 0.0
+            okey = f"{q.number}/{p.key}"
+            pts = float(overrides[okey]) if okey in overrides else auto
+            pts = max(0.0, min(p.points, pts))
+            flagged = (not r) or conf < min_conf or (not unit_ok) or (p.value is None and q.type != "conceptuel")
+            flags += flagged and okey not in overrides
+            total += pts
+            maxi += p.points
+            parts.append({"key": p.key, "label": p.label, "expected": expected, "unit": p.unit, "sigfigs": p.sigfigs,
+                          "student_raw": raw, "student_unit": str(r.get("unit") or "") if r else "",
+                          "student_value": student_value, "confidence": round(conf, 2), "correct": ok,
+                          "points_max": p.points, "points_auto": auto, "points": pts, "overridden": okey in overrides,
+                          "flagged": bool(flagged), "notes": notes, "page": r.get("page") if r else None})
+        out_q.append({"number": q.number, "question_id": q.question_id, "title": q.title, "type": q.type,
+                      "points": q.points, "parts": parts, "score": round(sum(x["points"] for x in parts), 2)})
+    return {"questions": out_q, "total": round(total, 2), "max": round(maxi, 2), "flags": int(flags)}
+
+
+def grade_lab(lab, drafted: list[dict], overrides: dict[str, Any], min_conf: float) -> dict[str, Any]:
+    by_i = {}
+    for c in drafted:
+        try:
+            by_i[int(c.get("index"))] = c
+        except (TypeError, ValueError):
+            continue
+    crit = []
+    total = flags = 0.0
+    for i, g in enumerate(lab.grid, start=1):
+        d = by_i.get(i) or {}
+        o = overrides.get(str(i)) or {}
+        auto = max(0.0, min(g.points, round(float(d.get("points", 0) or 0) * 2) / 2))
+        pts = max(0.0, min(g.points, float(o["points"]))) if "points" in o else auto
+        comment = str(o["comment"]) if "comment" in o else str(d.get("comment") or "")
+        conf = float(d.get("confidence", 0) or 0)
+        flagged = not d or conf < min_conf
+        flags += flagged and not o
+        total += pts
+        crit.append({"index": i, "criterion": g.criterion, "description": g.description, "points_max": g.points,
+                     "points_auto": auto, "points": pts, "comment": comment, "comment_auto": str(d.get("comment") or ""),
+                     "confidence": round(conf, 2), "flagged": bool(flagged), "overridden": bool(o)})
+    return {"criteria": crit, "total": round(total, 2), "max": round(lab.grid_total, 2), "flags": int(flags)}
+
+
+# ------------------------------------------------------------------ storage
+def base_dir(root: Path) -> Path:
+    return Path(root) / ".correction"
+
+
+def check_id(job_id: str) -> str:
+    if not _ID_RE.match(job_id or ""):
+        raise CorrectionError("Correction introuvable")
+    return job_id
+
+
+def safe_name(name: str) -> str:
+    stem, ext = os.path.splitext(Path(name or "copie").name)
+    stem = unicodedata.normalize("NFKD", stem).encode("ascii", "ignore").decode()
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", stem).strip("._") or "copie"
+    return stem[:80] + ext.lower()
+
+
+def name_from_file(name: str) -> str:
+    stem = Path(name).stem
+    stem = re.sub(r"(?i)[_\- ]*(examen|exam|labo?|rapport|copie|v\d+|version\d*|\d{6,})[_\- ]*", " ", stem)
+    return re.sub(r"[_\-]+", " ", stem).strip().title()
+
+
+class Store:
+    """<library>/.correction/jobs/<id>/{job.json, files/, pages/}"""
+
+    def __init__(self, root: Path):
+        self.root = Path(root)
+        self.dir = base_dir(root) / "jobs"
+        self.training = base_dir(root) / "training"
+        self._lock = threading.RLock()
+
+    def job_dir(self, job_id: str) -> Path:
+        return self.dir / check_id(job_id)
+
+    def load(self, job_id: str) -> dict[str, Any]:
+        p = self.job_dir(job_id) / "job.json"
+        if not p.is_file():
+            raise CorrectionError("Correction introuvable")
+        with self._lock:
+            return json.loads(p.read_text(encoding="utf-8"))
+
+    def save(self, job: dict[str, Any]) -> None:
+        d = self.job_dir(job["id"])
+        d.mkdir(parents=True, exist_ok=True)
+        job["updated_at"] = dt.datetime.now().isoformat(timespec="seconds")
+        with self._lock:
+            tmp = d / "job.json.tmp"
+            tmp.write_text(json.dumps(job, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+            tmp.replace(d / "job.json")
+
+    def update(self, job_id: str, fn: Callable[[dict], None]) -> dict[str, Any]:
+        with self._lock:
+            job = self.load(job_id)
+            fn(job)
+            self.save(job)
+            return job
+
+    def list(self) -> list[dict[str, Any]]:
+        out = []
+        if self.dir.is_dir():
+            for d in self.dir.iterdir():
+                if (d / "job.json").is_file():
+                    try:
+                        out.append(summary(json.loads((d / "job.json").read_text(encoding="utf-8"))))
+                    except (OSError, ValueError):
+                        continue
+        return sorted(out, key=lambda j: j.get("created_at") or "", reverse=True)
+
+    def delete(self, job_id: str) -> bool:
+        d = self.job_dir(job_id)
+        if d.is_dir():
+            shutil.rmtree(d)
+            return True
+        return False
+
+    # -------------------------------------------------------------- training examples
+    def add_training(self, kind: str, example: dict[str, Any]) -> None:
+        """One JSON line per confirmed copy; a copy confirmed again replaces its line."""
+        self.training.mkdir(parents=True, exist_ok=True)
+        path = self.training / f"{kind}.jsonl"
+        with self._lock:
+            lines = []
+            if path.is_file():
+                for line in path.read_text(encoding="utf-8").splitlines():
+                    try:
+                        if json.loads(line).get("id") != example["id"]:
+                            lines.append(line)
+                    except ValueError:
+                        continue
+            lines.append(json.dumps(example, ensure_ascii=False))
+            path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    def training_stats(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"folder": str(self.training)}
+        for kind in ("exam_reads", "lab_feedback"):
+            p = self.training / f"{kind}.jsonl"
+            out[kind] = sum(1 for _ in p.open(encoding="utf-8")) if p.is_file() else 0
+        return out
+
+    def lab_examples(self, lab_id: str, n: int = 2) -> list[dict]:
+        p = self.training / "lab_feedback.jsonl"
+        if not p.is_file():
+            return []
+        out = []
+        for line in p.read_text(encoding="utf-8").splitlines():
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if e.get("lab") == lab_id:
+                out.append({"criteria": e.get("teacher", {}).get("criteria", [])})
+        return out[-n:]
+
+
+def summary(job: dict[str, Any]) -> dict[str, Any]:
+    copies = job.get("copies") or []
+    return {k: job.get(k) for k in ("id", "kind", "title", "course", "folder", "lab", "created_at", "updated_at",
+                                     "status", "error")} | {
+        "n_copies": len(copies),
+        "n_done": sum(1 for c in copies if c.get("status") == "done"),
+        "n_confirmed": sum(1 for c in copies if c.get("confirmed")),
+        "n_flags": sum(int((c.get("result") or {}).get("flags") or 0) for c in copies if not c.get("confirmed")),
+        "n_errors": sum(1 for c in copies if c.get("status") == "error"),
+    }
+
+
+def group_files(names: list[str]) -> list[list[str]]:
+    """Files with the same stem make one copy (Tremblay_labo3.pdf + Tremblay_labo3.xlsx)."""
+    groups: dict[str, list[str]] = {}
+    for n in names:
+        groups.setdefault(Path(n).stem.lower(), []).append(n)
+    return list(groups.values())
+
+
+def new_job(store: Store, *, kind: str, title: str, files: list[tuple[str, bytes]], course: str = "",
+            folder: str = "", lab: str = "") -> dict[str, Any]:
+    if kind not in {"exam", "lab"}:
+        raise CorrectionError("Type de correction inconnu")
+    allowed = EXAM_EXT if kind == "exam" else LAB_EXT
+    if not files:
+        raise CorrectionError("Ajoutez au moins une copie")
+    job_id = uuid.uuid4().hex[:12]
+    d = store.job_dir(job_id)
+    (d / "files").mkdir(parents=True, exist_ok=True)
+    names: list[str] = []
+    for name, data in files:
+        n = safe_name(name)
+        if Path(n).suffix not in allowed:
+            shutil.rmtree(d, ignore_errors=True)
+            raise CorrectionError(f"Type de fichier non pris en charge : {name}")
+        base, k = n, 2
+        while n in names:
+            n = f"{Path(base).stem}_{k}{Path(base).suffix}"
+            k += 1
+        (d / "files" / n).write_bytes(data)
+        names.append(n)
+    copies = [{"id": f"c{i}", "files": g, "student": name_from_file(g[0]), "status": "pending", "confirmed": False}
+              for i, g in enumerate(group_files(names), start=1)]
+    job = {"id": job_id, "kind": kind, "title": title, "course": course, "folder": folder, "lab": lab,
+           "created_at": dt.datetime.now().isoformat(timespec="seconds"), "status": "pending", "copies": copies}
+    store.save(job)
+    return job
+
+
+# ------------------------------------------------------------------ the worker
+@dataclass
+class Context:
+    """What a background run needs: no request, no signed-in user."""
+    store: Store
+    settings: dict[str, Any]
+    exam: dict[int, list[QuestionKey]] | None = None
+    lab: Any = None
+    version_label: str = "Version"
+
+
+_queue_lock = threading.Lock()          # one copy at a time on the GPU
+_running: set[str] = set()
+_running_lock = threading.Lock()
+
+
+def start(ctx: Context, job_id: str, copy_ids: list[str] | None = None) -> bool:
+    """Read the pending (or given) copies in a background thread. False when this job already runs."""
+    with _running_lock:
+        if job_id in _running:
+            return False
+        _running.add(job_id)
+
+    def mark(job):
+        job["status"] = "running"
+        job.pop("error", None)
+        for c in job["copies"]:
+            if (copy_ids and c["id"] in copy_ids) or (not copy_ids and c.get("status") in {"pending", "error"}):
+                c["status"] = "queued"
+    try:
+        ctx.store.update(job_id, mark)
+    except Exception:
+        with _running_lock:
+            _running.discard(job_id)
+        raise
+    threading.Thread(target=_run, args=(ctx, job_id), daemon=True, name=f"correction-{job_id}").start()
+    return True
+
+
+def is_running(job_id: str) -> bool:
+    with _running_lock:
+        return job_id in _running
+
+
+def _run(ctx: Context, job_id: str) -> None:
+    try:
+        while True:
+            job = ctx.store.load(job_id)
+            todo = next((c for c in job["copies"] if c.get("status") == "queued"), None)
+            if todo is None:
+                break
+            ctx.store.update(job_id, lambda j: _set(j, todo["id"], status="running"))
+            try:
+                with _queue_lock:
+                    result = process_copy(ctx, job, todo)
+                ctx.store.update(job_id, lambda j: _set(j, todo["id"], status="done", error=None, **result))
+            except Exception as exc:  # noqa: BLE001 - shown on the copy, the next one goes on
+                ctx.store.update(job_id, lambda j, e=exc: _set(j, todo["id"], status="error", error=str(e)))
+                if isinstance(exc, OllamaError) and "injoignable" in str(exc):
+                    def stop(j, e=exc):
+                        for c in j["copies"]:
+                            if c.get("status") == "queued":
+                                c["status"] = "pending"
+                        j["error"] = str(e)
+                    ctx.store.update(job_id, stop)
+                    break
+        ctx.store.update(job_id, lambda j: j.update(status="done" if not j.get("error") else "error"))
+    except Exception as exc:  # noqa: BLE001
+        try:
+            ctx.store.update(job_id, lambda j: j.update(status="error", error=str(exc)))
+        except Exception:  # noqa: BLE001
+            pass
+    finally:
+        with _running_lock:
+            _running.discard(job_id)
+
+
+def _set(job: dict, copy_id: str, **kw) -> None:
+    for c in job["copies"]:
+        if c["id"] == copy_id:
+            for k, v in kw.items():
+                if v is None:
+                    c.pop(k, None)
+                else:
+                    c[k] = v
+
+
+def _ollama(ctx: Context) -> Ollama:
+    return Ollama(ctx.settings["url"], ctx.settings.get("timeout_s", 600))
+
+
+def _pages(ctx: Context, job_dir: Path, name: str) -> tuple[list[str], list[Path]]:
+    """(text per page, page images) of one file; images only for scans and photos."""
+    src = job_dir / "files" / name
+    ext = src.suffix.lower()
+    pages_dir = job_dir / "pages"
+    pages_dir.mkdir(exist_ok=True)
+    if ext == ".pdf":
+        texts = pdf_text_pages(src)
+        images = render_pdf(src, pages_dir, Path(name).stem, ctx.settings.get("dpi", 150))
+        return (texts if not is_scanned(texts) else []), images
+    if ext in {".png", ".jpg", ".jpeg", ".webp"}:
+        dest = pages_dir / f"{Path(name).stem}-p1{ext}"
+        shutil.copy2(src, dest)
+        return [], [dest]
+    return [], []
+
+
+def process_copy(ctx: Context, job: dict, copy: dict) -> dict[str, Any]:
+    jd = ctx.store.job_dir(job["id"])
+    if job["kind"] == "exam":
+        return _process_exam(ctx, jd, copy)
+    return _process_lab(ctx, jd, copy)
+
+
+def _process_exam(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
+    assert ctx.exam
+    ai = _ollama(ctx)
+    texts: list[str] = []
+    images: list[Path] = []
+    for f in copy["files"]:
+        t, im = _pages(ctx, jd, f)
+        texts += t
+        images += im
+    version = find_version(texts, ctx.version_label) if texts else None
+    if len(ctx.exam) == 1:
+        version = next(iter(ctx.exam))
+    structure = structure_prompt(ctx.exam.get(version or 0) or next(iter(ctx.exam.values())))
+    raw_pages: list[dict] = []
+    if texts:   # typed copy: the text model reads the text of each page
+        for i, t in enumerate(texts, start=1):
+            out = ai.chat(ctx.settings["text_model"], read_prompt(structure, i, len(texts), t), system=READ_SYSTEM,
+                          schema=READ_SCHEMA)
+            raw_pages.append({"page": i, "source": "texte", **(out if isinstance(out, dict) else {})})
+    else:       # scan or photo: the vision model reads each page image
+        for i, p in enumerate(images, start=1):
+            out = ai.chat(ctx.settings["vision_model"], read_prompt(structure, i, len(images)), system=READ_SYSTEM,
+                          images=[p.read_bytes()], schema=READ_SCHEMA)
+            raw_pages.append({"page": i, "source": "image", **(out if isinstance(out, dict) else {})})
+    reads: dict[tuple[int, str], dict] = {}
+    student = ""
+    for rp in raw_pages:
+        student = student or str(rp.get("student_name") or "").strip()
+        if version is None and isinstance(rp.get("version"), int) and rp["version"] in ctx.exam:
+            version = rp["version"]
+        for a in rp.get("answers") or []:
+            try:
+                k = (int(a.get("question")), str(a.get("part") or "").strip().lower().rstrip(")"))
+            except (TypeError, ValueError):
+                continue
+            a = {**a, "part": k[1], "page": rp["page"], "confidence": max(0.0, min(1.0, float(a.get("confidence") or 0)))}
+            if k not in reads or a["confidence"] > reads[k]["confidence"]:
+                reads[k] = a
+    version_source = "texte" if version and texts else ("ia" if version else "")
+    if version is None:
+        version = next(iter(ctx.exam))
+        version_source = "défaut"
+    result = grade_exam(ctx.exam[version], list(reads.values()), {}, ctx.settings["tolerance_pct"],
+                        ctx.settings["min_confidence"])
+    if version_source == "défaut" and len(ctx.exam) > 1:
+        result["flags"] += 1
+    return {"version": version, "version_source": version_source, "reads": list(reads.values()),
+            "raw": raw_pages, "pages": [p.name for p in images], "overrides": {},
+            "student": student or copy.get("student") or "", "result": result,
+            "model": ctx.settings["vision_model"] if not texts else ctx.settings["text_model"]}
+
+
+def _process_lab(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
+    lab = ctx.lab
+    assert lab is not None
+    if not lab.grid:
+        raise CorrectionError("Ce laboratoire n'a pas de grille d'évaluation")
+    ai = _ollama(ctx)
+    chunks: list[str] = []
+    images: list[Path] = []
+    for f in copy["files"]:
+        ext = Path(f).suffix.lower()
+        if ext in {".xlsx", ".xlsm", ".csv", ".txt"}:
+            chunks.append(f"## Données ({f})\n" + sheet_text(jd / "files" / f))
+            continue
+        texts, im = _pages(ctx, jd, f)
+        images += im
+        if texts:
+            chunks.append(f"## Rapport ({f})\n" + "\n\n".join(texts))
+        else:   # scanned report: the vision model transcribes it first
+            for i, p in enumerate(im, start=1):
+                t = ai.chat(ctx.settings["vision_model"], TRANSCRIBE_PROMPT, images=[p.read_bytes()])
+                chunks.append(f"## Rapport ({f}), page {i}\n{t}")
+    report = "\n\n".join(chunks)
+    out = ai.chat(ctx.settings["text_model"], lab_prompt(lab, report, ctx.store.lab_examples(lab.id)),
+                  system=LAB_SYSTEM, schema=LAB_SCHEMA, num_ctx=32768)
+    out = out if isinstance(out, dict) else {}
+    drafted = out.get("criteria") or []
+    result = grade_lab(lab, drafted, {}, ctx.settings["min_confidence"])
+    (jd / "text").mkdir(exist_ok=True)
+    (jd / "text" / f"{copy['id']}.txt").write_text(report, encoding="utf-8")
+    return {"drafted": drafted, "summary": str(out.get("summary") or ""), "summary_auto": str(out.get("summary") or ""),
+            "pages": [p.name for p in images], "overrides": {},
+            "student": str(out.get("student_name") or "").strip() or copy.get("student") or "",
+            "result": result, "model": ctx.settings["text_model"]}
+
+
+# ------------------------------------------------------------------ teacher's review
+def review(ctx: Context, job: dict, copy: dict, payload: dict[str, Any]) -> dict[str, Any]:
+    """Apply the teacher's edits (student, version, corrected reads, points, comments) and grade again."""
+    if "student" in payload:
+        copy["student"] = str(payload["student"] or "").strip()[:120]
+    if job["kind"] == "exam":
+        assert ctx.exam
+        if payload.get("version") is not None:
+            v = int(payload["version"])
+            if v not in ctx.exam:
+                raise CorrectionError(f"Version {v} inconnue pour cet examen")
+            if v != copy.get("version"):
+                copy["version_source"] = "professeur"
+            copy["version"] = v
+        if isinstance(payload.get("reads"), list):
+            copy["reads"] = [{"question": int(r["question"]), "part": str(r.get("part") or ""),
+                              "value": str(r.get("value") or ""), "unit": str(r.get("unit") or ""),
+                              "choice": str(r.get("choice") or ""), "page": r.get("page"),
+                              "confidence": float(r.get("confidence", 1) or 0)}
+                             for r in payload["reads"] if r.get("question") is not None]
+        if isinstance(payload.get("overrides"), dict):
+            copy["overrides"] = {str(k): float(v) for k, v in payload["overrides"].items() if v is not None}
+        version = copy.get("version") or next(iter(ctx.exam))
+        copy["result"] = grade_exam(ctx.exam[version], copy.get("reads") or [], copy.get("overrides") or {},
+                                    ctx.settings["tolerance_pct"], ctx.settings["min_confidence"])
+    else:
+        if isinstance(payload.get("overrides"), dict):
+            copy["overrides"] = {str(k): {kk: vv for kk, vv in (v or {}).items() if kk in {"points", "comment"}}
+                                 for k, v in payload["overrides"].items()}
+        if "summary" in payload:
+            copy["summary"] = str(payload["summary"] or "")
+        copy["result"] = grade_lab(ctx.lab, copy.get("drafted") or [], copy.get("overrides") or {},
+                                   ctx.settings["min_confidence"])
+    if "confirmed" in payload:
+        copy["confirmed"] = bool(payload["confirmed"])
+        copy["confirmed_at"] = dt.datetime.now().isoformat(timespec="seconds") if copy["confirmed"] else None
+        if copy["confirmed"]:
+            _record_training(ctx, job, copy)
+    return copy
+
+
+def _changed(model_reads: dict[tuple[int, str], dict], teacher: list[dict]) -> list[str]:
+    """The answers the teacher had to fix: the most useful examples for fine-tuning."""
+    def sig(r: dict | None) -> tuple:
+        r = r or {}
+        return (str(r.get("value") or "").strip(), str(r.get("unit") or "").strip(), str(r.get("choice") or "").strip().upper())
+    t = {(int(r["question"]), str(r.get("part") or "")): r for r in teacher}
+    keys = set(t) | set(model_reads)
+    return sorted(f"{q}/{p}" for q, p in keys if sig(t.get((q, p))) != sig(model_reads.get((q, p))))
+
+
+def _record_training(ctx: Context, job: dict, copy: dict) -> None:
+    """The teacher's confirmed copy, as an example for a later fine-tuning (docs/correction_ia.md)."""
+    jd = ctx.store.job_dir(job["id"])
+    ex_id = f"{job['id']}/{copy['id']}"
+    keep = ctx.store.training / "files"     # kept when the correction is deleted: the examples stay usable
+    keep.mkdir(parents=True, exist_ok=True)
+
+    def kept(src: Path) -> str:
+        dest = keep / f"{job['id']}_{copy['id']}_{src.name}"
+        if src.is_file() and not dest.exists():
+            shutil.copy2(src, dest)
+        return str(dest) if dest.exists() else ""
+    if job["kind"] == "exam":
+        model_reads = {(int(r["question"]), str(r.get("part") or "")): r
+                       for p in copy.get("raw") or [] for r in (p.get("answers") or []) if r.get("question") is not None}
+        teacher = [{k: r.get(k) for k in ("question", "part", "value", "unit", "choice", "page")}
+                   for r in copy.get("reads") or []]
+        structure = structure_prompt(ctx.exam[copy.get("version") or next(iter(ctx.exam))]) if ctx.exam else ""
+        ctx.store.add_training("exam_reads", {
+            "id": ex_id, "date": dt.date.today().isoformat(), "model": copy.get("model"),
+            "pages": [x for x in (kept(jd / "pages" / p) for p in copy.get("pages") or []) if x],
+            "structure": structure, "version": copy.get("version"),
+            "model_reads": list(model_reads.values()), "teacher": {"student_name": copy.get("student"), "version": copy.get("version"), "answers": teacher},
+            "changed": _changed(model_reads, teacher),
+        })
+    else:
+        res = copy.get("result") or {}
+        report = jd / "text" / f"{copy['id']}.txt"
+        ctx.store.add_training("lab_feedback", {
+            "id": ex_id, "date": dt.date.today().isoformat(), "model": copy.get("model"), "lab": job.get("lab"),
+            "lab_title": ctx.lab.title if ctx.lab is not None else "",
+            "grid": [g.to_dict() for g in ctx.lab.grid] if ctx.lab is not None else [],
+            "report_file": kept(report),
+            "model_output": {"criteria": copy.get("drafted") or [], "summary": copy.get("summary_auto") or ""},
+            "teacher": {"criteria": [{"index": c["index"], "points": c["points"], "comment": c["comment"]}
+                                     for c in res.get("criteria") or []], "summary": copy.get("summary") or ""},
+        })
+
+
+# ------------------------------------------------------------------ grades export
+def grades_csv(job: dict) -> str:
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter=";")
+    copies = [c for c in job.get("copies") or [] if c.get("result")]
+    if job["kind"] == "exam":
+        nums = []
+        for c in copies:
+            for q in c["result"]["questions"]:
+                if q["number"] not in nums:
+                    nums.append(q["number"])
+        w.writerow(["Étudiant", "Fichier", "Version", *[f"Q{n}" for n in nums], "Total", "Sur", "Confirmée"])
+        for c in copies:
+            per = {q["number"]: q["score"] for q in c["result"]["questions"]}
+            w.writerow([c.get("student", ""), " + ".join(c["files"]), c.get("version", ""),
+                        *[_fr(per.get(n, "")) for n in nums], _fr(c["result"]["total"]), _fr(c["result"]["max"]),
+                        "oui" if c.get("confirmed") else "non"])
+    else:
+        crit = copies[0]["result"]["criteria"] if copies else []
+        w.writerow(["Étudiant", "Fichier", *[c["criterion"] for c in crit], "Total", "Sur", "Commentaire", "Confirmée"])
+        for c in copies:
+            w.writerow([c.get("student", ""), " + ".join(c["files"]), *[_fr(x["points"]) for x in c["result"]["criteria"]],
+                        _fr(c["result"]["total"]), _fr(c["result"]["max"]), c.get("summary", ""),
+                        "oui" if c.get("confirmed") else "non"])
+    return "\ufeff" + buf.getvalue()   # BOM: Excel opens the accents right
+
+
+def _fr(x: Any) -> str:
+    if isinstance(x, float):
+        return (f"{x:g}").replace(".", ",")
+    return str(x)
+
+
+def as_dict(q: QuestionKey) -> dict[str, Any]:
+    return asdict(q)

@@ -1,0 +1,627 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
+import {
+  AlertTriangle, ArrowLeft, Bot, Check, CheckCircle2, CircleDashed, Cpu, Download, FileSpreadsheet, FileText, FlaskConical,
+  ImageIcon, Loader2, RotateCcw, ScanLine, Settings as SettingsIcon, Trash2, Upload, X, XCircle, ZoomIn, ZoomOut,
+} from 'lucide-react'
+import { PageHeader } from '@/App'
+import { Button } from '@/components/ui/button'
+import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
+import { useConfirm } from '@/components/ui/confirm'
+import { Field, Input, Textarea } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
+import { Segmented } from '@/components/ui/switch'
+import {
+  correction, gradesUrl, pageUrl, type Copy, type CorrectionSources, type CorrectionStatus, type GradedPart, type Job, type JobSummary, type Read,
+} from '@/lib/correction'
+import { cn } from '@/lib/utils'
+
+const stampFmt = new Intl.DateTimeFormat('fr-CA', { dateStyle: 'medium', timeStyle: 'short' })
+const SUP: Record<string, string> = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' }
+
+/** 32000 with 3 sig. figs -> « 3,20 × 10⁴ »; 12.5 -> « 12,5 ». */
+export function fmtSig(v: number | null | undefined, sig = 3): string {
+  if (v === null || v === undefined || !Number.isFinite(v)) return ''
+  if (v === 0) return '0'
+  const mag = Math.floor(Math.log10(Math.abs(v)))
+  if (mag < -3 || mag >= 6) {
+    const [m, e] = v.toExponential(sig - 1).split('e')
+    return `${m.replace('.', ',')} × 10${String(Number(e)).split('').map((c) => SUP[c] ?? c).join('')}`
+  }
+  return Number(v.toPrecision(sig)).toLocaleString('fr-CA', { maximumSignificantDigits: Math.max(sig, mag + 1), useGrouping: false })
+}
+const pts = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(2).replace(/0+$/, '').replace('.', ','))
+
+export default function Correction() {
+  const { id } = useParams()
+  const [status, setStatus] = useState<CorrectionStatus | null>(null)
+  const loadStatus = useCallback(() => correction.status().then(setStatus).catch((e) => toast.error(e.message)), [])
+  useEffect(() => { loadStatus() }, [loadStatus])
+  if (!status) return <div className="grid min-h-[50vh] place-items-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+  if (id) return <JobView id={id} status={status} />
+  return <Overview status={status} reload={loadStatus} />
+}
+
+/* ------------------------------------------------------------------ overview: new correction + list */
+function Overview({ status, reload }: { status: CorrectionStatus; reload: () => void }) {
+  const [jobs, setJobs] = useState<JobSummary[] | null>(null)
+  const load = useCallback(() => correction.jobs().then(setJobs).catch(() => setJobs([])), [])
+  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    if (!jobs?.some((j) => j.running)) return
+    const t = setInterval(load, 3000)
+    return () => clearInterval(t)
+  }, [jobs, load])
+  return (
+    <div>
+      <PageHeader title="Correction assistée" subtitle="Une IA locale lit les copies ; l'application calcule la note avec la clé de chaque version ; vous confirmez."
+        actions={<ServerBadge status={status} onRefresh={reload} />} />
+      <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 lg:p-8 xl:grid-cols-5">
+        {!status.enabled ? <SetupCard status={status} /> : <>
+          <div className="space-y-6 xl:col-span-3">
+            <ServerWarnings status={status} />
+            <NewCorrection />
+          </div>
+          <div className="space-y-6 xl:col-span-2">
+            <JobsCard jobs={jobs} />
+            <TrainingCard status={status} />
+          </div>
+        </>}
+      </div>
+    </div>
+  )
+}
+
+function ServerBadge({ status, onRefresh }: { status: CorrectionStatus; onRefresh?: () => void }) {
+  if (!status.enabled) return <Badge>IA désactivée</Badge>
+  return (
+    <button onClick={onRefresh} title={status.error ?? status.url} className="cursor-pointer">
+      <Badge tone={status.reachable ? 'success' : 'danger'} className="gap-1.5 py-1">
+        <span className={cn('h-2 w-2 rounded-full', status.reachable ? 'bg-success' : 'bg-danger')} />
+        {status.reachable ? `Ollama · ${status.vision_model}` : 'Ollama injoignable'}
+      </Badge>
+    </button>
+  )
+}
+
+function ServerWarnings({ status }: { status: CorrectionStatus }) {
+  if (status.reachable && !status.missing.length) return null
+  return (
+    <div className="flex gap-3 rounded-xl border border-warning/30 bg-warning/5 p-4 text-sm">
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+      <div className="min-w-0 space-y-1.5">
+        {!status.reachable && <p><strong>Le serveur Ollama ne répond pas</strong> ({status.url}). Démarrez Ollama sur votre ordinateur, puis rechargez la page.</p>}
+        {status.reachable && <p><strong>Modèles à télécharger.</strong> Dans un terminal :</p>}
+        {status.missing.map((m) => <code key={m} className="block rounded bg-muted px-2 py-1 font-mono text-xs">ollama pull {m}</code>)}
+      </div>
+    </div>
+  )
+}
+
+function SetupCard({ status }: { status: CorrectionStatus }) {
+  const steps = [
+    <>Installez <a className="font-medium text-primary hover:underline" href="https://ollama.com/download" target="_blank" rel="noreferrer">Ollama</a> sur l'ordinateur qui a la carte graphique.</>,
+    <>Téléchargez les deux modèles : <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">ollama pull {status.vision_model}</code> et <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">ollama pull {status.text_model}</code></>,
+    status.locked
+      ? <>Sur un serveur, l'administrateur définit <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">EXAMGEN_OLLAMA_URL</code>.</>
+      : <>Entrez l'adresse du serveur (souvent <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">http://localhost:11434</code>) dans <Link to="/settings?section=correction" className="font-medium text-primary hover:underline">Paramètres</Link>.</>,
+  ]
+  return (
+    <Card className="xl:col-span-5">
+      <CardBody className="grid gap-8 p-6 md:grid-cols-[1fr_1.2fr] md:p-8">
+        <div>
+          <div className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-accent text-primary"><Bot className="h-6 w-6" /></div>
+          <h2 className="text-lg font-semibold">Corrigez avec une IA qui reste chez vous</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Déposez les copies numérisées, les PDF ou les fichiers Excel des laboratoires. Un modèle local lit les réponses finales
+            et propose des commentaires selon la grille ; l'application compare chaque réponse à la clé de la bonne version.
+            Rien ne quitte votre ordinateur, et vous confirmez chaque copie.
+          </p>
+          <p className="mt-3 text-xs text-muted-foreground">Recommandé : une carte graphique de 10 Go ou plus (ex. RTX 3080).</p>
+        </div>
+        <ol className="space-y-4">
+          {steps.map((s, i) => (
+            <li key={i} className="flex gap-3 text-sm">
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">{i + 1}</span>
+              <span className="pt-0.5">{s}</span>
+            </li>
+          ))}
+          {!status.locked && <li><Link to="/settings?section=correction"><Button size="sm"><SettingsIcon className="h-4 w-4" />Ouvrir les paramètres</Button></Link></li>}
+        </ol>
+      </CardBody>
+    </Card>
+  )
+}
+
+function fileIcon(name: string) {
+  const n = name.toLowerCase()
+  if (/\.(xlsx|xlsm|csv)$/.test(n)) return <FileSpreadsheet className="h-4 w-4 text-success" />
+  if (/\.(png|jpe?g|webp)$/.test(n)) return <ImageIcon className="h-4 w-4 text-primary" />
+  return <FileText className="h-4 w-4 text-danger" />
+}
+
+function NewCorrection() {
+  const [kind, setKind] = useState<'exam' | 'lab'>('exam')
+  const [src, setSrc] = useState<CorrectionSources | null>(null)
+  const [exam, setExam] = useState('')
+  const [lab, setLab] = useState('')
+  const [files, setFiles] = useState<File[]>([])
+  const [drag, setDrag] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  const navigate = useNavigate()
+  useEffect(() => { correction.sources().then((s) => { setSrc(s); setExam(s.exams[0] ? `${s.exams[0].course}|${s.exams[0].folder}` : ''); setLab(s.labs[0]?.id ?? '') }).catch((e) => toast.error(e.message)) }, [])
+  const accept = kind === 'exam' ? '.pdf,.png,.jpg,.jpeg,.webp' : '.pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xlsm,.csv'
+  const ok = (f: File) => accept.split(',').some((e) => f.name.toLowerCase().endsWith(e))
+  function add(list: FileList | File[]) {
+    const all = Array.from(list)
+    const bad = all.filter((f) => !ok(f))
+    if (bad.length) toast.error(`Ignoré : ${bad.map((f) => f.name).join(', ')}`)
+    setFiles((cur) => [...cur, ...all.filter((f) => ok(f) && !cur.some((c) => c.name === f.name && c.size === f.size))])
+  }
+  // same stem = one student's copy (rapport.pdf + données.xlsx)
+  const nCopies = new Set(files.map((f) => f.name.replace(/\.[^.]+$/, '').toLowerCase())).size
+  async function go() {
+    setBusy(true)
+    try {
+      const [course, folder] = exam.split('|')
+      const job = await correction.create(kind === 'exam' ? { kind, course, folder, files } : { kind, lab, files })
+      toast.success(`${job.copies.length} copie${job.copies.length > 1 ? 's' : ''} en lecture`)
+      navigate(`/correction/${job.id}`)
+    } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
+  }
+  const examOptions = (src?.exams ?? []).map((e) => ({ value: `${e.course}|${e.folder}`, label: `${e.course} · ${e.folder.replace(/_/g, ' ')}${e.n_versions ? ` · ${e.n_versions} version${e.n_versions > 1 ? 's' : ''}` : ''}` }))
+  const labOptions = (src?.labs ?? []).map((l) => ({ value: l.id, label: `${l.course} · ${l.number ? `Labo ${l.number} · ` : ''}${l.title} (/${pts(l.grid_total)})` }))
+  const target = kind === 'exam' ? exam : lab
+  return (
+    <Card>
+      <CardHeader title="Nouvelle correction" description="Un fichier par étudiant. Pour un laboratoire, un PDF et un Excel du même nom forment une seule copie." />
+      <CardBody className="space-y-5">
+        <Segmented value={kind} onChange={(v) => { setKind(v); setFiles([]) }} aria-label="Type de correction"
+          options={[{ value: 'exam', label: <span className="flex items-center gap-1.5"><ScanLine className="h-4 w-4" />Examen</span> },
+                    { value: 'lab', label: <span className="flex items-center gap-1.5"><FlaskConical className="h-4 w-4" />Rapport de laboratoire</span> }]} />
+        {kind === 'exam'
+          ? <Field label="Examen produit" hint={src && !src.exams.length ? 'Aucun examen produit : générez-en un d’abord, la clé de chaque version vient de là.' : 'La clé de correction de chaque version vient de cet examen.'}>
+              <Select value={exam} onChange={setExam} options={examOptions} placeholder="Choisir un examen" />
+            </Field>
+          : <Field label="Laboratoire" hint={src && !src.labs.length ? 'Aucun laboratoire avec une grille d’évaluation : ajoutez une grille dans Laboratoires.' : 'Les points et les commentaires suivent la grille d’évaluation du laboratoire.'}>
+              <Select value={lab} onChange={setLab} options={labOptions} placeholder="Choisir un laboratoire" />
+            </Field>}
+        <div role="button" tabIndex={0} onClick={() => input.current?.click()} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') input.current?.click() }}
+          onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
+          onDrop={(e) => { e.preventDefault(); setDrag(false); add(e.dataTransfer.files) }}
+          className={cn('flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors',
+            drag ? 'border-primary bg-accent' : 'hover:border-primary/50 hover:bg-muted/50')}>
+          <div className="grid h-11 w-11 place-items-center rounded-full bg-accent text-primary"><Upload className="h-5 w-5" /></div>
+          <div className="text-sm font-medium">Déposez les copies ici, ou cliquez pour choisir</div>
+          <div className="text-xs text-muted-foreground">{kind === 'exam' ? 'PDF numérisés, PDF remplis ou photos (PNG, JPG)' : 'PDF, photos, Excel (.xlsx) ou CSV'}</div>
+          <input ref={input} type="file" multiple accept={accept} className="hidden" onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = '' }} />
+        </div>
+        {!!files.length && (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>{files.length} fichier{files.length > 1 ? 's' : ''} · {nCopies} copie{nCopies > 1 ? 's' : ''}</span>
+              <button className="cursor-pointer hover:text-foreground" onClick={() => setFiles([])}>Tout retirer</button>
+            </div>
+            <div className="flex max-h-48 flex-wrap gap-1.5 overflow-auto">
+              {files.map((f) => (
+                <span key={f.name + f.size} className="flex max-w-full items-center gap-1.5 rounded-md border bg-card px-2 py-1 text-xs">
+                  {fileIcon(f.name)}<span className="truncate">{f.name}</span>
+                  <button aria-label={`Retirer ${f.name}`} className="cursor-pointer text-muted-foreground hover:text-foreground" onClick={() => setFiles(files.filter((x) => x !== f))}><X className="h-3 w-3" /></button>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="flex items-center justify-between gap-3 border-t pt-4">
+          <p className="text-xs text-muted-foreground">Les copies restent dans votre bibliothèque (dossier .correction), jamais dans Git.</p>
+          <Button onClick={go} disabled={busy || !files.length || !target}>
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />}Lancer la lecture
+          </Button>
+        </div>
+      </CardBody>
+    </Card>
+  )
+}
+
+function Progress({ done, total, confirmed, className }: { done: number; total: number; confirmed: number; className?: string }) {
+  const pc = (x: number) => (total ? (100 * x) / total : 0)
+  return (
+    <div className={cn('relative h-1.5 overflow-hidden rounded-full bg-muted', className)} role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
+      <div className="absolute inset-y-0 left-0 rounded-full bg-primary/35 transition-all" style={{ width: `${pc(done)}%` }} />
+      <div className="absolute inset-y-0 left-0 rounded-full bg-success transition-all" style={{ width: `${pc(confirmed)}%` }} />
+    </div>
+  )
+}
+
+function JobsCard({ jobs }: { jobs: JobSummary[] | null }) {
+  return (
+    <Card>
+      <CardHeader title="Corrections" />
+      <CardBody className="space-y-2">
+        {jobs === null && <Loader2 className="mx-auto h-4 w-4 animate-spin text-muted-foreground" />}
+        {jobs?.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Aucune correction pour l'instant.</p>}
+        {jobs?.map((j) => (
+          <Link key={j.id} to={`/correction/${j.id}`} className="block rounded-lg border p-3 transition-colors hover:bg-muted">
+            <div className="flex items-center gap-2">
+              {j.kind === 'exam' ? <ScanLine className="h-4 w-4 shrink-0 text-primary" /> : <FlaskConical className="h-4 w-4 shrink-0 text-primary" />}
+              <span className="min-w-0 flex-1 truncate text-sm font-medium">{j.title}</span>
+              {j.running && <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />}
+            </div>
+            <Progress className="mt-2.5" done={j.n_done} total={j.n_copies} confirmed={j.n_confirmed} />
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <span>{j.n_done}/{j.n_copies} lues</span>
+              <span>{j.n_confirmed} confirmée{j.n_confirmed > 1 ? 's' : ''}</span>
+              {!!j.n_flags && <span className="text-warning">{j.n_flags} à vérifier</span>}
+              {!!j.n_errors && <span className="text-danger">{j.n_errors} erreur{j.n_errors > 1 ? 's' : ''}</span>}
+              <span className="ml-auto">{stampFmt.format(new Date(j.created_at))}</span>
+            </div>
+          </Link>
+        ))}
+      </CardBody>
+    </Card>
+  )
+}
+
+function TrainingCard({ status }: { status: CorrectionStatus }) {
+  const t = status.training
+  return (
+    <Card>
+      <CardHeader title="Ce que l'IA apprend de vous" description="Chaque copie confirmée devient un exemple pour ajuster les modèles plus tard (fine-tuning LoRA)." />
+      <CardBody className="grid grid-cols-2 gap-3">
+        <div className="rounded-lg bg-muted p-3"><div className="text-2xl font-semibold tabular-nums">{t.exam_reads}</div><div className="text-xs text-muted-foreground">copies d'examen lues et corrigées</div></div>
+        <div className="rounded-lg bg-muted p-3"><div className="text-2xl font-semibold tabular-nums">{t.lab_feedback}</div><div className="text-xs text-muted-foreground">rapports commentés</div></div>
+        <p className="col-span-2 break-all font-mono text-[11px] text-muted-foreground">{t.folder}</p>
+      </CardBody>
+    </Card>
+  )
+}
+
+/* ------------------------------------------------------------------ one correction: copies + review */
+function statusIcon(c: Copy) {
+  if (c.confirmed) return <CheckCircle2 className="h-4 w-4 text-success" aria-label="Confirmée" />
+  if (c.status === 'error') return <XCircle className="h-4 w-4 text-danger" aria-label="Erreur" />
+  if (c.status === 'running') return <Loader2 className="h-4 w-4 animate-spin text-primary" aria-label="Lecture" />
+  if (c.status === 'done') return (c.result?.flags ? <AlertTriangle className="h-4 w-4 text-warning" aria-label="À vérifier" /> : <Check className="h-4 w-4 text-primary" aria-label="Lue" />)
+  return <CircleDashed className="h-4 w-4 text-muted-foreground" aria-label="En attente" />
+}
+
+function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
+  const [job, setJob] = useState<Job | null>(null)
+  const [sel, setSel] = useState<string>('')
+  const [confirmDialog, ask] = useConfirm()
+  const navigate = useNavigate()
+  const load = useCallback(() => correction.job(id).then((j) => { setJob(j); setSel((s) => s || (j.copies.find((c) => c.status === 'done' && !c.confirmed) ?? j.copies[0])?.id || '') })
+    .catch((e) => { toast.error(e.message); navigate('/correction') }), [id, navigate])
+  useEffect(() => { load() }, [load])
+  const busy = !!job && (job.running || job.copies.some((c) => c.status === 'queued' || c.status === 'running'))
+  useEffect(() => {
+    if (!busy) return
+    const t = setInterval(load, 2000)
+    return () => clearInterval(t)
+  }, [busy, load])
+  if (!job) return <div className="grid min-h-[50vh] place-items-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+  const copy = job.copies.find((c) => c.id === sel)
+  const replace = (c: Copy) => setJob({ ...job, copies: job.copies.map((x) => (x.id === c.id ? c : x)) })
+  function next(after: string) {
+    const i = job!.copies.findIndex((c) => c.id === after)
+    const rest = [...job!.copies.slice(i + 1), ...job!.copies.slice(0, i)]
+    const n = rest.find((c) => c.status === 'done' && !c.confirmed)
+    if (n) setSel(n.id)
+    else toast.success('Toutes les copies lues sont confirmées')
+  }
+  async function rerun(copies?: string[]) {
+    try { setJob(await correction.run(job!.id, copies)) } catch (e) { toast.error((e as Error).message) }
+  }
+  async function remove() {
+    if (!(await ask({ title: 'Supprimer cette correction ?', description: 'Les copies déposées, les images et les notes seront effacées. Les copies déjà confirmées restent comme exemples d’entraînement (dossier .correction/training).' }))) return
+    try { await correction.remove(job!.id); navigate('/correction') } catch (e) { toast.error((e as Error).message) }
+  }
+  const avg = (() => {
+    const done = job.copies.filter((c) => c.result)
+    if (!done.length) return null
+    return done.reduce((s, c) => s + (c.result!.max ? c.result!.total / c.result!.max : 0), 0) / done.length
+  })()
+  const nErr = job.copies.filter((c) => c.status === 'error').length
+  return (
+    <div className="flex h-full flex-col">
+      {confirmDialog}
+      <PageHeader title={job.title}
+        subtitle={<span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Link to="/correction" className="inline-flex items-center gap-1 text-primary hover:underline"><ArrowLeft className="h-3.5 w-3.5" />Corrections</Link>
+          <span>{job.n_done}/{job.n_copies} lues · {job.n_confirmed} confirmée{job.n_confirmed > 1 ? "s" : ""}{job.n_flags ? ` · ${job.n_flags} à vérifier` : ''}</span>
+          {avg !== null && <span>Moyenne {(Math.round(avg * 1000) / 10).toLocaleString("fr-CA")} %</span>}
+        </span>}
+        actions={<>
+          <ServerBadge status={status} />
+          {!!nErr && !busy && <Button variant="outline" size="sm" onClick={() => rerun()}><RotateCcw className="h-4 w-4" />Relire {nErr} copie{nErr > 1 ? 's' : ''} en erreur</Button>}
+          <a href={gradesUrl(job.id)}><Button variant="outline" size="sm"><Download className="h-4 w-4" />Notes (CSV)</Button></a>
+          <Button variant="ghost" size="icon" onClick={remove} aria-label="Supprimer la correction" title="Supprimer"><Trash2 className="h-4 w-4" /></Button>
+        </>} />
+      {job.key_error && <div className="mx-4 mt-4 rounded-lg bg-danger/10 p-3 text-sm text-danger sm:mx-6 lg:mx-8">{job.key_error}</div>}
+      {job.error && <div className="mx-4 mt-4 rounded-lg bg-warning/10 p-3 text-sm text-warning sm:mx-6 lg:mx-8">{job.error}</div>}
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 p-4 sm:p-6 lg:grid-cols-[15rem_1fr] lg:p-8">
+        <Card className="flex max-h-[70vh] flex-col lg:max-h-none">
+          <div className="border-b px-3 py-2.5"><Progress done={job.n_done} total={job.n_copies} confirmed={job.n_confirmed} /></div>
+          <ul className="min-h-0 flex-1 overflow-auto p-1.5" aria-label="Copies">
+            {job.copies.map((c) => (
+              <li key={c.id}>
+                <button onClick={() => setSel(c.id)} aria-current={c.id === sel}
+                  className={cn('flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors cursor-pointer', c.id === sel ? 'bg-accent' : 'hover:bg-muted')}>
+                  {statusIcon(c)}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{c.student || 'Sans nom'}</span>
+                    <span className="block truncate text-[11px] text-muted-foreground">{c.version ? `v${c.version} · ` : ''}{c.files.join(' + ')}</span>
+                  </span>
+                  {c.result && <span className="shrink-0 text-xs font-semibold tabular-nums">{pts(c.result.total)}<span className="font-normal text-muted-foreground">/{pts(c.result.max)}</span></span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+        <div className="min-w-0">
+          {!copy ? null
+            : copy.status !== 'done'
+              ? <CopyPending copy={copy} onRetry={() => rerun([copy.id])} />
+              : job.kind === 'exam'
+                ? <ExamReview key={copy.id} job={job} copy={copy} onChange={replace} onNext={() => next(copy.id)} onRerun={() => rerun([copy.id])} />
+                : <LabReview key={copy.id} job={job} copy={copy} onChange={replace} onNext={() => next(copy.id)} onRerun={() => rerun([copy.id])} />}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function CopyPending({ copy, onRetry }: { copy: Copy; onRetry: () => void }) {
+  return (
+    <Card>
+      <CardBody className="flex flex-col items-center gap-3 py-16 text-center">
+        {copy.status === 'error'
+          ? <><XCircle className="h-8 w-8 text-danger" /><div className="font-medium">Lecture impossible</div>
+              <p className="max-w-md text-sm text-muted-foreground">{copy.error}</p>
+              <Button variant="outline" size="sm" onClick={onRetry}><RotateCcw className="h-4 w-4" />Relire</Button></>
+          : <><Loader2 className={cn('h-8 w-8 text-primary', copy.status === 'running' && 'animate-spin')} />
+              <div className="font-medium">{copy.status === 'running' ? 'Lecture en cours…' : 'En attente'}</div>
+              <p className="text-sm text-muted-foreground">{copy.files.join(' + ')}</p></>}
+      </CardBody>
+    </Card>
+  )
+}
+
+function Pages({ job, copy }: { job: Job; copy: Copy }) {
+  const [zoom, setZoom] = useState(1)
+  const pages = copy.pages ?? []
+  if (!pages.length) return (
+    <Card className="grid place-items-center p-8 text-center text-sm text-muted-foreground">
+      <div>{copy.files.map((f) => <div key={f} className="flex items-center justify-center gap-2">{fileIcon(f)}{f}</div>)}<p className="mt-2 text-xs">Fichier lu comme texte : aucune image à afficher.</p></div>
+    </Card>
+  )
+  return (
+    <Card className="flex max-h-[80vh] min-h-[20rem] flex-col overflow-hidden">
+      <div className="flex items-center justify-between border-b px-3 py-1.5 text-xs text-muted-foreground">
+        <span>{pages.length} page{pages.length > 1 ? 's' : ''}</span>
+        <span className="flex gap-1">
+          <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Réduire" onClick={() => setZoom((z) => Math.max(0.6, z - 0.2))}><ZoomOut className="h-3.5 w-3.5" /></Button>
+          <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Agrandir" onClick={() => setZoom((z) => Math.min(3, z + 0.2))}><ZoomIn className="h-3.5 w-3.5" /></Button>
+        </span>
+      </div>
+      <div className="min-h-0 flex-1 space-y-3 overflow-auto bg-muted/60 p-3">
+        {pages.map((p, i) => (
+          <figure key={p} id={`page-${copy.id}-${i + 1}`} className="mx-auto" style={{ width: `${zoom * 100}%` }}>
+            <img src={pageUrl(job.id, p)} alt={`Page ${i + 1}`} loading="lazy" className="w-full rounded-md bg-white shadow-sm ring-1 ring-border" />
+            <figcaption className="mt-1 text-center text-[11px] text-muted-foreground">Page {i + 1}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </Card>
+  )
+}
+
+function Confidence({ value, flagged }: { value: number; flagged: boolean }) {
+  const tone = flagged ? 'warning' : value >= 0.9 ? 'success' : 'default'
+  return <Badge tone={tone} className="px-1.5 py-0 text-[10px] tabular-nums" title="Certitude de la lecture par l'IA">lu à {Math.round(value * 100)} %</Badge>
+}
+
+function PointsInput({ value, max, auto, onCommit }: { value: number; max: number; auto: number; onCommit: (v: number | null) => void }) {
+  const [txt, setTxt] = useState(pts(value))
+  useEffect(() => setTxt(pts(value)), [value])
+  return (
+    <span className="flex items-center gap-1 whitespace-nowrap">
+      <Input aria-label="Points" inputMode="decimal" className={cn('h-8 w-14 px-2 text-right tabular-nums', value !== auto && 'border-primary')} value={txt}
+        onChange={(e) => setTxt(e.target.value)}
+        onBlur={() => { const v = Number(txt.replace(',', '.')); if (!Number.isFinite(v)) { setTxt(pts(value)); return } if (v !== value) onCommit(Math.min(max, Math.max(0, v))) }} />
+      <span className="text-xs text-muted-foreground">/{pts(max)}</span>
+      {value !== auto && <button title={`Revenir aux points calculés (${pts(auto)})`} aria-label="Revenir aux points calculés" onClick={() => onCommit(null)} className="cursor-pointer text-muted-foreground hover:text-foreground"><RotateCcw className="h-3 w-3" /></button>}
+    </span>
+  )
+}
+
+function ReviewFooter({ copy, saving, onConfirm, onRerun }: { copy: Copy; saving: boolean; onConfirm: () => void; onRerun: () => void }) {
+  return (
+    <div className="sticky bottom-0 z-10 -mx-px flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t bg-card/95 px-4 py-3 backdrop-blur sm:px-5">
+      <Button variant="ghost" size="sm" onClick={onRerun} title="Faire relire cette copie par l'IA"><Bot className="h-4 w-4" />Relire avec l'IA</Button>
+      <div className="flex items-center gap-3">
+        {copy.model && <span className="hidden items-center gap-1 text-[11px] text-muted-foreground sm:flex"><Cpu className="h-3 w-3" />{copy.model}</span>}
+        <Button onClick={onConfirm} disabled={saving} variant={copy.confirmed ? 'outline' : 'default'}>
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}{copy.confirmed ? 'Confirmée · suivante' : 'Confirmer et suivante'}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function ScoreHeader({ copy, children }: { copy: Copy; children: React.ReactNode }) {
+  const r = copy.result!
+  const pc = r.max ? Math.round((1000 * r.total) / r.max) / 10 : 0
+  return (
+    <div className="flex flex-wrap items-end gap-4 border-b px-4 py-4 sm:px-5">
+      <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2">{children}</div>
+      <div className="text-right">
+        <div className="text-3xl font-semibold tabular-nums tracking-tight">{pts(r.total)}<span className="text-lg font-normal text-muted-foreground"> / {pts(r.max)}</span></div>
+        <div className="text-xs text-muted-foreground">{pc.toLocaleString('fr-CA')} %{r.flags ? <span className="text-warning"> · {r.flags} à vérifier</span> : ''}</div>
+      </div>
+    </div>
+  )
+}
+
+function useReview(job: Job, copy: Copy, onChange: (c: Copy) => void, onNext: () => void) {
+  const [saving, setSaving] = useState(false)
+  const save = useCallback(async (p: Record<string, unknown>) => {
+    setSaving(true)
+    try { const c = await correction.review(job.id, copy.id, p); onChange(c); return c } catch (e) { toast.error((e as Error).message) } finally { setSaving(false) }
+  }, [job.id, copy.id, onChange])
+  const confirm = async (p: Record<string, unknown> = {}) => { const c = await save({ ...p, confirmed: true }); if (c) onNext() }
+  return { saving, save, confirm }
+}
+
+/* exam copy: what was read, the key of the version, the points */
+function ExamReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: Copy; onChange: (c: Copy) => void; onNext: () => void; onRerun: () => void }) {
+  const { saving, save, confirm } = useReview(job, copy, onChange, onNext)
+  const [student, setStudent] = useState(copy.student)
+  const reads = useMemo(() => copy.reads ?? [], [copy.reads])
+  const overrides = (copy.overrides ?? {}) as Record<string, number>
+  const versions = Object.keys(job.versions ?? {})
+  function setRead(q: number, part: string, patch: Partial<Read>) {
+    const found = reads.find((r) => r.question === q && r.part.toLowerCase() === part.toLowerCase())
+    const next = found ? reads.map((r) => (r === found ? { ...r, ...patch, confidence: 1 } : r))
+      : [...reads, { question: q, part, value: '', unit: '', choice: '', confidence: 1, ...patch }]
+    save({ reads: next })
+  }
+  function setPoints(key: string, v: number | null) {
+    const o = { ...overrides }
+    if (v === null) delete o[key]; else o[key] = v
+    save({ overrides: o })
+  }
+  return (
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+      <Pages job={job} copy={copy} />
+      <Card className="flex min-w-0 flex-col">
+        <ScoreHeader copy={copy}>
+          <Field label="Étudiant"><Input value={student} onChange={(e) => setStudent(e.target.value)} onBlur={() => student !== copy.student && save({ student })} /></Field>
+          <Field label={`Version${copy.version_source ? ` · ${copy.version_source === 'professeur' ? 'choisie par vous' : copy.version_source === 'défaut' ? 'non trouvée, à vérifier' : `lue (${copy.version_source})`}` : ''}`}>
+            <Select value={String(copy.version ?? '')} onChange={(v) => save({ version: Number(v) })} options={versions.map((v) => ({ value: v, label: `Version ${v}` }))} />
+          </Field>
+        </ScoreHeader>
+        <div className="min-w-0 flex-1 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead><tr className="border-b text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+              <th className="w-10 px-4 py-2 font-medium sm:pl-5"><span className="sr-only">Partie</span></th><th className="px-2 py-2 font-medium">Réponse lue</th>
+              <th className="px-2 py-2 font-medium">Clé</th><th className="px-4 py-2 font-medium sm:pr-5">Points</th>
+            </tr></thead>
+            <tbody>
+              {copy.result?.questions?.map((q) => [
+                <tr key={q.number} className="border-t bg-muted/40">
+                  <td colSpan={4} className="px-4 py-1.5 sm:px-5">
+                    <div className="flex items-baseline gap-2 text-xs">
+                      <span className="font-semibold text-foreground">Question {q.number}</span>
+                      <span className="min-w-0 flex-1 truncate text-muted-foreground" title={q.title}>{q.type === 'conceptuel' ? 'Choix de réponse' : q.title}</span>
+                      <span className="shrink-0 font-medium tabular-nums">{pts(q.score)}/{pts(q.points)}</span>
+                    </div>
+                  </td>
+                </tr>,
+                ...q.parts.map((p) => (
+                  <PartRow key={`${q.number}/${p.key}`} q={q.number} conceptual={q.type === 'conceptuel'} p={p}
+                    onRead={(patch) => setRead(q.number, p.key, patch)} onPoints={(v) => setPoints(`${q.number}/${p.key}`, v)} />
+                )),
+              ])}
+            </tbody>
+          </table>
+        </div>
+        <ReviewFooter copy={copy} saving={saving} onRerun={onRerun} onConfirm={() => confirm(student !== copy.student ? { student } : {})} />
+      </Card>
+    </div>
+  )
+}
+
+function PartRow({ q, conceptual, p, onRead, onPoints }: {
+  q: number; conceptual: boolean; p: GradedPart; onRead: (patch: Partial<Read>) => void; onPoints: (v: number | null) => void
+}) {
+  const [val, setVal] = useState(p.student_raw)
+  const [unit, setUnit] = useState(p.student_unit)
+  useEffect(() => { setVal(p.student_raw); setUnit(p.student_unit) }, [p.student_raw, p.student_unit])
+  const commit = () => {
+    if (val === p.student_raw && unit === p.student_unit) return
+    onRead(conceptual ? { choice: val.trim().toUpperCase().slice(0, 1), value: '' } : { value: val, unit })
+  }
+  const expected = conceptual ? String(p.expected ?? '') : typeof p.expected === 'number' ? `${fmtSig(p.expected, p.sigfigs)} ${p.unit}` : '—'
+  return (
+    <tr className={cn('align-top', p.flagged && 'bg-warning/5')}>
+      <td className="px-4 py-2 pt-3.5 text-muted-foreground sm:pl-5" title={p.label}>{p.key ? `${p.key})` : ''}</td>
+      <td className="px-2 py-2">
+        <div className="flex gap-1">
+          <Input aria-label={`Réponse lue, question ${q}${p.key ? ` ${p.key}` : ''}`} className={cn('h-8 px-2 font-mono text-xs', conceptual ? 'w-12 text-center uppercase' : 'w-24')}
+            value={val} placeholder={conceptual ? '?' : 'non trouvée'} onChange={(e) => setVal(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
+          {!conceptual && <Input aria-label="Unité lue" className="h-8 w-14 px-2 font-mono text-xs" value={unit} placeholder={p.unit || 'unité'}
+            onChange={(e) => setUnit(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />}
+        </div>
+        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+          {p.student_raw || p.confidence ? <Confidence value={p.confidence} flagged={p.flagged} /> : null}
+          {!!p.notes.length && <span className="text-warning">{p.notes.join(' · ')}</span>}
+        </div>
+      </td>
+      <td className="px-2 py-2">
+        <span className="flex items-center gap-1.5 whitespace-nowrap pt-1.5 font-mono text-xs">
+          {p.expected !== '' && p.expected !== null && (p.correct ? <Check className="h-3.5 w-3.5 text-success" aria-label="Juste" /> : <X className="h-3.5 w-3.5 text-danger" aria-label="Différente" />)}
+          {expected}
+        </span>
+      </td>
+      <td className="px-4 py-2 sm:pr-5"><PointsInput value={p.points} max={p.points_max} auto={p.points_auto} onCommit={onPoints} /></td>
+    </tr>
+  )
+}
+
+/* lab report: points and comments per criterion of the grid */
+function LabReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: Copy; onChange: (c: Copy) => void; onNext: () => void; onRerun: () => void }) {
+  const { saving, save, confirm } = useReview(job, copy, onChange, onNext)
+  const [student, setStudent] = useState(copy.student)
+  const [summary, setSummary] = useState(copy.summary ?? '')
+  const overrides = (copy.overrides ?? {}) as Record<string, { points?: number; comment?: string }>
+  function setCrit(i: number, patch: { points?: number | null; comment?: string }) {
+    const k = String(i)
+    const o: Record<string, { points?: number; comment?: string }> = { ...overrides, [k]: { ...overrides[k] } }
+    if (patch.points === null) delete o[k].points
+    else if (patch.points !== undefined) o[k].points = patch.points
+    if (patch.comment !== undefined) o[k].comment = patch.comment
+    if (!Object.keys(o[k]).length) delete o[k]
+    save({ overrides: o })
+  }
+  const pending = () => ({ ...(student !== copy.student ? { student } : {}), ...(summary !== (copy.summary ?? '') ? { summary } : {}) })
+  return (
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+      <Pages job={job} copy={copy} />
+      <Card className="flex min-w-0 flex-col">
+        <ScoreHeader copy={copy}>
+          <Field label="Étudiant"><Input value={student} onChange={(e) => setStudent(e.target.value)} onBlur={() => student !== copy.student && save({ student })} /></Field>
+          <Field label="Laboratoire"><div className="flex h-9 items-center truncate text-sm">{job.lab_title}</div></Field>
+        </ScoreHeader>
+        <div className="flex-1 divide-y">
+          {copy.result?.criteria?.map((c) => (
+            <CriterionRow key={c.index} c={c} onPoints={(v) => setCrit(c.index, { points: v })} onComment={(t) => setCrit(c.index, { comment: t })} />
+          ))}
+          <div className="space-y-1.5 px-4 py-4 sm:px-5">
+            <Field label="Commentaire général"><Textarea value={summary} onChange={(e) => setSummary(e.target.value)} onBlur={() => summary !== (copy.summary ?? '') && save({ summary })} /></Field>
+          </div>
+        </div>
+        <ReviewFooter copy={copy} saving={saving} onRerun={onRerun} onConfirm={() => confirm(pending())} />
+      </Card>
+    </div>
+  )
+}
+
+function CriterionRow({ c, onPoints, onComment }: { c: NonNullable<NonNullable<Copy['result']>['criteria']>[number]; onPoints: (v: number | null) => void; onComment: (t: string) => void }) {
+  const [txt, setTxt] = useState(c.comment)
+  useEffect(() => setTxt(c.comment), [c.comment])
+  return (
+    <div className={cn('space-y-2 px-4 py-3.5 sm:px-5', c.flagged && 'bg-warning/5')}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-sm font-medium">{c.index}. {c.criterion}</div>
+          {c.description && <div className="text-xs text-muted-foreground">{c.description}</div>}
+        </div>
+        <div className="flex items-center gap-2"><Confidence value={c.confidence} flagged={c.flagged} /><PointsInput value={c.points} max={c.points_max} auto={c.points_auto} onCommit={onPoints} /></div>
+      </div>
+      <Textarea aria-label={`Commentaire : ${c.criterion}`} className="min-h-[52px] text-sm" value={txt} onChange={(e) => setTxt(e.target.value)} onBlur={() => txt !== c.comment && onComment(txt)} />
+    </div>
+  )
+}
