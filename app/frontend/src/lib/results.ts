@@ -1,0 +1,78 @@
+/* Résultats et statistiques: the marks of corrected exams and labs, and the dashboard. Kept apart from api.ts. */
+import { ApiError, csrfToken } from '@/lib/api'
+
+export type Kind = 'exam' | 'lab'
+export interface Describe { n: number; mean?: number; median?: number; sd?: number; min?: number; max?: number; q1?: number; q3?: number; pass_rate?: number }
+export interface SetSummary {
+  id: string; kind: Kind; course: string; folder: string; makeup: boolean; lab: string; session: string
+  exam_number?: number | string | null; date?: string; title: string; professors: string[]; created_at: string; updated_at?: string
+  n_students: number; n_graded: number; n_from_correction: number; mean: number | null
+}
+export interface Column { key: string; short: string; label: string; points: number; number?: number; part?: string }
+export interface StudentRow {
+  id: string; name: string; group: string; teacher: string; version?: number | null; absent: boolean
+  scores: Record<string, number>; source: string; job?: string; synced?: string
+}
+export interface KeyQuestion { number: number; question_id: string; title: string; type: string; topic: string; points: number; parts: { key: string; label: string; points: number }[] }
+export interface ResultSet extends SetSummary {
+  columns: Column[]; students: StudentRow[]; groups: { code: string; teacher: string }[]; teachers: string[]
+  versions?: Record<string, KeyQuestion[]>; criteria?: { index: number; criterion: string; points: number }[]
+  results: Record<string, { total: number; max: number; pct: number } | null>
+}
+export interface Sources {
+  exams: { course: string; folder: string; makeup: boolean; date?: string; session: string; label: string; n_versions?: number | null; professors: string[] }[]
+  labs: { id: string; course: string; title: string; number: number | null; grid_total: number }[]
+  session: string; teachers: string[]
+}
+export interface Row extends Describe { key: string; label: string; course?: string; session?: string; teacher?: string }
+export interface Evaluation extends Describe {
+  id: string; title: string; course: string; session: string; kind: Kind; date?: string; makeup?: boolean; max: number
+  versions: ({ version: number | null } & Describe)[]; version_spread: number | null; alpha: number | null
+}
+export interface QuestionStat extends Describe {
+  question_id: string; title: string; topic: string; type: string; points: number; discrimination: number | null
+  used_in: string[]; parts: ({ key: string; label: string; max: number } & Describe)[]
+}
+export interface Stats {
+  pass_pct: number
+  options: { courses: string[]; sessions: string[]; teachers: string[]; groups: string[]; sets: { id: string; title: string; course: string; session: string; kind: Kind }[] }
+  filters: Record<string, string>
+  summary: Describe & { n_sets: number; n_students: number; n_questions: number }
+  histogram: { from: number; to: number; n: number }[]
+  by_teacher: Row[]; by_session: Row[]; by_course: Row[]; by_group: Row[]; by_kind: Row[]
+  evaluations: Evaluation[]; questions: QuestionStat[]; topics: (Row & { n_questions: number })[]; types: Row[]
+  criteria: ({ lab: string; set_title: string; criterion: string; max: number } & Describe)[]
+  trends: { course: string; points: ({ session: string } & Describe)[] }[]
+  at_risk: { name: string; course: string; session: string; group: string; teacher: string; mean: number; n: number; evals: { title: string; pct: number }[] }[]
+}
+
+async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {}
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (method !== 'GET') headers['X-CSRF-Token'] = csrfToken()
+  const r = await fetch(url, { method, credentials: 'same-origin', headers, body: body !== undefined ? JSON.stringify(body) : undefined })
+  let data = null
+  try { data = await r.json() } catch { data = null }
+  if (!r.ok) throw new ApiError(typeof data?.detail === 'string' ? data.detail : `Erreur ${r.status}`, r.status, data)
+  return data as T
+}
+
+const base = '/api/resultats'
+export const results = {
+  sources: () => call<Sources>('GET', `${base}/sources`),
+  sets: () => call<SetSummary[]>('GET', `${base}/sets`),
+  get: (id: string) => call<ResultSet>('GET', `${base}/sets/${id}`),
+  create: (p: { kind: Kind; course?: string; folder?: string; makeup?: boolean; lab?: string; session?: string; professors?: string[] }) =>
+    call<ResultSet>('POST', `${base}/sets`, p),
+  save: (id: string, p: Partial<Pick<ResultSet, 'title' | 'professors' | 'groups' | 'students'>>) => call<ResultSet>('PUT', `${base}/sets/${id}`, p),
+  importText: (id: string, text: string, replace = false) =>
+    call<ResultSet & { imported: number; ignored_columns: string[] }>('POST', `${base}/sets/${id}/import`, { text, replace }),
+  remove: (id: string) => call<{ deleted: boolean }>('DELETE', `${base}/sets/${id}`),
+  stats: (f: Record<string, string>) => call<Stats>('GET', `${base}/stats?${new URLSearchParams(Object.entries(f).filter(([, v]) => v))}`),
+}
+export const notesCsvUrl = (id: string) => `${base}/sets/${id}/notes.csv`
+
+/** 72.456 -> « 72,5 » */
+export const fr = (x: number | null | undefined, digits = 1) =>
+  x === null || x === undefined || !Number.isFinite(x) ? '—' : x.toLocaleString('fr-CA', { maximumFractionDigits: digits, minimumFractionDigits: 0 })
+export const pct = (x: number | null | undefined) => (x === null || x === undefined ? '—' : `${fr(x)} %`)
