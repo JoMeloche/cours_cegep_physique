@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { AlertTriangle, Download, Eye, Loader2, Plus, Save, Sparkles, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/App'
@@ -23,10 +24,11 @@ export default function CourseOutline() {
   const [busy, setBusy] = useState<'save' | 'pdf' | 'suggest' | null>(null)
   const [pdf, setPdf] = useState<{ id: string; name: string } | null>(null)
 
+  const [params] = useSearchParams()
   useEffect(() => {
     Promise.all([api.courses(), api.plans()]).then(([cs, ps]) => {
       setCourses(cs); setPlans(ps)
-      const first = cs.find((c) => c.topics.length) ?? cs[0]
+      const first = cs.find((c) => c.code === params.get('course')) ?? cs.find((c) => c.topics.length) ?? cs[0]
       if (first) setCourse(first.code)
     }).catch((e) => toast.error(e.message))
   }, [])

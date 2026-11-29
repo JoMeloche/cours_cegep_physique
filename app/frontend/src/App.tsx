@@ -1,9 +1,10 @@
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { BookOpenCheck, CalendarDays, FileText, FlaskConical, ListChecks, Library as LibraryIcon, LogOut, Menu, Moon, PlusCircle, Settings as SettingsIcon, Sun, Sparkles, Users, X } from 'lucide-react'
+import { BookOpenCheck, CalendarDays, FileText, FlaskConical, GraduationCap, Home as HomeIcon, ListChecks, Library as LibraryIcon, LogOut, Menu, Moon, PlusCircle, Settings as SettingsIcon, Sun, Sparkles, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/api'
 import Generate from '@/pages/Generate'
+import Home from '@/pages/Home'
 import Library from '@/pages/Library'
 import QuestionEditor from '@/pages/QuestionEditor'
 import Settings from '@/pages/Settings'
@@ -16,17 +17,30 @@ import Quizzes from '@/pages/Quizzes'
 import CourseOutline from '@/pages/CourseOutline'
 import { useAuth } from '@/lib/auth'
 
-const nav = [
-  { to: '/', label: 'Générer', icon: Sparkles, end: true },
-  { to: '/library', label: 'Bibliothèque', icon: LibraryIcon },
-  { to: '/echeancier', label: 'Échéancier', icon: CalendarDays },
-  { to: '/labs', label: 'Laboratoires', icon: FlaskConical },
-  { to: '/quiz', label: 'Quiz', icon: ListChecks },
-  { to: '/plan-de-cours', label: 'Plan de cours', icon: BookOpenCheck },
-  { to: '/question/new', label: 'Importer', icon: PlusCircle },
-  { to: '/exports', label: 'Examens produits', icon: FileText },
-  { to: '/settings', label: 'Paramètres', icon: SettingsIcon },
+type NavItem = { to: string; label: string; icon: typeof HomeIcon; end?: boolean }
+/** The menu follows a semester: plan it, prepare its content, evaluate, and keep the question bank. */
+const navGroups: { title?: string; items: NavItem[] }[] = [
+  { items: [{ to: '/', label: 'Mes cours', icon: HomeIcon, end: true }] },
+  { title: 'Planifier', items: [
+    { to: '/echeancier', label: 'Échéancier', icon: CalendarDays },
+    { to: '/plan-de-cours', label: 'Plan de cours', icon: BookOpenCheck },
+  ] },
+  { title: 'Contenu', items: [
+    { to: '/labs', label: 'Laboratoires', icon: FlaskConical },
+    { to: '/quiz', label: 'Quiz', icon: ListChecks },
+  ] },
+  { title: 'Évaluations', items: [
+    { to: '/examens', label: 'Générer un examen', icon: Sparkles },
+    { to: '/exports', label: 'Examens produits', icon: FileText },
+  ] },
+  { title: 'Banque de questions', items: [
+    { to: '/library', label: 'Questions', icon: LibraryIcon },
+    { to: '/question/new', label: 'Nouvelle question', icon: PlusCircle },
+  ] },
 ]
+const nav: NavItem[] = [...navGroups.flatMap((g) => g.items), { to: '/settings', label: 'Paramètres', icon: SettingsIcon }]
+const linkClass = ({ isActive }: { isActive: boolean }) => cn('flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+  isActive ? 'bg-accent text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground')
 
 export default function App() {
   const { state: auth, logout } = useAuth()
@@ -47,7 +61,7 @@ export default function App() {
   useEffect(() => {
     const page = nav.find((n) => (n.end ? location.pathname === n.to : location.pathname.startsWith(n.to)))?.label
       ?? (location.pathname.startsWith('/question/edit') ? 'Modifier une question' : location.pathname === '/admin' ? 'Utilisateurs' : '')
-    document.title = page ? `${page} · Générateur d'examens` : "Générateur d'examens"
+    document.title = page ? `${page} · CourseGen` : 'CourseGen'
   }, [location.pathname])
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
@@ -63,29 +77,33 @@ export default function App() {
     <>
       <div className="mb-8 flex items-center gap-2.5 px-2">
         <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-          <FileText className="h-5 w-5" />
+          <GraduationCap className="h-5 w-5" />
         </div>
         <div className="leading-tight">
-          <div className="font-semibold">Examens</div>
-          <div className="text-xs text-muted-foreground">générateur automatique</div>
+          <div className="font-semibold">CourseGen</div>
+          <div className="text-xs text-muted-foreground">de l'échéancier à l'examen</div>
         </div>
       </div>
-      <nav className="flex flex-col gap-1" aria-label="Navigation principale">
-        {nav.map(({ to, label, icon: Icon, end }) => (
-          <NavLink key={to} to={to} end={end}
-            className={({ isActive }) => cn('flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-              isActive ? 'bg-accent text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
-            <Icon className="h-4 w-4" aria-hidden />{label}
-          </NavLink>
+      <nav className="flex flex-col gap-4" aria-label="Navigation principale">
+        {navGroups.map((g, i) => (
+          <div key={g.title ?? i} className="flex flex-col gap-1">
+            {g.title && <div className="px-3 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">{g.title}</div>}
+            {g.items.map(({ to, label, icon: Icon, end }) => (
+              <NavLink key={to} to={to} end={end} className={linkClass}>
+                <Icon className="h-4 w-4" aria-hidden />{label}
+              </NavLink>
+            ))}
+          </div>
         ))}
+        <div className="flex flex-col gap-1 border-t pt-3">
+        <NavLink to="/settings" className={linkClass}><SettingsIcon className="h-4 w-4" aria-hidden />Paramètres</NavLink>
         {isAdmin && (
-          <NavLink to="/admin"
-            className={({ isActive }) => cn('flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-              isActive ? 'bg-accent text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
+          <NavLink to="/admin" className={linkClass}>
             <Users className="h-4 w-4" aria-hidden />Utilisateurs
             {!!auth.pending && <span className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary-foreground" aria-label={`${auth.pending} demande(s) en attente`}>{auth.pending}</span>}
           </NavLink>
         )}
+        </div>
       </nav>
       <div className="mt-auto space-y-3 px-2 pt-6">
         {latexOk === false && (
@@ -122,8 +140,8 @@ export default function App() {
           className="-ml-1.5 rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer">
           <Menu className="h-5 w-5" />
         </button>
-        <div className="grid h-7 w-7 place-items-center rounded-lg bg-primary text-primary-foreground"><FileText className="h-4 w-4" /></div>
-        <span className="font-semibold">Examens</span>
+        <div className="grid h-7 w-7 place-items-center rounded-lg bg-primary text-primary-foreground"><GraduationCap className="h-4 w-4" /></div>
+        <span className="font-semibold">CourseGen</span>
         {!!auth.pending && isAdmin && <NavLink to="/admin" className="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">{auth.pending} en attente</NavLink>}
       </header>
       {menuOpen && (
@@ -140,7 +158,8 @@ export default function App() {
       )}
       <main className="min-h-0 min-w-0 flex-1 overflow-auto">
         <Routes>
-          <Route path="/" element={<Generate />} />
+          <Route path="/" element={<Home />} />
+          <Route path="/examens" element={<Generate />} />
           <Route path="/library" element={<Library />} />
           <Route path="/question/new" element={<QuestionEditor />} />
           <Route path="/question/edit/*" element={<QuestionEditor />} />
@@ -164,7 +183,7 @@ function NotFound() {
       <div>
         <h1 className="text-xl font-semibold">Page introuvable</h1>
         <p className="mt-2 text-sm text-muted-foreground">Cette adresse ne correspond à aucun écran.</p>
-        <Link to="/" className="mt-4 inline-block text-sm font-medium text-primary hover:underline">Retour à Générer</Link>
+        <Link to="/" className="mt-4 inline-block text-sm font-medium text-primary hover:underline">Retour à Mes cours</Link>
       </div>
     </div>
   )

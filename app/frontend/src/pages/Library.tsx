@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { AlertTriangle, Clock, CopyPlus, Eye, Loader2, Plus, Search, Share2, Trash2, UserRound } from 'lucide-react'
 import { TrashDialog } from '@/components/HistoryDialog'
@@ -36,7 +36,8 @@ export default function Library() {
   const [reloadKey, setReloadKey] = useState(0)
   const [trashOpen, setTrashOpen] = useState(false)
 
-  useEffect(() => { api.courses().then((cs) => { setCourses(cs); setCourse(cs.find((c) => c.topics.length)?.code ?? cs[0]?.code ?? '') }) }, [])
+  const [params] = useSearchParams()
+  useEffect(() => { api.courses().then((cs) => { setCourses(cs); setCourse(cs.find((c) => c.code === params.get('course'))?.code ?? cs.find((c) => c.topics.length)?.code ?? cs[0]?.code ?? '') }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!course) return
     setItems(null)
