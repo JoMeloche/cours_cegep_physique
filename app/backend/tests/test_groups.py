@@ -136,3 +136,11 @@ def test_api_groups(client):
     assert made
     t = client.get(f"/api/quizzes/203-SN3-RE/{made[0]}").json()
     assert t["title"] == "Préparation au cours" and t["intro"].startswith("Lecture pour le prochain cours")
+
+
+def test_moodle_course_backup_per_group(client):
+    p = client.get("/api/plans/203-SN3-RE/A26-g2").json()
+    p["groups"].append({"code": "3", "meetings": G1})
+    r = client.post("/api/plans/moodle-course", json={"plan": p, "group": "3"})
+    assert r.status_code == 200, r.text
+    assert r.json()["name"] == "moodle_203-SN3-RE_A26_gr3.mbz"

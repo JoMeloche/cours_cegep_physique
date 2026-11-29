@@ -141,6 +141,18 @@ export interface Schedule {
   group: string; groups: { code: string; warnings: number }[]
 }
 
+/* ---------- the whole course as a Moodle backup (.mbz) */
+export interface MoodleCourseOptions {
+  layout?: 'themes' | 'weeks'; newest_first?: boolean; reveal_weeks?: boolean; due_time?: string
+  hand_in_assignments?: boolean; lab_grade?: number; quiz_grade?: number | null
+}
+export interface MoodleCourseReport {
+  sections: number; quizzes: number; questions: number; labs: number; lab_pdfs: number; assignments: number; exams: number
+  warnings: string[]
+}
+export interface MoodleCourseResult { id: string; name: string; size: number; report: MoodleCourseReport; path?: string }
+export const moodleCourseUrl = (id: string) => `/api/moodle-course/${id}.mbz`
+
 /* ---------- lab bank */
 export interface LabVariant { name: string; text: string }
 export interface LabMeta {
@@ -287,6 +299,8 @@ export const api = {
   deleteCoursePlan: (course: string, name: string) => req<{ deleted: boolean }>('DELETE', `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
   schedule: (plan: CoursePlan, calendar?: SemesterCalendar, group?: string) => req<Schedule>('POST', '/api/plans/schedule', { plan, calendar, group }),
   planPdf: (plan: CoursePlan, calendar?: SemesterCalendar, group?: string) => req<{ pdf: string }>('POST', '/api/plans/pdf', { plan, calendar, group }),
+  moodleCourse: (plan: CoursePlan, options: MoodleCourseOptions, calendar?: SemesterCalendar, group?: string) =>
+    req<MoodleCourseResult>('POST', '/api/plans/moodle-course', { plan, calendar, options, group }),
   labs: (p: { course?: string; scope?: 'mine' | 'shared' | 'all' } = {}) => {
     const s = new URLSearchParams(Object.entries(p).filter(([, v]) => v) as [string, string][])
     return req<{ items: LabSummary[]; errors: Record<string, string> }>('GET', `/api/labs?${s}`)

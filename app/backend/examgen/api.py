@@ -959,7 +959,7 @@ def duplicate_plan(course: str, name: str, payload: dict[str, Any] = Body(...)) 
         p = CP.duplicate_plan(own_lib(), course, name, str(payload.get("name") or ""), payload.get("calendar") or None)
     except FileNotFoundError as exc:
         raise HTTPException(404, f"Introuvable : {exc}") from None
-    return {"course": p.course, "name": p.name, **p.to_dict()}
+    return {"course": p.course, "name": p.name, **p.to_dict(as_groups=True)}
 
 
 @app.get("/api/plans/{course}/{name}/export")
@@ -1299,6 +1299,140 @@ def plan_ics(course: str, name: str, group: str = ""):
     suffix = re.sub(r"[^A-Za-z0-9_-]+", "_", f"_gr{plan.group}") if plan.n_groups > 1 and plan.group else ""
     return Response(body, media_type="text/calendar",
                     headers={"Content-Disposition": f'attachment; filename="{course}_{name}{suffix}.ics"'})
+
+
+# ------------------------------------------------------------------ the whole course for Moodle (.mbz)
+from . import course_export as CX  # noqa: E402
+from . import moodle as MD  # noqa: E402
+from . import texhtml as TH  # noqa: E402
+
+
+def _box_html(lab: LB.Lab, ctx: LB.LabContext, cfg: dict[str, Any]) -> tuple[str, str, dt.time | None]:
+    """What students hand in for a lab: (short name, box text as HTML, time read from the text)."""
+    if ctx.variant == LB.NO_BOX:
+        return "", "", None
+    text = ctx.box_text.strip()
+    v = lab.variant(ctx.variant)
+    if not text:
+        text = v.text.strip() if v else ""
+    if not text:
+        return "", "", None
+    fields = {"date_remise": CX.day_long(ctx.due_date) if ctx.due_date else "(date à venir)",
+              "date_labo": CX.day_long(ctx.lab_date) if ctx.lab_date else "(date à venir)",
+              "numero": str(ctx.number if ctx.number is not None else lab.number or ""),
+              "titre": PL.tex_escape(lab.title), "session": PL.tex_escape(ctx.session),
+              "cours": PL.tex_escape(LB.course_label(lab.course, cfg))}
+    tex = re.sub(r"<<(\w+)>>", lambda m: fields.get(m.group(1), m.group(0)), text)
+    conv = TH.Converter(value=lambda n: n, fpeval=lambda e, o: e)
+    try:
+        body = conv.convert(tex)
+    except Exception:  # noqa: BLE001 - a box that does not convert still gets a plain description
+        body = f"<p>{CX._e(tex)}</p>"
+    name = (v.name if v and not ctx.box_text.strip() else "") or lab.box_title or LB.DEFAULT_BOX_TITLE
+    return name, body, CX.time_in_text(text)
+
+
+def _course_labs(plan: PL.CoursePlan, cal: PL.Calendar, work: Path) -> list[CX.LabItem]:
+    cfg = lib().config
+    out = []
+    for k, (lab, ctx, shared) in enumerate(_plan_lab_contexts(plan, cal)):
+        try:
+            pdf = _compile_lab(lab, ctx, work / f"lab{k}", "lab", shared=shared).read_bytes()
+        except LatexError:
+            pdf = None
+        what, html, t = _box_html(lab, ctx, cfg)
+        out.append(CX.LabItem(ctx.number, lab.title, ctx.lab_date, ctx.due_date, pdf, _lab_file_name(lab, ctx, plan),
+                              what, html, t))
+    return out
+
+
+def _course_quizzes(plan: PL.CoursePlan, cal: PL.Calendar) -> list[CX.QuizItem]:
+    L = lib(include_shared=True)
+    figs = MD.Figures(L.figures_dir, L.template("preamble.tex"), latex_cfg=L.config.get("latex") or {})
+    out, seen = [], set()
+    for s in QZ.quiz_slots(cal, plan):
+        if s.quiz in seen:
+            continue
+        seen.add(s.quiz)
+        try:
+            q = _quizzes().get(plan.course, s.quiz)
+        except FileNotFoundError:
+            out.append(CX.QuizItem(s.quiz, s.quiz, "", [], None, None, s.date, ["quiz introuvable"]))
+            continue
+        rendered, skipped = QZ.render_quiz(L, q, MD.Builder(figs, tolerance=q.tolerance / 100))
+        opens = QZ._when(q.opens) if q.opens else s.opens
+        closes = QZ._when(q.closes) if q.closes else s.closes
+        out.append(CX.QuizItem(q.name, q.display_title, QZ.intro_html(q.intro), rendered, opens, closes, s.date, skipped))
+    return out
+
+
+def _plan_pdf_bytes(plan: PL.CoursePlan, cal: PL.Calendar, wd: Path) -> bytes | None:
+    from .generate import printed_code
+    cfg = lib().config
+    info = (cfg.get("courses") or {}).get(plan.course) or {}
+    plan_for_pdf = PL.CoursePlan(**{**plan.__dict__, "course": printed_code(plan.course, cfg)})
+    tex = PL.plan_tex(cal, plan_for_pdf, session_code(cal.start, cfg.get("sessions")),
+                      course_title=str(info.get("full_title") or info.get("title") or ""), labs=_lab_index())
+    lcfg = cfg.get("latex") or {}
+    try:
+        return LX.compile_tex(tex, wd, "echeancier", engine=lcfg.get("engine", "pdflatex"),
+                              engine_path=lcfg.get("path", ""), runs=2).pdf.read_bytes()
+    except LatexError:
+        return None
+
+
+@app.post("/api/plans/moodle-course")
+def plan_moodle_course(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """The whole course as a Moodle backup (.mbz): weeks, Échéancier, labs and their assignments, quizzes, exams.
+    Returns a report and an id; the file is then downloaded from /api/moodle-course/<id>.mbz."""
+    plan, cal = _plan_and_calendar(payload)
+    plan = _group_view(plan, payload)   # one Moodle course per group: its dates, its rooms
+    opts = CX.Options.from_dict(payload.get("options"))
+    from .generate import printed_code
+    L = lib()
+    cfg = L.config
+    info = (cfg.get("courses") or {}).get(plan.course) or {}
+    code = session_code(cal.start, cfg.get("sessions"))
+    session = cal.session or code
+    pid = uuid.uuid4().hex
+    wd = _PREVIEWS / _user_key() / pid
+    wd.mkdir(parents=True, exist_ok=True)
+    warnings = []
+    plan_pdf = _plan_pdf_bytes(plan, cal, wd / "plan")
+    if plan_pdf is None:
+        warnings.append("Échéancier : PDF non produit (LaTeX)")
+    labs = _course_labs(plan, cal, wd / "labs") if any(s.lab for s in plan.sessions) else []
+    quizzes = _course_quizzes(plan, cal)
+    teacher = _author()
+    backup, rep = CX.build_course(
+        cal, plan, session=session, course_title=str(info.get("full_title") or info.get("title") or ""),
+        code=printed_code(plan.course, cfg), teacher=teacher, school=str(cfg.get("school") or ""),
+        labs=labs, quizzes=quizzes, plan_pdf=plan_pdf, options=opts)
+    rep.warnings = warnings + rep.warnings
+    name = re.sub(r'[<>:"/\\|?*\s]+', "_", f"moodle_{printed_code(plan.course, cfg)}_{session}"
+                  + (f"_gr{plan.group}" if plan.group else "")) + ".mbz"
+    (wd / "course.mbz").write_bytes(backup.write(filename=name))
+    (wd / "name.txt").write_text(name, encoding="utf-8")
+    for sub in ("plan", "labs"):
+        shutil.rmtree(wd / sub, ignore_errors=True)
+    out = {"id": pid, "name": name, "size": (wd / "course.mbz").stat().st_size, "report": rep.to_dict()}
+    if desktop_mode():  # the desktop window cannot download files: write it next to the exported exams
+        d = own_lib().exports_dir / "moodle"
+        d.mkdir(parents=True, exist_ok=True)
+        shutil.copy(wd / "course.mbz", d / name)
+        out["path"] = str(d / name)
+    return out
+
+
+@app.get("/api/moodle-course/{pid}.mbz")
+def get_moodle_course(pid: str):
+    if not re.fullmatch(r"[0-9a-f]{32}", pid):
+        raise HTTPException(404)
+    wd = _PREVIEWS / _user_key() / pid
+    if not (wd / "course.mbz").exists():
+        raise HTTPException(404, "Sauvegarde expirée : relancez l'export")
+    name = (wd / "name.txt").read_text(encoding="utf-8") if (wd / "name.txt").exists() else "course.mbz"
+    return FileResponse(wd / "course.mbz", media_type="application/vnd.moodle.backup", filename=name)
 
 
 # ------------------------------------------------------------------ static UI

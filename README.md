@@ -1,13 +1,14 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="ExamGen : générateur d'examens LaTeX pour le cégep" width="100%">
+  <img src="docs/assets/banner.svg" alt="ExamGen : examens, échéancier, laboratoires et quiz Moodle pour un cours de cégep" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/JoMeloche/exam_cegep_physique/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/JoMeloche/exam_cegep_physique/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/JoMeloche/exam_cegep_physique/releases/latest"><img alt="Dernière version" src="https://img.shields.io/github/v/release/JoMeloche/exam_cegep_physique?include_prereleases&label=version&color=4f46e5"></a>
+  <a href="https://github.com/JoMeloche/cours_cegep_physique/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/JoMeloche/cours_cegep_physique/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/JoMeloche/cours_cegep_physique/releases/latest"><img alt="Dernière version" src="https://img.shields.io/github/v/release/JoMeloche/cours_cegep_physique?include_prereleases&label=version&color=4f46e5"></a>
   <a href="LICENSE"><img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-22c55e"></a>
   <img alt="Docker" src="https://img.shields.io/badge/docker-compose-2496ED?logo=docker&logoColor=white">
   <img alt="Windows, macOS, Linux" src="https://img.shields.io/badge/desktop-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-6b7280">
+  <img alt="Moodle 5.1" src="https://img.shields.io/badge/Moodle-5.1-F98012?logo=moodle&logoColor=white">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black">
   <img alt="LaTeX" src="https://img.shields.io/badge/LaTeX-pdflatex-008080?logo=latex&logoColor=white">
@@ -17,17 +18,20 @@
   <b>Français</b> · <a href="#english">English</a>
   &nbsp;|&nbsp;
   <a href="#-installation">Installation</a> ·
-  <a href="#-fonctionnalités">Fonctionnalités</a> ·
+  <a href="#-tout-le-cours-au-même-endroit">Fonctionnalités</a> ·
   <a href="#-ajouter-des-questions">Questions</a> ·
   <a href="CONTRIBUTING.md">Contribuer</a> ·
   <a href="CHANGELOG.md">Nouveautés</a>
 </p>
 
-**ExamGen** monte vos examens automatiquement à partir d'une banque de questions LaTeX. Vous choisissez
-le professeur, le cours, le numéro d'examen, la date et la durée ; l'application choisit les questions, tire
-de nouvelles valeurs numériques pour chaque version, calcule les solutions et produit un PDF d'examen et un
-PDF de solutionnaire par version, par exemple `203-NYC-05_Examen_1_A26_v1.pdf` et
-`203-NYC-05_Examen_1_A26_v1_solution.pdf`.
+**ExamGen 2** prépare toute la session d'un cours de cégep à partir de vos fichiers LaTeX. Les **examens**, l'**échéancier**
+daté jour par jour, les **laboratoires** et les **quiz** viennent de la même banque et restent liés : déplacez une
+séance, et la date de remise du labo, la fermeture du quiz et la date de l'examen suivent. Un clic produit ensuite
+le cours complet pour **Moodle**.
+
+La version 1 ne faisait que les examens. Elle les fait toujours : vous choisissez le cours, le numéro d'examen, la date
+et la durée ; l'application choisit les questions, tire de nouvelles valeurs pour chaque version, calcule les solutions
+et produit un PDF d'examen et un PDF de solutionnaire par version, par exemple `203-NYC-05_Examen_1_A26_v1.pdf`.
 
 <p align="center">
   <picture>
@@ -36,19 +40,75 @@ PDF de solutionnaire par version, par exemple `203-NYC-05_Examen_1_A26_v1.pdf` e
   </picture>
 </p>
 
-## ✨ Fonctionnalités
+## 🧭 Tout le cours au même endroit
+
+| Écran | Ce qu'il fait |
+|---|---|
+| **Générer** | Examens en plusieurs versions, solutionnaires, autant d'examens que voulu et un examen final |
+| **Bibliothèque** · **Importer** | La banque de questions LaTeX : recherche, éditeur, bouton **Tester**, aperçu PDF |
+| **Échéancier** | Calendrier de la session, horaire de la semaine, séances datées, PDF, export Moodle du cours |
+| **Laboratoires** | Banque de laboratoires LaTeX avec en-tête de session et encadré « Travail à remettre » |
+| **Quiz** | Quiz de préparation attachés aux séances, export XML Moodle |
+| **Examens produits** | Tous les PDF, filtres, téléchargement en ZIP |
+| **Paramètres** · **Utilisateurs** | Établissement, professeurs, cours ; comptes de la version web |
+
+### 📝 Examens
 
 | | |
 |---|---|
-| 🎲 **Versions automatiques** | Chaque version reçoit de nouvelles valeurs tirées dans les intervalles de chaque variable, ou des questions différentes. Les choix de réponse sont mélangés. |
+| 🎲 **Versions automatiques** | Chaque version reçoit de nouvelles valeurs tirées dans l'intervalle de chaque variable, ou des questions différentes. Les choix de réponse sont mélangés. |
 | 🧮 **Solutions calculées** | Solutions étape par étape calculées avec SymPy, réponses seulement, ou solutionnaire rédigé en LaTeX. |
-| ✍️ **Questions en LaTeX** | Éditeur avec coloration, variables `\v{m}`, figures, et bouton **Tester** qui compile la question avec 5 jeux de valeurs avant l'enregistrement. |
-| ⏱️ **Durée respectée** | Le temps estimé de chaque question guide le choix pour remplir la durée de l'examen sans la dépasser. |
-| 🏫 **Pour n'importe quel cégep** | Établissement, logo, professeurs, cours, consignes de la page couverture, noms des fichiers et lettres de session se règlent dans l'application. |
-| 📚 **Banque de départ** | Plus de 650 questions de physique (mécanique, électricité et magnétisme, ondes et physique moderne, mises à niveau) à modifier, compléter ou remplacer. |
-| 🌗 **Interface moderne** | Interface web en français, mode clair et sombre. |
-| 👥 **Comptes et partage** | Version web multi-utilisateur : demandes de compte approuvées par un administrateur, une banque par enseignant, partage de questions avec tous ou avec des collègues choisis, examens avec ou sans questions partagées. |
-| 🔒 **Vos données restent chez vous** | Tout fonctionne sur votre ordinateur ou votre serveur ; aucun service externe. |
+| ✍️ **Questions en LaTeX** | Éditeur avec coloration, variables `\v{m}`, images, et bouton **Tester** qui compile la question avec 5 jeux de valeurs avant l'enregistrement. |
+| 📐 **Figures TikZ** | Plus de 100 questions et 40 solutions ont des dessins TikZ (plans inclinés, poulies, circuits, tracés de rayons…) dont les angles et les valeurs suivent les variables de chaque version. |
+| 🗓️ **Autant d'examens que voulu** | Examens 1, 2, 3, 4… et un **examen final** qui pige dans tous les thèmes du cours. Chaque examen peut avoir son titre sur la copie (« Examen de mi-session »). |
+| 🏷️ **Code du cours imprimé** | Un cours rangé dans le dossier `203-SN3-RE` peut s'imprimer `203-NYC-05` sur l'en-tête et dans le nom des fichiers. |
+| ⏱️ **Durée respectée** | Le temps estimé de chaque question guide le choix pour remplir la durée sans la dépasser. |
+| 📚 **Banque de départ** | 774 questions de physique : 203-SN1-RE, 203-SN2-RE, 203-SN3-RE, MAN-SEC4 et MAN-SEC5, à modifier, compléter ou remplacer. |
+| 👩‍🏫 **Plusieurs professeurs par examen** *(en cours pour la 2.0)* | Un examen commun à plusieurs enseignants du même cours : tous les noms sur la page couverture. |
+
+### 📅 Échéancier
+
+- **Calendrier de la session** : début et fin, congés, journées qui suivent l'horaire d'un autre jour (« le vendredi
+  2 octobre suit l'horaire du lundi »), période des examens finaux. Exemple fourni : Automne 2026 (`calendars/A26.yaml`).
+- **Horaire de la semaine** : jours, durée, théorie ou labo, local.
+- **Séances dans l'ordre** : notions, activité, « À remettre », examen, labo ou quiz lié. Chaque séance reçoit sa date ;
+  l'aperçu se met à jour à chaque modification et signale les séances de trop et les périodes libres.
+- **Sorties** : échéancier en PDF, calendrier `.ics` (séances, remises, fermeture des quiz). Une séance d'examen ouvre
+  l'écran Générer avec le cours, le numéro et la date déjà remplis.
+- **Dupliquer** un échéancier pour une autre session ou un autre groupe.
+- **Plusieurs groupes par cours** *(en cours pour la 2.0)* : un cours, plusieurs groupes, chacun avec son horaire,
+  ses locaux et son échéancier daté.
+
+### 🧪 Laboratoires
+
+Une banque de laboratoires en LaTeX, comme les questions (`labs/<cours>/<nom>.yaml` + `.tex`), avec éditeur et aperçu PDF.
+L'en-tête imprime le cours en haut à gauche, la session (**A26**) en haut à droite et « Laboratoire 8 : Transferts de
+chaleur » au centre. L'encadré **Travail à remettre** existe en plusieurs variantes par labo (fichier Excel, rapport
+complet…) : chaque échéancier choisit la sienne ou écrit un texte propre à la session. Liée à une séance, le labo reçoit
+son numéro et sa date de remise (par défaut, la période de labo suivante). PDF d'un labo ou ZIP de tous les labos de la
+session. Format : [docs/lab_format.md](docs/lab_format.md).
+
+### ✅ Quiz et Moodle
+
+- **Quiz** faits de questions de la banque, attachés à une séance : ouverture le jour du cours précédent, fermeture à
+  23 h 59 la veille. Un clic crée un quiz « Préparation au cours de … » pour chaque séance de théorie, d'après ses notions.
+- **Export XML Moodle** : questions conceptuelles en choix multiple avec l'explication en rétroaction, questions de
+  développement en questions **calculées** dont les valeurs changent d'un étudiant à l'autre, LaTeX rendu par MathJax,
+  images et dessins TikZ inclus. Les 774 questions de la banque s'importent et se corrigent dans Moodle 5.1.
+- **Cours Moodle complet (`.mbz`)** : le bouton **Moodle** de l'échéancier crée une sauvegarde à restaurer dans Moodle :
+  une section par semaine avec ses séances et un encadré « À faire », l'échéancier en PDF, les quiz avec leurs dates,
+  chaque labo en PDF avec un devoir « Travail à remettre », un devoir par remise et les examens dans le calendrier du
+  cours. Détails : [docs/moodle_course.md](docs/moodle_course.md).
+
+### 👥 Partage et comptes
+
+- **Cours complets** : exportez tout un cours dans un fichier `.cours` (échéancier, calendrier, structures d'examen,
+  questions, figures, labos et quiz) et importez-le dans l'application d'un collègue. Une importation n'écrase rien :
+  fichier identique ignoré, question différente ajoutée sous un autre nom.
+- **Version web multi-utilisateur** : n'importe qui peut demander un compte en expliquant pourquoi, un administrateur
+  approuve. Chaque enseignant a sa banque et partage des questions, des labos ou un cours entier avec tous ou avec des
+  collègues choisis, qui le retrouvent dans « Cours partagés avec moi » et le copient pour l'adapter.
+- **Vos données restent chez vous** : tout fonctionne sur votre ordinateur ou votre serveur, sans service externe.
 
 <table>
   <tr>
@@ -61,7 +121,7 @@ PDF de solutionnaire par version, par exemple `203-NYC-05_Examen_1_A26_v1.pdf` e
 
 ### Application de bureau
 
-Téléchargez l'installateur de votre système dans la [**dernière version**](https://github.com/JoMeloche/exam_cegep_physique/releases/latest).
+Téléchargez l'installateur de votre système dans la [**dernière version**](https://github.com/JoMeloche/cours_cegep_physique/releases/latest).
 LaTeX et la banque de départ sont inclus : rien d'autre à installer.
 
 | Système | Fichier |
@@ -73,7 +133,7 @@ LaTeX et la banque de départ sont inclus : rien d'autre à installer.
 **macOS et Linux en une commande** : ouvrez le Terminal et collez
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/JoMeloche/exam_cegep_physique/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/JoMeloche/cours_cegep_physique/main/install.sh | sh
 ```
 
 Le script télécharge la bonne version pour votre ordinateur (Apple Silicon ou Intel, Linux x86_64) et l'installe :
@@ -88,32 +148,30 @@ Pour un usage dans le navigateur, sur votre poste ou sur un serveur partagé par
 2. Dans un dossier vide, téléchargez le fichier [`docker-compose.yml`](docker-compose.yml) :
    ```bash
    mkdir examgen && cd examgen
-   curl -O https://raw.githubusercontent.com/JoMeloche/exam_cegep_physique/main/docker-compose.yml
+   curl -O https://raw.githubusercontent.com/JoMeloche/cours_cegep_physique/main/docker-compose.yml
    ```
 3. Lancez :
    ```bash
    docker compose pull && docker compose up -d
    ```
-   L'image prête à l'emploi (LaTeX et banque de départ inclus) est téléchargée en quelques minutes. Ouvrez ensuite
-   **http://localhost:8765**.
+   L'image prête à l'emploi (Intel et ARM, LaTeX et banque de départ inclus) est téléchargée en quelques minutes.
+   Ouvrez ensuite **http://localhost:8765**.
 4. Créez le compte administrateur avec le code affiché par `docker compose logs examgen`
    (ou mettez `EXAMGEN_ADMIN_EMAIL` et `EXAMGEN_ADMIN_PASSWORD` dans `.env`). Un écran de bienvenue vous demande
    ensuite votre établissement, vos professeurs et vos cours.
 
-**Comptes** : n'importe qui peut demander un compte en expliquant pourquoi ; un administrateur approuve ou
-refuse la demande dans **Utilisateurs**. Chaque enseignant a sa propre banque et peut partager des questions
-avec tous ou avec des collègues choisis. Pour mettre l'application en ligne en HTTPS, voir
-[docs/securite.md](docs/securite.md).
+**Comptes** : les demandes de compte s'approuvent ou se refusent dans **Utilisateurs**. Pour mettre l'application
+en ligne en HTTPS, voir [docs/securite.md](docs/securite.md).
 
-Vos questions, vos examens et vos PDF sont conservés dans le dossier **`mes_examens`** à côté de
-`docker-compose.yml`. Sauvegardez ce dossier ; vous pouvez le partager avec vos collègues.
+Vos questions, échéanciers, labos, quiz, examens et PDF sont conservés dans le dossier **`mes_examens`** à côté de
+`docker-compose.yml`. Sauvegardez ce dossier.
 
 | Action | Commande |
 |---|---|
 | Arrêter | `docker compose down` |
 | Redémarrer | `docker compose up -d` |
 | Mettre à jour | `docker compose pull && docker compose up -d` |
-| Rester sur une version | `EXAMGEN_VERSION=1.0.0` dans `.env` (par défaut : `latest`) |
+| Rester sur une version | `EXAMGEN_VERSION=2.0.0` dans `.env` (par défaut : `latest`) |
 | Construire depuis le code source | dans un clone du projet : `docker compose up -d --build` |
 | Changer le port ou le dossier de données | copiez `.env.example` en `.env` et modifiez-le |
 
@@ -123,21 +181,22 @@ Vos questions, vos examens et vos PDF sont conservés dans le dossier **`mes_exa
 
 ### Depuis le code source
 
-Voir [app/README.md](app/README.md) (Python 3.11+, Node 20+ et une installation LaTeX).
+Voir [app/README.md](app/README.md) (Python 3.11+, Node 20+ et une installation LaTeX). En ligne de commande :
+`examgen generate` (dont `--exam final`), `validate`, `import-folder`, `serve` et `create-admin`.
 
 ## 🏫 Adapter l'application à votre cégep
 
 Tout se fait dans **Paramètres** :
 
 - **Établissement, logo, professeurs** : imprimés sur la page couverture.
-- **Cours** : code (ex. `203-NYA-05`), discipline, nom, groupe. Un cours peut **utiliser la banque d'un autre
-  dossier** : votre `203-NYC-05` peut piger dans les questions du dossier `203-SN3-RE` sans rien renommer.
+- **Cours** : dossier, code imprimé (ex. `203-NYC-05`), discipline, nom, groupe. Un cours peut **utiliser la banque
+  d'un autre dossier** : votre `203-NYC-05` peut piger dans les questions du dossier `203-SN3-RE` sans rien renommer.
 - **Noms des fichiers** : modèle avec `{course} {exam} {session} {version} {date} {year}`.
 - **Sessions** : lettre par mois (A = automne, H = hiver, E = été par défaut).
 - **Page couverture** : consignes et note en LaTeX.
 
-La structure de chaque examen (thèmes, nombre de questions, points) se règle dans l'écran **Générer**
-et s'enregistre pour la prochaine fois.
+La structure de chaque examen (thèmes, nombre de questions, points, titre) se règle dans l'écran **Générer** et
+s'enregistre pour la prochaine fois. Le calendrier de la session et l'horaire du cours se règlent dans **Échéancier**.
 
 <p align="center"><img src="docs/assets/settings.png" alt="Écran Paramètres : établissement, professeurs, noms des fichiers, sessions et cours" width="85%"></p>
 
@@ -152,32 +211,37 @@ L'énergie mécanique d'un système bloc-ressort est de \qty{\v{Em}}{J}.
 La masse du bloc est de \qty{\v{Masse}}{g} et la constante de rappel est de \qty{\v{K}}{N/m}.
 ```
 
-Le format des fichiers est décrit dans [docs/question_format.md](docs/question_format.md). Vous avez de bonnes
-questions ? [Proposez-les](CONTRIBUTING.md#proposer-des-questions) pour la banque commune.
+Une figure TikZ peut utiliser les mêmes variables, elle sera redessinée pour chaque version. Le format des fichiers
+est décrit dans [docs/question_format.md](docs/question_format.md). Vous avez de bonnes questions ?
+[Proposez-les](CONTRIBUTING.md#proposer-des-questions) pour la banque commune.
 
 ## 🗂️ Contenu du dépôt
 
 | Dossier | Contenu |
 |---|---|
-| `app/backend/` | Moteur Python (`examgen`) : tirage des valeurs, solutions SymPy, LaTeX, API FastAPI |
+| `app/backend/` | Moteur Python (`examgen`) : tirage des valeurs, solutions SymPy, LaTeX, échéancier, exports Moodle, API FastAPI |
 | `app/frontend/` | Interface React + Tailwind |
 | `app/packaging/` | Applications de bureau Windows, macOS et Linux |
 | `questions/<cours>/<thème>/` | La banque : `nom.tex` (énoncé), `nom.yaml` (variables, temps, difficulté, solution), `nom.sol.tex` |
 | `figures/` | Images des questions |
-| `exams/<cours>/examen_<N>.yaml` | Structure des examens |
+| `exams/<cours>/examen_<N>.yaml` | Structure des examens (`examen_final.yaml` pour le final) |
+| `calendars/<session>.yaml` | Calendrier d'une session : congés, journées échangées, examens finaux |
+| `echeanciers/<cours>/` | Échéanciers d'un cours, par session et par groupe |
+| `labs/<cours>/` | Banque de laboratoires |
 | `config.yaml` | Configuration de départ (sans établissement ni professeur) |
-| `docs/` | Format des questions, captures d'écran |
+| `docs/` | Formats des questions et des labos, cours Moodle, sécurité, captures d'écran |
 | `legacy/` | L'examen SN3 d'origine, fait à la main, d'où la banque a été importée |
 
 ## 🤝 Contribuer
 
-Les contributions sont les bienvenues : questions, corrections, traductions, code. Lisez le
+Les contributions sont les bienvenues : questions, labos, corrections, traductions, code. Lisez le
 [guide de contribution](CONTRIBUTING.md) et le [code de conduite](CODE_OF_CONDUCT.md).
-Pour signaler un problème de sécurité, voir [SECURITY.md](SECURITY.md) ; le modèle de sécurité de la version web est décrit dans [docs/securite.md](docs/securite.md).
+Pour signaler un problème de sécurité, voir [SECURITY.md](SECURITY.md) ; le modèle de sécurité de la version web est
+décrit dans [docs/securite.md](docs/securite.md).
 
-- 🐛 [Signaler un bogue](https://github.com/JoMeloche/exam_cegep_physique/issues/new?template=bug_report.yml)
-- 💡 [Proposer une idée](https://github.com/JoMeloche/exam_cegep_physique/issues/new?template=feature_request.yml)
-- 📝 [Proposer une question](https://github.com/JoMeloche/exam_cegep_physique/issues/new?template=question_submission.yml)
+- 🐛 [Signaler un bogue](https://github.com/JoMeloche/cours_cegep_physique/issues/new?template=bug_report.yml)
+- 💡 [Proposer une idée](https://github.com/JoMeloche/cours_cegep_physique/issues/new?template=feature_request.yml)
+- 📝 [Proposer une question](https://github.com/JoMeloche/cours_cegep_physique/issues/new?template=question_submission.yml)
 
 ## 📄 Licence
 
@@ -189,70 +253,96 @@ Pour signaler un problème de sécurité, voir [SECURITY.md](SECURITY.md) ; le m
 
 <p align="center"><a href="#readme">Français</a> · <b>English</b></p>
 
-# ExamGen (English)
+# ExamGen 2 (English)
 
-**ExamGen** builds exams automatically from a LaTeX question bank. Choose the professor, course, exam number,
-date and duration; the app picks the questions, draws fresh values for every version, computes the solutions and
-outputs one exam PDF and one solution PDF per version (e.g. `203-NYC-05_Examen_1_A26_v1.pdf`).
-The interface is in French; it was built for Québec cégeps but works for any course that uses LaTeX.
+**ExamGen 2** builds a whole semester of a college course from your LaTeX files. **Exams**, a day-by-day dated
+**schedule** (échéancier), **labs** and **quizzes** come from the same bank and stay linked: move a session and the lab
+due date, the quiz deadline and the exam date follow. One click then exports the complete course to **Moodle**.
+Version 1 was an exam generator only; it still does that, with one exam PDF and one solution PDF per version
+(e.g. `203-NYC-05_Examen_1_A26_v1.pdf`). The interface is in French; it was built for Québec cégeps but works for any
+course that uses LaTeX.
 
 ## ✨ Features
 
+**Exams**
 - 🎲 **Automatic versions**: fresh values drawn from each variable's range, or different questions per version;
   multiple-choice answers shuffled.
 - 🧮 **Computed solutions**: step-by-step with SymPy, answers only, or a hand-written LaTeX solution.
-- ✍️ **LaTeX questions**: editor with highlighting, `\v{m}` variables, figures, and a **Test** button that compiles
+- ✍️ **LaTeX questions**: editor with highlighting, `\v{m}` variables, images, and a **Test** button that compiles
   the question with 5 sets of values before saving.
-- ⏱️ **Fits the time slot**: each question's estimated time drives the selection so the exam fits its duration.
-- 🏫 **Any institution**: school, logo, professors, courses, cover-page text, file naming and session letters
-  are all set in the app.
-- 📚 **Starter bank**: 650+ physics questions (mechanics, E&M, waves & modern physics, upgrading courses).
-- 👥 **Accounts and sharing** (web app): account requests approved by an administrator, one bank per teacher,
-  share questions with everyone or chosen colleagues, build exams with or without shared questions.
+- 📐 **TikZ figures** in 100+ questions and 40 solutions, redrawn from each version's values.
+- 🗓️ **Any number of exams per course plus a final exam** drawing from every topic; custom title on each exam.
+- 🏷️ **Printed course code** different from the bank folder (e.g. `203-NYC-05` using the `203-SN3-RE` bank).
+- 📚 **Starter bank**: 774 physics questions (mechanics, E&M, waves & modern physics, upgrading courses).
+- 👩‍🏫 **Several teachers per exam** *(in progress for 2.0)*: one shared exam, every name on the cover page.
+
+**Échéancier (course schedule)**
+- Semester calendar with holidays, day swaps ("Friday follows a Monday schedule") and the final-exam period;
+  weekly schedule (days, length, lecture or lab, room); ordered sessions that each get a date.
+- Live preview that flags extra sessions and free periods; PDF and `.ics` calendar; an exam session opens the
+  Generate screen pre-filled. Duplicate a schedule for another semester or group.
+- 👥 **Several groups per course** *(in progress for 2.0)*: each group with its own timetable, rooms and dated schedule.
+
+**Labs**
+- A LaTeX lab bank with editor and PDF preview. Header with the course (top left), the semester **A26** (top right) and
+  "Laboratoire 8 : Transferts de chaleur" centred. A **Travail à remettre** box with several variants per lab, chosen
+  per semester. Linked to a session, the lab gets its number and due date. Format: [docs/lab_format.md](docs/lab_format.md).
+
+**Quizzes and Moodle**
+- Quizzes made of bank questions, attached to a session (open the previous class day, close 23:59 the day before).
+  One click creates a preparation quiz for each lecture.
+- **Moodle XML export**: conceptual questions as multiple choice, problems as **calculated** questions with
+  per-student values, LaTeX via MathJax, images and TikZ included. All 774 bank questions import into Moodle 5.1.
+- **Whole course as a Moodle backup (`.mbz`)**: weekly sections with a to-do box, the schedule PDF, quizzes with dates,
+  lab PDFs with assignments, exams in the course calendar. See [docs/moodle_course.md](docs/moodle_course.md) (French).
+
+**Sharing and accounts**
+- Export a whole course as a `.cours` file and import it elsewhere; nothing is overwritten.
+- Web app: account requests approved by an administrator, one bank per teacher, share questions, labs or a whole
+  course with everyone or chosen colleagues, who copy and adapt it.
 - 🔒 **Local first**: runs on your computer or your own server; no external service.
 
 ## 🚀 Install
 
 **Desktop app**: download the installer for your system from the
-[latest release](https://github.com/JoMeloche/exam_cegep_physique/releases/latest): `ExamGen-Setup.exe` (Windows),
+[latest release](https://github.com/JoMeloche/cours_cegep_physique/releases/latest): `ExamGen-Setup.exe` (Windows),
 `.dmg` (macOS, Apple Silicon or Intel), `.AppImage` or `.deb` (Linux). LaTeX and the starter bank are included.
 On macOS or Linux, install or update in one command:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/JoMeloche/exam_cegep_physique/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/JoMeloche/cours_cegep_physique/main/install.sh | sh
 ```
 
 **Web app with Docker**:
 
 ```bash
 mkdir examgen && cd examgen
-curl -O https://raw.githubusercontent.com/JoMeloche/exam_cegep_physique/main/docker-compose.yml
-docker compose pull && docker compose up -d   # ready-made image with LaTeX and the starter bank
+curl -O https://raw.githubusercontent.com/JoMeloche/cours_cegep_physique/main/docker-compose.yml
+docker compose pull && docker compose up -d   # ready-made image (Intel and ARM) with LaTeX and the starter bank
 ```
 
 Open **http://localhost:8765** and create the administrator account with the code shown by
 `docker compose logs examgen` (or set `EXAMGEN_ADMIN_EMAIL`/`EXAMGEN_ADMIN_PASSWORD` in `.env`); a welcome
-screen then asks for your institution, professors and courses.
-
-**Accounts**: anyone can request an account with a reason; an administrator approves or rejects it under
-**Utilisateurs**. Each teacher gets their own bank and can share questions with everyone or chosen colleagues.
+screen then asks for your institution, professors and courses. Account requests are approved under **Utilisateurs**.
 HTTPS deployment and the security model: [docs/securite.md](docs/securite.md) (French).
-Your library and PDFs live in the **`mes_examens`** folder next to `docker-compose.yml`.
+Your data lives in the **`mes_examens`** folder next to `docker-compose.yml`.
 Stop: `docker compose down`. Update: `docker compose pull && docker compose up -d`. Pin a version with
-`EXAMGEN_VERSION=1.0.0` in `.env`; build from a source clone with `docker compose up -d --build`.
+`EXAMGEN_VERSION=2.0.0` in `.env`; build from a source clone with `docker compose up -d --build`.
 Port and data folder: copy `.env.example` to `.env`.
 
-**From source**: see [app/README.md](app/README.md).
+**From source**: see [app/README.md](app/README.md). CLI: `examgen generate` (incl. `--exam final`), `validate`,
+`import-folder`, `serve`, `create-admin`.
 
 ## 🏫 Adapting it
 
-**Settings** covers institution, logo, professors, courses (a course can draw from another course's question
-folder, e.g. your `203-NYC-05` using `203-SN3-RE`), file-name pattern, session letters and cover-page text.
-The question format is in [docs/question_format.md](docs/question_format.md).
+**Settings** covers institution, logo, professors, courses (printed code, and a course can draw from another course's
+question folder), file-name pattern, session letters and cover-page text. Exam structures are set in **Générer**,
+the semester calendar and weekly timetable in **Échéancier**. Formats: [questions](docs/question_format.md),
+[labs](docs/lab_format.md).
 
 ## 🤝 Contributing
 
-Questions, fixes, translations and code are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md),
+Questions, labs, fixes, translations and code are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md),
 the [Code of Conduct](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md).
 
 ## 📄 License
