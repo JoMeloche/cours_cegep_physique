@@ -1,8 +1,9 @@
 """A whole course for Moodle: the Échéancier becomes a Moodle course backup (.mbz) to restore.
 
     section 0               course title, teacher, the Échéancier PDF
-    one section per week    « Semaine 3 (31 août – 4 sept.) »: the classes of the week (date, notions, activity)
-                            and an « À faire » box: quizzes to complete, work to hand in, exams
+    one section per week    « Semaine 3 (31 août – 4 sept.) »: the classes of the week (date, notions, activity),
+                            an « À faire » box (quizzes to complete, work to hand in, exams) and the slides of
+                            each class, as PDFs
     Préparations aux cours  the quizzes, with their opening and closing dates from the Échéancier
     Laboratoires            each lab's PDF (numbered, with its due date) and its « travail à remettre » assignment
     Remises                 assignments for the other hand-ins of the Échéancier (« À remettre » of a session)
@@ -45,6 +46,15 @@ class LabItem:
     @property
     def heading(self) -> str:
         return f"Laboratoire {self.number} : {self.title}" if self.number is not None else f"Laboratoire : {self.title}"
+
+
+@dataclass
+class SlideItem:
+    """The slides of one class, as a PDF (students never get the presentation itself)."""
+    date: dt.date
+    title: str                    # « Théo 3 : Les ondes stationnaires »
+    filename: str
+    pdf: bytes
 
 
 @dataclass
@@ -142,6 +152,7 @@ class Report:
     questions: int = 0
     labs: int = 0
     lab_pdfs: int = 0
+    slides: int = 0
     assignments: int = 0
     exams: int = 0
     warnings: list[str] = field(default_factory=list)
@@ -161,7 +172,8 @@ class _Week:
 def build_course(cal: PL.Calendar, plan: PL.CoursePlan, *, session: str, course_title: str = "", code: str = "",
                  teacher: str = "", school: str = "", labs: list[LabItem] | None = None,
                  quizzes: list[QuizItem] | None = None, plan_pdf: bytes | None = None,
-                 options: Options | None = None, ics: tuple[str, bytes] | None = None) -> tuple[CourseBackup, Report]:
+                 options: Options | None = None, ics: tuple[str, bytes] | None = None,
+                 slides: list[SlideItem] | None = None) -> tuple[CourseBackup, Report]:
     o = options or Options()
     rep = Report()
     labs, quizzes = labs or [], quizzes or []
@@ -287,6 +299,18 @@ def build_course(cal: PL.Calendar, plan: PL.CoursePlan, *, session: str, course_
         if w.todo:
             items = "".join(f"<li>{t}</li>" for _, t in sorted(w.todo, key=lambda x: x[0]))
             b.label(sec, f"À faire — semaine {w.number}", f"<h4>À faire</h4><ul>{items}</ul>")
+
+    used_names: set[str] = set()
+    for sl in sorted(slides or [], key=lambda x: x.date):
+        sec = week_sections.get(PL.week_number(cal, sl.date)) or week_sections[max(week_sections)]
+        name, n = sl.filename, 2
+        while name in used_names:   # two classes with slides of the same name: keep both files apart
+            stem, _, ext = sl.filename.rpartition(".")
+            name, n = f"{stem}_{n}.{ext}", n + 1
+        used_names.add(name)
+        b.resource(sec, f"Diapositives — {sl.title}", name, sl.pdf,
+                   intro=f"<p>Les diapositives du cours du {_e(day_long(sl.date))}.</p>")
+        rep.slides += 1
 
     def sec_for(d: dt.date | None, theme):
         if o.layout == "weeks" and d is not None:

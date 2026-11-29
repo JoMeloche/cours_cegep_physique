@@ -14,6 +14,8 @@ from .auth import AuthError, current_user, limiter
 
 PUBLIC_API = {"/api/health", "/api/auth/state", "/api/auth/login", "/api/auth/signup", "/api/auth/setup",
               "/api/auth/logout"}
+# Signed links students open without an account (the PDF of a class's slides); GET only, see slides.py.
+PUBLIC_PREFIXES = ("/api/public/",)
 
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
        "font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; object-src 'none'; "
@@ -83,7 +85,7 @@ class AuthMiddleware:
             expected = csrf or request.cookies.get(auth.CSRF_COOKIE, "")
             if not expected or not sent or not hmac.compare_digest(sent.encode(), expected.encode()):
                 return await _json(403, "Jeton de sécurité invalide. Rechargez la page.")(scope, receive, send_with_headers)
-        if user is None and path not in PUBLIC_API:
+        if user is None and path not in PUBLIC_API and not path.startswith(PUBLIC_PREFIXES):
             return await _json(401, "Connexion requise")(scope, receive, send_with_headers)
         token = current_user.set(user)
         try:

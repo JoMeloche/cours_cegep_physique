@@ -6,6 +6,19 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté / Added
+- **Diapositives de chaque cours** (écran Échéancier, « Ajouter les diapositives » sous chaque séance) : téléversez le
+  PowerPoint (.pptx, .ppt, .odp, .key) d'une séance ; l'application le convertit en PDF avec LibreOffice. Sans
+  LibreOffice (ou si la conversion échoue), téléversez le PDF vous-même. Les fichiers vont dans `slides/<cours>/` de la
+  banque : ils suivent le cours dans un fichier .cours, le partage avec des collègues et la duplication pour la session
+  suivante, et un nouveau fichier du même nom remplace l'ancien sans changer les liens. **Enseignant** (l'application,
+  l'agenda .ics enseignant, le PDF de l'échéancier en version enseignant) : lien vers le PowerPoint. **Étudiants** (le
+  PDF de l'échéancier, l'agenda .ics étudiants, le cours Moodle) : lien vers le PDF seulement, par une adresse publique
+  signée (sans compte ; le PowerPoint n'est jamais public). Dans Moodle, chaque PDF est déposé dans la semaine de son
+  cours. Sur un serveur, `EXAMGEN_PUBLIC_URL` donne l'adresse que les étudiants utilisent ; l'application de bureau
+  ne met pas de lien étudiant (adresse locale), les PDF passent par Moodle. Class slides: upload a PowerPoint per
+  session, auto-converted to PDF (or upload the PDF); teacher views link the PowerPoint, student outputs the PDF.
+
 ## [2.1.0] - 2026-11-29
 
 ### Ajouté / Added

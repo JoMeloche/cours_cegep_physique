@@ -10,11 +10,16 @@ COPY app/frontend/ ./
 RUN npm run build
 
 FROM ${REGISTRY}/python:3.12-slim
+# LibreOffice turns the slides teachers upload (.pptx) into the PDF students get. WITH_LIBREOFFICE=0 makes a smaller
+# image: teachers then upload the PDF themselves.
+ARG WITH_LIBREOFFICE=1
 ENV DEBIAN_FRONTEND=noninteractive PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     EXAM_APP_HOME=/data EXAMGEN_AUTH=1 EXAMGEN_SEED=/app/seed FORWARDED_ALLOW_IPS=127.0.0.1
 RUN apt-get update && apt-get install -y --no-install-recommends \
       texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-lang-french \
       texlive-science texlive-pictures texlive-fonts-recommended lmodern poppler-utils \
+    && if [ "$WITH_LIBREOFFICE" = "1" ]; then \
+         apt-get install -y --no-install-recommends libreoffice-impress fonts-dejavu fonts-liberation2; fi \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY app/backend/ /app/

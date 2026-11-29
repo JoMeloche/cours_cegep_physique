@@ -60,9 +60,10 @@ def filename(plan: PL.CoursePlan, version: str = "etudiant", code: str = "") -> 
 
 def plan_ics(cal: PL.Calendar, plan: PL.CoursePlan, *, quiz_titles: dict[str, str] | None = None,
              version: str = "etudiant", course_title: str = "", code: str = "", labs: dict | None = None,
-             hand_in_time: dt.time | None = None) -> str:
+             hand_in_time: dt.time | None = None, slide_link: PL.SlideLink | None = None) -> str:
     """The whole échéancier as one VCALENDAR. `code` is the printed course code, `labs` the lab bank (titles,
-    variants), `hand_in_time` the time of day work is due (all-day events when None)."""
+    variants), `hand_in_time` the time of day work is due (all-day events when None), `slide_link(s)` the
+    (url, label) of a séance's slides: the PDF for students, the presentation for the teacher."""
     from .quiz import quiz_slots, session_quiz
     if version not in VERSIONS:
         raise PL.PlanError(f"Version inconnue : {version!r} (etudiant ou enseignant)")
@@ -79,7 +80,7 @@ def plan_ics(cal: PL.Calendar, plan: PL.CoursePlan, *, quiz_titles: dict[str, st
         return hashlib.sha1("|".join(map(str, (plan.course, plan.name, *grp, *parts))).encode()).hexdigest() + "@examgen"
 
     def event(key: str, summary: str, desc: str, start: dt.date | dt.datetime, *, end: dt.date | None = None,
-              minutes: float = 0, location: str = "", category: str = "") -> None:
+              minutes: float = 0, location: str = "", category: str = "", url: str = "") -> None:
         if isinstance(start, dt.datetime):
             stop = start + dt.timedelta(minutes=minutes)
             when = [f"DTSTART;{_local(start)}", f"DTEND;{_local(stop)}"]
@@ -93,6 +94,9 @@ def plan_ics(cal: PL.Calendar, plan: PL.CoursePlan, *, quiz_titles: dict[str, st
             e.append(f"LOCATION:{_esc(location)}")
         if category:
             e.append(f"CATEGORIES:{_esc(category)}")
+        if url:
+            e.append(f"URL:{url}")
+            e.append(f"ATTACH:{url}")
         if isinstance(start, dt.date) and not isinstance(start, dt.datetime):
             e.append("TRANSP:TRANSPARENT")   # an all-day reminder does not block the day
         events.append(e)
@@ -118,6 +122,9 @@ def plan_ics(cal: PL.Calendar, plan: PL.CoursePlan, *, quiz_titles: dict[str, st
             lines += ["", "À remettre : " + " ; ".join(due)]
         if s.note:
             lines += ["", s.note]
+        link = slide_link(s) if slide_link else None
+        if link:
+            lines += ["", f"{link[1]} : {link[0]}"]
         if teacher:
             extra = []
             if s.exam is not None:
@@ -139,9 +146,10 @@ def plan_ics(cal: PL.Calendar, plan: PL.CoursePlan, *, quiz_titles: dict[str, st
         cat = "Examen" if is_exam else PL.KINDS.get(r.kind, "Cours")
         if r.start and r.status == "class":
             event(f"s{r.session}", summary, desc, dt.datetime.combine(r.date, r.start),
-                  minutes=(r.hours or 1) * 60, location=r.room, category=cat)
+                  minutes=(r.hours or 1) * 60, location=r.room, category=cat, url=link[0] if link else "")
         else:
-            event(f"s{r.session}", summary, desc, r.date, end=r.end, location=r.room, category=cat)
+            event(f"s{r.session}", summary, desc, r.date, end=r.end, location=r.room, category=cat,
+                  url=link[0] if link else "")
         for i, d in enumerate(due):
             key = f"d{r.session}-{i}" if i < len(s.due) else f"l{j}-{i}"
             what = f"{code} · À remettre : {d}"

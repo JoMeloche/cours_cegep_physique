@@ -32,6 +32,9 @@ services:
       - EXAMGEN_TRUSTED_ORIGINS=${EXAMGEN_TRUSTED_ORIGINS:-}
       - EXAMGEN_SESSION_IDLE_HOURS=${EXAMGEN_SESSION_IDLE_HOURS:-24}
       - EXAMGEN_SESSION_MAX_HOURS=${EXAMGEN_SESSION_MAX_HOURS:-168}
+      # Address students use to open the slides PDFs linked in the échéancier and the .ics (default: the address
+      # the teacher's browser used). E.g. https://examens.moncegep.ca
+      - EXAMGEN_PUBLIC_URL=${EXAMGEN_PUBLIC_URL:-}
       - FORWARDED_ALLOW_IPS=${FORWARDED_ALLOW_IPS:-127.0.0.1}   # address of your HTTPS proxy, if any
     security_opt:
       - no-new-privileges:true

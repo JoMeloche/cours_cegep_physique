@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
   AlertTriangle, ArrowDown, ArrowUp, CalendarDays, Copy, CopyPlus, Download, ExternalLink, FileArchive, FileDown, FileUp, FlaskConical,
-  FolderOpen, GraduationCap, ListChecks, Loader2, Plus, Save, Share2, Sparkles, Trash2, UserRound, X,
+  FolderOpen, GraduationCap, ListChecks, Loader2, Plus, Presentation, Save, Share2, Sparkles, Trash2, UserRound, X,
 } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
@@ -19,7 +19,7 @@ import { ShareDialog } from '@/components/ShareDialog'
 import { DuplicateDialog, ImportCourseDialog, SharedCoursesDialog } from '@/components/CourseDialogs'
 import { useAuth } from '@/lib/auth'
 import {
-  api, courseExportUrl, courseTarget, type CalendarSummary, type Course, type CoursePlan, type DayOff, type ExamId, type LabSummary, type Meeting,
+  api, courseExportUrl, courseTarget, slidesUrl, type CalendarSummary, type Course, type CoursePlan, type DayOff, type ExamId, type LabSummary, type Meeting,
   type MeetingKind, type PlanGroup, type PlanLabUse, type PlanSession, type PlanSummary, type Schedule, type ScheduleRow, type SemesterCalendar, type Weekday,
 } from '@/lib/api'
 import { cn, examLabel } from '@/lib/utils'
@@ -59,10 +59,12 @@ export default function Planner() {
   const [newOpen, setNewOpen] = useState(false)
   const [dialog, setDialog] = useState<'duplicate' | 'import' | 'shared' | 'share' | 'moodle' | 'ics' | null>(null)
   const [desktop, setDesktop] = useState(false)
+  const [converter, setConverter] = useState(true)
+  const [pdfVersion, setPdfVersion] = useState<'etudiant' | 'enseignant'>('etudiant')
   const [teachers, setTeachers] = useState<{ list: string[]; default: string }>({ list: [], default: '' })
   useEffect(() => { api.config().then((c) => setTeachers({ list: c.professors ?? [], default: c.default_professor || c.professors?.[0] || '' })).catch(() => {}) }, [])
   const { state: auth } = useAuth()
-  useEffect(() => { api.health().then((h) => setDesktop(h.desktop)).catch(() => {}) }, [])
+  useEffect(() => { api.health().then((h) => { setDesktop(h.desktop); setConverter(h.slides_converter ?? true) }).catch(() => {}) }, [])
 
   async function refreshLists() {
     const [ps, cs] = await Promise.all([api.plans(), api.calendars()])
@@ -177,10 +179,11 @@ export default function Planner() {
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
   }
 
-  async function makePdf() {
+  async function makePdf(version: 'etudiant' | 'enseignant' = pdfVersion) {
     if (!plan) return
     setBusy('pdf')
-    try { setPdf((await api.planPdf(plan, calendar ?? undefined, group)).pdf) } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
+    setPdfVersion(version)
+    try { setPdf((await api.planPdf(plan, calendar ?? undefined, group, version)).pdf) } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
   }
 
   async function removePlan() {
@@ -236,7 +239,7 @@ export default function Planner() {
             <Button variant="outline" onClick={() => setDialog('ics')} title="L'échéancier dans un fichier .ics pour Google Agenda, Apple Calendrier ou Outlook, à partager avec le groupe"><CalendarDays className="h-4 w-4" />Agenda</Button>
             <Button variant="outline" onClick={openFolder} disabled={dirty.plan} title={`Dossier du cours${plan.folder ? ` : ${plan.folder}` : ''} (examens, échéancier, labos, quiz, Moodle)`}><FolderOpen className="h-4 w-4" />Dossier</Button>
             <Button variant="outline" onClick={exportCourse} title="Tout le cours dans un fichier .cours : échéancier, calendrier, examens, questions, labos, quiz"><Download className="h-4 w-4" />Exporter</Button>
-            <Button variant="outline" onClick={makePdf} disabled={busy !== null}>
+            <Button variant="outline" onClick={() => makePdf()} disabled={busy !== null}>
               {busy === 'pdf' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}PDF
             </Button>
             <Button onClick={save} disabled={busy !== null || !isDirty}>
@@ -266,7 +269,7 @@ export default function Planner() {
             <Segmented aria-label="Section" value={tab} onChange={setTab} className="w-full [&>button]:flex-1"
               options={[{ value: 'sessions', label: `Séances (${plan.sessions.length})` }, { value: 'schedule', label: 'Horaire' }, { value: 'calendar', label: 'Calendrier' }]} />
             {tab === 'sessions' && <SessionsEditor plan={plan} group={group} edit={editPlan} when={whenBySession} exams={courseInfo?.exams ?? []}
-              labs={labs} labUses={schedule?.labs ?? {}} onLabPdf={openLabPdf} labBusy={labBusy} />}
+              labs={labs} labUses={schedule?.labs ?? {}} onLabPdf={openLabPdf} labBusy={labBusy} converter={converter} />}
             {tab === 'schedule' && <ScheduleEditor plan={plan} teachers={teachers} group={group} onGroup={setGroup} edit={editPlan} calendars={calendars} onCalendar={switchCalendar} onDelete={removePlan} />}
             {tab === 'calendar' && (calendar
               ? <CalendarEditor cal={calendar} edit={editCalendar} plans={plans} />
@@ -305,7 +308,12 @@ export default function Planner() {
       {plan && <CalendarFileDialog open={dialog === 'ics'} onOpenChange={(v) => setDialog(v ? 'ics' : null)} plan={plan} group={group}
         dirty={isDirty} desktop={desktop} />}
       <Dialog open={!!pdf} onOpenChange={(v) => !v && setPdf(null)} title="Échéancier (PDF)" className="max-w-5xl"
-        description={pdf && <a className="font-medium text-primary hover:underline" href={`/api/previews/${pdf}.pdf`} download={`${plan?.course}_${plan?.name}${groupSuffix}_echeancier.pdf`}>Télécharger le PDF</a>}>
+        description={pdf && <span className="flex flex-wrap items-center gap-3">
+          <Segmented aria-label="Version" value={pdfVersion} onChange={(v) => makePdf(v)}
+            options={[{ value: 'etudiant', label: 'Étudiants' }, { value: 'enseignant', label: 'Enseignant' }]} />
+          <span className="text-xs text-muted-foreground">{pdfVersion === 'etudiant' ? 'Les diapositives sont liées en PDF.' : 'Les diapositives sont liées en PowerPoint.'}</span>
+          <a className="font-medium text-primary hover:underline" href={`/api/previews/${pdf}.pdf`} download={`${plan?.course}_${plan?.name}${groupSuffix}_echeancier${pdfVersion === 'enseignant' ? '_enseignant' : ''}.pdf`}>Télécharger le PDF</a>
+        </span>}>
         {pdf && <PdfView title="Échéancier" url={`/api/previews/${pdf}.pdf`} className="h-[70vh]" />}
       </Dialog>
     </div>
@@ -313,9 +321,9 @@ export default function Planner() {
 }
 
 /* ------------------------------------------------------------------ sessions */
-function SessionsEditor({ plan, group, edit, when, exams, labs, labUses, onLabPdf, labBusy }: {
+function SessionsEditor({ plan, group, edit, when, exams, labs, labUses, onLabPdf, labBusy, converter }: {
   plan: CoursePlan; group: string; edit: (f: (p: CoursePlan) => CoursePlan) => void; when: Map<number, ScheduleRow>; exams: ExamId[]
-  labs: LabSummary[]; labUses: Record<string, PlanLabUse>; onLabPdf: (lab: string) => void; labBusy: string | null
+  labs: LabSummary[]; labUses: Record<string, PlanLabUse>; onLabPdf: (lab: string) => void; labBusy: string | null; converter: boolean
 }) {
   const kinds = new Set(plan.groups.flatMap((g) => g.meetings.map((m) => m.kind)))
   const set = (i: number, s: Partial<PlanSession>) => edit((p) => ({ ...p, sessions: p.sessions.map((x, j) => (j === i ? { ...x, ...s } : x)) }))
@@ -375,6 +383,7 @@ function SessionsEditor({ plan, group, edit, when, exams, labs, labUses, onLabPd
                   : r && s.kind !== 'final' ? <Link className="text-muted-foreground hover:text-primary" to={quizLink(plan, group, `&session=${i}`)}>Créer un quiz de préparation…</Link>
                   : <span className="text-muted-foreground">Pas de quiz</span>}
               </div>
+              {s.kind !== 'final' && <SlidesField course={plan.course} s={s} i={i} set={set} converter={converter} />}
             </div>
           </Card>
         )
@@ -384,6 +393,57 @@ function SessionsEditor({ plan, group, edit, when, exams, labs, labUses, onLabPd
         <Button variant="outline" size="sm" onClick={() => insert(plan.sessions.length, { kind: 'labo', activity: labs.length ? '' : 'Laboratoire ' })}><FlaskConical className="h-4 w-4" />Labo</Button>
         <Button variant="outline" size="sm" onClick={() => insert(plan.sessions.length, { kind: nextKind(), activity: 'Examen ', exam: null })}><GraduationCap className="h-4 w-4" />Examen</Button>
       </div>
+    </div>
+  )
+}
+
+/** The class's slides: the teacher's presentation, and the PDF students get (converted, or uploaded by hand). */
+function SlidesField({ course, s, i, set, converter }: {
+  course: string; s: PlanSession; i: number; set: (i: number, s: Partial<PlanSession>) => void; converter: boolean
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState<'upload' | 'convert' | null>(null)
+  async function onFile(f: File | undefined) {
+    if (!f) return
+    setBusy('upload')
+    try {
+      const r = await api.uploadSlides(course, f)
+      const patch: Partial<PlanSession> = {}
+      if (r.slides) { patch.slides = r.slides; patch.slides_pdf = r.slides_pdf ?? undefined }
+      else if (r.slides_pdf) patch.slides_pdf = r.slides_pdf
+      set(i, patch)
+      if (r.warning) toast.warning(r.warning)
+      else toast.success(r.converted ? 'Diapositives ajoutées et converties en PDF' : 'Diapositives ajoutées')
+    } catch (e) { toast.error((e as Error).message) } finally { setBusy(null); if (input.current) input.current.value = '' }
+  }
+  async function convert() {
+    if (!s.slides) return
+    setBusy('convert')
+    try { set(i, { slides_pdf: (await api.convertSlides(course, s.slides)).slides_pdf }); toast.success('PDF produit') }
+    catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
+  }
+  const fileLink = (name: string, label: string) => (
+    <a className="inline-flex max-w-[14rem] items-center gap-1 truncate font-medium text-primary hover:underline" href={slidesUrl(course, name)} target="_blank" rel="noreferrer" title={name}>{label}</a>
+  )
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <Presentation className="h-4 w-4 text-muted-foreground" />
+      <input ref={input} type="file" className="hidden" accept=".pptx,.ppt,.ppsx,.pps,.odp,.key,.pdf" onChange={(e) => onFile(e.target.files?.[0])} />
+      {!s.slides && !s.slides_pdf && <button className="text-muted-foreground hover:text-primary cursor-pointer disabled:opacity-50" disabled={busy !== null} onClick={() => input.current?.click()}>
+        {busy === 'upload' ? 'Téléversement…' : 'Ajouter les diapositives (PowerPoint ou PDF)…'}</button>}
+      {(s.slides || s.slides_pdf) && <>
+        <span>Diapositives :</span>
+        {s.slides && fileLink(s.slides, s.slides)}
+        {s.slides_pdf
+          ? fileLink(s.slides_pdf, s.slides ? 'PDF (étudiants)' : s.slides_pdf)
+          : <span className="inline-flex items-center gap-1 text-xs text-warning"><AlertTriangle className="h-3.5 w-3.5" />pas de PDF pour les étudiants</span>}
+        {s.slides && !s.slides_pdf && converter && <button className="text-xs text-primary hover:underline cursor-pointer disabled:opacity-50" disabled={busy !== null} onClick={convert}>
+          {busy === 'convert' ? 'Conversion…' : 'convertir'}</button>}
+        <button className="text-xs text-muted-foreground hover:text-foreground cursor-pointer disabled:opacity-50" disabled={busy !== null} onClick={() => input.current?.click()}
+          title={s.slides && !s.slides_pdf ? 'Téléversez le PDF, ou une nouvelle version de la présentation' : 'Une nouvelle version (même nom : les liens restent les mêmes)'}>
+          {busy === 'upload' ? 'téléversement…' : s.slides && !s.slides_pdf ? 'téléverser le PDF' : 'remplacer'}</button>
+        <button className="text-xs text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => set(i, { slides: undefined, slides_pdf: undefined })}>retirer</button>
+      </>}
     </div>
   )
 }
