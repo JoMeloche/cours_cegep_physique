@@ -9,12 +9,12 @@ import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field, Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { Segmented } from '@/components/ui/switch'
+import { Segmented, Switch } from '@/components/ui/switch'
 import { useConfirm } from '@/components/ui/confirm'
 import { LatexEditor } from '@/components/LatexEditor'
 import { PdfView } from '@/components/PdfView'
 import { ShareDialog } from '@/components/ShareDialog'
-import { api, ApiError, type Config, type LabFull, type LabMeta, type LabSummary, type LabVariant } from '@/lib/api'
+import { api, ApiError, type Config, type GridCriterion, type LabFull, type LabMeta, type LabSummary, type LabVariant } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { cn, sessionCode } from '@/lib/utils'
 
@@ -49,6 +49,7 @@ interface Draft {
   original_id: string | null
   course: string; name: string; title: string; number: string; duration: string; tags: string
   body: string; figures: string[]; boxTitle: string; variants: LabVariant[]; defaultVariant: string
+  grid: GridCriterion[]; gridPrint: boolean
   extra: Record<string, unknown>
   read_only?: boolean; shared_by?: string; my_share?: 'all' | 'users' | null
 }
@@ -58,19 +59,19 @@ function slug(s: string) {
 }
 
 function toDraft(l: LabFull): Draft {
-  const { title, number, duration_h, figures, tags, remettre, ...extra } = l.meta
+  const { title, number, duration_h, figures, tags, remettre, grille, ...extra } = l.meta
   return {
     original_id: l.id, course: l.course, name: l.name, title: title ?? '', number: number == null ? '' : String(number),
     duration: duration_h == null ? '' : String(duration_h), tags: (tags ?? []).join(', '), body: l.body,
     figures: figures ?? [], boxTitle: remettre?.title ?? 'Travail à remettre', variants: remettre?.variants ?? [],
-    defaultVariant: remettre?.default ?? '', extra, read_only: l.read_only, shared_by: l.shared_by, my_share: l.my_share,
+    defaultVariant: remettre?.default ?? '', grid: grille?.criteria ?? [], gridPrint: grille?.print !== false, extra, read_only: l.read_only, shared_by: l.shared_by, my_share: l.my_share,
   }
 }
 
 function blankDraft(course: string): Draft {
   return {
     original_id: null, course, name: '', title: '', number: '', duration: '', tags: '', body: STARTER_BODY, figures: [],
-    boxTitle: 'Travail à remettre', defaultVariant: '', extra: {},
+    boxTitle: 'Travail à remettre', defaultVariant: '', extra: {}, grid: [], gridPrint: true,
     variants: [{ name: 'Rapport', text: 'Remettez votre rapport sur \\textit{Moodle} avant le <<date_remise>>.' }],
   }
 }
@@ -83,6 +84,12 @@ function toMeta(d: Draft): LabMeta {
     figures: d.figures, tags: d.tags.split(',').map((t) => t.trim()).filter(Boolean),
     remettre: { title: d.boxTitle.trim() || 'Travail à remettre', ...(d.defaultVariant ? { default: d.defaultVariant } : {}),
       variants: d.variants.map((v) => ({ name: v.name.trim(), text: v.text })) },
+    ...(d.grid.some((g) => g.criterion.trim()) ? {
+      grille: {
+        criteria: d.grid.filter((g) => g.criterion.trim()).map((g) => ({ criterion: g.criterion.trim(), points: Number(g.points) || 0, ...(g.description?.trim() ? { description: g.description.trim() } : {}) })),
+        ...(d.gridPrint ? {} : { print: false }),
+      },
+    } : {}),
   }
 }
 
@@ -353,6 +360,8 @@ function LabEditor({ draft, edit, courses, config, dirty, busy, setBusy, preview
         </CardBody>
       </Card>
 
+      <GridCard draft={draft} ro={ro} edit={edit} />
+
       <Card>
         <CardHeader title="Aperçu" description="Le PDF tel qu'imprimé, avec un code de session et une date de remise d'essai. Dans l'échéancier, ils viennent du calendrier." />
         <CardBody className="space-y-3">
@@ -380,5 +389,34 @@ function LabEditor({ draft, edit, courses, config, dirty, busy, setBusy, preview
 
       {draft.original_id && !ro && <Button variant="ghost" size="sm" className="text-danger" onClick={onDelete}><Trash2 className="h-4 w-4" />Supprimer ce laboratoire</Button>}
     </div>
+  )
+}
+
+/** The lab's grading grid: printed after the lab (or where \\GrilleEvaluation is), and in the Moodle assignment. */
+function GridCard({ draft, ro, edit }: { draft: Draft; ro: boolean; edit: (p: Partial<Draft>) => void }) {
+  const total = draft.grid.reduce((a, g) => a + (Number(g.points) || 0), 0)
+  const set = (i: number, p: Partial<GridCriterion>) => edit({ grid: draft.grid.map((g, j) => (j === i ? { ...g, ...p } : g)) })
+  return (
+    <Card>
+      <CardHeader title="Grille d'évaluation"
+        description={<>Critères et points, imprimés à la fin du labo (ou à l'endroit de <code className="text-xs">\GrilleEvaluation</code>). Dans le cours Moodle, le devoir est noté sur le total de la grille.</>}
+        action={draft.grid.length > 0 && <Badge tone="primary">Total {String(total).replace('.', ',')} pts</Badge>} />
+      <CardBody className="space-y-2">
+        {draft.grid.map((g, i) => (
+          <div key={i} className="grid grid-cols-12 items-end gap-2">
+            <Field label={i === 0 ? 'Critère' : ''} className="col-span-5"><Input disabled={ro} className="h-8 text-xs" value={g.criterion} placeholder="Tableau des mesures avec incertitudes" aria-label={`Critère ${i + 1}`} onChange={(e) => set(i, { criterion: e.target.value })} /></Field>
+            <Field label={i === 0 ? 'Points' : ''} className="col-span-2"><Input disabled={ro} className="h-8 px-2 text-xs" type="number" min={0} step="0.5" value={g.points} aria-label={`Points du critère ${i + 1}`} onChange={(e) => set(i, { points: Number(e.target.value) })} /></Field>
+            <Field label={i === 0 ? 'Ce qui est attendu (optionnel)' : ''} className="col-span-4"><Input disabled={ro} className="h-8 text-xs" value={g.description ?? ''} aria-label={`Description du critère ${i + 1}`} onChange={(e) => set(i, { description: e.target.value })} /></Field>
+            <div className="col-span-1 flex justify-end">{!ro && <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Retirer le critère ${i + 1}`} onClick={() => edit({ grid: draft.grid.filter((_, j) => j !== i) })}><Trash2 className="h-3.5 w-3.5" /></Button>}</div>
+          </div>
+        ))}
+        {!ro && (
+          <div className="flex flex-wrap items-center gap-4 pt-1">
+            <Button variant="outline" size="sm" onClick={() => edit({ grid: [...draft.grid, { criterion: '', points: 0 }] })}><Plus className="h-4 w-4" />Critère</Button>
+            {draft.grid.length > 0 && <label className="flex items-center gap-2 text-sm"><Switch checked={draft.gridPrint} onChange={(v) => edit({ gridPrint: v })} aria-label="Imprimer la grille avec le labo" />Imprimer la grille avec le labo</label>}
+          </div>
+        )}
+      </CardBody>
+    </Card>
   )
 }

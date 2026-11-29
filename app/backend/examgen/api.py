@@ -439,7 +439,7 @@ def _coverage(L: Library, p) -> dict[str, Any] | None:
             except KeyError:
                 pass
         per_version.append(PC.coverage(info, items))
-    first = per_version[0] if per_version else None
+    first = dict(per_version[0]) if per_version and per_version[0] else None
     if first is not None:
         first["versions"] = per_version
         first["is_final"] = p.exam_def.is_final
