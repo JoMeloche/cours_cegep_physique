@@ -1,7 +1,7 @@
 """The échéancier as an iCalendar file (.ics): class sessions, exams, hand-ins and quiz deadlines.
 
 Students or the teacher import it in Google Agenda, Apple Calendrier, Outlook or Moodle (Calendrier > Importer).
-One file per échéancier, so per group: each group has its own échéancier (A26-g1, A26-g2) and its own events.
+One file per group: pass plan.for_group(code) for a group other than the first. Each group has its own events.
 
     version « etudiant »     what is on the printed échéancier: notions, activity, room, work to hand in, exam matter
     version « enseignant »   the same, plus what only the teacher needs: the generated exam, the lab of the bank and
@@ -75,7 +75,8 @@ def plan_ics(cal: PL.Calendar, plan: PL.CoursePlan, *, quiz_titles: dict[str, st
     group = f" (gr. {plan.group})" if plan.group else ""
 
     def uid(*parts: object) -> str:   # same in both versions: importing one then the other does not duplicate
-        return hashlib.sha1("|".join(map(str, (plan.course, plan.name, *parts))).encode()).hexdigest() + "@examgen"
+        grp = (f"g{plan.group}",) if plan.n_groups > 1 else ()
+        return hashlib.sha1("|".join(map(str, (plan.course, plan.name, *grp, *parts))).encode()).hexdigest() + "@examgen"
 
     def event(key: str, summary: str, desc: str, start: dt.date | dt.datetime, *, end: dt.date | None = None,
               minutes: float = 0, location: str = "", category: str = "") -> None:

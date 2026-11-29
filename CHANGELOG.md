@@ -7,6 +7,24 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté / Added
+- **Agenda (.ics)** (bouton « Agenda » de l'écran Échéancier) : l'échéancier de chaque groupe dans un fichier à
+  importer dans Google Agenda, Apple Calendrier, Outlook ou Moodle. Une heure de début par période de l'horaire
+  (« lundi 13 h, 3 h ») donne des événements à l'heure du cours, avec le local, à l'heure du Québec ; sans heure, des
+  événements « toute la journée ». Chaque séance porte les notions, l'activité, le travail à remettre (labos compris)
+  et, pour un examen, la matière couverte depuis l'examen précédent ; remises et fermetures de quiz ont leurs propres
+  événements. Deux versions : **étudiants** (ce qui est sur l'échéancier imprimé, à partager avec le groupe) et
+  **enseignant** (en plus : l'examen du générateur, le labo de la banque et sa variante de remise, le quiz de
+  préparation). Réimporter un fichier à jour met à jour les mêmes événements. L'export Moodle (.mbz) ajoute la version
+  étudiants en tête de cours (option). Calendar file per group, timed classes, student and teacher versions, in the
+  Moodle backup.
+- **Plusieurs groupes par cours** (écran Échéancier) : un même échéancier sert à tous les groupes d'un cours
+  (ex. 3 groupes de SN1). Les séances, notions, labos, examens et quiz sont communs ; chaque groupe a son horaire de
+  la semaine (jours, durée, local), ses propres jours sans cours au besoin, et donc ses propres dates. Un sélecteur de
+  groupe montre l'échéancier, le PDF, les labos (date de remise) et le calendrier .ics de chaque groupe ; un
+  avertissement signale le groupe à qui il manque des périodes. Les quiz se datent pour chaque groupe et l'export
+  Moodle donne les dates de chaque groupe (dérogations de groupe dans Moodle). Les fichiers d'un seul groupe gardent
+  leur format ; un fichier à plusieurs groupes utilise `groups:`.
+  Several groups per course: shared sessions, per-group weekly schedule and dates; per-group quiz dates in the Moodle export.
 - **Cours Moodle** (bouton « Moodle » de l'écran Échéancier) : tout le cours dans une sauvegarde Moodle (`.mbz`) à
   restaurer (Administration du cours › Restauration). Une section par semaine, « Semaine 3 (31 août – 4 septembre) »,
   avec les séances de la semaine (date, période, local, notions, activité) et un encadré « À faire » (quiz à faire,

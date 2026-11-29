@@ -19,8 +19,8 @@ import { ShareDialog } from '@/components/ShareDialog'
 import { DuplicateDialog, ImportCourseDialog, SharedCoursesDialog } from '@/components/CourseDialogs'
 import { useAuth } from '@/lib/auth'
 import {
-  api, courseExportUrl, courseTarget, type CalendarSummary, type Course, type CoursePlan, type ExamId, type LabSummary, type Meeting,
-  type MeetingKind, type PlanLabUse, type PlanSession, type PlanSummary, type Schedule, type ScheduleRow, type SemesterCalendar, type Weekday,
+  api, courseExportUrl, courseTarget, type CalendarSummary, type Course, type CoursePlan, type DayOff, type ExamId, type LabSummary, type Meeting,
+  type MeetingKind, type PlanGroup, type PlanLabUse, type PlanSession, type PlanSummary, type Schedule, type ScheduleRow, type SemesterCalendar, type Weekday,
 } from '@/lib/api'
 import { cn, examLabel } from '@/lib/utils'
 
@@ -29,6 +29,11 @@ const dayLabel = (d: string) => d.charAt(0).toUpperCase() + d.slice(1)
 const KIND_LABEL: Record<string, string> = { theorie: 'Théorie', labo: 'Labo', final: 'Examen final' }
 const planKey = (p: { course: string; name: string }) => `${p.course}/${p.name}`
 const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean)
+/** The selected group (by its number), or the first one. */
+const groupIndex = (p: CoursePlan, code: string) => Math.max(0, p.groups.findIndex((g) => g.code === code))
+/** Link to the Quiz screen for this échéancier and group. */
+const quizLink = (p: CoursePlan, group: string, extra: string) =>
+  `/quiz?course=${encodeURIComponent(p.course)}&plan=${encodeURIComponent(p.name)}${p.groups.length > 1 && group ? `&group=${encodeURIComponent(group)}` : ''}${extra}`
 
 function blankCalendar(code: string): SemesterCalendar {
   const y = new Date().getFullYear()
@@ -40,6 +45,7 @@ export default function Planner() {
   const [plans, setPlans] = useState<PlanSummary[]>([])
   const [calendars, setCalendars] = useState<CalendarSummary[]>([])
   const [plan, setPlan] = useState<CoursePlan | null>(null)
+  const [group, setGroup] = useState('')
   const [calendar, setCalendar] = useState<SemesterCalendar | null>(null)
   const [dirty, setDirty] = useState<{ plan: boolean; calendar: boolean }>({ plan: false, calendar: false })
   const [schedule, setSchedule] = useState<Schedule | null>(null)
@@ -74,6 +80,7 @@ export default function Planner() {
     try {
       const p = await api.coursePlan(course, name)
       setPlan(p)
+      setGroup(p.groups[0]?.code ?? '')
       setCalendar(await api.calendar(p.calendar).catch(() => null))
       setDirty({ plan: false, calendar: false })
     } catch (e) { toast.error((e as Error).message) }
@@ -104,12 +111,12 @@ export default function Planner() {
     if (!plan) { setSchedule(null); return }
     const n = ++seq.current
     const t = setTimeout(() => {
-      api.schedule(plan, calendar ?? undefined)
+      api.schedule(plan, calendar ?? undefined, group)
         .then((s) => { if (n === seq.current) { setSchedule(s); setScheduleError('') } })
         .catch((e) => { if (n === seq.current) setScheduleError(e.message) })
     }, 250)
     return () => clearTimeout(t)
-  }, [plan, calendar])
+  }, [plan, calendar, group])
 
   const planCourse = plan?.course
   useEffect(() => {
@@ -120,16 +127,16 @@ export default function Planner() {
   async function openLabPdf(lab: string) {
     if (!plan) return
     setLabBusy(lab)
-    try { setLabPdf(await api.planLabPdf(plan, lab, calendar ?? undefined)) } catch (e) { toast.error((e as Error).message) } finally { setLabBusy(null) }
+    try { setLabPdf(await api.planLabPdf(plan, lab, calendar ?? undefined, group)) } catch (e) { toast.error((e as Error).message) } finally { setLabBusy(null) }
   }
 
   async function labsZip() {
     if (!plan) return
     setBusy('zip')
     try {
-      const blob = await api.planLabsZip(plan, calendar ?? undefined)
+      const blob = await api.planLabsZip(plan, calendar ?? undefined, group)
       const a = document.createElement('a')
-      a.href = URL.createObjectURL(blob); a.download = `${plan.course}_${plan.name}_laboratoires.zip`; a.click()
+      a.href = URL.createObjectURL(blob); a.download = `${plan.course}_${plan.name}${groupSuffix}_laboratoires.zip`; a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
   }
@@ -156,7 +163,7 @@ export default function Planner() {
   async function makePdf() {
     if (!plan) return
     setBusy('pdf')
-    try { setPdf((await api.planPdf(plan, calendar ?? undefined)).pdf) } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
+    try { setPdf((await api.planPdf(plan, calendar ?? undefined, group)).pdf) } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
   }
 
   async function removePlan() {
@@ -177,6 +184,7 @@ export default function Planner() {
 
   const isDirty = dirty.plan || dirty.calendar
   const courseInfo = courses.find((c) => c.code === plan?.course)
+  const groupSuffix = plan && plan.groups.length > 1 && group ? `_gr${group}` : ''
 
   return (
     <div>
@@ -198,7 +206,7 @@ export default function Planner() {
             {plan.sessions.some((s) => s.lab) && <Button variant="outline" onClick={labsZip} disabled={busy !== null} title="Tous les laboratoires liés, avec leur numéro, la session et la date de remise">
               {busy === 'zip' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileArchive className="h-4 w-4" />}Labos (ZIP)
             </Button>}
-            <Link to={`/quiz?course=${encodeURIComponent(plan.course)}&plan=${encodeURIComponent(plan.name)}`}>
+            <Link to={quizLink(plan, group, '')}>
               <Button variant="outline"><ListChecks className="h-4 w-4" />Quiz</Button>
             </Link>
             <Button variant="outline" onClick={() => setDialog('duplicate')} disabled={isDirty} title={isDirty ? 'Enregistrez d\'abord' : 'Dupliquer pour une autre session ou un autre groupe'}><CopyPlus className="h-4 w-4" />Dupliquer</Button>
@@ -236,16 +244,17 @@ export default function Planner() {
       ) : (
         <div className="grid gap-6 p-4 sm:p-6 lg:p-8 xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
           <div className="min-w-0 space-y-4">
+            <GroupBar plan={plan} group={group} onGroup={setGroup} edit={editPlan} schedule={schedule} />
             <Segmented aria-label="Section" value={tab} onChange={setTab} className="w-full [&>button]:flex-1"
               options={[{ value: 'sessions', label: `Séances (${plan.sessions.length})` }, { value: 'schedule', label: 'Horaire' }, { value: 'calendar', label: 'Calendrier' }]} />
-            {tab === 'sessions' && <SessionsEditor plan={plan} edit={editPlan} when={whenBySession} exams={courseInfo?.exams ?? []}
+            {tab === 'sessions' && <SessionsEditor plan={plan} group={group} edit={editPlan} when={whenBySession} exams={courseInfo?.exams ?? []}
               labs={labs} labUses={schedule?.labs ?? {}} onLabPdf={openLabPdf} labBusy={labBusy} />}
-            {tab === 'schedule' && <ScheduleEditor plan={plan} edit={editPlan} calendars={calendars} onCalendar={switchCalendar} onDelete={removePlan} />}
+            {tab === 'schedule' && <ScheduleEditor plan={plan} group={group} onGroup={setGroup} edit={editPlan} calendars={calendars} onCalendar={switchCalendar} onDelete={removePlan} />}
             {tab === 'calendar' && (calendar
               ? <CalendarEditor cal={calendar} edit={editCalendar} plans={plans} />
               : <Card><CardBody className="text-sm text-muted-foreground">Calendrier « {plan.calendar} » introuvable. <button className="font-medium text-primary hover:underline cursor-pointer" onClick={() => { setCalendar(blankCalendar(plan.calendar)); setDirty((d) => ({ ...d, calendar: true })) }}>Le créer</button></CardBody></Card>)}
           </div>
-          <PlanPreview plan={plan} schedule={schedule} error={scheduleError} courseLabel={courseInfo?.full_title} onLabPdf={openLabPdf} labBusy={labBusy} />
+          <PlanPreview plan={plan} group={group} schedule={schedule} error={scheduleError} courseLabel={courseInfo?.full_title} onLabPdf={openLabPdf} labBusy={labBusy} />
         </div>
       )}
 
@@ -272,12 +281,12 @@ export default function Planner() {
           title={`${plan.course} · ${plan.name}`} onChanged={refreshLists} />
       )}
 
-      {plan && <MoodleCourseDialog open={dialog === 'moodle'} onOpenChange={(v) => setDialog(v ? 'moodle' : null)} plan={plan}
+      {plan && <MoodleCourseDialog open={dialog === 'moodle'} onOpenChange={(v) => setDialog(v ? 'moodle' : null)} plan={plan} group={group}
         calendar={calendar ?? undefined} dirty={isDirty} />}
-      {plan && <CalendarFileDialog open={dialog === 'ics'} onOpenChange={(v) => setDialog(v ? 'ics' : null)} plan={plan}
+      {plan && <CalendarFileDialog open={dialog === 'ics'} onOpenChange={(v) => setDialog(v ? 'ics' : null)} plan={plan} group={group}
         dirty={isDirty} desktop={desktop} />}
       <Dialog open={!!pdf} onOpenChange={(v) => !v && setPdf(null)} title="Échéancier (PDF)" className="max-w-5xl"
-        description={pdf && <a className="font-medium text-primary hover:underline" href={`/api/previews/${pdf}.pdf`} download={`${plan?.course}_${plan?.name}_echeancier.pdf`}>Télécharger le PDF</a>}>
+        description={pdf && <a className="font-medium text-primary hover:underline" href={`/api/previews/${pdf}.pdf`} download={`${plan?.course}_${plan?.name}${groupSuffix}_echeancier.pdf`}>Télécharger le PDF</a>}>
         {pdf && <PdfView title="Échéancier" url={`/api/previews/${pdf}.pdf`} className="h-[70vh]" />}
       </Dialog>
     </div>
@@ -285,11 +294,11 @@ export default function Planner() {
 }
 
 /* ------------------------------------------------------------------ sessions */
-function SessionsEditor({ plan, edit, when, exams, labs, labUses, onLabPdf, labBusy }: {
-  plan: CoursePlan; edit: (f: (p: CoursePlan) => CoursePlan) => void; when: Map<number, ScheduleRow>; exams: ExamId[]
+function SessionsEditor({ plan, group, edit, when, exams, labs, labUses, onLabPdf, labBusy }: {
+  plan: CoursePlan; group: string; edit: (f: (p: CoursePlan) => CoursePlan) => void; when: Map<number, ScheduleRow>; exams: ExamId[]
   labs: LabSummary[]; labUses: Record<string, PlanLabUse>; onLabPdf: (lab: string) => void; labBusy: string | null
 }) {
-  const kinds = new Set(plan.meetings.map((m) => m.kind))
+  const kinds = new Set(plan.groups.flatMap((g) => g.meetings.map((m) => m.kind)))
   const set = (i: number, s: Partial<PlanSession>) => edit((p) => ({ ...p, sessions: p.sessions.map((x, j) => (j === i ? { ...x, ...s } : x)) }))
   const move = (i: number, d: -1 | 1) => edit((p) => {
     const ss = [...p.sessions]; const j = i + d
@@ -342,9 +351,9 @@ function SessionsEditor({ plan, edit, when, exams, labs, labUses, onLabPdf, labB
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <ListChecks className="h-4 w-4 text-muted-foreground" />
                 {s.quiz
-                  ? <><span>Quiz :</span><Link className="font-medium text-primary hover:underline" to={`/quiz?course=${encodeURIComponent(plan.course)}&plan=${encodeURIComponent(plan.name)}&quiz=${encodeURIComponent(s.quiz)}`}>{s.quiz}</Link>
+                  ? <><span>Quiz :</span><Link className="font-medium text-primary hover:underline" to={quizLink(plan, group, `&quiz=${encodeURIComponent(s.quiz)}`)}>{s.quiz}</Link>
                     <button className="text-xs text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => set(i, { quiz: undefined })}>retirer</button></>
-                  : r && s.kind !== 'final' ? <Link className="text-muted-foreground hover:text-primary" to={`/quiz?course=${encodeURIComponent(plan.course)}&plan=${encodeURIComponent(plan.name)}&session=${i}`}>Créer un quiz de préparation…</Link>
+                  : r && s.kind !== 'final' ? <Link className="text-muted-foreground hover:text-primary" to={quizLink(plan, group, `&session=${i}`)}>Créer un quiz de préparation…</Link>
                   : <span className="text-muted-foreground">Pas de quiz</span>}
               </div>
             </div>
@@ -422,36 +431,111 @@ function IconBtn({ label, children, ...rest }: React.ButtonHTMLAttributes<HTMLBu
   return <button type="button" title={label} aria-label={label} className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30 cursor-pointer" {...rest}>{children}</button>
 }
 
+/* ------------------------------------------------------------------ groups */
+/** The groups of the course: same sessions, each on its own weekly schedule. Picks the group shown everywhere. */
+function GroupBar({ plan, group, onGroup, edit, schedule }: {
+  plan: CoursePlan; group: string; onGroup: (g: string) => void; edit: (f: (p: CoursePlan) => CoursePlan) => void; schedule: Schedule | null
+}) {
+  const cur = groupIndex(plan, group)
+  const warnings = new Map(schedule?.groups?.map((g) => [g.code, g.warnings]) ?? [])
+  function add() {
+    const codes = plan.groups.map((g) => g.code)
+    const first = codes[0] || '1'
+    let n = Number(first) && /^\d+$/.test(first) ? Number(first) + 1 : plan.groups.length + 1
+    while (codes.includes(String(n))) n++
+    const code = /^0\d+$/.test(first) ? String(n).padStart(first.length, '0') : String(n)
+    const base = plan.groups[cur]
+    edit((p) => ({ ...p, groups: [...p.groups.map((g, i) => (i === 0 && !g.code ? { ...g, code: '1' } : g)), { code, meetings: base.meetings.map((m) => ({ ...m })) }] }))
+    onGroup(code)
+    toast.info(`Groupe ${code} ajouté avec l'horaire du groupe ${base.code || '1'} : ajustez ses jours dans l'onglet Horaire.`)
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 rounded-xl border bg-card px-3 py-2">
+      <span className="mr-1 text-sm text-muted-foreground">Groupe{plan.groups.length > 1 ? 's' : ''}</span>
+      {plan.groups.map((g, i) => (
+        <button key={i} type="button" onClick={() => onGroup(g.code)} aria-pressed={i === cur}
+          title={warnings.get(g.code) ? `${warnings.get(g.code)} avertissement(s) pour ce groupe` : undefined}
+          className={cn('inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-sm font-medium cursor-pointer',
+            i === cur ? 'border-primary bg-accent text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
+          {g.code || 'sans numéro'}
+          {!!warnings.get(g.code) && <AlertTriangle className="h-3.5 w-3.5 text-warning" />}
+        </button>
+      ))}
+      <button type="button" onClick={add} title="Un autre groupe du même cours : mêmes séances, autre horaire"
+        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer">
+        <Plus className="h-3.5 w-3.5" />Groupe
+      </button>
+    </div>
+  )
+}
+
 /* ------------------------------------------------------------------ weekly schedule */
-function ScheduleEditor({ plan, edit, calendars, onCalendar, onDelete }: {
-  plan: CoursePlan; edit: (f: (p: CoursePlan) => CoursePlan) => void; calendars: CalendarSummary[]
+function ScheduleEditor({ plan, group, onGroup, edit, calendars, onCalendar, onDelete }: {
+  plan: CoursePlan; group: string; onGroup: (g: string) => void; edit: (f: (p: CoursePlan) => CoursePlan) => void; calendars: CalendarSummary[]
   onCalendar: (code: string) => void; onDelete: () => void
 }) {
-  const setM = (i: number, m: Partial<Meeting>) => edit((p) => ({ ...p, meetings: p.meetings.map((x, j) => (j === i ? { ...x, ...m } : x)) }))
+  const gi = groupIndex(plan, group)
+  const g = plan.groups[gi]
+  const many = plan.groups.length > 1
+  const setG = (f: (g: PlanGroup) => PlanGroup) => edit((p) => ({ ...p, groups: p.groups.map((x, j) => (j === gi ? f(x) : x)) }))
+  const setM = (i: number, m: Partial<Meeting>) => setG((x) => ({ ...x, meetings: x.meetings.map((y, j) => (j === i ? { ...y, ...m } : y)) }))
+  const setOff = (i: number, o: Partial<DayOff>) => setG((x) => ({ ...x, days_off: (x.days_off ?? []).map((y, j) => (j === i ? { ...y, ...o } : y)) }))
+  const codeTaken = many && plan.groups.some((x, j) => j !== gi && x.code === g.code)
+  function removeGroup() {
+    if (!confirm(`Retirer le groupe ${g.code} ? Les séances restent : elles sont communes à tous les groupes.`)) return
+    const next = plan.groups.filter((_, j) => j !== gi)
+    edit((p) => ({ ...p, groups: next }))
+    onGroup(next[0]?.code ?? '')
+  }
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader title="Horaire de la semaine" description="Les jours de cours, leur durée et leur type. Une séance de labo se place sur une période de labo ; elle peut aussi couvrir de la théorie : inscrivez les notions et le laboratoire dans la même séance." />
+        <CardHeader title={many ? `Horaire du groupe ${g.code}` : 'Horaire de la semaine'}
+          description={many
+            ? 'Chaque groupe suit les mêmes séances, dans le même ordre, selon son propre horaire : les dates changent d\'un groupe à l\'autre.'
+            : 'Les jours de cours, leur durée et leur type. Une séance de labo se place sur une période de labo ; elle peut aussi couvrir de la théorie : inscrivez les notions et le laboratoire dans la même séance.'} />
         <CardBody className="space-y-2">
-          {plan.meetings.map((m, i) => (
-            <div key={i} className="grid grid-cols-[1fr_auto] items-end gap-2 sm:grid-cols-[8rem_auto_7rem_5rem_1fr_auto]">
+          {g.meetings.map((m, i) => (
+            <div key={i} className="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-2 border-b pb-3 last-of-type:border-0">
               <Field label="Jour"><Select value={m.day} onChange={(v) => setM(i, { day: v as Weekday })} options={WEEKDAYS.map((d) => ({ value: d, label: dayLabel(d) }))} /></Field>
-              <Field label="Type" className="max-sm:order-3"><Segmented value={m.kind} onChange={(k) => setM(i, { kind: k })} options={[{ value: 'theorie', label: 'Théorie' }, { value: 'labo', label: 'Labo' }]} /></Field>
-              <Field label="Début" className="max-sm:order-4"><Input type="time" step={300} value={m.start ?? ''} onChange={(e) => setM(i, { start: e.target.value || undefined })} /></Field>
-              <Field label="Heures" className="max-sm:order-4"><Input type="number" min={0} max={12} step={0.5} value={m.hours ?? ''} onChange={(e) => setM(i, { hours: e.target.value === '' ? undefined : Number(e.target.value) })} /></Field>
-              <Field label="Local" className="max-sm:order-5"><Input value={m.room ?? ''} onChange={(e) => setM(i, { room: e.target.value })} placeholder="B-202" /></Field>
-              <IconBtn label="Retirer" onClick={() => edit((p) => ({ ...p, meetings: p.meetings.filter((_, j) => j !== i) }))}><X className="h-4 w-4" /></IconBtn>
+              <Field label="Type" className="col-span-2"><Segmented value={m.kind} onChange={(k) => setM(i, { kind: k })} options={[{ value: 'theorie', label: 'Théorie' }, { value: 'labo', label: 'Labo' }]} /></Field>
+              <Field label="Début" className="order-5"><Input type="time" step={300} value={m.start ?? ''} onChange={(e) => setM(i, { start: e.target.value || undefined })} /></Field>
+              <Field label="Heures" className="order-6"><Input type="number" min={0} max={12} step={0.5} value={m.hours ?? ''} onChange={(e) => setM(i, { hours: e.target.value === '' ? undefined : Number(e.target.value) })} /></Field>
+              <Field label="Local" className="order-7"><Input value={m.room ?? ''} onChange={(e) => setM(i, { room: e.target.value })} placeholder="B-202" /></Field>
+              <div className="order-4 pb-1"><IconBtn label="Retirer" onClick={() => setG((x) => ({ ...x, meetings: x.meetings.filter((_, j) => j !== i) }))}><X className="h-4 w-4" /></IconBtn></div>
             </div>
           ))}
-          <Button variant="outline" size="sm" onClick={() => edit((p) => ({ ...p, meetings: [...p.meetings, { day: 'mercredi', kind: 'theorie', hours: 1.5 }] }))}><Plus className="h-4 w-4" />Période</Button>
+          <Button variant="outline" size="sm" onClick={() => setG((x) => ({ ...x, meetings: [...x.meetings, { day: 'mercredi', kind: 'theorie', hours: 1.5 }] }))}><Plus className="h-4 w-4" />Période</Button>
         </CardBody>
       </Card>
       <Card>
-        <CardHeader title="Session et titre" />
+        <CardHeader title={many ? `Groupe ${g.code}` : 'Groupe'} description="Le numéro imprimé sur l'échéancier, et les jours sans cours propres à ce groupe (sortie, absence…) : les congés de toute la session vont dans l'onglet Calendrier." />
+        <CardBody className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Numéro du groupe" hint={codeTaken ? 'Un autre groupe porte déjà ce numéro.' : undefined}>
+              <Input value={g.code} aria-invalid={codeTaken || (many && !g.code)} onChange={(e) => { const v = e.target.value.replace('/', ''); setG((x) => ({ ...x, code: v })); onGroup(v) }} placeholder="2" />
+            </Field>
+            {many && <Field label="Titre propre à ce groupe" hint="Vide : le titre de l'échéancier, avec le groupe."><Input value={g.title ?? ''} onChange={(e) => setG((x) => ({ ...x, title: e.target.value }))} /></Field>}
+          </div>
+          {(g.days_off ?? []).map((o, i) => (
+            <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 border-b pb-3 last-of-type:border-0">
+              <Field label="Pas de cours le"><Input type="date" value={o.date} onChange={(e) => setOff(i, { date: e.target.value })} /></Field>
+              <Field label="Jusqu'au"><Input type="date" value={o.end ?? ''} onChange={(e) => setOff(i, { end: e.target.value || undefined })} /></Field>
+              <Field label="Motif" className="order-4 col-span-2"><Input value={o.label ?? ''} onChange={(e) => setOff(i, { label: e.target.value })} placeholder="Sortie au musée" /></Field>
+              <IconBtn label="Retirer" onClick={() => setG((x) => ({ ...x, days_off: (x.days_off ?? []).filter((_, j) => j !== i) }))}><X className="h-4 w-4" /></IconBtn>
+            </div>
+          ))}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => setG((x) => ({ ...x, days_off: [...(x.days_off ?? []), { date: new Date().toISOString().slice(0, 10), label: '' }] }))}><Plus className="h-4 w-4" />Jour sans cours pour ce groupe</Button>
+            {many && <Button variant="ghost" size="sm" className="text-danger" onClick={removeGroup}><Trash2 className="h-4 w-4" />Retirer ce groupe</Button>}
+          </div>
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHeader title="Session et titre" description={many ? 'Communs à tous les groupes.' : undefined} />
         <CardBody className="grid gap-3 sm:grid-cols-2">
-          <Field label="Calendrier de la session"><Select value={plan.calendar} onChange={onCalendar} options={calendars.filter((c) => !c.error).map((c) => ({ value: c.code, label: c.title ? `${c.code} · ${c.title}` : c.code }))} /></Field>
-          <Field label="Groupe"><Input value={plan.group ?? ''} onChange={(e) => edit((p) => ({ ...p, group: e.target.value }))} /></Field>
-          <Field label="Titre de l'échéancier" className="sm:col-span-2" hint="Vide : « Échéancier — Automne 2026 · Groupe 2 »."><Input value={plan.title ?? ''} onChange={(e) => edit((p) => ({ ...p, title: e.target.value }))} /></Field>
+          <Field label="Calendrier de la session" className="sm:col-span-2"><Select value={plan.calendar} onChange={onCalendar} options={calendars.filter((c) => !c.error).map((c) => ({ value: c.code, label: c.title ? `${c.code} · ${c.title}` : c.code }))} /></Field>
+          <Field label="Titre de l'échéancier" className="sm:col-span-2" hint={many ? 'Vide : « Échéancier — Automne 2026 · Groupe 2 ». Le numéro de chaque groupe est ajouté au titre.' : 'Vide : « Échéancier — Automne 2026 · Groupe 2 ».'}><Input value={plan.title ?? ''} onChange={(e) => edit((p) => ({ ...p, title: e.target.value }))} /></Field>
           <Field label="Ligne sous le titre" className="sm:col-span-2"><Input value={plan.intro ?? ''} onChange={(e) => edit((p) => ({ ...p, intro: e.target.value }))} placeholder="Les numéros de section renvoient au manuel…" /></Field>
         </CardBody>
       </Card>
@@ -508,14 +592,14 @@ function CalendarEditor({ cal, edit, plans }: { cal: SemesterCalendar; edit: (f:
 }
 
 /* ------------------------------------------------------------------ the dated plan */
-function PlanPreview({ plan, schedule, error, courseLabel, onLabPdf, labBusy }: {
-  plan: CoursePlan; schedule: Schedule | null; error: string; courseLabel?: string; onLabPdf: (lab: string) => void; labBusy: string | null
+function PlanPreview({ plan, group, schedule, error, courseLabel, onLabPdf, labBusy }: {
+  plan: CoursePlan; group: string; schedule: Schedule | null; error: string; courseLabel?: string; onLabPdf: (lab: string) => void; labBusy: string | null
 }) {
   return (
     <Card className="min-w-0 self-start xl:sticky xl:top-24">
       <CardHeader
         title={<span className="flex flex-wrap items-center gap-2">Aperçu {schedule && <Badge tone="primary">{schedule.session}</Badge>}</span>}
-        description={`${plan.course}${courseLabel ? ` · ${courseLabel}` : ''}${plan.group ? ` · groupe ${plan.group}` : ''}`}
+        description={`${plan.course}${courseLabel ? ` · ${courseLabel}` : ''}${group ? ` · groupe ${group}` : ''}`}
         action={schedule && <div className="flex gap-1.5 text-xs">
           {(['theorie', 'labo'] as const).filter((k) => schedule.counts[k].slots || schedule.counts[k].sessions).map((k) => (
             <Badge key={k} tone={schedule.counts[k].sessions > schedule.counts[k].slots ? 'danger' : 'default'}>
@@ -557,7 +641,7 @@ function PlanPreview({ plan, schedule, error, courseLabel, onLabPdf, labBusy }: 
                         {r.lab_missing && <div className="text-xs text-danger">Labo introuvable : {r.lab}</div>}
                         {r.due.length > 0 && <div className="text-xs text-muted-foreground">À remettre : {r.due.join(', ')}</div>}
                         {r.due_labs.length > 0 && <div className="text-xs font-medium text-primary">À remettre : {r.due_labs.join(', ')}</div>}
-                        {r.session !== null && plan.sessions[r.session]?.quiz && <Link to={`/quiz?course=${encodeURIComponent(plan.course)}&plan=${encodeURIComponent(plan.name)}&quiz=${encodeURIComponent(plan.sessions[r.session].quiz!)}`} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"><ListChecks className="h-3 w-3" />Quiz de préparation</Link>}
+                        {r.session !== null && plan.sessions[r.session]?.quiz && <Link to={quizLink(plan, group, `&quiz=${encodeURIComponent(plan.sessions[r.session].quiz!)}`)} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"><ListChecks className="h-3 w-3" />Quiz de préparation</Link>}
                         {r.exam != null && <Link to={`/?course=${encodeURIComponent(plan.course)}&exam=${r.exam}&date=${r.date}`} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"><Sparkles className="h-3 w-3" />Générer l'examen</Link>}
                       </td>
                     </>}
@@ -587,21 +671,21 @@ function NewPlanDialog({ open, onOpenChange, courses, calendars, onCreate }: {
     setCal((c) => c || calendars.find((x) => !x.error)?.code || '__new')
   }, [open, courses, calendars])
   const calCode = cal === '__new' ? newCal.trim() : cal
-  const name = `${calCode}${group ? `-g${group}` : ''}`
-  const valid = course && /^[A-Za-z0-9_-]+$/.test(calCode) && /^[A-Za-z0-9_-]*$/.test(group)
+  const name = `${calCode}${group && /^[A-Za-z0-9_-]+$/.test(group) ? `-g${group}` : ''}`
+  const valid = course && /^[A-Za-z0-9_-]+$/.test(calCode) && !group.includes('/')
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Nouvel échéancier" description="Un échéancier par cours, session et groupe. Vous pourrez le dupliquer d'une session à l'autre.">
+    <Dialog open={open} onOpenChange={onOpenChange} title="Nouvel échéancier" description="Un échéancier par cours et session. Ajoutez ensuite les autres groupes du cours dans l'onglet Horaire : ils suivent les mêmes séances, chacun selon son horaire.">
       <div className="space-y-3">
         <Field label="Cours"><Select value={course} onChange={setCourse} options={courses.map((c) => ({ value: c.code, label: c.full_title ? `${c.code} · ${c.full_title}` : c.code }))} /></Field>
         <Field label="Calendrier de la session">
           <Select value={cal} onChange={setCal} options={[...calendars.filter((c) => !c.error).map((c) => ({ value: c.code, label: c.title ? `${c.code} · ${c.title}` : c.code })), { value: '__new', label: 'Nouveau calendrier…' }]} />
         </Field>
         {cal === '__new' && <Field label="Code du nouveau calendrier" hint="Ex. H27 : les congés se règlent ensuite dans l'onglet Calendrier."><Input value={newCal} onChange={(e) => setNewCal(e.target.value.toUpperCase())} placeholder="H27" /></Field>}
-        <Field label="Groupe (facultatif)"><Input value={group} onChange={(e) => setGroup(e.target.value)} placeholder="2" /></Field>
+        <Field label="Premier groupe (facultatif)"><Input value={group} onChange={(e) => setGroup(e.target.value)} placeholder="2" /></Field>
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Annuler</Button>
           <Button disabled={!valid} onClick={() => onCreate(
-            { course, name, calendar: calCode, group, meetings: [{ day: 'lundi', kind: 'theorie', hours: 1.5 }, { day: 'mardi', kind: 'labo', hours: 2 }, { day: 'vendredi', kind: 'theorie', hours: 1.5 }], sessions: [] },
+            { course, name, calendar: calCode, groups: [{ code: group, meetings: [{ day: 'lundi', kind: 'theorie', hours: 1.5 }, { day: 'mardi', kind: 'labo', hours: 2 }, { day: 'vendredi', kind: 'theorie', hours: 1.5 }] }], sessions: [] },
             cal === '__new' ? blankCalendar(calCode) : undefined)}>
             <Plus className="h-4 w-4" />Créer {valid ? name : ''}
           </Button>

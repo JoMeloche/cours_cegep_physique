@@ -99,6 +99,19 @@ def test_each_group_has_its_own_events():
     assert ICS.filename(g2, "enseignant") == "calendrier_203-SN3-RE_A26-g2_gr2_enseignant.ics"
 
 
+def test_one_plan_with_two_groups_gives_two_calendars():
+    p = PL.CoursePlan.from_dict(C, "A26", {"calendar": "A26", "groups": [
+        {"code": "1", "meetings": [{"day": "lundi", "kind": "theorie", "hours": 2, "start": "8:00"}]},
+        {"code": "2", "meetings": [{"day": "mardi", "kind": "theorie", "hours": 2, "start": "10:00"}]}],
+        "sessions": [{"topics": ["Section 1.1"]}]})
+    e1 = events(ICS.plan_ics(_cal(), p.for_group("1")))
+    e2 = events(ICS.plan_ics(_cal(), p.for_group("2")))
+    assert e1[0]["DTSTART;TZID=America/Toronto"] == "20260824T080000"
+    assert e2[0]["DTSTART;TZID=America/Toronto"] == "20260825T100000"
+    assert e1[0]["UID"] != e2[0]["UID"]
+    assert ICS.filename(p.for_group("2")) == "calendrier_203-SN3-RE_A26_gr2.ics"
+
+
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     root = copy_library(tmp_path / "lib")
@@ -110,7 +123,7 @@ def client(tmp_path, monkeypatch):
 
 def test_api_versions_and_moodle_backup(client):
     plan = client.get(f"/api/plans/{C}/{P}").json()
-    plan["meetings"][0]["start"] = "13:00"
+    plan["groups"][0]["meetings"][0]["start"] = "13:00"
     assert client.put(f"/api/plans/{C}/{P}", json=plan).status_code == 200
     r = client.get(f"/api/plans/{C}/{P}/calendar.ics")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/calendar")
