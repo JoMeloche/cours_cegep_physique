@@ -194,12 +194,12 @@ export default function Planner() {
               </>} />
           </div>
           {plan && <>
-            <Link to={`/quiz?course=${encodeURIComponent(plan.course)}&plan=${encodeURIComponent(plan.name)}`}>
-              <Button variant="outline"><ListChecks className="h-4 w-4" />Quiz</Button>
-            </Link>
             {plan.sessions.some((s) => s.lab) && <Button variant="outline" onClick={labsZip} disabled={busy !== null} title="Tous les laboratoires liés, avec leur numéro, la session et la date de remise">
               {busy === 'zip' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileArchive className="h-4 w-4" />}Labos (ZIP)
             </Button>}
+            <Link to={`/quiz?course=${encodeURIComponent(plan.course)}&plan=${encodeURIComponent(plan.name)}`}>
+              <Button variant="outline"><ListChecks className="h-4 w-4" />Quiz</Button>
+            </Link>
             <Button variant="outline" onClick={() => setDialog('duplicate')} disabled={isDirty} title={isDirty ? 'Enregistrez d\'abord' : 'Dupliquer pour une autre session ou un autre groupe'}><CopyPlus className="h-4 w-4" />Dupliquer</Button>
             {auth.sharing && (
               <Button variant="outline" onClick={() => setDialog('share')} title="Partager ce cours avec des collègues">
@@ -333,6 +333,8 @@ function SessionsEditor({ plan, edit, when, exams, labs, labUses, onLabPdf, labB
                 <Field label="À remettre"><Input value={(s.due ?? []).join(', ')} onChange={(e) => set(i, { due: e.target.value.split(',').map((x) => x.trimStart()) })} /></Field>
                 <Field label="Remarque"><Input value={s.note ?? ''} onChange={(e) => set(i, { note: e.target.value })} /></Field>
               </div>
+              {(s.kind === 'labo' || s.lab) && <LabLink s={s} i={i} set={set} labs={labs} use={s.lab ? labUses[s.lab] : undefined}
+                first={!s.lab || plan.sessions.findIndex((x) => x.lab === s.lab) === i} onLabPdf={onLabPdf} busy={labBusy === s.lab} />}
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <ListChecks className="h-4 w-4 text-muted-foreground" />
                 {s.quiz
@@ -341,8 +343,6 @@ function SessionsEditor({ plan, edit, when, exams, labs, labUses, onLabPdf, labB
                   : r && s.kind !== 'final' ? <Link className="text-muted-foreground hover:text-primary" to={`/quiz?course=${encodeURIComponent(plan.course)}&plan=${encodeURIComponent(plan.name)}&session=${i}`}>Créer un quiz de préparation…</Link>
                   : <span className="text-muted-foreground">Pas de quiz</span>}
               </div>
-              {(s.kind === 'labo' || s.lab) && <LabLink s={s} i={i} set={set} labs={labs} use={s.lab ? labUses[s.lab] : undefined}
-                first={!s.lab || plan.sessions.findIndex((x) => x.lab === s.lab) === i} onLabPdf={onLabPdf} busy={labBusy === s.lab} />}
             </div>
           </Card>
         )
@@ -551,8 +551,8 @@ function PlanPreview({ plan, schedule, error, courseLabel, onLabPdf, labBusy }: 
                           {labBusy === r.lab ? <Loader2 className="h-3 w-3 animate-spin" /> : <FlaskConical className="h-3 w-3" />}PDF du labo</button>}
                         {r.lab_missing && <div className="text-xs text-danger">Labo introuvable : {r.lab}</div>}
                         {r.due.length > 0 && <div className="text-xs text-muted-foreground">À remettre : {r.due.join(', ')}</div>}
-                        {r.session !== null && plan.sessions[r.session]?.quiz && <Link to={`/quiz?course=${encodeURIComponent(plan.course)}&plan=${encodeURIComponent(plan.name)}&quiz=${encodeURIComponent(plan.sessions[r.session].quiz!)}`} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"><ListChecks className="h-3 w-3" />Quiz de préparation</Link>}
                         {r.due_labs.length > 0 && <div className="text-xs font-medium text-primary">À remettre : {r.due_labs.join(', ')}</div>}
+                        {r.session !== null && plan.sessions[r.session]?.quiz && <Link to={`/quiz?course=${encodeURIComponent(plan.course)}&plan=${encodeURIComponent(plan.name)}&quiz=${encodeURIComponent(plan.sessions[r.session].quiz!)}`} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"><ListChecks className="h-3 w-3" />Quiz de préparation</Link>}
                         {r.exam != null && <Link to={`/?course=${encodeURIComponent(plan.course)}&exam=${r.exam}&date=${r.date}`} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"><Sparkles className="h-3 w-3" />Générer l'examen</Link>}
                       </td>
                     </>}
