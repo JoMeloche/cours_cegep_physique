@@ -6,6 +6,8 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [2.1.0] - 2026-11-29
+
 ### Ajouté / Added
 - **Diapositives de chaque cours** (écran Échéancier, « Ajouter les diapositives » sous chaque séance) : téléversez le
   PowerPoint (.pptx, .ppt, .odp, .key) d'une séance ; l'application le convertit en PDF avec LibreOffice. Sans
@@ -18,10 +20,6 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   cours. Sur un serveur, `EXAMGEN_PUBLIC_URL` donne l'adresse que les étudiants utilisent ; l'application de bureau
   ne met pas de lien étudiant (adresse locale), les PDF passent par Moodle. Class slides: upload a PowerPoint per
   session, auto-converted to PDF (or upload the PDF); teacher views link the PowerPoint, student outputs the PDF.
-
-## [2.1.0] - 2026-11-29
-
-### Ajouté / Added
 - **Numéro de tirage** (écran Générer) : le numéro qui décide des questions et des valeurs est affiché en gros, se
   copie en un clic et s'explique sans jargon (« même numéro = même examen »). Il est imprimé sur les solutionnaires et
   la clé de correction ; un champ permet de le retaper pour refaire un examen. Numéros à six chiffres.

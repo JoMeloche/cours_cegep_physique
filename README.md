@@ -100,6 +100,10 @@ plan de cours, ses labos, ses quiz, ses examens et sa banque de questions. Le me
   sinon, des événements d'une journée. Chaque événement liste les notions, l'activité, le travail à remettre, la note
   et, pour un examen, la matière couverte ; remises et fermetures de quiz ont leurs propres événements. S'importe dans
   Google Agenda, Apple Calendrier, Outlook et Moodle ; réimporter un fichier modifié met à jour les mêmes événements.
+- **Diapositives de chaque cours** : téléversez le PowerPoint d'une séance (.pptx, .odp, .key…), l'application en fait
+  un PDF avec LibreOffice (ou téléversez le PDF). Les versions enseignant (application, agenda, PDF enseignant) pointent
+  vers le PowerPoint ; les étudiants (PDF de l'échéancier, agenda étudiants, cours Moodle) ne reçoivent que le PDF, par
+  un lien public signé. Sur un serveur, `EXAMGEN_PUBLIC_URL` donne l'adresse utilisée par les étudiants.
 - **Dupliquer** un échéancier pour une autre session ou un autre groupe.
 - **Plusieurs groupes par cours** : un même échéancier sert à tous les groupes (ex. 3 groupes de SN1). Séances,
   notions, labos, examens et quiz sont communs ; chaque groupe a son horaire de la semaine, ses locaux, ses jours sans
@@ -289,6 +293,7 @@ est décrit dans [docs/question_format.md](docs/question_format.md). Vous avez d
 | `calendars/<session>.yaml` | Calendrier d'une session : congés, journées échangées, examens finaux |
 | `echeanciers/<cours>/` | Échéanciers d'un cours, par session (un fichier peut contenir plusieurs groupes) |
 | `labs/<cours>/` | Banque de laboratoires |
+| `slides/<cours>/` | Diapositives des séances (PowerPoint et PDF) |
 | `plans_de_cours/<cours>.yaml` | Plans de cours |
 | `formulas/<cours>.tex` | Aide-mémoires imprimés à la fin des copies |
 | `config.yaml` | Configuration de départ (sans établissement ni professeur) |
@@ -357,6 +362,8 @@ cours), *Contenu* (Laboratoires, Quiz), *Évaluations* (Générer un examen, Exa
   weekly schedule (days, length, lecture or lab, room); ordered sessions that each get a date.
 - Live preview that flags extra sessions and free periods; PDF; an exam session opens the exam screen pre-filled.
   Duplicate a schedule for another semester or group.
+- 🖼️ **Class slides**: upload a PowerPoint per session, converted to PDF with LibreOffice (or upload the PDF); teacher
+  views link the PowerPoint, students only get the PDF through a signed public link (`EXAMGEN_PUBLIC_URL` on a server).
 - 📆 **Calendar (`.ics`)**: the **Agenda** button gives one file per group, in a student and a teacher version. Timed
   events in Québec time with the room when periods have a start time, all-day events otherwise; topics, activity,
   hand-ins, notes and exam coverage in each event, plus hand-in and quiz-closing events. Imports into Google, Apple,
