@@ -7,6 +7,16 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté / Added
+- **Agenda (.ics)** (bouton « Agenda » de l'écran Échéancier) : l'échéancier de chaque groupe dans un fichier à
+  importer dans Google Agenda, Apple Calendrier, Outlook ou Moodle. Une heure de début par période de l'horaire
+  (« lundi 13 h, 3 h ») donne des événements à l'heure du cours, avec le local, à l'heure du Québec ; sans heure, des
+  événements « toute la journée ». Chaque séance porte les notions, l'activité, le travail à remettre (labos compris)
+  et, pour un examen, la matière couverte depuis l'examen précédent ; remises et fermetures de quiz ont leurs propres
+  événements. Deux versions : **étudiants** (ce qui est sur l'échéancier imprimé, à partager avec le groupe) et
+  **enseignant** (en plus : l'examen du générateur, le labo de la banque et sa variante de remise, le quiz de
+  préparation). Réimporter un fichier à jour met à jour les mêmes événements. L'export Moodle (.mbz) ajoute la version
+  étudiants en tête de cours (option). Calendar file per group, timed classes, student and teacher versions, in the
+  Moodle backup.
 - **Plusieurs groupes par cours** (écran Échéancier) : un même échéancier sert à tous les groupes d'un cours
   (ex. 3 groupes de SN1). Les séances, notions, labos, examens et quiz sont communs ; chaque groupe a son horaire de
   la semaine (jours, durée, local), ses propres jours sans cours au besoin, et donc ses propres dates. Un sélecteur de

@@ -12,7 +12,7 @@ import {
 const STORE = 'examgen.moodleCourse'
 
 function loadOptions(): MoodleCourseOptions {
-  const d: MoodleCourseOptions = { layout: 'themes', newest_first: true, reveal_weeks: false, due_time: '23:59', hand_in_assignments: true }
+  const d: MoodleCourseOptions = { layout: 'themes', newest_first: true, reveal_weeks: false, due_time: '23:59', hand_in_assignments: true, calendar_file: true }
   try { return { ...d, ...JSON.parse(localStorage.getItem(STORE) || '{}') } } catch { return d }
 }
 
@@ -64,6 +64,10 @@ export function MoodleCourseDialog({ open, onOpenChange, plan, calendar, dirty, 
           <label className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm">
             <span>Devoir pour chaque « À remettre »<span className="block text-xs text-muted-foreground">En plus des travaux de labo</span></span>
             <Switch checked={!!o.hand_in_assignments} onChange={(v) => set({ hand_in_assignments: v })} aria-label="Devoir pour chaque remise" />
+          </label>
+          <label className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm">
+            <span>Calendrier .ics pour les étudiants<span className="block text-xs text-muted-foreground">À importer dans Google Agenda, Apple ou Outlook</span></span>
+            <Switch checked={o.calendar_file !== false} onChange={(v) => set({ calendar_file: v })} aria-label="Calendrier .ics pour les étudiants" />
           </label>
           <Field label="Heure limite des remises" hint="Sauf si l'encadré du labo donne l'heure (« à 8 h 10 »)">
             <Input type="time" value={o.due_time ?? '23:59'} onChange={(e) => set({ due_time: e.target.value })} />
