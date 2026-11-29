@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
   AlertTriangle, ArrowDown, ArrowUp, CalendarDays, Copy, CopyPlus, Download, ExternalLink, FileArchive, FileDown, FileUp, FlaskConical,
@@ -70,11 +70,17 @@ export default function Planner() {
     return ps
   }
 
+  const location = useLocation()
   useEffect(() => {
     Promise.all([api.courses(), refreshLists()]).then(([cs, ps]) => {
       setCourses(cs)
-      const first = ps.find((p) => !p.error)
+      // opened from the home page: /echeancier?course=203-SN3-RE[&plan=A26-g2]
+      const q = new URLSearchParams(location.search)
+      const ok = ps.filter((p) => !p.error)
+      const first = ok.find((p) => p.course === q.get('course') && (!q.get('plan') || p.name === q.get('plan')))
+        ?? (q.get('course') ? undefined : ok[0])
       if (first) open(first.course, first.name)
+      else if (q.get('course')) setNewOpen(true)
     }).catch((e) => toast.error(e.message))
   }, [])
 
@@ -271,6 +277,7 @@ export default function Planner() {
       )}
 
       <NewPlanDialog open={newOpen} onOpenChange={setNewOpen} courses={courses} calendars={calendars} teachers={teachers}
+        initialCourse={new URLSearchParams(location.search).get('course') ?? undefined}
         onCreate={async (p, cal) => {
           try {
             if (cal) await api.saveCalendar(cal)
@@ -659,7 +666,7 @@ function PlanPreview({ plan, group, schedule, error, courseLabel, onLabPdf, labB
                         {r.due.length > 0 && <div className="text-xs text-muted-foreground">À remettre : {r.due.join(', ')}</div>}
                         {r.due_labs.length > 0 && <div className="text-xs font-medium text-primary">À remettre : {r.due_labs.join(', ')}</div>}
                         {r.session !== null && plan.sessions[r.session]?.quiz && <Link to={quizLink(plan, group, `&quiz=${encodeURIComponent(plan.sessions[r.session].quiz!)}`)} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"><ListChecks className="h-3 w-3" />Quiz de préparation</Link>}
-                        {r.exam != null && <Link to={`/?course=${encodeURIComponent(plan.course)}&exam=${r.exam}&date=${r.date}`} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"><Sparkles className="h-3 w-3" />Générer l'examen</Link>}
+                        {r.exam != null && <Link to={`/examens?course=${encodeURIComponent(plan.course)}&exam=${r.exam}&date=${r.date}`} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"><Sparkles className="h-3 w-3" />Générer l'examen</Link>}
                       </td>
                     </>}
                 </tr>
@@ -674,7 +681,8 @@ function PlanPreview({ plan, group, schedule, error, courseLabel, onLabPdf, labB
 }
 
 /* ------------------------------------------------------------------ new plan */
-function NewPlanDialog({ open, onOpenChange, courses, calendars, teachers, onCreate }: {
+function NewPlanDialog({ open, onOpenChange, courses, calendars, teachers, onCreate, initialCourse }: {
+  initialCourse?: string
   open: boolean; onOpenChange: (v: boolean) => void; courses: Course[]; calendars: CalendarSummary[]; teachers: { list: string[]; default: string }
   onCreate: (p: CoursePlan, newCalendar?: SemesterCalendar) => void
 }) {
@@ -686,9 +694,9 @@ function NewPlanDialog({ open, onOpenChange, courses, calendars, teachers, onCre
   useEffect(() => {
     if (!open) return
     setTeacher((t) => t || teachers.default)
-    setCourse((c) => c || courses[0]?.code || '')
+    setCourse((c) => c || (initialCourse && courses.some((x) => x.code === initialCourse) ? initialCourse : courses[0]?.code) || '')
     setCal((c) => c || calendars.find((x) => !x.error)?.code || '__new')
-  }, [open, courses, calendars])
+  }, [open, courses, calendars]) // eslint-disable-line react-hooks/exhaustive-deps
   const calCode = cal === '__new' ? newCal.trim() : cal
   const name = `${calCode}${group && /^[A-Za-z0-9_-]+$/.test(group) ? `-g${group}` : ''}`
   const valid = course && /^[A-Za-z0-9_-]+$/.test(calCode) && !group.includes('/')

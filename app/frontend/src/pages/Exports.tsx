@@ -87,7 +87,7 @@ export default function Exports() {
               <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-accent text-primary"><FileText className="h-7 w-7" /></div>
               <h2 className="text-lg font-semibold">Aucun examen pour l'instant</h2>
               <p className="mt-2 text-sm text-muted-foreground">Les examens que vous exportez dans l'écran Générer apparaissent ici, avec leurs solutionnaires.</p>
-              <Link to="/" className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90">
+              <Link to="/examens" className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90">
                 <Sparkles className="h-4 w-4" />Générer un examen
               </Link>
             </div>
@@ -105,7 +105,7 @@ export default function Exports() {
                 action={<div className="flex flex-wrap justify-end gap-2">
                   {(e.records ?? []).map((r) => (
                     <Button key={String(r.makeup)} size="sm" variant="outline" title={`Rouvrir dans Générer avec le numéro de tirage ${r.seed} et les mêmes réglages`}
-                      onClick={() => navigate('/', { state: { request: { ...r.request, seed: r.seed } } })}>
+                      onClick={() => navigate('/examens', { state: { request: { ...r.request, seed: r.seed } } })}>
                       <RotateCcw className="h-3.5 w-3.5" />{r.makeup ? 'Refaire la reprise' : 'Refaire'}
                     </Button>
                   ))}
