@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { shareApi, type Person, type Share } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
-/** Share one question (target = its id) or the whole bank (target = '*'). */
+/** Share one question (target = its id), the whole bank (target = '*') or a course (target = 'cours:<course>/<name>'). */
 export function ShareDialog({ target, title, open, onOpenChange, onChanged }: {
   target: string; title: string; open: boolean; onOpenChange: (v: boolean) => void; onChanged?: () => void
 }) {
@@ -30,7 +30,7 @@ export function ShareDialog({ target, title, open, onOpenChange, onChanged }: {
   }, [open, target])
 
   const current = shares?.find((s) => s.target === target)
-  const whole = target !== '*' ? shares?.find((s) => s.target === '*') : undefined
+  const whole = target !== '*' && !target.includes(':') ? shares?.find((s) => s.target === '*') : undefined
   const shown = useMemo(() => {
     const f = filter.trim().toLowerCase()
     return f ? people.filter((p) => (p.name + ' ' + p.email).toLowerCase().includes(f)) : people
@@ -54,7 +54,9 @@ export function ShareDialog({ target, title, open, onOpenChange, onChanged }: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={target === '*' ? 'Partager toute ma banque' : `Partager « ${title} »`}
-      description="Les personnes choisies voient la question en lecture seule, peuvent la copier dans leur banque et l'utiliser dans leurs examens.">
+      description={target.startsWith('cours:')
+        ? "Les personnes choisies voient votre échéancier, son calendrier, vos structures d'examen, les questions, labos et quiz du cours, et peuvent tout copier dans leur banque pour l'adapter. Vos fichiers ne changent pas."
+        : "Les personnes choisies voient la question en lecture seule, peuvent la copier dans leur banque et l'utiliser dans leurs examens."}>
       {!shares ? <div className="py-10 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" /></div> : (
         <div className="space-y-4">
           {whole && (

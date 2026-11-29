@@ -222,6 +222,7 @@ class Session:
     due: list[str] = field(default_factory=list)   # what students hand in at this session
     exam: int | str | None = None  # links the session to the exam generator (1, 2, …, "final")
     note: str = ""
+    extra: dict[str, Any] = field(default_factory=dict)  # other keys (lab, quiz, …), kept as they are
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "Session":
@@ -240,8 +241,9 @@ class Session:
                 raise PlanError(str(exc)) from exc
         else:
             exam = None
+        extra = {k: v for k, v in d.items() if k not in _SESSION_KEYS and isinstance(k, str)}
         return cls(kind, _text_list(d.get("topics")), str(d.get("activity") or "").strip(),
-                   _text_list(d.get("due")), exam, str(d.get("note") or "").strip())
+                   _text_list(d.get("due")), exam, str(d.get("note") or "").strip(), extra)
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {"kind": self.kind}
@@ -255,7 +257,11 @@ class Session:
             out["exam"] = self.exam
         if self.note:
             out["note"] = self.note
+        out.update(self.extra)
         return out
+
+
+_SESSION_KEYS = {"kind", "topics", "activity", "due", "exam", "note"}
 
 
 @dataclass
