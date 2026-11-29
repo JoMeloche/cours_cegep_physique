@@ -84,7 +84,7 @@ def test_plan_and_export(client):
     assert item["course"] == ex["course"] == "203-SN3-RE" and item["n_versions"] == 2 and item["date"] == "2026-09-28"
     import io
     import zipfile
-    for which, n in (("all", 4), ("exams", 2), ("solutions", 2)):
+    for which, n in (("all", 5), ("exams", 2), ("solutions", 3)):  # + the answer key
         r = client.get(f"/api/exports/{ex['course']}/{ex['name']}.zip", params={"which": which})
         assert r.status_code == 200 and r.headers["content-type"] == "application/zip"
         assert len(zipfile.ZipFile(io.BytesIO(r.content)).namelist()) == n
