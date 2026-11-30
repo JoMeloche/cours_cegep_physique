@@ -1,0 +1,15 @@
+title: Masse des produits d'une fusion
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'L''énergie libérée provient du défaut de masse : $Q = (m_{\text{réactifs}} - m_{\text{produits}})c^2 > 0$.'
+choices:
+- Plus grande que celle des réactifs
+- Égale à celle des réactifs
+- Plus petite que celle des réactifs
+- Nulle

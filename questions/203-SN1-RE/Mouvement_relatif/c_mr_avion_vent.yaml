@@ -1,0 +1,15 @@
+title: Avion qui fait l'aller-retour avec le vent
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$t = \frac{d}{v+u} + \frac{d}{v-u} = \frac{2dv}{v^2-u^2} > \frac{2d}{v}$ : on perd plus de temps contre le vent qu''on en gagne avec lui.'
+choices:
+- Plus courte
+- Plus longue
+- La même
+- Plus courte ou plus longue selon le sens du vent

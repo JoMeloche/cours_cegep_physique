@@ -1,0 +1,19 @@
+title: Bateau qui traverse une rivière
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+variables:
+  vb: {type: decimal, min: 2.0, max: 6.0, step: 0.1, unit: m/s, label: Vitesse du bateau par rapport à l'eau}
+  vc: {type: decimal, min: 0.5, max: 1.8, step: 0.1, unit: m/s, label: Vitesse du courant}
+  L: {type: integer, min: 50, max: 300, step: 10, unit: m, label: Largeur de la rivière}
+constraints:
+- vc < 0.8*vb
+solution:
+  mode: manual
+  parts:
+    a: {expr: L/vb, unit: s, label: Durée (cap perpendiculaire)}
+    b: {expr: vc*L/vb, unit: m, label: Déportation}
+    c: {expr: deg(asin(vc/vb)), unit: °, label: Angle pour arriver en face}
+    d: {expr: L/sqrt(vb**2-vc**2), unit: s, label: Durée en arrivant en face}

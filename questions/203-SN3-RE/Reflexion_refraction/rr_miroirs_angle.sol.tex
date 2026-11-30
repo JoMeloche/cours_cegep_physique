@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Réflexion sur M1}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} angle avec la surface $= \ang{\v{th}}$ ; variable recherchée : angle du rayon réfléchi avec M1
+    \item \textbf{Équations pertinentes :}
+    \[ \theta_r = \theta_i \quad\text{(loi de la réflexion)} \]
+    \item \textbf{Isolation de la variable recherchée :} l'angle avec la surface est aussi conservé.
+    \item \textbf{Résolution numérique :}
+    \[ \beta_1 = \ang{\v{th}} \]
+    \item \textbf{Réponse :} Le rayon réfléchi fait \textbf{\ang{\v{th}}} avec M1.
+\end{enumerate}
+\subsubsection*{Question b) Incidence sur M2}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} triangle formé par les deux miroirs et le rayon ; variable recherchée : $\beta_2$
+    \item \textbf{Équations pertinentes :}
+    \[ \beta_1 + \beta_2 + (\ang{180} - \alpha) = \ang{180} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \beta_2 = \alpha - \beta_1 \]
+    \item \textbf{Résolution numérique :}
+    \[ \beta_2 = \ang{\v{a}} - \ang{\v{th}} = \ang{\fpeval{\v{a}-\v{th}}} \]
+    \item \textbf{Réponse :} Le rayon fait $\mathbf{\ang{\fpeval{\v{a}-\v{th}}}}$ avec M2.
+\end{enumerate}
+\subsubsection*{Question c) Déviation totale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} chaque réflexion dévie le rayon de $\ang{180} - 2\beta$ ; variable recherchée : $\delta$
+    \item \textbf{Équations pertinentes :}
+    \[ \delta = (\ang{180} - 2\beta_1) + (\ang{180} - 2\beta_2) \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \delta = \ang{360} - 2(\beta_1+\beta_2) = \ang{360} - 2\alpha \]
+    \item \textbf{Résolution numérique :}
+    \[ \delta = \ang{360} - 2\cdot\ang{\v{a}} = \ang{\fpeval{360-2*\v{a}}} \]
+    \item \textbf{Réponse :} $\delta = \mathbf{\ang{\fpeval{360-2*\v{a}}}}$ : elle ne dépend pas de l'angle d'incidence.
+\end{enumerate}

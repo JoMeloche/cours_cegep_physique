@@ -1,0 +1,15 @@
+title: Image dans un miroir convexe
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Pour un miroir convexe ($f < 0$), l''image d''un objet réel est toujours virtuelle, droite et plus petite : d''où son usage comme rétroviseur.'
+choices:
+- Réelle, inversée et agrandie
+- Virtuelle, droite et réduite
+- Réelle, droite et réduite
+- Virtuelle, inversée et agrandie

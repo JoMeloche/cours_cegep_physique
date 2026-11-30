@@ -1,0 +1,21 @@
+title: Système de deux lentilles convergentes
+type: developpement
+points: 20
+time_min: 15
+difficulty: 4
+figures: []
+variables:
+  f1: {type: integer, min: 5, max: 20, step: 1, unit: cm, label: Focale de la lentille 1}
+  f2: {type: integer, min: 5, max: 20, step: 1, unit: cm, label: Focale de la lentille 2}
+  do: {type: integer, min: 15, max: 60, step: 1, unit: cm, label: Distance de l'objet}
+  D: {type: integer, min: 30, max: 80, step: 2, unit: cm, label: Distance entre les lentilles}
+constraints:
+- do > 1.4*f1
+- abs(D - 1/(1/f1 - 1/do) - f2) > 3
+- D - 1/(1/f1 - 1/do) > 2
+solution:
+  mode: manual
+  parts:
+    a: {expr: 1/(1/f1 - 1/do), unit: cm, label: Image intermédiaire}
+    b: {expr: 1/(1/f2 - 1/(D - 1/(1/f1 - 1/do))), unit: cm, label: Image finale (par rapport à L2)}
+    c: {expr: (1/(1/f1 - 1/do)/do)*(1/(1/f2 - 1/(D - 1/(1/f1 - 1/do)))/(D - 1/(1/f1 - 1/do))), unit: '', label: Grandissement total}

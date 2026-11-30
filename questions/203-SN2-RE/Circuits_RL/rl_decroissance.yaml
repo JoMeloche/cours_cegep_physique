@@ -1,0 +1,17 @@
+title: Décroissance du courant dans un circuit RL
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  I0: {type: decimal, min: 0.5, max: 4.0, step: 0.1, unit: A, label: Courant initial}
+  R: {type: integer, min: 10, max: 200, step: 10, unit: \ohm, label: Résistance}
+  L: {type: decimal, min: 0.1, max: 2.0, step: 0.1, unit: H, label: Inductance}
+  f: {type: integer, min: 10, max: 50, step: 5, unit: '%', label: Fraction restante}
+solution:
+  mode: manual
+  parts:
+    a: {expr: L/R, unit: s, label: Constante de temps}
+    b: {expr: L/R*log(100/f), unit: s, label: Temps pour atteindre la fraction}
+    c: {expr: 0.5*L*I0**2, unit: J, label: Énergie dissipée au total}

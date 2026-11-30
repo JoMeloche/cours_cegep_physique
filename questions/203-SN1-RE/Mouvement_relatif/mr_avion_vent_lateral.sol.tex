@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Cap de l'avion}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_{a/\text{air}} = \qty{\v{va}}{km/h}$, $v_{\text{air/sol}} = \qty{\v{vv}}{km/h}$ vers l'est ; variable recherchée : $\theta$
+    \item \textbf{Équations pertinentes :}
+    \[ \vec v_{a/\text{sol}} = \vec v_{a/\text{air}} + \vec v_{\text{air/sol}} \qquad v_{a/\text{air}}\sin\theta = v_{\text{vent}} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \theta = \arcsin\frac{v_{\text{vent}}}{v_{a/\text{air}}} \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta = \arcsin\frac{\num{\v{vv}}}{\num{\v{va}}} = \ang{\fpeval{round(asind(\v{vv}/\v{va}),1)}} \]
+    \item \textbf{Réponse :} Le pilote doit viser $\mathbf{\ang{\fpeval{round(asind(\v{vv}/\v{va}),1)}}}$ \textbf{à l'ouest du nord}.
+\end{enumerate}
+\subsubsection*{Question b) Vitesse par rapport au sol}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} composante nord ; variable recherchée : $v_{a/\text{sol}}$
+    \item \textbf{Équations pertinentes :}
+    \[ v_{a/\text{sol}} = \sqrt{v_{a/\text{air}}^2 - v_{\text{vent}}^2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v_{a/\text{sol}} = \sqrt{\num{\v{va}}^2 - \num{\v{vv}}^2} = \Res{sqrt(\v{va}^2-\v{vv}^2)}{km/h} \]
+    \item \textbf{Réponse :} $v_{a/\text{sol}} = \mathbf{\Res{sqrt(\v{va}^2-\v{vv}^2)}{km/h}}$ vers le nord.
+\end{enumerate}
+\subsubsection*{Question c) Durée du vol}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d = \qty{\v{d}}{km}$ ; variable recherchée : $t$
+    \item \textbf{Équations pertinentes :}
+    \[ t = \frac{d}{v_{a/\text{sol}}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{\num{\v{d}}}{\Val{sqrt(\v{va}^2-\v{vv}^2)}} = \Res{\v{d}/sqrt(\v{va}^2-\v{vv}^2)}{h} \]
+    \item \textbf{Réponse :} $t = \mathbf{\Res{\v{d}/sqrt(\v{va}^2-\v{vv}^2)}{h}}$ (\Res{60*\v{d}/sqrt(\v{va}^2-\v{vv}^2)}{min}).
+\end{enumerate}

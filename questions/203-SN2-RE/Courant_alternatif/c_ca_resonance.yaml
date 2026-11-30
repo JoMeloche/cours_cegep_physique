@@ -1,0 +1,15 @@
+title: Circuit RLC série à la résonance
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'À $\omega_0 = 1/\sqrt{LC}$, les réactances s''annulent : $Z = R$ est minimale, donc $I$ est maximal et en phase.'
+choices:
+- Le courant est minimal
+- $X_L = X_C$ et le courant est maximal, en phase avec la tension
+- La tension aux bornes de la résistance est nulle
+- L'impédance est maximale

@@ -1,0 +1,15 @@
+title: Balle lâchée dans un train
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Pour le passager, la chute est verticale. Pour l''observateur au sol, la balle a aussi la vitesse horizontale du train : MRU horizontal + chute libre, donc une parabole.'
+choices:
+- Une droite verticale
+- Une parabole
+- Une droite oblique
+- Un arc de cercle

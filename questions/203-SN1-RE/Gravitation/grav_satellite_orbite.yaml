@@ -1,0 +1,15 @@
+title: Satellite en orbite circulaire autour de la Terre
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  h: {type: integer, min: 300, max: 2000, step: 50, unit: km, si: 1000, label: Altitude}
+  m: {type: integer, min: 200, max: 3000, step: 100, unit: kg, label: Masse du satellite}
+solution:
+  mode: manual
+  parts:
+    a: {expr: sqrt(6.67e-11*5.97e24/(6.37e6+h)), unit: m/s, label: Vitesse orbitale}
+    b: {expr: 2*pi*(6.37e6+h)/sqrt(6.67e-11*5.97e24/(6.37e6+h)), unit: s, label: Période}
+    c: {expr: -6.67e-11*5.97e24*m/(2*(6.37e6+h)), unit: J, label: Énergie mécanique}

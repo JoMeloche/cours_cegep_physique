@@ -1,0 +1,15 @@
+title: Longueur d'onde d'une balle et d'un électron
+type: developpement
+points: 15
+time_min: 10
+difficulty: 1
+figures: []
+variables:
+  m: {type: integer, min: 50, max: 200, step: 5, unit: g, si: 0.001, label: Masse de la balle}
+  v: {type: integer, min: 10, max: 50, step: 1, unit: m/s, label: Vitesse}
+solution:
+  mode: manual
+  parts:
+    a: {expr: m*v, unit: kg*m/s, label: Quantité de mouvement de la balle}
+    b: {expr: 6.626e-34/(m*v), unit: m, label: Longueur d'onde de la balle}
+    c: {expr: 6.626e-34/(9.109e-31*v), unit: m, label: Longueur d'onde d'un électron}

@@ -1,0 +1,44 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Facteur de Lorentz}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $K = e\Delta V = \qty{\v{V}}{keV}$, $mc^2 = \qty{511}{keV}$ ; variable recherchée : $\gamma$
+    \item \textbf{Équations pertinentes :}
+    \[ K = (\gamma - 1)mc^2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \gamma = 1 + \frac{K}{mc^2} \]
+    \item \textbf{Résolution numérique :}
+    \[ \gamma = 1 + \frac{\num{\v{V}}}{\num{511}} = \Val{1 + \v{V}/511} \]
+    \item \textbf{Réponse :} $\gamma = \mathbf{\Val{1 + \v{V}/511}}$.
+\end{enumerate}
+\subsubsection*{Question b) Vitesse relativiste}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\gamma$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :}
+    \[ \gamma = \frac{1}{\sqrt{1 - v^2/c^2}} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v = c\sqrt{1 - \frac{1}{\gamma^2}} \]
+    \item \textbf{Résolution numérique :}
+    \[ v = \num{3e8}\sqrt{1 - \frac{1}{\Val{1 + \v{V}/511}^2}} = \ResSci{3e8*sqrt(1 - 1/(1 + \v{V}/511)^2)}{m/s} \]
+    \item \textbf{Réponse :} $v = \mathbf{\ResSci{3e8*sqrt(1 - 1/(1 + \v{V}/511)^2)}{m/s}}$, soit \Val{sqrt(1 - 1/(1 + \v{V}/511)^2)}\,$c$.
+\end{enumerate}
+\subsubsection*{Question c) Quantité de mouvement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\gamma$, $m$, $v$ ; variable recherchée : $p$
+    \item \textbf{Équations pertinentes :}
+    \[ p = \gamma mv \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ p = \Val{1 + \v{V}/511} \cdot \num{9.109e-31} \cdot \ValSci{3e8*sqrt(1 - 1/(1 + \v{V}/511)^2)} = \ResSci{(1 + \v{V}/511)*9.109e-31*3e8*sqrt(1 - 1/(1 + \v{V}/511)^2)}{kg.m/s} \]
+    \item \textbf{Réponse :} $p = \mathbf{\ResSci{(1 + \v{V}/511)*9.109e-31*3e8*sqrt(1 - 1/(1 + \v{V}/511)^2)}{kg.m/s}}$.
+\end{enumerate}
+\subsubsection*{Question d) Vitesse classique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $K = \ResSci{\v{V}*1.602e-16}{J}$, $m$ ; variable recherchée : $v_{\text{cl}}$
+    \item \textbf{Équations pertinentes :}
+    \[ K = \frac{1}{2}mv_{\text{cl}}^2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v_{\text{cl}} = \sqrt{\frac{2K}{m}} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_{\text{cl}} = \sqrt{\frac{2 \cdot \ValSci{\v{V}*1.602e-16}}{\num{9.109e-31}}} = \ResSci{sqrt(2*\v{V}*1.602e-16/9.109e-31)}{m/s} \]
+    \item \textbf{Réponse :} $v_{\text{cl}} = \mathbf{\ResSci{sqrt(2*\v{V}*1.602e-16/9.109e-31)}{m/s}}$, soit \Val{sqrt(2*\v{V}*1.602e-16/9.109e-31)/3e8}\,$c$ : la mécanique classique se trompe lorsque $K$ n'est pas négligeable devant $mc^2$.
+\end{enumerate}

@@ -1,0 +1,44 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Rayon}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n = \v{n}$, $a_0$ ; variable recherchée : $r_n$
+    \item \textbf{Équations pertinentes :}
+    \[ r_n = n^2 a_0 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ r_n = \v{n}^2 \cdot \num{0.0529} = \Res{0.0529*\v{n}^2}{nm} \]
+    \item \textbf{Réponse :} $r_n = \mathbf{\Res{0.0529*\v{n}^2}{nm}}$.
+\end{enumerate}
+\subsubsection*{Question b) Vitesse}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n$, $v_1$ ; variable recherchée : $v_n$
+    \item \textbf{Équations pertinentes :}
+    \[ v_n = \frac{v_1}{n} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v_n = \frac{\num{2.19e6}}{\v{n}} = \ResSci{2.19e6/\v{n}}{m/s} \]
+    \item \textbf{Réponse :} $v_n = \mathbf{\ResSci{2.19e6/\v{n}}{m/s}}$.
+\end{enumerate}
+\subsubsection*{Question c) Énergie}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n$, $E_1$ ; variable recherchée : $E_n$
+    \item \textbf{Équations pertinentes :}
+    \[ E_n = \frac{E_1}{n^2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E_n = \frac{-\num{13.6}}{\v{n}^2} = \Res{-13.6/\v{n}^2}{eV} \]
+    \item \textbf{Réponse :} $E_n = \mathbf{\Res{-13.6/\v{n}^2}{eV}}$.
+\end{enumerate}
+\subsubsection*{Question d) Énergie cinétique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $E_n$ ; variable recherchée : $K$
+    \item \textbf{Équations pertinentes :}
+    \[ E = K + U, \quad U = -2K \quad\Rightarrow\quad K = -E \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ K = -\left(\Res{-13.6/\v{n}^2}{eV}\right) = \Res{13.6/\v{n}^2}{eV} \]
+    \item \textbf{Réponse :} $K = \mathbf{\Res{13.6/\v{n}^2}{eV}}$.
+\end{enumerate}

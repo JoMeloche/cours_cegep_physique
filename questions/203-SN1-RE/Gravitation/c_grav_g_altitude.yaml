@@ -1,0 +1,15 @@
+title: Champ gravitationnel à une altitude égale au rayon terrestre
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: La distance au centre est $2R_T$ ; $g \propto 1/r^2$, donc le champ est divisé par 4.
+choices:
+- $g/2$
+- $g/4$
+- $g$
+- $g/8$

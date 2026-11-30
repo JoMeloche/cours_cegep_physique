@@ -1,0 +1,15 @@
+title: Traverser une rivière le plus vite possible
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: Le temps de traversée ne dépend que de la composante de sa vitesse perpendiculaire aux rives, maximale si elle nage perpendiculairement. Elle sera cependant déportée.
+choices:
+- Perpendiculairement aux rives
+- En remontant un peu le courant
+- En descendant un peu le courant
+- Cela dépend de la vitesse du courant

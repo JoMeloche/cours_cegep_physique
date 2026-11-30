@@ -1,0 +1,15 @@
+title: Déphasage dans une bobine
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: '$\Delta V_L = L\,\mathrm{d}i/\mathrm{d}t$ : la tension est maximale quand le courant varie le plus vite, donc la tension devance le courant de \ang{90}.'
+choices:
+- Ils sont en phase
+- Le courant est en avance de \ang{90} sur la tension
+- Le courant est en retard de \ang{90} sur la tension
+- Ils sont en opposition de phase

@@ -1,0 +1,15 @@
+title: Objet au foyer d'une lentille convergente
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: '$1/d_i = 1/f - 1/d_o = 0$ : les rayons sortent parallèles, l''image est à l''infini.'
+choices:
+- Au foyer de l'autre côté
+- À deux fois la distance focale
+- À l'infini
+- Sur la lentille

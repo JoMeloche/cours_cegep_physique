@@ -1,0 +1,15 @@
+title: Résolution du microscope électronique
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: La limite de résolution est de l'ordre de la longueur d'onde ; un électron de quelques keV a $\lambda \sim \qty{0.01}{nm}$, contre \qty{500}{nm} pour la lumière.
+choices:
+- Parce que les électrons sont chargés
+- Parce que la longueur d'onde des électrons accélérés est beaucoup plus courte que celle de la lumière visible
+- Parce que les électrons traversent les objets
+- Parce que les électrons sont plus rapides que la lumière

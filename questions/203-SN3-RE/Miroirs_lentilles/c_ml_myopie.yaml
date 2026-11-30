@@ -1,0 +1,15 @@
+title: Correction de la myopie
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'L''œil myope converge trop : l''image d''un objet éloigné se forme devant la rétine. Une lentille divergente réduit la convergence.'
+choices:
+- Une lentille convergente
+- Une lentille divergente
+- Une lentille cylindrique
+- Aucune lentille ne peut la corriger

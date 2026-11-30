@@ -1,0 +1,15 @@
+title: Signe des énergies de l'atome d'hydrogène
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: On choisit $E = 0$ pour un électron libre au repos, à l'infini. Un état lié a donc $E < 0$ et il faut fournir $|E_n|$ pour l'ioniser.
+choices:
+- L'électron a une énergie cinétique négative
+- 'L''électron est lié au noyau : il faut fournir de l''énergie pour l''en libérer'
+- L'électron se déplace vers le noyau
+- L'atome perd constamment de l'énergie

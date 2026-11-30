@@ -1,0 +1,16 @@
+title: Pertes dans une ligne de transport
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  P: {type: integer, min: 100, max: 2000, step: 50, unit: MW, si: 1000000.0, label: Puissance transportée}
+  R: {type: decimal, min: 2.0, max: 20.0, step: 0.5, unit: \ohm, label: Résistance de la ligne}
+  V1: {type: integer, min: 100, max: 300, step: 10, unit: kV, si: 1000, label: Tension basse}
+solution:
+  mode: manual
+  parts:
+    a: {expr: P/V1, unit: A, label: Courant sous la tension basse}
+    b: {expr: R*(P/V1)**2, unit: W, label: Pertes sous la tension basse}
+    c: {expr: R*(P/735e3)**2, unit: W, label: Pertes à 735 kV}

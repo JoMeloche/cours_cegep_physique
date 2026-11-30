@@ -1,0 +1,15 @@
+title: Longueur d'onde d'un électron et d'un proton
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: '$\lambda = h/(mv)$ : à vitesse égale, la particule la moins massive (l''électron) a la plus grande longueur d''onde.'
+choices:
+- L'électron
+- Le proton
+- Ils ont la même
+- Cela dépend de leur charge

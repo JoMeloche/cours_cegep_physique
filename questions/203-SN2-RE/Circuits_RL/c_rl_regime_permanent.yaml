@@ -1,0 +1,15 @@
+title: Bobine en régime permanent
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Le courant est constant, donc $\mathrm{d}I/\mathrm{d}t = 0$ et la f.é.m. induite est nulle : la bobine idéale se comporte comme un fil.'
+choices:
+- Comme un interrupteur ouvert
+- Comme un simple fil
+- Comme une résistance égale à $R$
+- Comme un condensateur chargé

@@ -1,0 +1,15 @@
+title: Fentes de Young avec un électron à la fois
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Chaque électron arrive en un point précis (aspect corpusculaire), mais la distribution des impacts reproduit des franges (aspect ondulatoire) : chaque électron interfère avec lui-même.'
+choices:
+- Deux taches derrière les fentes
+- Une seule tache uniforme
+- Une figure d'interférence formée d'impacts individuels
+- Rien, car un électron seul ne peut pas interférer

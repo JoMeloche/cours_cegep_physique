@@ -1,0 +1,15 @@
+title: Pourquoi une particule massive n'atteint pas c
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$K = (\gamma - 1)mc^2$ et $\gamma = 1/\sqrt{1 - v^2/c^2}$ tend vers l''infini quand $v \to c$ : il faudrait une énergie infinie.'
+choices:
+- Parce que sa masse au repos devient nulle
+- Parce que l'énergie nécessaire tend vers l'infini quand $v \to c$
+- Parce que sa charge diminue à haute vitesse
+- Parce que les accélérateurs ne sont pas assez longs

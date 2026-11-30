@@ -1,0 +1,15 @@
+title: Rayon, vitesse et énergie sur une orbite de Bohr
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  n: {type: integer, min: 1, max: 6, step: 1, unit: '', label: Nombre quantique}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 0.0529*n**2, unit: nm, label: Rayon de l'orbite}
+    b: {expr: 2.19e6/n, unit: m/s, label: Vitesse de l'électron}
+    c: {expr: -13.6/n**2, unit: eV, label: Énergie}
+    d: {expr: 13.6/n**2, unit: eV, label: Énergie cinétique}

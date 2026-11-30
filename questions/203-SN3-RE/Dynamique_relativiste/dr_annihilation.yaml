@@ -1,0 +1,14 @@
+title: Annihilation électron-positron
+type: developpement
+points: 15
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  K: {type: integer, min: 0, max: 500, step: 10, unit: keV, label: Énergie cinétique de chaque particule}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 511 + K, unit: keV, label: Énergie de chaque photon}
+    b: {expr: 1240/((511 + K)*1000), unit: nm, label: Longueur d'onde}
+    c: {expr: (511 + K)*1.602e-16/3e8, unit: kg*m/s, label: Quantité de mouvement d'un photon}

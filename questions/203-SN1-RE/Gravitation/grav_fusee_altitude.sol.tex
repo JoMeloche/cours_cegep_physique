@@ -1,0 +1,24 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Altitude maximale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_0 = \qty{\vsi{v0}}{m/s}$, $R_T$, $M_T$ ; variable recherchée : $h$
+    \item \textbf{Équations pertinentes :}
+    \[ \tfrac{1}{2}mv_0^2 - \frac{GM_Tm}{R_T} = -\frac{GM_Tm}{r_{\max}} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \frac{1}{r_{\max}} = \frac{1}{R_T} - \frac{v_0^2}{2GM_T} \qquad h = r_{\max} - R_T \]
+    \item \textbf{Résolution numérique :}
+    \[ r_{\max} = \left(\frac{1}{\num{6.37e6}} - \frac{\num{\vsi{v0}}^2}{2\cdot\num{6.67e-11}\cdot\num{5.97e24}}\right)^{-1} = \ResSci{1/(1/6.37e6-\vsi{v0}^2/(2*6.67e-11*5.97e24))}{m} \]
+    \item \textbf{Réponse :} $h = \mathbf{\Res{(1/(1/6.37e6-\vsi{v0}^2/(2*6.67e-11*5.97e24))-6.37e6)/1000}{km}}$.
+\end{enumerate}
+\subsubsection*{Question b) Altitude avec $g$ constant}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_0$, $g = \qty{9.81}{m/s^2}$ ; variable recherchée : $h'$
+    \item \textbf{Équations pertinentes :}
+    \[ 0 = v_0^2 - 2gh' \]
+    \item \textbf{Isolation de la variable recherchée :} \[ h' = \frac{v_0^2}{2g} \]
+    \item \textbf{Résolution numérique :}
+    \[ h' = \frac{\num{\vsi{v0}}^2}{2\cdot\num{9.81}} = \Res{\vsi{v0}^2/(2*9.81)/1000}{km} \]
+    \item \textbf{Réponse :} $h' = \mathbf{\Res{\vsi{v0}^2/(2*9.81)/1000}{km}}$ : plus faible, car en réalité $g$ diminue avec l'altitude et freine moins le projectile.
+\end{enumerate}

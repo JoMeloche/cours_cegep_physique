@@ -1,0 +1,15 @@
+title: Vitesse orbitale et masse du satellite
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: $GMm/r^2 = mv^2/r$ donne $v = \sqrt{GM/r}$, indépendante de la masse du satellite.
+choices:
+- Le plus lourd va plus vite
+- Le plus léger va plus vite
+- Ils ont la même vitesse
+- On ne peut pas savoir sans connaître leurs masses

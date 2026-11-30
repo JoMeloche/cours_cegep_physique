@@ -1,0 +1,15 @@
+title: Grandeur identique dans tous les référentiels
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: '$E$, $p$ et $K$ dépendent du référentiel, mais $E^2 - (pc)^2 = (mc^2)^2$ est un invariant : la masse est la même pour tous.'
+choices:
+- L'énergie totale
+- La quantité de mouvement
+- L'énergie cinétique
+- La masse (énergie au repos)

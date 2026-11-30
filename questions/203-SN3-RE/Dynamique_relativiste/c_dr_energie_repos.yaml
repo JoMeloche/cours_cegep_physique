@@ -1,0 +1,15 @@
+title: Sens de l'énergie au repos
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'C''est l''énergie au repos : l''énergie totale vaut $E = \gamma mc^2 = E_0 + K$, et $K = 0$ au repos.'
+choices:
+- L'énergie cinétique d'une particule qui se déplace à la vitesse $c$
+- L'énergie qu'une particule possède du seul fait de sa masse, même immobile
+- L'énergie d'un photon de masse $m$
+- L'énergie potentielle gravitationnelle de la particule

@@ -1,0 +1,15 @@
+title: Dispersion de la lumière blanche par un prisme
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'C''est la dispersion : $n$ est un peu plus grand pour le violet que pour le rouge, donc le violet est plus dévié.'
+choices:
+- Parce que le verre absorbe certaines couleurs
+- Parce que l'indice de réfraction du verre dépend de la longueur d'onde
+- Parce que la lumière se réfléchit à l'intérieur du prisme
+- Parce que le prisme produit de l'interférence

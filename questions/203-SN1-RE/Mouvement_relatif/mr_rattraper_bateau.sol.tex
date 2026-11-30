@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse relative}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_{V} = \qty{\v{v2}}{m/s}$, $v_{S} = \qty{\v{v1}}{m/s}$ ; variable recherchée : $v_{V/S}$
+    \item \textbf{Équations pertinentes :}
+    \[ v_{V/S} = v_{V} - v_{S} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v_{V/S} = \num{\v{v2}} - \num{\v{v1}} = \qty{\fpeval{\v{v2}-\v{v1}}}{m/s} \]
+    \item \textbf{Réponse :} $v_{V/S} = \mathbf{\qty{\fpeval{\v{v2}-\v{v1}}}{m/s}}$.
+\end{enumerate}
+\subsubsection*{Question b) Temps pour rattraper}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} dans le référentiel du voilier : distance $d = \qty{\v{d}}{m}$, vitesse $v_{V/S}$ ; variable recherchée : $t$
+    \item \textbf{Équations pertinentes :}
+    \[ d = v_{V/S}\,t \]
+    \item \textbf{Isolation de la variable recherchée :} \[ t = \frac{d}{v_{V/S}} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{\num{\v{d}}}{\num{\fpeval{\v{v2}-\v{v1}}}} = \Res{\v{d}/(\v{v2}-\v{v1})}{s} \]
+    \item \textbf{Réponse :} $t = \mathbf{\Res{\v{d}/(\v{v2}-\v{v1})}{s}}$.
+\end{enumerate}
+\subsubsection*{Question c) Distance de la vedette}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_V$, $t$ ; variable recherchée : $x$
+    \item \textbf{Équations pertinentes :}
+    \[ x = v_V\,t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ x = \num{\v{v2}}\cdot\Val{\v{d}/(\v{v2}-\v{v1})} = \Res{\v{v2}*\v{d}/(\v{v2}-\v{v1})}{m} \]
+    \item \textbf{Réponse :} $x = \mathbf{\Res{\v{v2}*\v{d}/(\v{v2}-\v{v1})}{m}}$.
+\end{enumerate}

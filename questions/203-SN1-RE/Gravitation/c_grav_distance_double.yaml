@@ -1,0 +1,15 @@
+title: Force gravitationnelle à distance double
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$F = Gm_1m_2/r^2$ : la force varie comme l''inverse du carré de la distance.'
+choices:
+- Elle est divisée par 2
+- Elle est divisée par 4
+- Elle double
+- Elle ne change pas

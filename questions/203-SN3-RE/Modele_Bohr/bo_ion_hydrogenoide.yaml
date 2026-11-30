@@ -1,0 +1,19 @@
+title: Ion hydrogénoïde
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  Z: {type: choice, values: [2, 3], unit: '', label: Numéro atomique}
+  ni: {type: integer, min: 2, max: 5, step: 1, unit: '', label: Niveau initial}
+  nf: {type: integer, min: 1, max: 3, step: 1, unit: '', label: Niveau final}
+constraints:
+- ni > nf
+solution:
+  mode: manual
+  parts:
+    a: {expr: -13.6*Z**2, unit: eV, label: Énergie du niveau fondamental}
+    b: {expr: 13.6*Z**2*(1/nf**2 - 1/ni**2), unit: eV, label: Énergie du photon}
+    c: {expr: 1240/(13.6*Z**2*(1/nf**2 - 1/ni**2)), unit: nm, label: Longueur d'onde}
+    d: {expr: 0.0529*nf**2/Z, unit: nm, label: Rayon de l'orbite finale}

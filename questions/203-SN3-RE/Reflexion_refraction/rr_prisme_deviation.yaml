@@ -1,0 +1,19 @@
+title: Rayon qui traverse un prisme
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  A: {type: integer, min: 30, max: 60, step: 5, unit: °, label: Angle au sommet}
+  n: {type: decimal, min: 1.45, max: 1.65, step: 0.01, unit: '', label: Indice du prisme}
+  th: {type: integer, min: 40, max: 70, step: 5, unit: °, label: Angle d'incidence}
+constraints:
+- n*sin(rad(A) - asin(sin(rad(th))/n)) < 0.98
+solution:
+  mode: manual
+  parts:
+    a: {expr: deg(asin(sin(rad(th))/n)), unit: °, label: Angle de réfraction à l'entrée}
+    b: {expr: A - deg(asin(sin(rad(th))/n)), unit: °, label: Angle d'incidence à la sortie}
+    c: {expr: deg(asin(n*sin(rad(A) - asin(sin(rad(th))/n)))), unit: °, label: Angle de sortie}
+    d: {expr: th + deg(asin(n*sin(rad(A) - asin(sin(rad(th))/n)))) - A, unit: °, label: Déviation}

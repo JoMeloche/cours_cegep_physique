@@ -1,0 +1,14 @@
+title: Longueur d'onde d'un électron accéléré
+type: developpement
+points: 15
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  V: {type: integer, min: 50, max: 1000, step: 50, unit: V, label: Différence de potentiel}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 1.602e-19*V, unit: J, label: Énergie cinétique}
+    b: {expr: sqrt(2*9.109e-31*1.602e-19*V), unit: kg*m/s, label: Quantité de mouvement}
+    c: {expr: 1e9*6.626e-34/sqrt(2*9.109e-31*1.602e-19*V), unit: nm, label: Longueur d'onde de de Broglie}

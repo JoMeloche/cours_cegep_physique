@@ -1,0 +1,14 @@
+title: Neutrons thermiques
+type: developpement
+points: 15
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  T: {type: integer, min: 200, max: 600, step: 20, unit: K, label: Température}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 1.5*1.381e-23*T, unit: J, label: Énergie cinétique moyenne}
+    b: {expr: sqrt(2*1.5*1.381e-23*T/1.675e-27), unit: m/s, label: Vitesse}
+    c: {expr: 1e9*6.626e-34/sqrt(2*1.675e-27*1.5*1.381e-23*T), unit: nm, label: Longueur d'onde}

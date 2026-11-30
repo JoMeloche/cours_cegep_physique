@@ -1,0 +1,15 @@
+title: Condensateur à haute fréquence
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: $X_C = 1/(\omega C)$ tend vers zéro quand la fréquence augmente.
+choices:
+- Comme un circuit ouvert
+- Comme un fil (réactance presque nulle)
+- Comme une grande résistance
+- Comme une bobine

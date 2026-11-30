@@ -1,0 +1,15 @@
+title: Profondeur apparente d'une piscine
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: Les rayons s'écartent de la normale en sortant de l'eau ; ils semblent venir d'un point plus haut, à une profondeur apparente $d/n$.
+choices:
+- Plus profonde qu'en réalité
+- Moins profonde qu'en réalité
+- Aussi profonde qu'en réalité
+- Plus profonde ou moins profonde selon la couleur de l'eau

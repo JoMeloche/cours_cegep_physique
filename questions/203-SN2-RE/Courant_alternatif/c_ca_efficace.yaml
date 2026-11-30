@@ -1,0 +1,15 @@
+title: Signification de la tension efficace
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: La tension varie de façon sinusoïdale entre $\pm\qty{170}{V}$ ; sa moyenne est nulle. La valeur efficace $V_{\max}/\sqrt 2$ donne la même puissance moyenne dans une résistance.
+choices:
+- La tension maximale
+- La tension efficace, qui produit le même effet thermique qu'une tension continue de \qty{120}{V}
+- La tension moyenne sur une période
+- La tension minimale

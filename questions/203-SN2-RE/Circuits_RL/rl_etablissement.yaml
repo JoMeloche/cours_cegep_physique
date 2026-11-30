@@ -1,0 +1,18 @@
+title: Établissement du courant dans un circuit RL
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  E: {type: decimal, min: 3.0, max: 24.0, step: 0.5, unit: V, label: F.é.m. de la pile}
+  R: {type: integer, min: 5, max: 100, step: 5, unit: \ohm, label: Résistance}
+  L: {type: integer, min: 10, max: 500, step: 10, unit: mH, si: 0.001, label: Inductance}
+  t: {type: decimal, min: 0.5, max: 3.0, step: 0.1, unit: '', label: Instant (en constantes de temps)}
+solution:
+  mode: manual
+  parts:
+    a: {expr: L/R, unit: s, label: Constante de temps}
+    b: {expr: E/R, unit: A, label: Courant final}
+    c: {expr: E/R*(1-exp(-t)), unit: A, label: Courant à l'instant donné}
+    d: {expr: E*exp(-t), unit: V, label: Tension aux bornes de la bobine}

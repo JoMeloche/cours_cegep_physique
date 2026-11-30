@@ -1,0 +1,44 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Facteur de Lorentz}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v/c = \num{\v{b}}$ ; variable recherchée : $\gamma$
+    \item \textbf{Équations pertinentes :}
+    \[ \gamma = \frac{1}{\sqrt{1 - v^2/c^2}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \gamma = \frac{1}{\sqrt{1 - \num{\v{b}}^2}} = \Val{1/sqrt(1 - \v{b}^2)} \]
+    \item \textbf{Réponse :} $\gamma = \mathbf{\Val{1/sqrt(1 - \v{b}^2)}}$.
+\end{enumerate}
+\subsubsection*{Question b) Quantité de mouvement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\gamma$, $m = \qty{1.673e-27}{kg}$, $v = \ResSci{\v{b}*3e8}{m/s}$ ; variable recherchée : $p$
+    \item \textbf{Équations pertinentes :}
+    \[ p = \gamma mv \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ p = \Val{1/sqrt(1 - \v{b}^2)} \cdot \num{1.673e-27} \cdot \ValSci{\v{b}*3e8} = \ResSci{1.673e-27*\v{b}*3e8/sqrt(1 - \v{b}^2)}{kg.m/s} \]
+    \item \textbf{Réponse :} $p = \mathbf{\ResSci{1.673e-27*\v{b}*3e8/sqrt(1 - \v{b}^2)}{kg.m/s}}$.
+\end{enumerate}
+\subsubsection*{Question c) Énergie cinétique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\gamma$, $mc^2 = \qty{938.3}{MeV}$ ; variable recherchée : $K$
+    \item \textbf{Équations pertinentes :}
+    \[ K = (\gamma - 1)mc^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ K = (\Val{1/sqrt(1 - \v{b}^2)} - 1) \cdot \num{938.3} = \Res{938.3*(1/sqrt(1 - \v{b}^2) - 1)}{MeV} \]
+    \item \textbf{Réponse :} $K = \mathbf{\Res{938.3*(1/sqrt(1 - \v{b}^2) - 1)}{MeV}}$.
+\end{enumerate}
+\subsubsection*{Question d) Énergie totale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\gamma$, $mc^2$ ; variable recherchée : $E$
+    \item \textbf{Équations pertinentes :}
+    \[ E = \gamma mc^2 = K + mc^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E = \Val{1/sqrt(1 - \v{b}^2)} \cdot \num{938.3} = \Res{938.3/sqrt(1 - \v{b}^2)}{MeV} \]
+    \item \textbf{Réponse :} $E = \mathbf{\Res{938.3/sqrt(1 - \v{b}^2)}{MeV}}$.
+\end{enumerate}

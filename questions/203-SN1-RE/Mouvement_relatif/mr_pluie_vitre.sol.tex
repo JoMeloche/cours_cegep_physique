@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse du train}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_t = \qty{\v{vt}}{km/h}$ ; variable recherchée : $v_t$ en m/s
+    \item \textbf{Équations pertinentes :}
+    \[ \qty{1}{km/h} = \frac{1}{3{,}6}\,\unit{m/s} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v_t = \frac{\num{\v{vt}}}{\num{3.6}} = \Res{\v{vt}/3.6}{m/s} \]
+    \item \textbf{Réponse :} $v_t = \mathbf{\Res{\v{vt}/3.6}{m/s}}$.
+\end{enumerate}
+\subsubsection*{Question b) Vitesse de chute}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\vec v_{p/t} = \vec v_{p/s} - \vec v_{t/s}$ : composante horizontale $v_t$, verticale $v_p$ ; variable recherchée : $v_p$
+    \item \textbf{Équations pertinentes :}
+    \[ \tan\theta = \frac{v_t}{v_p} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v_p = \frac{v_t}{\tan\theta} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_p = \frac{\Val{\v{vt}/3.6}}{\tan\ang{\v{th}}} = \Res{\v{vt}/3.6/tand(\v{th})}{m/s} \]
+    \item \textbf{Réponse :} $v_p = \mathbf{\Res{\v{vt}/3.6/tand(\v{th})}{m/s}}$.
+\end{enumerate}
+\subsubsection*{Question c) Vitesse par rapport au train}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_t$, $\theta$ ; variable recherchée : $v_{p/t}$
+    \item \textbf{Équations pertinentes :}
+    \[ \sin\theta = \frac{v_t}{v_{p/t}} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v_{p/t} = \frac{v_t}{\sin\theta} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_{p/t} = \frac{\Val{\v{vt}/3.6}}{\sin\ang{\v{th}}} = \Res{\v{vt}/3.6/sind(\v{th})}{m/s} \]
+    \item \textbf{Réponse :} $v_{p/t} = \mathbf{\Res{\v{vt}/3.6/sind(\v{th})}{m/s}}$.
+\end{enumerate}

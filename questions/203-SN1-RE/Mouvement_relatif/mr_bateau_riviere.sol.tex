@@ -1,0 +1,44 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Durée avec un cap perpendiculaire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_{b} = \qty{\v{vb}}{m/s}$ (perpendiculaire), $L = \qty{\v{L}}{m}$ ; variable recherchée : $t$
+    \item \textbf{Équations pertinentes :}
+    \[ L = v_{b}\,t \]
+    \item \textbf{Isolation de la variable recherchée :} \[ t = \frac{L}{v_b} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{\num{\v{L}}}{\num{\v{vb}}} = \Res{\v{L}/\v{vb}}{s} \]
+    \item \textbf{Réponse :} $t = \mathbf{\Res{\v{L}/\v{vb}}{s}}$.
+\end{enumerate}
+\subsubsection*{Question b) Déportation}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_c = \qty{\v{vc}}{m/s}$, $t$ ; variable recherchée : $x$
+    \item \textbf{Équations pertinentes :}
+    \[ x = v_c\,t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ x = \num{\v{vc}}\cdot\Val{\v{L}/\v{vb}} = \Res{\v{vc}*\v{L}/\v{vb}}{m} \]
+    \item \textbf{Réponse :} $x = \mathbf{\Res{\v{vc}*\v{L}/\v{vb}}{m}}$ vers l'aval.
+\end{enumerate}
+\subsubsection*{Question c) Angle pour arriver en face}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\vec v_{b/\text{sol}} = \vec v_{b/\text{eau}} + \vec v_{\text{eau/sol}}$ doit être perpendiculaire aux rives ; variable recherchée : $\theta$
+    \item \textbf{Équations pertinentes :}
+    \[ v_b\sin\theta = v_c \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \theta = \arcsin\frac{v_c}{v_b} \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta = \arcsin\frac{\num{\v{vc}}}{\num{\v{vb}}} = \ang{\fpeval{round(asind(\v{vc}/\v{vb}),1)}} \]
+    \item \textbf{Réponse :} $\theta = \mathbf{\ang{\fpeval{round(asind(\v{vc}/\v{vb}),1)}}}$ vers l'amont.
+\end{enumerate}
+\subsubsection*{Question d) Durée en arrivant en face}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_{\perp} = v_b\cos\theta = \sqrt{v_b^2 - v_c^2}$ ; variable recherchée : $t'$
+    \item \textbf{Équations pertinentes :}
+    \[ t' = \frac{L}{\sqrt{v_b^2 - v_c^2}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ t' = \frac{\num{\v{L}}}{\sqrt{\num{\v{vb}}^2 - \num{\v{vc}}^2}} = \Res{\v{L}/sqrt(\v{vb}^2-\v{vc}^2)}{s} \]
+    \item \textbf{Réponse :} $t' = \mathbf{\Res{\v{L}/sqrt(\v{vb}^2-\v{vc}^2)}{s}}$ : plus long qu'en a).
+\end{enumerate}

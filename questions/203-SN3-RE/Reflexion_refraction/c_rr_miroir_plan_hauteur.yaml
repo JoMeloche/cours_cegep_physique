@@ -1,0 +1,15 @@
+title: Taille d'un miroir pour se voir en entier
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Les rayons utiles frappent le miroir à mi-hauteur entre les yeux et les pieds, et entre les yeux et le sommet de la tête : il faut la moitié de la taille, quelle que soit la distance.'
+choices:
+- \qty{0.45}{m}
+- \qty{0.90}{m}
+- \qty{1.80}{m}
+- Elle dépend de la distance au miroir

@@ -1,0 +1,16 @@
+title: Avion soumis à un vent latéral
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  va: {type: integer, min: 180, max: 400, step: 10, unit: km/h, label: Vitesse de l'avion par rapport à l'air}
+  vv: {type: integer, min: 20, max: 90, step: 5, unit: km/h, label: Vitesse du vent (vers l'est)}
+  d: {type: integer, min: 200, max: 800, step: 50, unit: km, label: Distance vers le nord}
+solution:
+  mode: manual
+  parts:
+    a: {expr: deg(asin(vv/va)), unit: °, label: Cap à l'ouest du nord}
+    b: {expr: sqrt(va**2-vv**2), unit: km/h, label: Vitesse par rapport au sol}
+    c: {expr: d/sqrt(va**2-vv**2), unit: h, label: Durée du vol}

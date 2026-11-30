@@ -1,0 +1,44 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Énergie totale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $K = \qty{\v{K}}{MeV}$, $mc^2 = \qty{0.511}{MeV}$ ; variable recherchée : $E$
+    \item \textbf{Équations pertinentes :}
+    \[ E = K + mc^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E = \num{\v{K}} + \num{0.511} = \Res{\v{K} + 0.511}{MeV} \]
+    \item \textbf{Réponse :} $E = \mathbf{\Res{\v{K} + 0.511}{MeV}}$.
+\end{enumerate}
+\subsubsection*{Question b) Produit pc}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $E$, $mc^2$ ; variable recherchée : $pc$
+    \item \textbf{Équations pertinentes :}
+    \[ E^2 = (pc)^2 + (mc^2)^2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ pc = \sqrt{E^2 - (mc^2)^2} \]
+    \item \textbf{Résolution numérique :}
+    \[ pc = \sqrt{\Val{\v{K} + 0.511}^2 - \num{0.511}^2} = \Res{sqrt((\v{K} + 0.511)^2 - 0.511^2)}{MeV} \]
+    \item \textbf{Réponse :} $pc = \mathbf{\Res{sqrt((\v{K} + 0.511)^2 - 0.511^2)}{MeV}}$.
+\end{enumerate}
+\subsubsection*{Question c) Quantité de mouvement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $pc$, $\qty{1}{MeV} = \qty{1.602e-13}{J}$ ; variable recherchée : $p$
+    \item \textbf{Équations pertinentes :}
+    \[ p = \frac{pc}{c} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ p = \frac{\Val{sqrt((\v{K} + 0.511)^2 - 0.511^2)} \cdot \num{1.602e-13}}{\num{3e8}} = \ResSci{sqrt((\v{K} + 0.511)^2 - 0.511^2)*1.602e-13/3e8}{kg.m/s} \]
+    \item \textbf{Réponse :} $p = \mathbf{\ResSci{sqrt((\v{K} + 0.511)^2 - 0.511^2)*1.602e-13/3e8}{kg.m/s}}$.
+\end{enumerate}
+\subsubsection*{Question d) Vitesse}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $pc$, $E$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :}
+    \[ v = \frac{pc^2}{E} = c\,\frac{pc}{E} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v = \num{3e8} \cdot \frac{\Val{sqrt((\v{K} + 0.511)^2 - 0.511^2)}}{\Val{\v{K} + 0.511}} = \ResSci{3e8*sqrt((\v{K} + 0.511)^2 - 0.511^2)/(\v{K} + 0.511)}{m/s} \]
+    \item \textbf{Réponse :} $v = \mathbf{\ResSci{3e8*sqrt((\v{K} + 0.511)^2 - 0.511^2)/(\v{K} + 0.511)}{m/s}}$.
+\end{enumerate}

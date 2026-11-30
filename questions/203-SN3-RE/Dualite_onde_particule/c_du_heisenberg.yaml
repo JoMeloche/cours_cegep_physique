@@ -1,0 +1,15 @@
+title: Principe d'incertitude
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$\Delta x\,\Delta p \geq h/(4\pi)$ : si $\Delta x$ est divisé par deux, le $\Delta p$ minimal double.'
+choices:
+- L'incertitude sur sa quantité de mouvement diminue de moitié
+- L'incertitude sur sa quantité de mouvement double au minimum
+- Sa quantité de mouvement devient connue exactement
+- Rien ne change

@@ -1,0 +1,16 @@
+title: Oscillations dans un circuit LC
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  L: {type: integer, min: 10, max: 500, step: 10, unit: mH, si: 0.001, label: Inductance}
+  C: {type: decimal, min: 1.0, max: 50.0, step: 1.0, unit: \micro F, si: 1.0e-06, label: Capacité}
+  V0: {type: integer, min: 5, max: 50, step: 5, unit: V, label: Tension initiale}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 1/(2*pi*sqrt(L*C)), unit: Hz, label: Fréquence}
+    b: {expr: 0.5*C*V0**2, unit: J, label: Énergie totale}
+    c: {expr: V0*sqrt(C/L), unit: A, label: Courant maximal}

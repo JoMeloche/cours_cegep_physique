@@ -1,0 +1,15 @@
+title: Constante de temps d'un circuit RL
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: '$\tau = L/R$ : les deux changements se compensent.'
+choices:
+- Elle double
+- Elle est divisée par deux
+- Elle ne change pas
+- Elle quadruple

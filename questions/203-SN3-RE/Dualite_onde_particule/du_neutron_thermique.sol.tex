@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Énergie cinétique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $T = \qty{\v{T}}{K}$, $k_B$ ; variable recherchée : $K$
+    \item \textbf{Équations pertinentes :}
+    \[ K = \frac{3}{2}k_BT \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ K = \num{1.5} \cdot \num{1.381e-23} \cdot \num{\v{T}} = \ResSci{1.5*1.381e-23*\v{T}}{J} \]
+    \item \textbf{Réponse :} $K = \mathbf{\ResSci{1.5*1.381e-23*\v{T}}{J}}$.
+\end{enumerate}
+\subsubsection*{Question b) Vitesse}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $K$, $m$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :}
+    \[ K = \frac{1}{2}mv^2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v = \sqrt{\frac{2K}{m}} \]
+    \item \textbf{Résolution numérique :}
+    \[ v = \sqrt{\frac{2 \cdot \ValSci{1.5*1.381e-23*\v{T}}}{\num{1.675e-27}}} = \Res{sqrt(2*1.5*1.381e-23*\v{T}/1.675e-27)}{m/s} \]
+    \item \textbf{Réponse :} $v = \mathbf{\Res{sqrt(2*1.5*1.381e-23*\v{T}/1.675e-27)}{m/s}}$.
+\end{enumerate}
+\subsubsection*{Question c) Longueur d'onde}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $p = mv$, $h$ ; variable recherchée : $\lambda$
+    \item \textbf{Équations pertinentes :}
+    \[ \lambda = \frac{h}{mv} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \lambda = \frac{\num{6.626e-34}}{\num{1.675e-27} \cdot \Val{sqrt(2*1.5*1.381e-23*\v{T}/1.675e-27)}} = \Res{1e9*6.626e-34/sqrt(2*1.675e-27*1.5*1.381e-23*\v{T})}{nm} \]
+    \item \textbf{Réponse :} $\lambda = \mathbf{\Res{1e9*6.626e-34/sqrt(2*1.675e-27*1.5*1.381e-23*\v{T})}{nm}}$ : c'est de l'ordre de la distance interatomique, ce qui permet la diffraction par un cristal.
+\end{enumerate}

@@ -1,0 +1,15 @@
+title: Rayon qui traverse l'eau puis le verre
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  th: {type: integer, min: 20, max: 70, step: 5, unit: °, label: Angle d'incidence dans l'air}
+  n2: {type: decimal, min: 1.45, max: 1.7, step: 0.01, unit: '', label: Indice du verre}
+solution:
+  mode: manual
+  parts:
+    a: {expr: deg(asin(sin(rad(th))/1.33)), unit: °, label: Angle dans l'eau}
+    b: {expr: deg(asin(sin(rad(th))/n2)), unit: °, label: Angle dans le verre}
+    c: {expr: 3e8/n2, unit: m/s, label: Vitesse dans le verre}

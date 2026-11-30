@@ -1,0 +1,15 @@
+title: Vitesse relative de deux trains qui se croisent
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'En sens opposés, les vitesses s''additionnent : $80 - (-60) = \qty{140}{km/h}$.'
+choices:
+- \qty{20}{km/h}
+- \qty{70}{km/h}
+- \qty{140}{km/h}
+- \qty{80}{km/h}

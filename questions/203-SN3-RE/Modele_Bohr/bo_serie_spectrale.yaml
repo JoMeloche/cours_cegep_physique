@@ -1,0 +1,14 @@
+title: Limites d'une série spectrale
+type: developpement
+points: 15
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  nf: {type: integer, min: 1, max: 4, step: 1, unit: '', label: Niveau d'arrivée}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 1240*nf**2/13.6, unit: nm, label: Longueur d'onde limite (la plus courte)}
+    b: {expr: 1240/(13.6*(1/nf**2 - 1/(nf + 1)**2)), unit: nm, label: Longueur d'onde la plus longue}
+    c: {expr: 13.6*1.602e-19/(6.626e-34*nf**2), unit: Hz, label: Fréquence limite}

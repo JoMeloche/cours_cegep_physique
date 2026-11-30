@@ -1,0 +1,17 @@
+title: Diffraction d'électrons par un cristal
+type: developpement
+points: 15
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  V: {type: integer, min: 50, max: 500, step: 10, unit: V, label: Tension d'accélération}
+  d: {type: decimal, min: 0.1, max: 0.4, step: 0.01, unit: nm, si: 1.0e-09, label: Distance entre les plans}
+constraints:
+- 6.626e-34/sqrt(2*9.109e-31*1.602e-19*V) < 1.6*d
+solution:
+  mode: manual
+  parts:
+    a: {expr: 1e9*6.626e-34/sqrt(2*9.109e-31*1.602e-19*V), unit: nm, label: Longueur d'onde}
+    b: {expr: deg(asin(6.626e-34/sqrt(2*9.109e-31*1.602e-19*V)/(2*d))), unit: °, label: Angle de Bragg}
+    c: {expr: sqrt(2*1.602e-19*V/9.109e-31), unit: m/s, label: Vitesse des électrons}

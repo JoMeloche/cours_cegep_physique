@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Distance focale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $R = \qty{\v{R}}{cm}$ ; variable recherchée : $f$
+    \item \textbf{Équations pertinentes :}
+    \[ f = \frac{R}{2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ f = \frac{\num{\v{R}}}{2} = \qty{\fpeval{\v{R}/2}}{cm} \]
+    \item \textbf{Réponse :} $f = \mathbf{\qty{\fpeval{\v{R}/2}}{cm}}$.
+\end{enumerate}
+\subsubsection*{Question b) Position de l'image}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $f$, $d_o = \qty{\v{do}}{cm}$ ; variable recherchée : $d_i$
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{1}{d_o} + \frac{1}{d_i} = \frac{1}{f} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ d_i = \left(\frac{1}{f} - \frac{1}{d_o}\right)^{-1} \]
+    \item \textbf{Résolution numérique :}
+    \[ d_i = \left(\frac{1}{\num{\fpeval{\v{R}/2}}} - \frac{1}{\num{\v{do}}}\right)^{-1} = \Res{1/(2/\v{R}-1/\v{do})}{cm} \]
+    \item \textbf{Réponse :} $d_i = \mathbf{\Res{1/(2/\v{R}-1/\v{do})}{cm}}$.
+\end{enumerate}
+\subsubsection*{Question c) Grandissement et nature}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d_i$, $d_o$ ; variable recherchée : $m$
+    \item \textbf{Équations pertinentes :}
+    \[ m = -\frac{d_i}{d_o} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ m = -\frac{\Val{1/(2/\v{R}-1/\v{do})}}{\num{\v{do}}} = \Val{-1/(2/\v{R}-1/\v{do})/\v{do}} \]
+    \item \textbf{Réponse :} $m = \mathbf{\num[round-mode=figures,round-precision=3]{\fpeval{-1/(2/\v{R}-1/\v{do})/\v{do}}}}$. \ifthenelse{\v{do} > \fpeval{\v{R}/2}}{L'objet est au-delà du foyer : image \textbf{réelle et inversée}.}{L'objet est entre le foyer et le miroir : image \textbf{virtuelle, droite et agrandie}.}
+\end{enumerate}
