@@ -10,6 +10,19 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 - **Dossier de sauvegarde au choix** (application de bureau) : *Paramètres → Dossier de sauvegarde* choisit où vont
   les examens, échéanciers, labos, quiz et sauvegardes Moodle, et peut y déplacer les fichiers existants.
   The output folder can be changed in Settings (desktop app), optionally moving existing files.
+- **Statut des sujets selon le devis ministériel : DM, C, NE**. Chaque sujet de la banque se marque *DM* (devis
+  ministériel, obligatoire), *C* (au choix) ou *NE* (non enseigné), par cours, depuis *Questions → DM / C / NE* ou
+  l'écran d'examen. Un cours qui pige dans la banque d'un autre en reprend les statuts.
+  Topics of the bank can be tagged DM (mandatory), C (optional) or NE (not taught), per course.
+- **Sujets proposés à la création d'un examen** : un nouvel examen part des sujets que l'échéancier enseigne depuis
+  l'examen précédent (tout le cours pour l'examen final), sans les sujets NE. Le bouton *Proposer la structure à
+  partir de ces sujets* refait la proposition; tout reste modifiable. Les sujets sont reconnus dans le texte des
+  séances (« Section 1.13 : effet Doppler sonore » → Effet Doppler).
+  New exams start from the topics taught since the previous exam, read from the échéancier.
+- **Avertissements du devis** sur l'écran d'examen : les sujets obligatoires (DM) pas encore évalués pendant la
+  session (d'après les examens exportés), et un avertissement quand l'examen pige dans un sujet non enseigné (NE),
+  aussi affiché à la génération pour chaque question concernée.
+  Warnings for mandatory topics not yet evaluated this session, and for questions drawn from a topic not taught.
 
 ### Modifié / Changed
 - **Dossier de chaque cours : `Cours/Session/Prénom`** (ex. `203-NYC-05/A26/Jo/`) au lieu de

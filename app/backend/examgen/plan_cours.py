@@ -138,6 +138,7 @@ class CourseInfo:
     course: str
     competency: Competency = field(default_factory=Competency)
     topic_elements: dict[str, list[str]] = field(default_factory=dict)   # topic -> element ids
+    topic_status: dict[str, str] = field(default_factory=dict)   # topic -> dm | c | ne (topic_status.py)
     ponderation: str = ""         # « 3-2-3 »
     credits: str = ""             # « 2,66 unités »
     program: str = ""             # « Sciences de la nature (200.B0) »
@@ -156,11 +157,16 @@ class CourseInfo:
         for t, ids in (d.get("topic_elements") or {}).items():
             ids = [ids] if isinstance(ids, (str, int)) else ids
             te[str(t)] = [str(x) for x in ids or [] if str(x).strip()]
+        ts = {}
+        for t, v in (d.get("topic_status") or {}).items():
+            st = _s(v).lower()
+            if st in ("dm", "c", "ne"):
+                ts[str(t)] = st
         pol = d.get("policies")
         return cls(
             course=course,
             competency=Competency.from_dict(d.get("competency")),
-            topic_elements={k: v for k, v in te.items() if v},
+            topic_elements={k: v for k, v in te.items() if v}, topic_status=ts,
             ponderation=_s(d.get("ponderation")), credits=_s(d.get("credits")), program=_s(d.get("program")),
             prerequisites=_s(d.get("prerequisites")), description=str(d.get("description") or "").strip(),
             contacts=[Contact.from_dict(c) for c in d.get("contacts") or [] if _s((c or {}).get("name"))],
@@ -174,6 +180,7 @@ class CourseInfo:
     def to_dict(self) -> dict[str, Any]:
         return {
             "competency": self.competency.to_dict(), "topic_elements": self.topic_elements,
+            **({"topic_status": self.topic_status} if self.topic_status else {}),
             "ponderation": self.ponderation, "credits": self.credits, "program": self.program,
             "prerequisites": self.prerequisites, "description": self.description,
             "contacts": [c.to_dict() for c in self.contacts], "evaluations": [e.to_dict() for e in self.evaluations],

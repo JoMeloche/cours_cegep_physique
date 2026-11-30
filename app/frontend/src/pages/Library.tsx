@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { AlertTriangle, Clock, CopyPlus, Eye, Loader2, Plus, Search, Share2, Trash2, UserRound } from 'lucide-react'
+import { AlertTriangle, Clock, CopyPlus, Eye, Loader2, Plus, Search, Share2, Tags, Trash2, UserRound } from 'lucide-react'
+import { StatusBadge, TopicStatusDialog, statusSuffix } from '@/components/TopicStatus'
 import { TrashDialog } from '@/components/HistoryDialog'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
@@ -35,6 +36,7 @@ export default function Library() {
   const [sharing, setSharing] = useState<{ target: string; title: string } | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [trashOpen, setTrashOpen] = useState(false)
+  const [statusOpen, setStatusOpen] = useState(false)
 
   const [params] = useSearchParams()
   useEffect(() => { api.courses().then((cs) => { setCourses(cs); setCourse(cs.find((c) => c.code === params.get('course'))?.code ?? cs.find((c) => c.topics.length)?.code ?? cs[0]?.code ?? '') }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -86,6 +88,7 @@ export default function Library() {
       <PageHeader title="Bibliothèque" subtitle={items ? `${shown.length} question${shown.length > 1 ? 's' : ''}` : 'Chargement…'}
         actions={<>
           {auth.sharing && <Button variant="outline" onClick={() => setSharing({ target: '*', title: '' })}><Share2 className="h-4 w-4" />Partager ma banque</Button>}
+          {scope === 'mine' && courseObj && <Button variant="outline" onClick={() => setStatusOpen(true)} title="Devis ministériel : sujets obligatoires (DM), au choix (C) ou non enseignés (NE)"><Tags className="h-4 w-4" />DM / C / NE</Button>}
           <Button variant="ghost" onClick={() => setTrashOpen(true)} title="Questions supprimées, à remettre dans la banque"><Trash2 className="h-4 w-4" />Corbeille</Button>
           <Button onClick={() => nav('/question/new')}><Plus className="h-4 w-4" />Nouvelle question</Button>
         </>} />
@@ -103,7 +106,7 @@ export default function Library() {
           </div>
           <Select className="w-full sm:w-44" aria-label="Cours" value={course} onChange={(v) => { setCourse(v); setTopic('') }} options={courses.map((c) => ({ value: c.code, label: c.code }))} />
           <Select className="w-full sm:w-56" aria-label="Thème" value={topic || '__all'} onChange={(v) => setTopic(v === '__all' ? '' : v)}
-            options={[{ value: '__all', label: 'Tous les thèmes' }, ...(courseObj?.topics ?? []).map((t) => ({ value: t.name, label: `${t.label} (${t.n_dev + t.n_concept})` }))]} />
+            options={[{ value: '__all', label: 'Tous les thèmes' }, ...(courseObj?.topics ?? []).map((t) => ({ value: t.name, label: `${t.label}${statusSuffix(t.status)} (${t.n_dev + t.n_concept})` }))]} />
           <Segmented value={type} onChange={setType} options={[{ value: 'all', label: 'Toutes' }, { value: 'developpement', label: 'Développement' }, { value: 'conceptuel', label: 'Conceptuelles' }]} />
           <Select className="w-full sm:w-48" aria-label="Ordre" value={sort} onChange={(v) => setSort(v as typeof sort)} options={[{ value: 'topic', label: 'Par thème' }, { value: 'unused', label: 'Moins utilisées d\'abord' }, { value: 'difficulty', label: 'Par difficulté' }]} />
           {reviewCount > 0 && (
@@ -116,7 +119,7 @@ export default function Library() {
         {!items && <div className="py-20 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" /></div>}
         {grouped.map(([t, qs]) => (
           <section key={t}>
-            {t && <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">{label(t)} <Badge>{qs.length}</Badge></h2>}
+            {t && <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">{label(t)} <StatusBadge status={courseObj?.topics.find((x) => x.name === t)?.status} /><Badge>{qs.length}</Badge></h2>}
             <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
               {qs.map((q) => (
                 <Card key={q.id} className="group flex flex-col p-4 transition-shadow hover:shadow-md">
@@ -163,6 +166,8 @@ export default function Library() {
         </Dialog>
         <ShareDialog open={!!sharing} onOpenChange={(v) => !v && setSharing(null)} target={sharing?.target ?? '*'} title={sharing?.title ?? ''}
           onChanged={() => setReloadKey((k) => k + 1)} />
+        {courseObj && <TopicStatusDialog open={statusOpen} onClose={() => setStatusOpen(false)} course={course} topics={courseObj.topics}
+          onSaved={() => api.courses().then(setCourses).catch(() => { /* keep the list */ })} />}
         <TrashDialog open={trashOpen} onClose={() => setTrashOpen(false)} onRestored={() => setReloadKey((k) => k + 1)} />
       </div>
     </div>
