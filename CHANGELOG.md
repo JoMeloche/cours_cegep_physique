@@ -6,6 +6,15 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté / Added
+- **Modèles de plan de cours par cégep** : un écran *Plan de cours → Gérer les modèles* règle le logo (au-dessus, à
+  gauche ou dans l'en-tête), le cégep et le département, la couleur, le bloc titre (centré, à gauche, bandeau), les
+  renseignements en ligne ou en tableau, la taille du texte, les marges, l'en-tête et le pied de page (`{cours}`,
+  `{session}`, `{page}`, `{pages}`…), l'ordre et l'affichage des sections, les textes obligatoires du cégep (PIEA…) et
+  des blocs LaTeX. Aperçu PDF avant d'enregistrer, modèle par défaut, choix du modèle par cours, export et import en
+  un fichier JSON (logo compris). Le modèle de base reproduit le plan de cours d'avant.
+  One editable plan de cours template per cégep, picked per course, shared as one JSON file.
+
 ## [2.1.1] - 2026-11-29
 
 ### Ajouté / Added

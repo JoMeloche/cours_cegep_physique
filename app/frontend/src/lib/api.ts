@@ -102,8 +102,22 @@ export interface CourseOutline {
   course: string; competency: Competency; topic_elements: Record<string, string[]>
   ponderation: string; credits: string; program: string; prerequisites: string; description: string
   contacts: Contact[]; evaluations: Evaluation[]; materials: string; policies: { title: string; text: string }[]
+  /** Modèle de plan de cours; empty = the library's default modèle. */
+  template?: string
   total_weight?: number; problems?: string[]; saved?: boolean
 }
+/** A section of a modèle: a block filled from the course, a fixed text, or raw LaTeX. */
+export type OutlineBlock = 'contacts' | 'description' | 'competency' | 'evaluations' | 'calendar' | 'materials' | 'policies'
+export interface OutlineSection { kind: OutlineBlock | 'text' | 'latex'; title?: string; text?: string; enabled?: boolean; newpage?: boolean }
+/** Modèle de plan de cours: what a cégep imposes on every plan de cours (logo, header, layout, mandatory texts). */
+export interface OutlineTemplate {
+  id: string; builtin?: boolean; name: string; school: string; department: string
+  logo: string; logo_height: number; logo_position: 'titre' | 'gauche' | 'entete'
+  accent: string; title: string; title_style: 'centre' | 'gauche' | 'bandeau'; info_style: 'ligne' | 'tableau'
+  font_size: number; margin: number; header_left: string; header_right: string; footer: string
+  intro: string; preamble: string; sections: OutlineSection[]; problems?: string[]
+}
+export interface OutlineTemplates { templates: OutlineTemplate[]; default: string; placeholders: Record<string, string>; blocks: Record<OutlineBlock, string> }
 
 /** Link to a ZIP of one generated exam's PDFs. */
 export function exportZipUrl(course: string, name: string, which: 'all' | 'exams' | 'solutions' = 'all') {
@@ -419,8 +433,14 @@ export const api = {
   courseOutline: (course: string) => req<CourseOutline>('GET', `/api/plans-de-cours/${encodeURIComponent(course)}`),
   saveCourseOutline: (o: CourseOutline) => req<CourseOutline>('PUT', `/api/plans-de-cours/${encodeURIComponent(o.course)}`, o),
   suggestEvaluations: (course: string, plan: string) => req<Evaluation[]>('POST', `/api/plans-de-cours/${encodeURIComponent(course)}/suggest`, { plan }),
-  courseOutlinePdf: (course: string, plan: string, info?: CourseOutline) =>
-    req<{ pdf: string; name: string; problems: string[] }>('POST', `/api/plans-de-cours/${encodeURIComponent(course)}/pdf`, { plan, info }),
+  courseOutlinePdf: (course: string, plan: string, info?: CourseOutline, template?: OutlineTemplate) =>
+    req<{ pdf: string; name: string; problems: string[]; template: string }>('POST', `/api/plans-de-cours/${encodeURIComponent(course)}/pdf`, { plan, info, template }),
+  outlineTemplates: () => req<OutlineTemplates>('GET', '/api/pdc-modeles'),
+  createOutlineTemplate: (name: string, from?: string) => req<OutlineTemplate>('POST', '/api/pdc-modeles', { name, from }),
+  saveOutlineTemplate: (t: OutlineTemplate) => req<OutlineTemplate>('PUT', `/api/pdc-modeles/${encodeURIComponent(t.id)}`, t),
+  deleteOutlineTemplate: (id: string) => req<{ ok: boolean }>('DELETE', `/api/pdc-modeles/${encodeURIComponent(id)}`),
+  setDefaultOutlineTemplate: (id: string) => req<{ default: string }>('POST', `/api/pdc-modeles/${encodeURIComponent(id)}/default`, {}),
+  importOutlineTemplate: (file: File) => upload<OutlineTemplate>('/api/pdc-modeles/import', file),
   uploadFigure: async (file: File) => {
     const fd = new FormData(); fd.append('file', file)
     const r = await fetch('/api/figures', { method: 'POST', body: fd, headers: headersFor('POST', false) })

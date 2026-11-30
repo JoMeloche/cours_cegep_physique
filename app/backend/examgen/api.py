@@ -33,7 +33,7 @@ from .latex import LatexError, find_engine
 from .library import ExamDef, Library, exam_id
 from .model import NAME_RE, VREF_RE, Question, QuestionError
 from .opener import open_with_os
-from . import course_pack as CP, labs as LB, plan_cours as PC, planner as PL, slides as SL
+from . import course_pack as CP, labs as LB, pdc_templates as PT, plan_cours as PC, planner as PL, slides as SL
 from .solve import SolveError, solve_parts
 from .validate import validate_question
 
@@ -1917,7 +1917,8 @@ def suggest_course_evaluations(course: str, payload: dict[str, Any] = Body(...))
 
 @app.post("/api/plans-de-cours/{course}/pdf")
 def course_info_pdf(course: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
-    """Compile the plan de cours with the dates of one échéancier; served like a question preview."""
+    """Compile the plan de cours with the dates of one échéancier and its modèle; served like a question preview.
+    `info` and `template` (unsaved edits) override the saved course file and modèle, for the previews."""
     L = lib()
     info = PC.CourseInfo.from_dict(course, payload.get("info")) if isinstance(payload.get("info"), dict) else _course_infos().get(course)
     st = _plans()
@@ -1928,16 +1929,145 @@ def course_info_pdf(course: str, payload: dict[str, Any] = Body(...)) -> dict[st
         raise HTTPException(404, "Échéancier ou calendrier introuvable") from None
     from .generate import printed_code
     cfg = L.config
-    tex = PC.plan_de_cours_tex(info, cal, plan, cfg, printed_code=printed_code(course, cfg),
-                               session=cal.session or session_code(cal.start, cfg.get("sessions")),
-                               professors=list(cfg.get("professors") or [])[:1])
+    if isinstance(payload.get("template"), dict):
+        t = payload["template"]
+        tpl = PT.builtin() if t.get("id") == PT.BUILTIN_ID else PT.Template.from_dict(PT.slug(t.get("id") or "") or "apercu", t)
+    else:
+        tpl = _resolve_template(info.template or _s(cfg.get("plan_de_cours_template")))
     pid = uuid.uuid4().hex
     wd = _PREVIEWS / _user_key() / pid
+    wd.mkdir(parents=True, exist_ok=True)
+    logo = PC.template_logo(tpl, cfg)
+    src = L.figures_dir / Path(logo).name if logo else None
+    logo_file = None
+    if src and src.is_file():
+        logo_file = "logo" + src.suffix.lower()
+        shutil.copyfile(src, wd / logo_file)
+    tex = PC.plan_de_cours_tex(info, cal, plan, cfg, printed_code=printed_code(course, cfg),
+                               session=cal.session or session_code(cal.start, cfg.get("sessions")),
+                               professors=list(cfg.get("professors") or [])[:1], template=tpl, logo_file=logo_file)
     lcfg = cfg.get("latex") or {}
     LX.compile_tex(tex, wd, "apercu", engine=lcfg.get("engine", "pdflatex"), engine_path=lcfg.get("path", ""), runs=2)
     name = f"{printed_code(course, cfg)}_Plan_de_cours_{cal.session or plan.name}.pdf"
     (wd / "name.txt").write_text(name, encoding="utf-8")
-    return {"pdf": pid, "name": name, "problems": info.problems()}
+    problems = info.problems() + ([] if src is None or logo_file else [f"Logo introuvable : {logo}"])
+    return {"pdf": pid, "name": name, "problems": problems, "template": tpl.id}
+
+
+# ------------------------------------------------------------------ modèles de plan de cours (one per cégep)
+@app.exception_handler(PT.TemplateError)
+async def _template_error(_, exc: PT.TemplateError):
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+
+def _s(v: Any) -> str:
+    return str(v or "").strip()
+
+
+def _templates() -> PT.TemplateStore:
+    return PT.TemplateStore(lib().root)
+
+
+def _resolve_template(tid: str) -> PT.Template:
+    """A course's modèle; a modèle deleted since falls back on the built-in one."""
+    try:
+        return _templates().get(tid)
+    except (FileNotFoundError, PT.TemplateError):
+        return PT.builtin()
+
+
+def _tpl_payload(t: PT.Template) -> dict[str, Any]:
+    return {"id": t.id, "builtin": t.builtin, **t.to_dict(), "problems": t.problems()}
+
+
+@app.get("/api/pdc-modeles")
+def list_templates() -> dict[str, Any]:
+    cfg = lib().config
+    default = _s(cfg.get("plan_de_cours_template"))
+    store = _templates()
+    return {"templates": [_tpl_payload(t) for t in store.list()],
+            "default": default if default and store.exists(default) else PT.BUILTIN_ID,
+            "placeholders": PT.PLACEHOLDERS, "blocks": PT.BLOCKS}
+
+
+@app.post("/api/pdc-modeles")
+def create_template(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """A new modèle, copied from `from` (the built-in one by default)."""
+    store = _templates()
+    src = _resolve_template(_s(payload.get("from")))
+    name = _s(payload.get("name")) or f"Copie de {src.name}"
+    d = {**src.to_dict(), "name": name}
+    if src.builtin:
+        cfg = lib().config
+        d.update(school=_s(cfg.get("school")), logo=_s(cfg.get("logo")))
+    t = PT.Template.from_dict(store.free_id(name), d)
+    store.save(t)
+    return _tpl_payload(t)
+
+
+@app.get("/api/pdc-modeles/{tid}")
+def get_template(tid: str) -> dict[str, Any]:
+    try:
+        return _tpl_payload(_templates().get(tid))
+    except FileNotFoundError:
+        raise HTTPException(404, "Modèle introuvable") from None
+
+
+@app.put("/api/pdc-modeles/{tid}")
+def put_template(tid: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    if tid == PT.BUILTIN_ID:
+        raise HTTPException(422, "Le modèle de base ne se modifie pas : dupliquez-le pour créer celui de votre cégep")
+    t = PT.Template.from_dict(tid, payload)
+    _templates().save(t)
+    return _tpl_payload(t)
+
+
+@app.delete("/api/pdc-modeles/{tid}")
+def delete_template(tid: str) -> dict[str, Any]:
+    if tid == PT.BUILTIN_ID:
+        raise HTTPException(422, "Le modèle de base ne se supprime pas")
+    L = lib()
+    _templates().delete(tid)
+    cfg = L.config
+    if cfg.get("plan_de_cours_template") == tid:
+        cfg["plan_de_cours_template"] = ""
+        L.save_config(cfg)
+    return {"ok": True}
+
+
+@app.post("/api/pdc-modeles/{tid}/default")
+def set_default_template(tid: str) -> dict[str, Any]:
+    """The modèle of every course that picks none."""
+    L = lib()
+    if not _templates().exists(tid):
+        raise HTTPException(404, "Modèle introuvable")
+    cfg = L.config
+    cfg["plan_de_cours_template"] = "" if tid == PT.BUILTIN_ID else tid
+    L.save_config(cfg)
+    return {"default": tid}
+
+
+@app.get("/api/pdc-modeles/{tid}/export")
+def export_template(tid: str):
+    """One JSON file, logo inside, for a colleague of the same cégep."""
+    try:
+        t = _templates().get(tid)
+    except FileNotFoundError:
+        raise HTTPException(404, "Modèle introuvable") from None
+    body = PT.export_json(t, lib().figures_dir)
+    fname = f"{t.id}.modele-plan-de-cours.json"
+    return Response(body, media_type="application/json",
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(fname)}"})
+
+
+@app.post("/api/pdc-modeles/import")
+async def import_template(file: UploadFile = File(...)) -> dict[str, Any]:
+    raw = await file.read(PT.MAX_LOGO * 2 + 1)
+    if len(raw) > PT.MAX_LOGO * 2:
+        raise HTTPException(413, "Fichier trop volumineux")
+    L = lib()
+    t = PT.import_json(raw, _templates(), L.figures_dir)
+    return _tpl_payload(t)
 
 
 # ------------------------------------------------------------------ static UI

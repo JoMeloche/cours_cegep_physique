@@ -147,6 +147,7 @@ class CourseInfo:
     evaluations: list[Evaluation] = field(default_factory=list)
     materials: str = ""
     policies: list[Policy] = field(default_factory=lambda: [Policy(p.title, p.text) for p in DEFAULT_POLICIES])
+    template: str = ""            # modèle de plan de cours (pdc_templates); empty = the library's default modèle
 
     @classmethod
     def from_dict(cls, course: str, d: dict[str, Any] | None) -> "CourseInfo":
@@ -167,6 +168,7 @@ class CourseInfo:
             materials=str(d.get("materials") or "").strip(),
             policies=[Policy(_s(p.get("title")), str(p.get("text") or "").strip()) for p in pol if _s(p.get("title"))]
             if isinstance(pol, list) else [Policy(p.title, p.text) for p in DEFAULT_POLICIES],
+            template=_s(d.get("template")),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -176,6 +178,7 @@ class CourseInfo:
             "prerequisites": self.prerequisites, "description": self.description,
             "contacts": [c.to_dict() for c in self.contacts], "evaluations": [e.to_dict() for e in self.evaluations],
             "materials": self.materials, "policies": [p.to_dict() for p in self.policies],
+            **({"template": self.template} if self.template else {}),
         }
 
     @property
@@ -288,8 +291,9 @@ def _esc(s: str) -> str:
     return PL.tex_escape(s)
 
 
-def _para(s: str) -> str:
-    """Plain text with blank lines between paragraphs and « - » bullets, as LaTeX."""
+def _para(s: str, esc: Any = None) -> str:
+    """Plain text with blank lines between paragraphs and « - » bullets, as LaTeX; `esc` escapes each line."""
+    _esc = esc or PL.tex_escape
     out, items = [], []
     for block in re.split(r"\n\s*\n", (s or "").strip()):
         lines = [x.strip() for x in block.splitlines() if x.strip()]
@@ -351,33 +355,44 @@ def weekly_rows(plan: PL.CoursePlan, sch: PL.Schedule) -> list[tuple[str, list[s
     return out
 
 
-def plan_de_cours_tex(info: CourseInfo, cal: PL.Calendar, plan: PL.CoursePlan, cfg: dict[str, Any], *,
-                      printed_code: str, session: str, professors: list[str] | None = None) -> str:
-    course_cfg = (cfg.get("courses") or {}).get(info.course) or {}
-    title = _s(course_cfg.get("full_title") or course_cfg.get("title"))
-    school = _esc(_s(cfg.get("school")))
-    sch = PL.build_schedule(cal, plan)
-    dates = eval_dates(plan, sch)
-    group = plan.group or _s(course_cfg.get("group"))
-    lines = []
-    for label, val in (("Programme", info.program), ("Pondération", info.ponderation), ("Unités", info.credits),
-                       ("Préalable", info.prerequisites), ("Groupe", group), ("Session", cal.title or session)):
-        if val:
-            lines.append(rf"\textbf{{{label} :}} {_esc(val)}")
-    head = r" \quad ".join(lines)
-    parts: list[str] = []
-    contacts = info.contacts or [Contact(n) for n in professors or []]
-    if contacts:
+_PH_RE = re.compile(r"\{([a-z]+)\}")
+
+
+def fill(text: str, values: dict[str, str], *, latex: bool = False) -> str:
+    """Replace {placeholders}. Plain text is escaped for LaTeX; raw LaTeX (latex=True) only gets escaped values.
+    Unknown names stay as typed, so a LaTeX group such as {\\bf x} survives in a LaTeX section."""
+    out, pos = [], 0
+    for m in _PH_RE.finditer(text or ""):
+        lit = text[pos:m.start()]
+        out.append(lit if latex else _esc(lit))
+        key = m.group(1)
+        if key == "page":
+            out.append(r"\thepage{}")
+        elif key == "pages":
+            out.append(r"\pageref{pdc-derniere}")
+        elif key in values:
+            out.append(_esc(values[key]))
+        else:
+            out.append(m.group(0) if latex else _esc(m.group(0)))
+        pos = m.end()
+    lit = (text or "")[pos:]
+    out.append(lit if latex else _esc(lit))
+    return "".join(out)
+
+
+def _block(info: CourseInfo, kind: str, title: str, *, contacts: list[Contact], dates: dict[str, str],
+           plan: PL.CoursePlan, sch: PL.Schedule) -> str:
+    """The body of one block filled from the course data; "" when the course has nothing for it."""
+    if kind == "contacts" and contacts:
         rows = [rf"{_esc(c.name)} & {_esc(c.office)} & {_esc(c.email)}{(r'\newline ' + _esc(c.phone)) if c.phone else ''} & {_esc(c.availability)} \\ \hline"
                 for c in contacts]
-        parts.append(r"\section*{Enseignant" + ("s" if len(contacts) > 1 else "") + "}\n"
-                     r"\begin{longtable}{|p{3.6cm}|p{2.2cm}|p{4.6cm}|p{6cm}|}\hline" "\n"
-                     r"\textbf{Nom} & \textbf{Bureau} & \textbf{Courriel / téléphone} & \textbf{Disponibilités} \\ \hline" "\n"
-                     + "\n".join(rows) + "\n" r"\end{longtable}")
-    if info.description:
-        parts.append(r"\section*{Présentation du cours}" + "\n" + _para(info.description))
+        return (r"\begin{longtable}{|p{0.2\linewidth}|p{0.12\linewidth}|p{0.27\linewidth}|p{0.29\linewidth}|}\hline" "\n"
+                r"\textbf{Nom} & \textbf{Bureau} & \textbf{Courriel / téléphone} & \textbf{Disponibilités} \\ \hline" "\n"
+                + "\n".join(rows) + "\n" r"\end{longtable}")
+    if kind == "description" and info.description:
+        return _para(info.description)
     comp = info.competency
-    if comp.code or comp.statement or comp.elements:
+    if kind == "competency" and (comp.code or comp.statement or comp.elements):
         body = rf"\textbf{{{_esc(comp.code)}}}" + (rf" --- {_esc(comp.statement)}" if comp.statement else "")
         if comp.elements:
             topics_of: dict[str, list[str]] = {}
@@ -389,8 +404,8 @@ def plan_de_cours_tex(info: CourseInfo, cal: PL.Calendar, plan: PL.CoursePlan, c
                 extra = rf" {{\small\textit{{({_esc(', '.join(topics_of[e.id]))})}}}}" if topics_of.get(e.id) else ""
                 items.append(rf"\item[{_esc(e.id)}.] {_esc(e.text)}{extra}")
             body += "\n\n" r"\textbf{Éléments de la compétence}" "\n" r"\begin{itemize}[leftmargin=2em,noitemsep]" + "\n".join(items) + r"\end{itemize}"
-        parts.append(r"\section*{Compétence visée}" + "\n" + body)
-    if info.evaluations:
+        return body
+    if kind == "evaluations" and info.evaluations:
         rows = []
         for e in info.evaluations:
             when = e.when or dates.get(e.ref, "")
@@ -398,50 +413,151 @@ def plan_de_cours_tex(info: CourseInfo, cal: PL.Calendar, plan: PL.CoursePlan, c
             rows.append(rf"{_esc(e.label)}{note} & {_esc(when)} & {_fmt(e.weight)} \% \\ \hline")
         total = info.total_weight
         warn = "" if abs(total - 100) < 0.01 else r"\textcolor{red!70!black}{(100 \% attendu)}"
-        parts.append(r"\section*{Évaluation des apprentissages}" "\n"
-                     r"\begin{longtable}{|p{8.4cm}|p{5.2cm}|r|}\hline" "\n"
-                     r"\textbf{Évaluation} & \textbf{Date} & \textbf{Pondération} \\ \hline" "\n"
-                     + "\n".join(rows) + "\n"
-                     rf"\multicolumn{{2}}{{|r|}}{{\textbf{{Total}} {warn}}} & \textbf{{{_fmt(total)} \%}} \\ \hline" "\n"
-                     r"\end{longtable}")
-    weeks = weekly_rows(plan, sch)
-    if weeks:
-        rows = [rf"{_esc(w)} & {_esc(', '.join(t.replace('_', ' ') for t in topics))} & {r'\newline '.join(_esc(x) for x in evals)} \\ \hline"
-                for w, topics, evals in weeks]
-        parts.append(r"\section*{Calendrier de la session}" "\n"
-                     r"{\small\begin{longtable}{|p{3.4cm}|p{8.6cm}|p{5cm}|}\hline" "\n"
-                     r"\textbf{Semaine} & \textbf{Notions} & \textbf{Évaluations et remises} \\ \hline\endhead" "\n"
-                     + "\n".join(rows) + "\n" r"\end{longtable}}" "\n"
-                     r"{\footnotesize L'échéancier détaillé, séance par séance, est remis séparément.}")
-    if info.materials:
-        parts.append(r"\section*{Matériel requis et médiagraphie}" + "\n" + _para(info.materials))
-    if info.policies:
-        pol = "\n\n".join(rf"\subsection*{{{_esc(p.title)}}}" + "\n" + _para(p.text) for p in info.policies if p.text)
-        parts.append(r"\section*{Politiques et règles}" + "\n" + pol)
-    hdr_title = " · ".join(x for x in (printed_code, title) if x)
-    school_line = rf"{{\small {school}}}\\[4pt]" + "\n" if school else ""
-    return rf"""\documentclass[11pt]{{article}}
+        return (r"\begin{longtable}{|p{0.48\linewidth}|p{0.3\linewidth}|r|}\hline" "\n"
+                r"\textbf{Évaluation} & \textbf{Date} & \textbf{Pondération} \\ \hline" "\n"
+                + "\n".join(rows) + "\n"
+                rf"\multicolumn{{2}}{{|r|}}{{\textbf{{Total}} {warn}}} & \textbf{{{_fmt(total)} \%}} \\ \hline" "\n"
+                r"\end{longtable}")
+    if kind == "calendar":
+        weeks = weekly_rows(plan, sch)
+        if weeks:
+            rows = [rf"{_esc(w)} & {_esc(', '.join(t.replace('_', ' ') for t in topics))} & {r'\newline '.join(_esc(x) for x in evals)} \\ \hline"
+                    for w, topics, evals in weeks]
+            return (r"{\small\begin{longtable}{|p{0.19\linewidth}|p{0.47\linewidth}|p{0.25\linewidth}|}\hline" "\n"
+                    r"\textbf{Semaine} & \textbf{Notions} & \textbf{Évaluations et remises} \\ \hline\endhead" "\n"
+                    + "\n".join(rows) + "\n" r"\end{longtable}}" "\n"
+                    r"{\footnotesize L'échéancier détaillé, séance par séance, est remis séparément.}")
+    if kind == "materials" and info.materials:
+        return _para(info.materials)
+    if kind == "policies" and info.policies:
+        return "\n\n".join(rf"\subsection*{{{_esc(p.title)}}}" + "\n" + _para(p.text) for p in info.policies if p.text)
+    return ""
+
+
+def placeholder_values(info: CourseInfo, cfg: dict[str, Any], tpl: Any, *, printed_code: str, session: str,
+                       group: str, contacts: list[Contact]) -> dict[str, str]:
+    course_cfg = (cfg.get("courses") or {}).get(info.course) or {}
+    return {
+        "cours": printed_code, "titre": _s(course_cfg.get("full_title") or course_cfg.get("title")),
+        "session": session, "groupe": group, "cegep": tpl.school or _s(cfg.get("school")),
+        "departement": tpl.department, "enseignant": contacts[0].name if contacts else "",
+        "enseignants": ", ".join(c.name for c in contacts), "programme": info.program,
+        "ponderation": info.ponderation, "unites": info.credits, "prealable": info.prerequisites,
+        "competence": info.competency.code,
+    }
+
+
+def template_logo(tpl: Any, cfg: dict[str, Any]) -> str:
+    """The logo file the PDF prints: the modèle's, else the Paramètres' one for the built-in modèle."""
+    return tpl.logo or (_s(cfg.get("logo")) if getattr(tpl, "builtin", False) else "")
+
+
+def plan_de_cours_tex(info: CourseInfo, cal: PL.Calendar, plan: PL.CoursePlan, cfg: dict[str, Any], *,
+                      printed_code: str, session: str, professors: list[str] | None = None,
+                      template: Any = None, logo_file: str | None = None) -> str:
+    """The plan de cours as one LaTeX document, laid out by a modèle (pdc_templates.Template).
+    `logo_file` is the logo's name in the compile folder (copied there by the caller), or None for no logo."""
+    from . import pdc_templates as T
+    tpl = template or T.builtin()
+    course_cfg = (cfg.get("courses") or {}).get(info.course) or {}
+    sch = PL.build_schedule(cal, plan)
+    dates = eval_dates(plan, sch)
+    group = plan.group or _s(course_cfg.get("group"))
+    contacts = info.contacts or [Contact(n) for n in professors or []]
+    v = placeholder_values(info, cfg, tpl, printed_code=printed_code, session=cal.title or session, group=group,
+                           contacts=contacts)
+    v["session"] = session
+    hdr_title = " · ".join(x for x in (printed_code, v["titre"]) if x)
+
+    # ---- info about the course, as one line or as a table
+    pairs = [(label, val) for label, val in (("Programme", info.program), ("Pondération", info.ponderation),
+                                             ("Unités", info.credits), ("Préalable", info.prerequisites),
+                                             ("Groupe", group), ("Session", cal.title or session)) if val]
+    if tpl.info_style == "tableau" and pairs:
+        info_tex = (r"\begin{center}\small\begin{tabular}{|>{\bfseries}p{0.2\linewidth}|p{0.7\linewidth}|}\hline" "\n"
+                    + "\n".join(rf"{_esc(a)} & {_esc(b)} \\ \hline" for a, b in pairs) + "\n" r"\end{tabular}\end{center}")
+    elif pairs:
+        line = r" \quad ".join(rf"\textbf{{{_esc(a)} :}} {_esc(b)}" for a, b in pairs)
+        info_tex = (r"\begin{center}{\small " + line + r"}\end{center}") if tpl.title_style != "gauche" else r"{\small " + line + "}\n\n"
+    else:
+        info_tex = ""
+
+    # ---- title block
+    school = _esc(v["cegep"])
+    dept = _esc(tpl.department)
+    org = r"\\".join(x for x in (rf"\textbf{{{school}}}" if school else "", dept) if x)
+    logo_tex = rf"\includegraphics[height={tpl.logo_height:g}cm]{{{logo_file}}}" if logo_file else ""
+    in_title = logo_tex if tpl.logo_position in {"titre", "gauche"} else ""
+    title = _esc(tpl.title)
+    if tpl.title_style == "bandeau":
+        band = (r"\noindent{\setlength{\fboxsep}{8pt}\colorbox{pdcaccent}{\parbox{\dimexpr\linewidth-2\fboxsep}{\color{white}\vspace{2pt}"
+                rf"{{\LARGE\bfseries {title}}}\\[3pt]{{\Large {_esc(hdr_title)}}}" + (rf"\\[2pt]{{\small {org}}}" if org else "")
+                + r"\vspace{2pt}}}}")
+        if in_title and tpl.logo_position == "gauche":
+            head = (r"\noindent\begin{minipage}[c]{0.22\linewidth}" + in_title + r"\end{minipage}\hfill"
+                    r"\begin{minipage}[c]{0.76\linewidth}" + band + r"\end{minipage}")
+        else:
+            head = (rf"{{\centering {in_title}\par}}\smallskip" if in_title else "") + band
+        head += "\n" + info_tex
+    elif tpl.title_style == "gauche" or tpl.logo_position == "gauche":
+        text = (rf"{{\small {org}}}\\[6pt]" if org else "") + rf"{{\LARGE\bfseries\color{{pdcaccent}} {title}}}\\[4pt]{{\Large {_esc(hdr_title)}}}"
+        if in_title:
+            head = (r"\noindent\begin{minipage}[c]{0.25\linewidth}" + in_title + r"\end{minipage}\hfill"
+                    r"\begin{minipage}[c]{0.72\linewidth}\raggedright " + text + r"\end{minipage}")
+        else:
+            head = r"{\raggedright " + text + r"\par}"
+        head += r"\par\smallskip{\color{pdcaccent}\hrule height 1pt}\medskip" "\n" + info_tex
+    else:
+        head = (r"\begin{center}" + (in_title + r"\\[6pt]" if in_title else "") + (rf"{{\small {org}}}\\[4pt]" if org else "")
+                + rf"{{\LARGE\bfseries\color{{pdcaccent}} {title}}}\\[4pt]{{\Large {_esc(hdr_title)}}}" + r"\end{center}" + "\n" + info_tex)
+    if tpl.intro:
+        head += "\n" + _para(tpl.intro, lambda s: fill(s, v))
+
+    # ---- sections
+    parts: list[str] = []
+    for sec in tpl.sections:
+        if not sec.enabled:
+            continue
+        if sec.kind in T.BLOCKS:
+            body = _block(info, sec.kind, sec.title, contacts=contacts, dates=dates, plan=plan, sch=sch)
+            heading = sec.title or (T.BLOCKS[sec.kind] + ("s" if sec.kind == "contacts" and len(contacts) > 1 else ""))
+        elif sec.kind == "text":
+            body, heading = _para(sec.text, lambda s: fill(s, v)), sec.title
+        else:  # latex
+            body, heading = fill(sec.text, v, latex=True), sec.title
+        if not body.strip():
+            continue
+        parts.append((r"\clearpage" "\n" if sec.newpage else "")
+                     + (rf"\section*{{{fill(heading, v)}}}" "\n" if heading else "") + body)
+
+    # ---- page style
+    hl, hr, ft = fill(tpl.header_left, v), fill(tpl.header_right, v), fill(tpl.footer, v)
+    if tpl.logo_position == "entete" and logo_file:
+        hl = rf"\raisebox{{-0.3\height}}{{\includegraphics[height=0.8cm]{{{logo_file}}}}}\enspace " + hl
+    preamble = fill(tpl.preamble, v, latex=True)
+    return rf"""\documentclass[{tpl.font_size}pt]{{article}}
 \usepackage[T1]{{fontenc}}
 \usepackage[utf8]{{inputenc}}
 \usepackage{{lmodern}}
 \usepackage[french]{{babel}}
-\usepackage[letterpaper,margin=2cm]{{geometry}}
-\usepackage{{longtable,array,enumitem}}
+\usepackage[letterpaper,margin={tpl.margin:g}cm,headheight={"28pt" if tpl.logo_position == "entete" and logo_file else "14pt"}]{{geometry}}
+\usepackage{{longtable,array,enumitem,graphicx}}
 \usepackage{{xcolor}}
+\definecolor{{pdcaccent}}{{HTML}}{{{tpl.accent}}}
 \setlength{{\parindent}}{{0pt}}
 \setlength{{\parskip}}{{4pt}}
 \renewcommand{{\arraystretch}}{{1.3}}
 \makeatletter
-\def\ps@pdc{{\def\@oddhead{{\small {_esc(hdr_title)}\hfill {_esc(session)}}}\let\@evenhead\@oddhead
-  \def\@oddfoot{{\hfil\small Page \thepage\hfil}}\let\@evenfoot\@oddfoot}}
+\renewcommand\section{{\@startsection{{section}}{{1}}{{\z@}}{{-3ex \@plus -1ex \@minus -.2ex}}{{1.2ex \@plus .2ex}}{{\normalfont\Large\bfseries\color{{pdcaccent}}}}}}
+\renewcommand\subsection{{\@startsection{{subsection}}{{2}}{{\z@}}{{-2.5ex\@plus -1ex \@minus -.2ex}}{{.8ex \@plus .2ex}}{{\normalfont\large\bfseries}}}}
+\def\ps@pdc{{\def\@oddhead{{\small {hl}\hfill {hr}}}\let\@evenhead\@oddhead
+  \def\@oddfoot{{\hfil\small {ft}\hfil}}\let\@evenfoot\@oddfoot}}
 \makeatother
 \pagestyle{{pdc}}
+{preamble}
 \begin{{document}}
-\begin{{center}}
-{school_line}{{\LARGE\bfseries Plan de cours}}\\[4pt]
-{{\Large {_esc(hdr_title)}}}\\[6pt]
-{{\small {head}}}
-\end{{center}}
+{head}
 {chr(10).join(parts)}
+\label{{pdc-derniere}}
 \end{{document}}
 """
