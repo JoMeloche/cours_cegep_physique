@@ -15,6 +15,12 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   - MAN-SEC4 (PFEQ ST/STE) : Terre et espace, Ingénierie mécanique.
   - MAN-SEC5 (PFEQ Physique) : Loi de Hooke, Plan incliné.
   New sections from the ministry programs, 132 questions.
+- **Sections couramment enseignées au cégep, hors devis** : 9 nouvelles sections, 12 questions chacune, 108 questions en tout.
+  - 203-SN1-RE : Gravitation universelle et orbites, Mouvement relatif.
+  - 203-SN2-RE : Circuits RL et LC, Courant alternatif et circuits RLC.
+  - 203-SN3-RE : Réflexion et réfraction, Miroirs et lentilles, Énergie et quantité de mouvement relativistes,
+    Modèle de Bohr, Dualité onde-particule.
+  Commonly taught college topics not named in the program, 108 questions.
 
 ## [2.1.1] - 2026-11-29
 

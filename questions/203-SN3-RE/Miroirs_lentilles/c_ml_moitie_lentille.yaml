@@ -1,0 +1,15 @@
+title: Moitié d'une lentille masquée
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: Chaque point de l'objet envoie des rayons à travers toute la lentille ; la moitié restante suffit à former l'image entière, avec moins de lumière.
+choices:
+- Seule la moitié de l'image reste
+- L'image entière, mais moins lumineuse
+- Aucune image
+- L'image se déplace

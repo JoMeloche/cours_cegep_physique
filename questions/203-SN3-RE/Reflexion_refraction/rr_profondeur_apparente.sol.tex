@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Profondeur apparente}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d = \qty{\v{d}}{m}$, $n_1 = \num{\v{n}}$, $n_2 = \num{1.00}$ ; variable recherchée : $d'$
+    \item \textbf{Équations pertinentes :}
+    \[ d' = d\,\frac{n_2}{n_1} \quad\text{(petits angles : } \tan\theta\approx\sin\theta\text{)} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ d' = \frac{\num{\v{d}}}{\num{\v{n}}} = \Res{\v{d}/\v{n}}{m} \]
+    \item \textbf{Réponse :} $d' = \mathbf{\Res{\v{d}/\v{n}}{m}}$.
+\end{enumerate}
+\subsubsection*{Question b) Écart}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d$, $d'$ ; variable recherchée : $\Delta d$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta d = d - d' \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta d = \num{\v{d}} - \Val{\v{d}/\v{n}} = \Res{\v{d}-\v{d}/\v{n}}{m} \]
+    \item \textbf{Réponse :} $\Delta d = \mathbf{\Res{100*(\v{d}-\v{d}/\v{n})}{cm}}$.
+\end{enumerate}
+\subsubsection*{Question c) Viser sous l'image}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} trajet des rayons
+    \item \textbf{Équations pertinentes :}
+    \[ n_1 > n_2 \Rightarrow \theta_2 > \theta_1 \]
+    \item \textbf{Isolation de la variable recherchée :} les rayons s'écartent de la normale en sortant du liquide.
+    \item \textbf{Résolution numérique :}
+    \[ \text{image plus haute que l'objet} \]
+    \item \textbf{Réponse :} L'œil voit l'image plus haut que l'objet réel ; le harpon, qui va en ligne droite, doit viser \textbf{plus bas} que l'image.
+\end{enumerate}

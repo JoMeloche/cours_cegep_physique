@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Fréquence}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L = \qty{\vsi{L}}{H}$, $C = \ResSci{\vsi{C}}{F}$ ; variable recherchée : $f$
+    \item \textbf{Équations pertinentes :}
+    \[ \omega = \frac{1}{\sqrt{LC}} \qquad f = \frac{\omega}{2\pi} \]
+    \item \textbf{Isolation de la variable recherchée :} les équations sont déjà isolées.
+    \item \textbf{Résolution numérique :}
+    \[ f = \frac{1}{2\pi\sqrt{\num{\vsi{L}}\cdot\ValSci{\vsi{C}}}} = \Res{1/(2*pi*sqrt(\vsi{L}*\vsi{C}))}{Hz} \]
+    \item \textbf{Réponse :} $f = \mathbf{\Res{1/(2*pi*sqrt(\vsi{L}*\vsi{C}))}{Hz}}$.
+\end{enumerate}
+\subsubsection*{Question b) Énergie totale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $C$, $V_0 = \qty{\v{V0}}{V}$ ; variable recherchée : $U$
+    \item \textbf{Équations pertinentes :}
+    \[ U = \tfrac{1}{2}CV_0^2 \]
+    \item \textbf{Isolation de la variable recherchée :} toute l'énergie est d'abord dans le condensateur.
+    \item \textbf{Résolution numérique :}
+    \[ U = \tfrac{1}{2}\cdot\ValSci{\vsi{C}}\cdot\num{\v{V0}}^2 = \ResSci{0.5*\vsi{C}*\v{V0}^2}{J} \]
+    \item \textbf{Réponse :} $U = \mathbf{\ResSci{0.5*\vsi{C}*\v{V0}^2}{J}}$.
+\end{enumerate}
+\subsubsection*{Question c) Courant maximal}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $U$, $L$ ; variable recherchée : $I_{\max}$
+    \item \textbf{Équations pertinentes :}
+    \[ \tfrac{1}{2}LI_{\max}^2 = \tfrac{1}{2}CV_0^2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ I_{\max} = V_0\sqrt{\frac{C}{L}} \]
+    \item \textbf{Résolution numérique :}
+    \[ I_{\max} = \num{\v{V0}}\sqrt{\frac{\ValSci{\vsi{C}}}{\num{\vsi{L}}}} = \Res{\v{V0}*sqrt(\vsi{C}/\vsi{L})}{A} \]
+    \item \textbf{Réponse :} $I_{\max} = \mathbf{\Res{\v{V0}*sqrt(\vsi{C}/\vsi{L})}{A}}$.
+\end{enumerate}

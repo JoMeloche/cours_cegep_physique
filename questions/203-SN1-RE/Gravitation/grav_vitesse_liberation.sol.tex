@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Champ en surface}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $M = \ResSci{\vsi{M}}{kg}$, $R = \ResSci{\vsi{R}}{m}$ ; variable recherchée : $g$
+    \item \textbf{Équations pertinentes :}
+    \[ g = \frac{GM}{R^2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ g = \frac{\num{6.67e-11}\cdot\ValSci{\vsi{M}}}{(\ValSci{\vsi{R}})^2} = \Res{6.67e-11*\vsi{M}/\vsi{R}^2}{m/s^2} \]
+    \item \textbf{Réponse :} $g = \mathbf{\Res{6.67e-11*\vsi{M}/\vsi{R}^2}{m/s^2}}$.
+\end{enumerate}
+\subsubsection*{Question b) Vitesse de libération}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $M$, $R$ ; variable recherchée : $v_{\text{lib}}$
+    \item \textbf{Équations pertinentes :}
+    \[ \tfrac{1}{2}mv_{\text{lib}}^2 - \frac{GMm}{R} = 0 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v_{\text{lib}} = \sqrt{\frac{2GM}{R}} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_{\text{lib}} = \sqrt{\frac{2\cdot\num{6.67e-11}\cdot\ValSci{\vsi{M}}}{\ValSci{\vsi{R}}}} = \Res{sqrt(2*6.67e-11*\vsi{M}/\vsi{R})}{m/s} \]
+    \item \textbf{Réponse :} $v_{\text{lib}} = \mathbf{\Res{sqrt(2*6.67e-11*\vsi{M}/\vsi{R})/1000}{km/s}}$.
+\end{enumerate}
+\subsubsection*{Question c) Vitesse orbitale rasante}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $r = R$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{GMm}{R^2} = \frac{mv^2}{R} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v = \sqrt{\frac{GM}{R}} = \frac{v_{\text{lib}}}{\sqrt 2} \]
+    \item \textbf{Résolution numérique :}
+    \[ v = \sqrt{\frac{\num{6.67e-11}\cdot\ValSci{\vsi{M}}}{\ValSci{\vsi{R}}}} = \Res{sqrt(6.67e-11*\vsi{M}/\vsi{R})}{m/s} \]
+    \item \textbf{Réponse :} $v = \mathbf{\Res{sqrt(6.67e-11*\vsi{M}/\vsi{R})/1000}{km/s}}$.
+\end{enumerate}

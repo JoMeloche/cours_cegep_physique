@@ -69,6 +69,15 @@ topics:
   Ingenierie_mecanique: Ingénierie mécanique
   Loi_Hooke: Loi de Hooke et énergie élastique
   Plan_incline: Plan incliné
+  Gravitation: Gravitation universelle et orbites
+  Mouvement_relatif: Mouvement relatif
+  Circuits_RL: Circuits RL et LC
+  Courant_alternatif: Courant alternatif et circuits RLC
+  Reflexion_refraction: Réflexion et réfraction
+  Miroirs_lentilles: Miroirs et lentilles
+  Dynamique_relativiste: Énergie et quantité de mouvement relativistes
+  Modele_Bohr: Modèle de Bohr de l'atome
+  Dualite_onde_particule: Dualité onde-particule
 latex:
   engine: pdflatex
   path: ''

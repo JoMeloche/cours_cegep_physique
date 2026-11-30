@@ -1,0 +1,16 @@
+title: Condensateur branché sur une source alternative
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  C: {type: decimal, min: 1.0, max: 100.0, step: 1.0, unit: \micro F, si: 1.0e-06, label: Capacité}
+  f: {type: integer, min: 50, max: 1000, step: 50, unit: Hz, label: Fréquence}
+  V: {type: decimal, min: 5.0, max: 30.0, step: 0.5, unit: V, label: Tension efficace}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 1/(2*pi*f*C), unit: ohm, label: Réactance}
+    b: {expr: V*2*pi*f*C, unit: A, label: Courant efficace}
+    c: {expr: V*sqrt(2)*C, unit: C, label: Charge maximale}

@@ -1,0 +1,15 @@
+title: Pluie vue d'une voiture en mouvement
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$\vec v_{\text{pluie/auto}} = \vec v_{\text{pluie/sol}} - \vec v_{\text{auto/sol}}$ : la composante horizontale est dirigée vers l''arrière, donc la pluie semble venir de l''avant.'
+choices:
+- Verticalement
+- Inclinée, venant de l'avant de la voiture
+- Inclinée, venant de l'arrière de la voiture
+- Horizontalement

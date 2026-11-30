@@ -1,0 +1,16 @@
+title: Vedette qui rattrape un voilier
+type: developpement
+points: 20
+time_min: 8
+difficulty: 1
+figures: []
+variables:
+  v1: {type: decimal, min: 3.0, max: 8.0, step: 0.5, unit: m/s, label: Vitesse du voilier}
+  v2: {type: decimal, min: 9.0, max: 20.0, step: 0.5, unit: m/s, label: Vitesse de la vedette}
+  d: {type: integer, min: 200, max: 2000, step: 100, unit: m, label: Avance du voilier}
+solution:
+  mode: manual
+  parts:
+    a: {expr: v2 - v1, unit: m/s, label: Vitesse relative}
+    b: {expr: d/(v2-v1), unit: s, label: Temps pour rattraper}
+    c: {expr: v2*d/(v2-v1), unit: m, label: Distance parcourue par la vedette}

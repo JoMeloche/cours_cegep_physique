@@ -1,0 +1,14 @@
+title: Profondeur apparente d'un poisson
+type: developpement
+points: 20
+time_min: 8
+difficulty: 1
+figures: []
+variables:
+  d: {type: decimal, min: 0.5, max: 3.0, step: 0.1, unit: m, label: Profondeur réelle}
+  n: {type: choice, values: [1.33, 1.36, 1.47], unit: '', label: Indice du liquide}
+solution:
+  mode: manual
+  parts:
+    a: {expr: d/n, unit: m, label: Profondeur apparente}
+    b: {expr: d - d/n, unit: m, label: Écart}

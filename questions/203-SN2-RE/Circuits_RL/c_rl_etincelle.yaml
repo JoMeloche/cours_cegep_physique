@@ -1,0 +1,15 @@
+title: Étincelle à l'ouverture d'un circuit inductif
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: $|\mathcal{E}_L| = L\,|\mathrm{d}I/\mathrm{d}t|$ devient énorme si le courant tombe à zéro presque instantanément ; l'énergie $\tfrac12 LI^2$ se dissipe dans l'étincelle.
+choices:
+- Parce que la pile se décharge brusquement
+- Parce que le courant chute très vite et que la bobine induit une très grande f.é.m.
+- Parce que la résistance devient nulle
+- Parce que la bobine se charge comme un condensateur

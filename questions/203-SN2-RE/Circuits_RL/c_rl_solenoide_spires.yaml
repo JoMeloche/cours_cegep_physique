@@ -1,0 +1,15 @@
+title: Inductance d'un solénoïde à spires doublées
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$L = \mu_0N^2A/\ell$ : doubler $N$ double le champ et double le nombre de spires traversées par le flux, d''où un facteur 4.'
+choices:
+- Elle double
+- Elle quadruple
+- Elle ne change pas
+- Elle est divisée par deux

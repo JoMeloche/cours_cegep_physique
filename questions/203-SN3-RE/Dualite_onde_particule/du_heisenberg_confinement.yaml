@@ -1,0 +1,14 @@
+title: Incertitude sur la vitesse d'une particule confinée
+type: developpement
+points: 15
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  dx: {type: decimal, min: 0.05, max: 1.0, step: 0.05, unit: nm, si: 1.0e-09, label: Taille de la région}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 6.626e-34/(4*pi*dx), unit: kg*m/s, label: Incertitude minimale sur p}
+    b: {expr: 6.626e-34/(4*pi*dx*9.109e-31), unit: m/s, label: Incertitude sur la vitesse d'un électron}
+    c: {expr: 6.626e-34/(4*pi*dx*1.673e-27), unit: m/s, label: Incertitude sur la vitesse d'un proton}

@@ -73,7 +73,7 @@ plan de cours, ses labos, ses quiz, ses examens et sa banque de questions. Le me
 | 🗓️ **Autant d'examens que voulu** | Examens 1, 2, 3, 4… et un **examen final** qui pige dans tous les thèmes du cours. Chaque examen peut avoir son titre sur la copie (« Examen de mi-session »). |
 | 🏷️ **Code du cours imprimé** | Un cours rangé dans le dossier `203-SN3-RE` peut s'imprimer `203-NYC-05` sur l'en-tête et dans le nom des fichiers. |
 | ⏱️ **Durée respectée** | Le temps estimé de chaque question guide le choix pour remplir la durée sans la dépasser. |
-| 📚 **Banque de départ** | 906 questions de physique : 203-SN1-RE, 203-SN2-RE, 203-SN3-RE, MAN-SEC4 et MAN-SEC5, à modifier, compléter ou remplacer. |
+| 📚 **Banque de départ** | 1014 questions de physique : 203-SN1-RE, 203-SN2-RE, 203-SN3-RE, MAN-SEC4 et MAN-SEC5, à modifier, compléter ou remplacer. |
 | 👩‍🏫 **Plusieurs professeurs par examen** | Un examen commun à plusieurs enseignants : choisissez-les dans **Générer un examen** (mémorisés par cours) ; la page couverture imprime « Professeurs : A, B et C » et **Examens produits** affiche tous les noms. Le libellé au pluriel se règle dans **Paramètres › Page couverture**. |
 | 🔢 **Numéro de tirage** | Le numéro qui décide des questions et des valeurs est affiché en gros et s'explique simplement : même numéro, même examen. Il est imprimé sur le solutionnaire ; **Refaire** (Examens produits) rouvre un examen avec son numéro et tous ses réglages. |
 | 🔑 **Clé de correction** | Une page avec les réponses finales (unités, chiffres significatifs) et les lettres des choix de réponse, toutes les versions côte à côte. |
@@ -150,7 +150,7 @@ session. Une **grille d'évaluation** (critères et points) s'imprime avec le la
   23 h 59 la veille. Un clic crée un quiz « Préparation au cours de … » pour chaque séance de théorie, d'après ses notions.
 - **Export XML Moodle** : questions conceptuelles en choix multiple avec l'explication en rétroaction, questions de
   développement en questions **calculées** dont les valeurs changent d'un étudiant à l'autre, LaTeX rendu par MathJax,
-  images et dessins TikZ inclus. Les 906 questions de la banque s'importent et se corrigent dans Moodle 5.1.
+  images et dessins TikZ inclus. Les 1014 questions de la banque s'importent et se corrigent dans Moodle 5.1.
 - **Cours Moodle complet (`.mbz`)** : le bouton **Moodle** de l'échéancier crée une sauvegarde à restaurer dans Moodle :
   une section par semaine avec ses séances et un encadré « À faire », l'échéancier en PDF et l'agenda `.ics` des étudiants, les quiz avec leurs dates,
   chaque labo en PDF avec un devoir « Travail à remettre », un devoir par remise et les examens dans le calendrier du
@@ -379,7 +379,7 @@ cours), *Contenu* (Laboratoires, Quiz), *Évaluations* (Générer un examen, Exa
 - 📐 **TikZ figures** in 100+ questions and 40 solutions, redrawn from each version's values.
 - 🗓️ **Any number of exams per course plus a final exam** drawing from every topic; custom title on each exam.
 - 🏷️ **Printed course code** different from the bank folder (e.g. `203-NYC-05` using the `203-SN3-RE` bank).
-- 📚 **Starter bank**: 906 physics questions (mechanics, E&M, waves & modern physics, upgrading courses).
+- 📚 **Starter bank**: 1014 physics questions (mechanics, E&M, waves & modern physics, upgrading courses).
 - 👩‍🏫 **Several teachers per exam**: pick them in **Générer un examen** (remembered per course); the cover page prints
   "Professeurs : A, B et C" and **Examens produits** lists every name. The plural label is set in Settings › Cover page.
 - 🔢 **Draw number**: shown large and explained plainly (same number, same exam), printed on the solutions; **Refaire**
@@ -421,7 +421,7 @@ cours), *Contenu* (Laboratoires, Quiz), *Évaluations* (Générer un examen, Exa
 - Quizzes made of bank questions, attached to a session (open the previous class day, close 23:59 the day before).
   One click creates a preparation quiz for each lecture.
 - **Moodle XML export**: conceptual questions as multiple choice, problems as **calculated** questions with
-  per-student values, LaTeX via MathJax, images and TikZ included. All 906 bank questions import into Moodle 5.1.
+  per-student values, LaTeX via MathJax, images and TikZ included. All 1014 bank questions import into Moodle 5.1.
 - **Whole course as a Moodle backup (`.mbz`)**: weekly sections with a to-do box, the schedule PDF and the student `.ics`, quizzes with dates,
   lab PDFs with assignments, exams in the course calendar. See [docs/moodle_course.md](docs/moodle_course.md) (French).
 

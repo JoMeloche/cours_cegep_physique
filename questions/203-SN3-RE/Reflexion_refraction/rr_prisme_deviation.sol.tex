@@ -1,0 +1,44 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Réfraction à l'entrée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\theta_1 = \ang{\v{th}}$, $n = \num{\v{n}}$ ; variable recherchée : $\theta_2$
+    \item \textbf{Équations pertinentes :}
+    \[ \sin\theta_1 = n\sin\theta_2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \theta_2 = \arcsin\frac{\sin\theta_1}{n} \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta_2 = \arcsin\frac{\sin\ang{\v{th}}}{\num{\v{n}}} = \ang{\fpeval{round(asind(sind(\v{th})/\v{n}),2)}} \]
+    \item \textbf{Réponse :} $\theta_2 = \mathbf{\ang{\fpeval{round(asind(sind(\v{th})/\v{n}),1)}}}$.
+\end{enumerate}
+\subsubsection*{Question b) Incidence sur la deuxième face}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $A$, $\theta_2$ ; variable recherchée : $\theta_3$
+    \item \textbf{Équations pertinentes :}
+    \[ \theta_3 = A - \theta_2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \theta_3 = \ang{\v{A}} - \ang{\fpeval{round(asind(sind(\v{th})/\v{n}),2)}} = \ang{\fpeval{round(\v{A}-asind(sind(\v{th})/\v{n}),2)}} \]
+    \item \textbf{Réponse :} $\theta_3 = \mathbf{\ang{\fpeval{round(\v{A}-asind(sind(\v{th})/\v{n}),1)}}}$.
+\end{enumerate}
+\subsubsection*{Question c) Angle de sortie}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n$, $\theta_3$ ; variable recherchée : $\theta_4$
+    \item \textbf{Équations pertinentes :}
+    \[ n\sin\theta_3 = \sin\theta_4 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \theta_4 = \arcsin(n\sin\theta_3) \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta_4 = \arcsin\left(\num{\v{n}}\sin\ang{\fpeval{round(\v{A}-asind(sind(\v{th})/\v{n}),2)}}\right) = \ang{\fpeval{round(asind(\v{n}*sind(\v{A}-asind(sind(\v{th})/\v{n}))),1)}} \]
+    \item \textbf{Réponse :} $\theta_4 = \mathbf{\ang{\fpeval{round(asind(\v{n}*sind(\v{A}-asind(sind(\v{th})/\v{n}))),1)}}}$.
+\end{enumerate}
+\subsubsection*{Question d) Déviation}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\theta_1$, $\theta_4$, $A$ ; variable recherchée : $\delta$
+    \item \textbf{Équations pertinentes :}
+    \[ \delta = \theta_1 + \theta_4 - A \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \delta = \ang{\v{th}} + \ang{\fpeval{round(asind(\v{n}*sind(\v{A}-asind(sind(\v{th})/\v{n}))),1)}} - \ang{\v{A}} = \ang{\fpeval{round(\v{th}+asind(\v{n}*sind(\v{A}-asind(sind(\v{th})/\v{n})))-\v{A},1)}} \]
+    \item \textbf{Réponse :} $\delta = \mathbf{\ang{\fpeval{round(\v{th}+asind(\v{n}*sind(\v{A}-asind(sind(\v{th})/\v{n})))-\v{A},1)}}}$.
+\end{enumerate}

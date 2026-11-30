@@ -1,0 +1,15 @@
+title: Pourquoi une balle ne se comporte pas comme une onde
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Avec $m \approx \qty{0.15}{kg}$ et $v \approx \qty{40}{m/s}$, $\lambda = h/(mv) \approx \qty{1e-34}{m}$ : aucune ouverture n''est assez petite pour produire de la diffraction.'
+choices:
+- Parce qu'elle n'a pas de longueur d'onde
+- Parce que sa longueur d'onde est beaucoup trop petite par rapport aux ouvertures qu'elle traverse
+- Parce qu'elle est électriquement neutre
+- Parce qu'elle va trop lentement

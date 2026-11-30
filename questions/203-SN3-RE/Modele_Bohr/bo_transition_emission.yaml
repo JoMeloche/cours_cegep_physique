@@ -1,0 +1,17 @@
+title: Photon émis lors d'une transition
+type: developpement
+points: 15
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  ni: {type: integer, min: 3, max: 7, step: 1, unit: '', label: Niveau initial}
+  nf: {type: integer, min: 1, max: 3, step: 1, unit: '', label: Niveau final}
+constraints:
+- ni > nf
+solution:
+  mode: manual
+  parts:
+    a: {expr: 13.6*(1/nf**2 - 1/ni**2), unit: eV, label: Énergie du photon}
+    b: {expr: 1240/(13.6*(1/nf**2 - 1/ni**2)), unit: nm, label: Longueur d'onde}
+    c: {expr: 13.6*(1/nf**2 - 1/ni**2)*1.602e-19/6.626e-34, unit: Hz, label: Fréquence}

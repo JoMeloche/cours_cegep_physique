@@ -1,0 +1,15 @@
+title: Transition la plus énergétique
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: '$\Delta E = \qty{13.6}{eV}\,(1/n_f^2 - 1/n_i^2)$ : $4 \to 1$ donne \qty{12.75}{eV}, la plus grande énergie, donc la plus petite longueur d''onde.'
+choices:
+- $n = 3 \to n = 2$
+- $n = 2 \to n = 1$
+- $n = 4 \to n = 1$
+- $n = 6 \to n = 3$

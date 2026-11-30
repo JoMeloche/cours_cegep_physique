@@ -1,0 +1,16 @@
+title: Image donnée par une lentille divergente
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  f: {type: integer, min: 5, max: 40, step: 1, unit: cm, label: Distance focale (valeur absolue)}
+  do: {type: integer, min: 5, max: 80, step: 1, unit: cm, label: Distance de l'objet}
+  ho: {type: decimal, min: 1.0, max: 8.0, step: 0.5, unit: cm, label: Hauteur de l'objet}
+solution:
+  mode: manual
+  parts:
+    a: {expr: -1/(1/f + 1/do), unit: cm, label: Position de l'image}
+    b: {expr: 1/(1/f + 1/do)/do, unit: '', label: Grandissement}
+    c: {expr: 1/(1/f + 1/do)/do*ho, unit: cm, label: Hauteur de l'image}

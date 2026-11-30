@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Taux de variation}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I_1 = \qty{\v{I1}}{A}$, $I_2 = \qty{\v{I2}}{A}$, $\Delta t = \qty{\vsi{dt}}{s}$ ; variable recherchée : $\Delta I/\Delta t$
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{\Delta I}{\Delta t} = \frac{I_2 - I_1}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \frac{\Delta I}{\Delta t} = \frac{\num{\v{I2}} - \num{\v{I1}}}{\num{\vsi{dt}}} = \Res{(\v{I2}-\v{I1})/\vsi{dt}}{A/s} \]
+    \item \textbf{Réponse :} $\Delta I/\Delta t = \mathbf{\Res{(\v{I2}-\v{I1})/\vsi{dt}}{A/s}}$.
+\end{enumerate}
+\subsubsection*{Question b) F.é.m. auto-induite}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L = \qty{\vsi{L}}{H}$ ; variable recherchée : $|\mathcal{E}_L|$
+    \item \textbf{Équations pertinentes :}
+    \[ \mathcal{E}_L = -L\frac{\Delta I}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} on prend la grandeur.
+    \item \textbf{Résolution numérique :}
+    \[ |\mathcal{E}_L| = \num{\vsi{L}}\cdot\Val{abs(\v{I2}-\v{I1})/\vsi{dt}} = \Res{\vsi{L}*abs(\v{I2}-\v{I1})/\vsi{dt}}{V} \]
+    \item \textbf{Réponse :} $|\mathcal{E}_L| = \mathbf{\Res{\vsi{L}*abs(\v{I2}-\v{I1})/\vsi{dt}}{V}}$ ; elle s'oppose à la variation du courant (loi de Lenz).
+\end{enumerate}
+\subsubsection*{Question c) Variation d'énergie}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L$, $I_1$, $I_2$ ; variable recherchée : $\Delta U_B$
+    \item \textbf{Équations pertinentes :}
+    \[ U_B = \tfrac{1}{2}LI^2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \Delta U_B = \tfrac{1}{2}L\left(I_2^2 - I_1^2\right) \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta U_B = \tfrac{1}{2}\cdot\num{\vsi{L}}\left(\num{\v{I2}}^2 - \num{\v{I1}}^2\right) = \Res{0.5*\vsi{L}*(\v{I2}^2-\v{I1}^2)}{J} \]
+    \item \textbf{Réponse :} $\Delta U_B = \mathbf{\Res{0.5*\vsi{L}*(\v{I2}^2-\v{I1}^2)}{J}}$.
+\end{enumerate}

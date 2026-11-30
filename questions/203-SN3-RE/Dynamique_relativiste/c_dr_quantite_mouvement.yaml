@@ -1,0 +1,15 @@
+title: Quantité de mouvement relativiste à 0,8c
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: $p = \gamma mv$ avec $\gamma = 1/\sqrt{1 - 0{,}64} = 1/0{,}6 = \num{1.67}$.
+choices:
+- Elle est égale
+- Elle est \num{1.25} fois plus petite
+- Elle est \num{1.67} fois plus grande
+- Elle est \num{2.78} fois plus grande

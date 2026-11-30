@@ -1,0 +1,15 @@
+title: Transport de l'électricité à haute tension
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: Pour une même puissance $P = VI$, une tension élevée donne un faible courant ; les pertes $RI^2$ diminuent comme le carré du courant.
+choices:
+- Pour que l'électricité voyage plus vite
+- Pour réduire le courant, et donc les pertes $RI^2$ dans les lignes
+- Parce que les transformateurs ne fonctionnent qu'à haute tension
+- Pour augmenter la puissance transportée sans changer le courant

@@ -1,0 +1,18 @@
+title: Force gravitationnelle résultante sur une sonde entre la Terre et la Lune
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  x: {type: integer, min: 100, max: 330, step: 10, unit: '', si: 1000000.0, label: Distance au centre de la Terre (×1000 km)}
+  m: {type: integer, min: 500, max: 5000, step: 100, unit: kg, label: Masse de la sonde}
+constraints:
+- x < 3.3e8
+solution:
+  mode: manual
+  parts:
+    a: {expr: 6.67e-11*5.97e24*m/x**2, unit: N, label: Force de la Terre}
+    b: {expr: 6.67e-11*7.35e22*m/(3.84e8-x)**2, unit: N, label: Force de la Lune}
+    c: {expr: 6.67e-11*5.97e24*m/x**2 - 6.67e-11*7.35e22*m/(3.84e8-x)**2, unit: N, label: Force résultante}
+    d: {expr: 3.84e8/(1+sqrt(7.35e22/5.97e24)), unit: m, label: Point d'équilibre}

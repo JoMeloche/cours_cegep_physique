@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Rayon de l'orbite}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $T = \qty{\vsi{T}}{s}$, $M = \ResSci{\vsi{M}}{kg}$ ; variable recherchée : $r$
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{GMm}{r^2} = m\frac{4\pi^2 r}{T^2} \quad\text{(3\textsuperscript{e} loi de Kepler)} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ r = \left(\frac{GMT^2}{4\pi^2}\right)^{1/3} \]
+    \item \textbf{Résolution numérique :}
+    \[ r = \left(\frac{\num{6.67e-11}\cdot\ValSci{\vsi{M}}\cdot\num{\vsi{T}}^2}{4\pi^2}\right)^{1/3} = \ResSci{(6.67e-11*\vsi{M}*\vsi{T}^2/(4*pi^2))^(1/3)}{m} \]
+    \item \textbf{Réponse :} $r = \mathbf{\ResSci{(6.67e-11*\vsi{M}*\vsi{T}^2/(4*pi^2))^(1/3)}{m}}$ (mesuré à partir du centre de la planète).
+\end{enumerate}
+\subsubsection*{Question b) Vitesse}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $r$, $T$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :}
+    \[ v = \frac{2\pi r}{T} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v = \frac{2\pi\cdot\ValSci{(6.67e-11*\vsi{M}*\vsi{T}^2/(4*pi^2))^(1/3)}}{\num{\vsi{T}}} = \Res{2*pi*(6.67e-11*\vsi{M}*\vsi{T}^2/(4*pi^2))^(1/3)/\vsi{T}}{m/s} \]
+    \item \textbf{Réponse :} $v = \mathbf{\Res{2*pi*(6.67e-11*\vsi{M}*\vsi{T}^2/(4*pi^2))^(1/3)/\vsi{T}}{m/s}}$.
+\end{enumerate}
+\subsubsection*{Question c) Plan de l'équateur}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} force gravitationnelle dirigée vers le centre de la planète
+    \item \textbf{Équations pertinentes :}
+    \[ \vec F_g \parallel \vec r \]
+    \item \textbf{Isolation de la variable recherchée :} le centre de toute orbite est le centre de la planète.
+    \item \textbf{Résolution numérique :}
+    \[ \text{—} \]
+    \item \textbf{Réponse :} Toute orbite est centrée sur le centre de la planète. Seule une orbite équatoriale peut suivre un point de l'équateur ; une orbite inclinée oscillerait au nord et au sud.
+\end{enumerate}

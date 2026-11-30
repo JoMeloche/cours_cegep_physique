@@ -1,0 +1,15 @@
+title: Énergie stockée quand le courant double
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: $U_B = \tfrac{1}{2}LI^2$ varie comme le carré du courant.
+choices:
+- Elle double
+- Elle quadruple
+- Elle ne change pas
+- Elle est divisée par deux

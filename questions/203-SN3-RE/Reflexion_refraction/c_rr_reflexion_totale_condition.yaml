@@ -1,0 +1,15 @@
+title: Condition de la réflexion totale interne
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: Il faut aller vers un milieu d'indice plus faible ($n_1 > n_2$) avec $\theta_1 > \theta_c = \arcsin(n_2/n_1)$.
+choices:
+- Lumière qui passe de l'air au verre, sous un grand angle
+- Lumière qui passe du verre à l'air, sous un angle supérieur à l'angle critique
+- Lumière qui frappe un miroir
+- Lumière qui passe du verre à l'air, sous incidence normale

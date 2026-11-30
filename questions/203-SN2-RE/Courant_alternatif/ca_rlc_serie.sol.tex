@@ -1,0 +1,54 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Réactance inductive}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $f = \qty{\v{f}}{Hz}$, $L = \qty{\vsi{L}}{H}$ ; variable recherchée : $X_L$
+    \item \textbf{Équations pertinentes :}
+    \[ X_L = 2\pi fL \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ X_L = 2\pi\cdot\num{\v{f}}\cdot\num{\vsi{L}} = \Res{2*pi*\v{f}*\vsi{L}}{\ohm} \]
+    \item \textbf{Réponse :} $X_L = \mathbf{\Res{2*pi*\v{f}*\vsi{L}}{\ohm}}$.
+\end{enumerate}
+\subsubsection*{Question b) Réactance capacitive}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $f$, $C = \ResSci{\vsi{C}}{F}$ ; variable recherchée : $X_C$
+    \item \textbf{Équations pertinentes :}
+    \[ X_C = \frac{1}{2\pi fC} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ X_C = \frac{1}{2\pi\cdot\num{\v{f}}\cdot\ValSci{\vsi{C}}} = \Res{1/(2*pi*\v{f}*\vsi{C})}{\ohm} \]
+    \item \textbf{Réponse :} $X_C = \mathbf{\Res{1/(2*pi*\v{f}*\vsi{C})}{\ohm}}$.
+\end{enumerate}
+\subsubsection*{Question c) Impédance}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $R = \qty{\v{R}}{\ohm}$, $X_L$, $X_C$ ; variable recherchée : $Z$
+    \item \textbf{Équations pertinentes :}
+    \[ Z = \sqrt{R^2 + (X_L - X_C)^2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ Z = \sqrt{\num{\v{R}}^2 + (\Val{2*pi*\v{f}*\vsi{L}} - \Val{1/(2*pi*\v{f}*\vsi{C})})^2} = \Res{sqrt(\v{R}^2+(2*pi*\v{f}*\vsi{L}-1/(2*pi*\v{f}*\vsi{C}))^2)}{\ohm} \]
+    \item \textbf{Réponse :} $Z = \mathbf{\Res{sqrt(\v{R}^2+(2*pi*\v{f}*\vsi{L}-1/(2*pi*\v{f}*\vsi{C}))^2)}{\ohm}}$.
+\end{enumerate}
+\subsubsection*{Question d) Courant efficace}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $V_{\text{eff}} = \qty{\v{V}}{V}$, $Z$ ; variable recherchée : $I_{\text{eff}}$
+    \item \textbf{Équations pertinentes :}
+    \[ V_{\text{eff}} = ZI_{\text{eff}} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ I_{\text{eff}} = \frac{V_{\text{eff}}}{Z} \]
+    \item \textbf{Résolution numérique :}
+    \[ I_{\text{eff}} = \frac{\num{\v{V}}}{\Val{sqrt(\v{R}^2+(2*pi*\v{f}*\vsi{L}-1/(2*pi*\v{f}*\vsi{C}))^2)}} = \Res{\v{V}/sqrt(\v{R}^2+(2*pi*\v{f}*\vsi{L}-1/(2*pi*\v{f}*\vsi{C}))^2)}{A} \]
+    \item \textbf{Réponse :} $I_{\text{eff}} = \mathbf{\Res{\v{V}/sqrt(\v{R}^2+(2*pi*\v{f}*\vsi{L}-1/(2*pi*\v{f}*\vsi{C}))^2)}{A}}$.
+\end{enumerate}
+\subsubsection*{Question e) Déphasage}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $X_L$, $X_C$, $R$ ; variable recherchée : $\phi$
+    \item \textbf{Équations pertinentes :}
+    \[ \tan\phi = \frac{X_L - X_C}{R} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \phi = \arctan\frac{X_L - X_C}{R} \]
+    \item \textbf{Résolution numérique :}
+    \[ \phi = \arctan\frac{\Val{2*pi*\v{f}*\vsi{L}-1/(2*pi*\v{f}*\vsi{C})}}{\num{\v{R}}} = \ang{\fpeval{round(atand((2*pi*\v{f}*\vsi{L}-1/(2*pi*\v{f}*\vsi{C}))/\v{R}),1)}} \]
+    \item \textbf{Réponse :} $\phi = \mathbf{\ang{\fpeval{round(atand((2*pi*\v{f}*\vsi{L}-1/(2*pi*\v{f}*\vsi{C}))/\v{R}),1)}}}$ ; positif : la tension devance le courant (circuit inductif) ; négatif : circuit capacitif.
+\end{enumerate}

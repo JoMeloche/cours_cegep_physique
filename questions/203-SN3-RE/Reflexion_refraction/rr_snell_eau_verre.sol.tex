@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Angle dans l'eau}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n_1 = \num{1.00}$, $\theta_1 = \ang{\v{th}}$, $n_2 = \num{1.33}$ ; variable recherchée : $\theta_2$
+    \item \textbf{Équations pertinentes :}
+    \[ n_1\sin\theta_1 = n_2\sin\theta_2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \theta_2 = \arcsin\frac{n_1\sin\theta_1}{n_2} \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta_2 = \arcsin\frac{\sin\ang{\v{th}}}{\num{1.33}} = \ang{\fpeval{round(asind(sind(\v{th})/1.33),1)}} \]
+    \item \textbf{Réponse :} $\theta_2 = \mathbf{\ang{\fpeval{round(asind(sind(\v{th})/1.33),1)}}}$.
+\end{enumerate}
+\subsubsection*{Question b) Angle dans le verre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n_2\sin\theta_2 = \sin\theta_1$ (surfaces parallèles), $n_3 = \num{\v{n2}}$ ; variable recherchée : $\theta_3$
+    \item \textbf{Équations pertinentes :}
+    \[ n_2\sin\theta_2 = n_3\sin\theta_3 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \theta_3 = \arcsin\frac{\sin\theta_1}{n_3} \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta_3 = \arcsin\frac{\sin\ang{\v{th}}}{\num{\v{n2}}} = \ang{\fpeval{round(asind(sind(\v{th})/\v{n2}),1)}} \]
+    \item \textbf{Réponse :} $\theta_3 = \mathbf{\ang{\fpeval{round(asind(sind(\v{th})/\v{n2}),1)}}}$ : la couche d'eau ne change pas l'angle final.
+\end{enumerate}
+\subsubsection*{Question c) Vitesse dans le verre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $c$, $n_3$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :}
+    \[ n = \frac{c}{v} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v = \frac{c}{n} \]
+    \item \textbf{Résolution numérique :}
+    \[ v = \frac{\num{3.00e8}}{\num{\v{n2}}} = \ResSci{3e8/\v{n2}}{m/s} \]
+    \item \textbf{Réponse :} $v = \mathbf{\ResSci{3e8/\v{n2}}{m/s}}$.
+\end{enumerate}

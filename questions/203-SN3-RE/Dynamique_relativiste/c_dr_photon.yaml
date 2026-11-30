@@ -1,0 +1,15 @@
+title: Quantité de mouvement d'un photon
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: De $E^2 = (pc)^2 + (mc^2)^2$ avec $m = 0$, on obtient $E = pc$, donc $p = E/c = h/\lambda$.
+choices:
+- Elle est nulle
+- Elle vaut $p = E/c$
+- Elle vaut $p = Ec$
+- Elle n'est pas définie

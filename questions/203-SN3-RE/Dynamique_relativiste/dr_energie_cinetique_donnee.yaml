@@ -1,0 +1,14 @@
+title: Vitesse pour une énergie cinétique donnée
+type: developpement
+points: 15
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  k: {type: decimal, min: 0.2, max: 5.0, step: 0.1, unit: '', label: Rapport K/mc²}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 1 + k, unit: '', label: Facteur de Lorentz}
+    b: {expr: 3e8*sqrt(1 - 1/(1 + k)**2), unit: m/s, label: Vitesse}
+    c: {expr: (1 + k)*9.109e-31*3e8*sqrt(1 - 1/(1 + k)**2), unit: kg*m/s, label: Quantité de mouvement d'un électron}

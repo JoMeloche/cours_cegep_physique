@@ -1,0 +1,16 @@
+title: Résistance alimentée par le réseau
+type: developpement
+points: 20
+time_min: 10
+difficulty: 1
+figures: []
+variables:
+  V: {type: choice, values: [120, 240], unit: V, label: Tension efficace}
+  P: {type: integer, min: 300, max: 2000, step: 100, unit: W, label: Puissance nominale}
+solution:
+  mode: manual
+  parts:
+    a: {expr: V*sqrt(2), unit: V, label: Tension maximale}
+    b: {expr: P/V, unit: A, label: Courant efficace}
+    c: {expr: V**2/P, unit: ohm, label: Résistance}
+    d: {expr: P/V*sqrt(2), unit: A, label: Courant maximal}

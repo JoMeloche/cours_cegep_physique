@@ -1,0 +1,15 @@
+title: Énergie d'un satellite lié
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: Avec $U = -GMm/r$ (nulle à l'infini), $E < 0$ signifie que le satellite n'a pas assez d'énergie pour atteindre l'infini.
+choices:
+- Le satellite perd de l'énergie
+- 'Le satellite est lié à la Terre : il ne peut pas s''échapper sans recevoir de l''énergie'
+- Le satellite va s'écraser
+- Son énergie cinétique est négative

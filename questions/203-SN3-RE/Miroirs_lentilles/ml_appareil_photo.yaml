@@ -1,0 +1,16 @@
+title: Mise au point d'un appareil photo
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  f: {type: integer, min: 35, max: 100, step: 5, unit: mm, label: Distance focale de l'objectif}
+  d1: {type: decimal, min: 1.0, max: 5.0, step: 0.5, unit: m, label: Distance du sujet}
+  h: {type: decimal, min: 1.5, max: 1.9, step: 0.1, unit: m, label: Taille du sujet}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 1/(1/f - 1/(d1*1000)), unit: mm, label: Distance lentille-capteur}
+    b: {expr: 1/(1/f - 1/(d1*1000)) - f, unit: mm, label: Déplacement de l'objectif}
+    c: {expr: 1/(1/f - 1/(d1*1000))/(d1*1000)*h*1000, unit: mm, label: Taille de l'image}

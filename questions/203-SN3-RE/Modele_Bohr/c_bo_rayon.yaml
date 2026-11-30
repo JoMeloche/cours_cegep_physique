@@ -1,0 +1,15 @@
+title: Rayon de l'orbite n = 3
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: $r_n = n^2 a_0$, donc $r_3 = 9a_0 = \qty{0.476}{nm}$.
+choices:
+- $3a_0$
+- $a_0/3$
+- $9a_0$
+- $a_0/9$

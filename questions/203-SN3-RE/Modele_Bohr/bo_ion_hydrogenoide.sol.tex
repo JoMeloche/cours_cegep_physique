@@ -1,0 +1,44 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Niveau fondamental}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $Z = \v{Z}$, $n = 1$ ; variable recherchée : $E_1$
+    \item \textbf{Équations pertinentes :}
+    \[ E_n = -\qty{13.6}{eV}\,\frac{Z^2}{n^2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E_1 = -\num{13.6} \cdot \v{Z}^2 = \Res{-13.6*\v{Z}^2}{eV} \]
+    \item \textbf{Réponse :} $E_1 = \mathbf{\Res{-13.6*\v{Z}^2}{eV}}$.
+\end{enumerate}
+\subsubsection*{Question b) Énergie du photon}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n_i = \v{ni}$, $n_f = \v{nf}$ ; variable recherchée : $E_\gamma$
+    \item \textbf{Équations pertinentes :}
+    \[ E_\gamma = \qty{13.6}{eV}\,Z^2\left(\frac{1}{n_f^2} - \frac{1}{n_i^2}\right) \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E_\gamma = \num{13.6} \cdot \v{Z}^2\left(\frac{1}{\v{nf}^2} - \frac{1}{\v{ni}^2}\right) = \Res{13.6*\v{Z}^2*(1/\v{nf}^2 - 1/\v{ni}^2)}{eV} \]
+    \item \textbf{Réponse :} $E_\gamma = \mathbf{\Res{13.6*\v{Z}^2*(1/\v{nf}^2 - 1/\v{ni}^2)}{eV}}$.
+\end{enumerate}
+\subsubsection*{Question c) Longueur d'onde}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $E_\gamma$, $hc = \qty{1240}{eV.nm}$ ; variable recherchée : $\lambda$
+    \item \textbf{Équations pertinentes :}
+    \[ \lambda = \frac{hc}{E_\gamma} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \lambda = \frac{\num{1240}}{\Val{13.6*\v{Z}^2*(1/\v{nf}^2 - 1/\v{ni}^2)}} = \Res{1240/(13.6*\v{Z}^2*(1/\v{nf}^2 - 1/\v{ni}^2))}{nm} \]
+    \item \textbf{Réponse :} $\lambda = \mathbf{\Res{1240/(13.6*\v{Z}^2*(1/\v{nf}^2 - 1/\v{ni}^2))}{nm}}$.
+\end{enumerate}
+\subsubsection*{Question d) Rayon de l'orbite finale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n_f$, $Z$, $a_0$ ; variable recherchée : $r$
+    \item \textbf{Équations pertinentes :}
+    \[ r_n = \frac{a_0 n^2}{Z} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ r = \frac{\num{0.0529} \cdot \v{nf}^2}{\v{Z}} = \Res{0.0529*\v{nf}^2/\v{Z}}{nm} \]
+    \item \textbf{Réponse :} $r = \mathbf{\Res{0.0529*\v{nf}^2/\v{Z}}{nm}}$.
+\end{enumerate}

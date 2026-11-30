@@ -1,0 +1,14 @@
+title: Énergie libérée par la fusion deutérium-tritium
+type: developpement
+points: 15
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  m: {type: integer, min: 1, max: 50, step: 1, unit: g, si: 0.001, label: Masse de combustible}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 0.018884*1.6605e-27*9e16, unit: J, label: Énergie par réaction}
+    b: {expr: m/(5.030151*1.6605e-27), unit: '', label: Nombre de réactions}
+    c: {expr: m/(5.030151*1.6605e-27)*0.018884*1.6605e-27*9e16, unit: J, label: Énergie totale}

@@ -1,0 +1,44 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Temps de vol}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_{0y} = \qty{\v{vy}}{m/s}$, $g$ ; variable recherchée : $t$
+    \item \textbf{Équations pertinentes :}
+    \[ 0 = v_{0y}t - \tfrac{1}{2}gt^2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ t = \frac{2v_{0y}}{g} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{2\cdot\num{\v{vy}}}{\num{9.81}} = \Res{2*\v{vy}/9.81}{s} \]
+    \item \textbf{Réponse :} $t = \mathbf{\Res{2*\v{vy}/9.81}{s}}$.
+\end{enumerate}
+\subsubsection*{Question b) Distance horizontale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_x = v_c = \qty{\v{vc}}{m/s}$ (par rapport au sol), $t$ ; variable recherchée : $x$
+    \item \textbf{Équations pertinentes :}
+    \[ x = v_x t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ x = \num{\v{vc}}\cdot\Val{2*\v{vy}/9.81} = \Res{\v{vc}*2*\v{vy}/9.81}{m} \]
+    \item \textbf{Réponse :} $x = \mathbf{\Res{\v{vc}*2*\v{vy}/9.81}{m}}$.
+\end{enumerate}
+\subsubsection*{Question c) Vitesse initiale vue du sol}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\vec v_{b/s} = \vec v_{b/c} + \vec v_{c/s}$ ; variable recherchée : $v_0$, $\theta$
+    \item \textbf{Équations pertinentes :}
+    \[ v_0 = \sqrt{v_c^2 + v_{0y}^2} \qquad \tan\theta = \frac{v_{0y}}{v_c} \]
+    \item \textbf{Isolation de la variable recherchée :} les équations sont déjà isolées.
+    \item \textbf{Résolution numérique :}
+    \[ v_0 = \sqrt{\num{\v{vc}}^2 + \num{\v{vy}}^2} = \Res{sqrt(\v{vc}^2+\v{vy}^2)}{m/s} \qquad \theta = \ang{\fpeval{round(atand(\v{vy}/\v{vc}),1)}} \]
+    \item \textbf{Réponse :} $v_0 = \mathbf{\Res{sqrt(\v{vc}^2+\v{vy}^2)}{m/s}}$ à $\mathbf{\ang{\fpeval{round(atand(\v{vy}/\v{vc}),1)}}}$ au-dessus de l'horizontale, vers l'avant.
+\end{enumerate}
+\subsubsection*{Question d) Balle rattrapée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} vitesses horizontales de la balle et du camion
+    \item \textbf{Équations pertinentes :}
+    \[ v_{x,\text{balle}} = v_{\text{camion}} \]
+    \item \textbf{Isolation de la variable recherchée :} aucune force horizontale n'agit sur la balle.
+    \item \textbf{Résolution numérique :}
+    \[ x_{\text{balle}} = x_{\text{passager}} \]
+    \item \textbf{Réponse :} La balle garde la vitesse horizontale du camion : elle reste toujours au-dessus du passager.
+\end{enumerate}

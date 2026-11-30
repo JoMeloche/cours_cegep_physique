@@ -1,0 +1,44 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Tension maximale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $V_{\text{eff}} = \qty{\v{V}}{V}$ ; variable recherchée : $V_{\max}$
+    \item \textbf{Équations pertinentes :}
+    \[ V_{\text{eff}} = \frac{V_{\max}}{\sqrt 2} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ V_{\max} = \sqrt 2\,V_{\text{eff}} \]
+    \item \textbf{Résolution numérique :}
+    \[ V_{\max} = \sqrt 2\cdot\num{\v{V}} = \Res{\v{V}*sqrt(2)}{V} \]
+    \item \textbf{Réponse :} $V_{\max} = \mathbf{\Res{\v{V}*sqrt(2)}{V}}$.
+\end{enumerate}
+\subsubsection*{Question b) Courant efficace}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P = \qty{\v{P}}{W}$, $V_{\text{eff}}$ ; variable recherchée : $I_{\text{eff}}$
+    \item \textbf{Équations pertinentes :}
+    \[ P = V_{\text{eff}}I_{\text{eff}} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ I_{\text{eff}} = \frac{P}{V_{\text{eff}}} \]
+    \item \textbf{Résolution numérique :}
+    \[ I_{\text{eff}} = \frac{\num{\v{P}}}{\num{\v{V}}} = \Res{\v{P}/\v{V}}{A} \]
+    \item \textbf{Réponse :} $I_{\text{eff}} = \mathbf{\Res{\v{P}/\v{V}}{A}}$.
+\end{enumerate}
+\subsubsection*{Question c) Résistance}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $V_{\text{eff}}$, $P$ ; variable recherchée : $R$
+    \item \textbf{Équations pertinentes :}
+    \[ P = \frac{V_{\text{eff}}^2}{R} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ R = \frac{V_{\text{eff}}^2}{P} \]
+    \item \textbf{Résolution numérique :}
+    \[ R = \frac{\num{\v{V}}^2}{\num{\v{P}}} = \Res{\v{V}^2/\v{P}}{\ohm} \]
+    \item \textbf{Réponse :} $R = \mathbf{\Res{\v{V}^2/\v{P}}{\ohm}}$.
+\end{enumerate}
+\subsubsection*{Question d) Courant maximal}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I_{\text{eff}}$ ; variable recherchée : $I_{\max}$
+    \item \textbf{Équations pertinentes :}
+    \[ I_{\max} = \sqrt 2\,I_{\text{eff}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ I_{\max} = \sqrt 2\cdot\Val{\v{P}/\v{V}} = \Res{\v{P}/\v{V}*sqrt(2)}{A} \]
+    \item \textbf{Réponse :} $I_{\max} = \mathbf{\Res{\v{P}/\v{V}*sqrt(2)}{A}}$.
+\end{enumerate}

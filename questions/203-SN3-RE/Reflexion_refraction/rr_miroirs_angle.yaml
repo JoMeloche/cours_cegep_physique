@@ -1,0 +1,18 @@
+title: Rayon réfléchi par deux miroirs en angle
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  a: {type: integer, min: 60, max: 120, step: 5, unit: °, label: Angle entre les miroirs}
+  th: {type: integer, min: 20, max: 50, step: 5, unit: °, label: Angle d'incidence sur le premier miroir}
+constraints:
+- th < a - 10
+- a - th < 85
+solution:
+  mode: manual
+  parts:
+    a: {expr: th, unit: °, label: Angle de réflexion sur M1}
+    b: {expr: a - th, unit: °, label: Angle d'incidence sur M2 (par rapport à la surface)}
+    c: {expr: 360 - 2*a, unit: °, label: Déviation totale}

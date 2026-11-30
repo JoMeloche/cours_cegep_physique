@@ -1,0 +1,15 @@
+title: Origine du spectre de raies
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Chaque photon émis correspond à une transition entre deux niveaux quantifiés : $hf = E_i - E_f$ ne prend que certaines valeurs.'
+choices:
+- Parce que l'énergie de l'électron ne peut prendre que des valeurs discrètes
+- Parce que le gaz absorbe certaines couleurs
+- Parce que la lumière est diffractée par les atomes
+- Parce que les atomes se déplacent à des vitesses différentes

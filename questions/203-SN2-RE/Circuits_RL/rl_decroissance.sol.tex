@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Constante de temps}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L = \qty{\v{L}}{H}$, $R = \qty{\v{R}}{\ohm}$ ; variable recherchée : $\tau$
+    \item \textbf{Équations pertinentes :}
+    \[ \tau = \frac{L}{R} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \tau = \frac{\num{\v{L}}}{\num{\v{R}}} = \ResSci{\v{L}/\v{R}}{s} \]
+    \item \textbf{Réponse :} $\tau = \mathbf{\Res{1000*\v{L}/\v{R}}{ms}}$.
+\end{enumerate}
+\subsubsection*{Question b) Temps pour atteindre la fraction}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I/I_0 = \num{\fpeval{\v{f}/100}}$, $\tau$ ; variable recherchée : $t$
+    \item \textbf{Équations pertinentes :}
+    \[ I = I_0e^{-t/\tau} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ t = \tau\ln\frac{I_0}{I} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \ValSci{\v{L}/\v{R}}\cdot\ln\frac{1}{\num{\fpeval{\v{f}/100}}} = \ResSci{\v{L}/\v{R}*ln(100/\v{f})}{s} \]
+    \item \textbf{Réponse :} $t = \mathbf{\Res{1000*\v{L}/\v{R}*ln(100/\v{f})}{ms}}$.
+\end{enumerate}
+\subsubsection*{Question c) Énergie dissipée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L$, $I_0$ ; variable recherchée : $E$
+    \item \textbf{Équations pertinentes :}
+    \[ E = U_{B,i} = \tfrac{1}{2}LI_0^2 \]
+    \item \textbf{Isolation de la variable recherchée :} toute l'énergie de la bobine finit dans la résistance.
+    \item \textbf{Résolution numérique :}
+    \[ E = \tfrac{1}{2}\cdot\num{\v{L}}\cdot\num{\v{I0}}^2 = \Res{0.5*\v{L}*\v{I0}^2}{J} \]
+    \item \textbf{Réponse :} $E = \mathbf{\Res{0.5*\v{L}*\v{I0}^2}{J}}$.
+\end{enumerate}

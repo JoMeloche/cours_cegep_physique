@@ -1,0 +1,44 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Constante de temps}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L = \qty{\vsi{L}}{H}$, $R = \qty{\v{R}}{\ohm}$ ; variable recherchée : $\tau$
+    \item \textbf{Équations pertinentes :}
+    \[ \tau = \frac{L}{R} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \tau = \frac{\num{\vsi{L}}}{\num{\v{R}}} = \ResSci{\vsi{L}/\v{R}}{s} \]
+    \item \textbf{Réponse :} $\tau = \mathbf{\Res{1000*\vsi{L}/\v{R}}{ms}}$.
+\end{enumerate}
+\subsubsection*{Question b) Courant final}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\mathcal{E} = \qty{\v{E}}{V}$, $R$ ; variable recherchée : $I_{\max}$
+    \item \textbf{Équations pertinentes :}
+    \[ I_{\max} = \frac{\mathcal{E}}{R} \]
+    \item \textbf{Isolation de la variable recherchée :} en régime permanent, la bobine idéale se comporte comme un fil.
+    \item \textbf{Résolution numérique :}
+    \[ I_{\max} = \frac{\num{\v{E}}}{\num{\v{R}}} = \Res{\v{E}/\v{R}}{A} \]
+    \item \textbf{Réponse :} $I_{\max} = \mathbf{\Res{\v{E}/\v{R}}{A}}$.
+\end{enumerate}
+\subsubsection*{Question c) Courant à l'instant donné}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I_{\max}$, $t/\tau = \num{\v{t}}$ ; variable recherchée : $I$
+    \item \textbf{Équations pertinentes :}
+    \[ I(t) = I_{\max}\left(1 - e^{-t/\tau}\right) \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ I = \Val{\v{E}/\v{R}}\left(1 - e^{-\num{\v{t}}}\right) = \Res{\v{E}/\v{R}*(1-exp(-\v{t}))}{A} \]
+    \item \textbf{Réponse :} $I = \mathbf{\Res{\v{E}/\v{R}*(1-exp(-\v{t}))}{A}}$.
+\end{enumerate}
+\subsubsection*{Question d) Tension aux bornes de la bobine}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\mathcal{E}$, $RI$ ; variable recherchée : $\Delta V_L$
+    \item \textbf{Équations pertinentes :}
+    \[ \mathcal{E} - RI - \Delta V_L = 0 \quad\Rightarrow\quad \Delta V_L = \mathcal{E}\,e^{-t/\tau} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta V_L = \num{\v{E}}\cdot e^{-\num{\v{t}}} = \Res{\v{E}*exp(-\v{t})}{V} \]
+    \item \textbf{Réponse :} $\Delta V_L = \mathbf{\Res{\v{E}*exp(-\v{t})}{V}}$.
+\end{enumerate}

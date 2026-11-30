@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse orbitale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $r = \ResSci{\vsi{r}}{m}$, $T = \qty{\vsi{T}}{s}$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :}
+    \[ v = \frac{2\pi r}{T} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v = \frac{2\pi\cdot\ValSci{\vsi{r}}}{\num{\vsi{T}}} = \Res{2*pi*\vsi{r}/\vsi{T}}{m/s} \]
+    \item \textbf{Réponse :} $v = \mathbf{\Res{2*pi*\vsi{r}/\vsi{T}}{m/s}}$.
+\end{enumerate}
+\subsubsection*{Question b) Masse de la planète}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $r$, $T$ ; variable recherchée : $M$
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{GMm}{r^2} = m\frac{4\pi^2r}{T^2} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ M = \frac{4\pi^2r^3}{GT^2} \]
+    \item \textbf{Résolution numérique :}
+    \[ M = \frac{4\pi^2\cdot(\ValSci{\vsi{r}})^3}{\num{6.67e-11}\cdot\num{\vsi{T}}^2} = \ResSci{4*pi^2*\vsi{r}^3/(6.67e-11*\vsi{T}^2)}{kg} \]
+    \item \textbf{Réponse :} $M = \mathbf{\ResSci{4*pi^2*\vsi{r}^3/(6.67e-11*\vsi{T}^2)}{kg}}$, soit \Res{4*pi^2*\vsi{r}^3/(6.67e-11*\vsi{T}^2)/5.97e24}{} fois la masse de la Terre.
+\end{enumerate}
+\subsubsection*{Question c) Masse de la lune}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} équation du mouvement de la lune
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{GMm}{r^2} = m\frac{v^2}{r} \]
+    \item \textbf{Isolation de la variable recherchée :} la masse $m$ de la lune apparaît des deux côtés.
+    \item \textbf{Résolution numérique :}
+    \[ m \text{ se simplifie} \]
+    \item \textbf{Réponse :} \textbf{Non} : la masse de la lune se simplifie ; son orbite ne dépend que de la masse de la planète.
+\end{enumerate}

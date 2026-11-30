@@ -1,0 +1,16 @@
+title: Marcher sur un trottoir roulant
+type: developpement
+points: 20
+time_min: 10
+difficulty: 1
+figures: []
+variables:
+  L: {type: integer, min: 40, max: 120, step: 5, unit: m, label: Longueur du trottoir}
+  vm: {type: decimal, min: 1.0, max: 1.8, step: 0.1, unit: m/s, label: Vitesse de marche}
+  vt: {type: decimal, min: 0.5, max: 0.9, step: 0.1, unit: m/s, label: Vitesse du trottoir}
+solution:
+  mode: manual
+  parts:
+    a: {expr: L/(vm+vt), unit: s, label: Durée en marchant dans le sens}
+    b: {expr: L/(vm-vt), unit: s, label: Durée à contresens}
+    c: {expr: L/(vm+vt)*vt, unit: m, label: Déplacement du trottoir en a)}

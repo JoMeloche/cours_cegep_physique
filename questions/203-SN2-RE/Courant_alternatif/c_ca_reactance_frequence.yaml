@@ -1,0 +1,15 @@
+title: Réactance d'une bobine et fréquence
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: $X_L = \omega L$ double, donc $I = V/X_L$ est divisé par deux.
+choices:
+- Il double
+- Il est divisé par deux
+- Il ne change pas
+- Il quadruple

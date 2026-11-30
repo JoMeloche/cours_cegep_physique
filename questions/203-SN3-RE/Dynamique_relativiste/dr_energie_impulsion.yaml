@@ -1,0 +1,15 @@
+title: Relation énergie-quantité de mouvement d'un électron
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  K: {type: decimal, min: 0.5, max: 5.0, step: 0.1, unit: MeV, label: Énergie cinétique}
+solution:
+  mode: manual
+  parts:
+    a: {expr: K + 0.511, unit: MeV, label: Énergie totale}
+    b: {expr: sqrt((K + 0.511)**2 - 0.511**2), unit: MeV, label: Produit pc}
+    c: {expr: sqrt((K + 0.511)**2 - 0.511**2)*1.602e-13/3e8, unit: kg*m/s, label: Quantité de mouvement}
+    d: {expr: 3e8*sqrt((K + 0.511)**2 - 0.511**2)/(K + 0.511), unit: m/s, label: Vitesse}

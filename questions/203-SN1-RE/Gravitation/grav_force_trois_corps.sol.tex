@@ -1,0 +1,44 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Force de la Terre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $r_T = \ResSci{\vsi{x}}{m}$, $m = \qty{\v{m}}{kg}$ ; variable recherchée : $F_T$
+    \item \textbf{Équations pertinentes :}
+    \[ F = \frac{Gm_1m_2}{r^2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F_T = \frac{\num{6.67e-11}\cdot\num{5.97e24}\cdot\num{\v{m}}}{(\ValSci{\vsi{x}})^2} = \Res{6.67e-11*5.97e24*\v{m}/\vsi{x}^2}{N} \]
+    \item \textbf{Réponse :} $F_T = \mathbf{\Res{6.67e-11*5.97e24*\v{m}/\vsi{x}^2}{N}}$, vers la Terre.
+\end{enumerate}
+\subsubsection*{Question b) Force de la Lune}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $r_L = d - r_T = \ResSci{3.84e8-\vsi{x}}{m}$ ; variable recherchée : $F_L$
+    \item \textbf{Équations pertinentes :}
+    \[ F = \frac{Gm_1m_2}{r^2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F_L = \frac{\num{6.67e-11}\cdot\num{7.35e22}\cdot\num{\v{m}}}{(\ValSci{3.84e8-\vsi{x}})^2} = \Res{6.67e-11*7.35e22*\v{m}/(3.84e8-\vsi{x})^2}{N} \]
+    \item \textbf{Réponse :} $F_L = \mathbf{\Res{6.67e-11*7.35e22*\v{m}/(3.84e8-\vsi{x})^2}{N}}$, vers la Lune.
+\end{enumerate}
+\subsubsection*{Question c) Force résultante}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F_T$ et $F_L$ de sens opposés ; variable recherchée : $F_{\text{rés}}$
+    \item \textbf{Équations pertinentes :}
+    \[ F_{\text{rés}} = F_T - F_L \quad\text{(positif vers la Terre)} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F_{\text{rés}} = \Val{6.67e-11*5.97e24*\v{m}/\vsi{x}^2} - \Val{6.67e-11*7.35e22*\v{m}/(3.84e8-\vsi{x})^2} = \Res{6.67e-11*5.97e24*\v{m}/\vsi{x}^2-6.67e-11*7.35e22*\v{m}/(3.84e8-\vsi{x})^2}{N} \]
+    \item \textbf{Réponse :} $F_{\text{rés}} = \mathbf{\Res{6.67e-11*5.97e24*\v{m}/\vsi{x}^2-6.67e-11*7.35e22*\v{m}/(3.84e8-\vsi{x})^2}{N}}$ ; positive : vers la Terre, négative : vers la Lune.
+\end{enumerate}
+\subsubsection*{Question d) Point d'équilibre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $M_T$, $M_L$, $d$ ; variable recherchée : $r_0$
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{GM_Tm}{r_0^2} = \frac{GM_Lm}{(d-r_0)^2} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \frac{d - r_0}{r_0} = \sqrt{\frac{M_L}{M_T}} \;\Rightarrow\; r_0 = \frac{d}{1 + \sqrt{M_L/M_T}} \]
+    \item \textbf{Résolution numérique :}
+    \[ r_0 = \frac{\num{3.84e8}}{1 + \sqrt{\num{7.35e22}/\num{5.97e24}}} = \ResSci{3.84e8/(1+sqrt(7.35e22/5.97e24))}{m} \]
+    \item \textbf{Réponse :} $r_0 = \mathbf{\ResSci{3.84e8/(1+sqrt(7.35e22/5.97e24))}{m}}$, soit environ 90 \% de la distance Terre-Lune.
+\end{enumerate}

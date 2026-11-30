@@ -1,0 +1,17 @@
+title: Image dans un miroir concave
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  R: {type: integer, min: 20, max: 80, step: 4, unit: cm, label: Rayon de courbure}
+  do: {type: integer, min: 4, max: 100, step: 2, unit: cm, label: Distance de l'objet}
+constraints:
+- abs(do - R/2) > 3
+solution:
+  mode: manual
+  parts:
+    a: {expr: R/2, unit: cm, label: Distance focale}
+    b: {expr: 1/(2/R - 1/do), unit: cm, label: Position de l'image}
+    c: {expr: -1/(2/R - 1/do)/do, unit: '', label: Grandissement}

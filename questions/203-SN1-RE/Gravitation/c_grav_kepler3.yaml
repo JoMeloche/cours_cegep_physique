@@ -1,0 +1,15 @@
+title: Troisième loi de Kepler
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: '$T^2 \propto r^3$ : $T_A/T_B = 4^{3/2} = 8$.'
+choices:
+- 2 fois
+- 4 fois
+- 8 fois
+- 16 fois

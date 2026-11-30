@@ -1,0 +1,17 @@
+title: Ionisation d'un atome d'hydrogène excité
+type: developpement
+points: 15
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  n: {type: integer, min: 1, max: 3, step: 1, unit: '', label: Niveau occupé}
+  lam: {type: integer, min: 20, max: 80, step: 5, unit: nm, label: Longueur d'onde du photon}
+constraints:
+- 1240/lam > 13.6/n**2 + 0.5
+solution:
+  mode: manual
+  parts:
+    a: {expr: 13.6/n**2, unit: eV, label: Énergie d'ionisation}
+    b: {expr: 1240/(13.6/n**2), unit: nm, label: Longueur d'onde maximale}
+    c: {expr: 1240/lam - 13.6/n**2, unit: eV, label: Énergie cinétique de l'électron libéré}

@@ -1,0 +1,15 @@
+title: Puissance d'une lentille
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: '$P = 1/f$ : $f = \qty{10}{cm}$ donne $P = +10$~dioptries, la plus grande puissance positive.'
+choices:
+- $f = \qty{+50}{cm}$
+- $P = +5$~dioptries
+- $f = \qty{+10}{cm}$
+- $P = -10$~dioptries

@@ -1,0 +1,15 @@
+title: Électron accéléré par une haute tension
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  V: {type: integer, min: 100, max: 900, step: 50, unit: kV, label: Différence de potentiel}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 1 + V/511, unit: '', label: Facteur de Lorentz}
+    b: {expr: 3e8*sqrt(1 - 1/(1 + V/511)**2), unit: m/s, label: Vitesse relativiste}
+    c: {expr: (1 + V/511)*9.109e-31*3e8*sqrt(1 - 1/(1 + V/511)**2), unit: kg*m/s, label: Quantité de mouvement}
+    d: {expr: sqrt(2*V*1.602e-16/9.109e-31), unit: m/s, label: Vitesse classique (erronée)}

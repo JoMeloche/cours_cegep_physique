@@ -1,0 +1,14 @@
+title: Excitation par absorption puis désexcitation
+type: developpement
+points: 15
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  n: {type: integer, min: 2, max: 6, step: 1, unit: '', label: Niveau atteint}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 13.6*(1 - 1/n**2), unit: eV, label: Énergie du photon absorbé}
+    b: {expr: 1240/(13.6*(1 - 1/n**2)), unit: nm, label: Longueur d'onde absorbée}
+    c: {expr: n*(n - 1)/2, unit: '', label: Nombre de raies possibles}

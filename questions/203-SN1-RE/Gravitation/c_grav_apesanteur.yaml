@@ -1,0 +1,15 @@
+title: Astronautes en apesanteur dans la station spatiale
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'À \qty{400}{km}, $g$ vaut encore environ \qty{8.7}{m/s^2}. La station et les astronautes tombent ensemble autour de la Terre : aucun ne pousse sur l''autre.'
+choices:
+- Parce que la gravité est nulle à cette altitude
+- Parce qu'ils sont en chute libre avec la station, qui est en orbite
+- Parce que la Lune les attire autant que la Terre
+- Parce qu'il n'y a pas d'air dans l'espace

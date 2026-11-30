@@ -1,0 +1,15 @@
+title: Courant juste après la fermeture d'un circuit RL
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'La bobine s''oppose à toute variation de courant ($\mathcal{E}_L = -L\,\mathrm{d}I/\mathrm{d}t$) : le courant part de zéro et croît exponentiellement vers $\mathcal{E}/R$.'
+choices:
+- Il est nul
+- Il vaut $\mathcal{E}/R$
+- Il est infini
+- Il vaut $\mathcal{E}/(2R)$

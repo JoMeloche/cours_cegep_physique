@@ -1,0 +1,15 @@
+title: Photon plus énergétique que l'énergie d'ionisation
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Au-delà de \qty{13.6}{eV}, toutes les énergies sont permises : l''électron est arraché avec $K = \num{15.0} - \num{13.6} = \qty{1.4}{eV}$.'
+choices:
+- Le photon n'est pas absorbé, car \qty{15.0}{eV} ne correspond à aucune transition
+- L'électron passe au niveau $n = 2$
+- L'atome est ionisé et l'électron libéré a une énergie cinétique de \qty{1.4}{eV}
+- L'atome est ionisé et l'électron libéré est immobile

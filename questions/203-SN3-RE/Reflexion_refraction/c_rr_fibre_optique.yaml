@@ -1,0 +1,15 @@
+title: Fonctionnement d'une fibre optique
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: Le cœur a un indice plus élevé que la gaine ; la lumière qui frappe la frontière au-delà de l'angle critique est entièrement réfléchie.
+choices:
+- La réflexion sur une couche métallique
+- La réflexion totale interne à la frontière entre le cœur et la gaine
+- La diffraction dans le cœur
+- L'absorption par la gaine

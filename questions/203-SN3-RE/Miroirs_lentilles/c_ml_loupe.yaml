@@ -1,0 +1,15 @@
+title: Utiliser une lentille comme loupe
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: Pour $d_o < f$, l'image est virtuelle, droite et agrandie.
+choices:
+- Au-delà de $2f$
+- Entre $f$ et $2f$
+- Entre la lentille et le foyer
+- Exactement à $2f$

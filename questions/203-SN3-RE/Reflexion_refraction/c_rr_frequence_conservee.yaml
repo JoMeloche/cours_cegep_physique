@@ -1,0 +1,15 @@
+title: Grandeur conservée lors de la réfraction
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: La fréquence est fixée par la source ; $v = c/n$ et $\lambda = \lambda_0/n$ diminuent dans l'eau.
+choices:
+- La vitesse
+- La longueur d'onde
+- La fréquence
+- La direction

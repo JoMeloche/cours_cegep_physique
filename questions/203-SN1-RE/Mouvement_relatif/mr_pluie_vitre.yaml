@@ -1,0 +1,15 @@
+title: Traces de pluie sur la vitre d'un train
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  vt: {type: integer, min: 40, max: 150, step: 5, unit: km/h, label: Vitesse du train}
+  th: {type: integer, min: 30, max: 70, step: 5, unit: °, label: Angle des traces avec la verticale}
+solution:
+  mode: manual
+  parts:
+    a: {expr: vt/3.6, unit: m/s, label: Vitesse du train}
+    b: {expr: vt/3.6/tan(rad(th)), unit: m/s, label: Vitesse de chute de la pluie}
+    c: {expr: vt/3.6/sin(rad(th)), unit: m/s, label: Vitesse de la pluie par rapport au train}

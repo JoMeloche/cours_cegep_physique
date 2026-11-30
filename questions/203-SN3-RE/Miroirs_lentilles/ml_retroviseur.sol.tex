@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Distance focale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $R = \qty{\v{R}}{cm}$, miroir convexe ; variable recherchée : $f$
+    \item \textbf{Équations pertinentes :}
+    \[ f = -\frac{R}{2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ f = -\frac{\num{\v{R}}}{2} = \qty{\fpeval{-\v{R}/2}}{cm} \]
+    \item \textbf{Réponse :} $f = \mathbf{\qty{\fpeval{-\v{R}/2}}{cm}}$.
+\end{enumerate}
+\subsubsection*{Question b) Position de l'image}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $f$, $d_o = \qty{\fpeval{\v{do}*100}}{cm}$ ; variable recherchée : $d_i$
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{1}{d_o} + \frac{1}{d_i} = \frac{1}{f} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ d_i = \left(\frac{1}{f} - \frac{1}{d_o}\right)^{-1} \]
+    \item \textbf{Résolution numérique :}
+    \[ d_i = \left(\frac{1}{\num{\fpeval{-\v{R}/2}}} - \frac{1}{\num{\fpeval{\v{do}*100}}}\right)^{-1} = \Res{-1/(2/\v{R}+1/(\v{do}*100))}{cm} \]
+    \item \textbf{Réponse :} $d_i = \mathbf{\Res{-1/(2/\v{R}+1/(\v{do}*100))}{cm}}$ : image virtuelle, derrière le miroir.
+\end{enumerate}
+\subsubsection*{Question c) Hauteur de l'image}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = -d_i/d_o$, $h_o = \qty{\fpeval{\v{ho}*100}}{cm}$ ; variable recherchée : $h_i$
+    \item \textbf{Équations pertinentes :}
+    \[ h_i = -\frac{d_i}{d_o}h_o \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ h_i = \frac{\Val{1/(2/\v{R}+1/(\v{do}*100))}}{\num{\fpeval{\v{do}*100}}}\cdot\num{\fpeval{\v{ho}*100}} = \Res{1/(2/\v{R}+1/(\v{do}*100))/(\v{do}*100)*\v{ho}*100}{cm} \]
+    \item \textbf{Réponse :} $h_i = \mathbf{\Res{1/(2/\v{R}+1/(\v{do}*100))/(\v{do}*100)*\v{ho}*100}{cm}}$. L'image est très petite : le cerveau juge la voiture plus éloignée qu'elle ne l'est.
+\end{enumerate}

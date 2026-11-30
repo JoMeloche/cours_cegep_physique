@@ -1,0 +1,15 @@
+title: Série de Balmer
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: Vers $n = 2$, les écarts d'énergie vont de \qty{1.89}{eV} (\qty{656}{nm}) à \qty{3.4}{eV} (\qty{365}{nm}) ; vers $n = 1$ on obtient l'ultraviolet (série de Lyman).
+choices:
+- $n = 1$
+- $n = 2$
+- $n = 3$
+- $n = 4$

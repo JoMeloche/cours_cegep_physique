@@ -1,0 +1,15 @@
+title: Expérience de Davisson et Germer
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Les électrons étaient diffusés dans des directions privilégiées, comme des rayons X diffractés, avec $\lambda = h/p$ : c''est la confirmation de l''hypothèse de de Broglie.'
+choices:
+- Que les électrons ont une charge négative
+- Que les électrons peuvent être diffractés comme une onde
+- Que la lumière est formée de photons
+- Que l'atome a un noyau

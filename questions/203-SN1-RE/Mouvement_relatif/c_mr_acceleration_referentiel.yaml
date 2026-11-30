@@ -1,0 +1,15 @@
+title: Accélération vue de deux référentiels
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'En dérivant $\vec v_{A} = \vec v_{B} + \vec v_{B/A}$ avec $\vec v_{B/A}$ constante, on obtient $\vec a_A = \vec a_B$ : les lois de Newton sont les mêmes dans les deux référentiels.'
+choices:
+- Elle est la même pour les deux
+- Elle diffère de la vitesse relative
+- Elle est nulle pour l'un des deux
+- Elle est opposée pour les deux
