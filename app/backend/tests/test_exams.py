@@ -50,6 +50,8 @@ def test_more_than_three_exams_and_final(client):
 
 
 def test_final_covers_every_topic(root):
+    import shutil
+    shutil.rmtree(root / "echeanciers", ignore_errors=True)  # with an échéancier: the topics it teaches (test_topic_status)
     L = Library(root)
     fin = L.exam_def(C, FINAL)
     dev_topics = {t for t in L.topics(C) if L.questions(C, t, "developpement")}

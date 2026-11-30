@@ -329,7 +329,7 @@ def _choice_shuffle(q: Question, rng: random.Random, shuffle: bool) -> tuple[lis
 
 
 def plan_exam(lib: Library, req: ExamRequest) -> ExamPlan:
-    ed = req.exam_def or lib.exam_def(req.course, req.exam_number)
+    ed = req.exam_def or lib.exam_def(req.course, req.exam_number, req.date)
     ed.duration_min = req.duration_min
     seed = int(req.seed) if req.seed not in (None, "") else new_seed()
     rng = random.Random(seed)

@@ -34,6 +34,7 @@ from .library import ExamDef, Library, exam_id
 from .model import NAME_RE, VREF_RE, Question, QuestionError
 from .opener import open_with_os
 from . import course_pack as CP, labs as LB, pdc_templates as PT, plan_cours as PC, planner as PL, slides as SL
+from . import topic_status as TS
 from .solve import SolveError, solve_parts
 from .validate import validate_question
 
@@ -159,9 +160,11 @@ def courses() -> list[dict[str, Any]]:
     for c in L.courses():
         info = (cfg.get("courses") or {}).get(c, {})
         topics = []
+        status = TS.statuses(L, c)
         for t in L.topics(c):
             qs = L.questions(c, t)
             topics.append({"name": t, "label": (cfg.get("topics") or {}).get(t, t.replace("_", " ")),
+                           "status": status.get(t, ""),
                            "n_dev": sum(q.type == "developpement" for q in qs),
                            "n_concept": sum(q.type == "conceptuel" for q in qs)})
         exams = L.exam_numbers(c)
@@ -396,11 +399,71 @@ def _exam_id(number: str) -> int | str:
         raise HTTPException(400, str(exc)) from exc
 
 
+def _date_param(date: str | None) -> dt.date | None:
+    if not date:
+        return None
+    try:
+        return dt.date.fromisoformat(date[:10])
+    except ValueError as exc:
+        raise HTTPException(400, f"Date invalide : {date!r}") from exc
+
+
 @app.get("/api/exams/{course}/{number}")
-def get_exam_def(course: str, number: str) -> dict[str, Any]:
+def get_exam_def(course: str, number: str, date: str | None = None) -> dict[str, Any]:
+    """The saved structure, or a proposed one (topics of the échéancier before the exam on `date`)."""
     L = lib()
     n = _exam_id(number)
-    return {**L.exam_def(course, n).to_dict(), "saved": L.exam_path(course, n).exists()}
+    return {**L.exam_def(course, n, _date_param(date)).to_dict(), "saved": L.exam_path(course, n).exists()}
+
+
+# ------------------------------------------------------------------ topic status (DM / C / NE)
+@app.exception_handler(TS.TopicStatusError)
+async def _topic_status_error(_, exc: TS.TopicStatusError):
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+
+@app.get("/api/courses/{course}/topic-status")
+def get_topic_status(course: str) -> dict[str, Any]:
+    L = lib()
+    return {"statuses": TS.statuses(L, course), "own": TS.own_statuses(L, course), "labels": TS.STATUSES}
+
+
+@app.put("/api/courses/{course}/topic-status")
+def put_topic_status(course: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """Change the tags of some topics: {"statuses": {"MHS": "dm", "Compton": "ne", "Lorentz": ""}}."""
+    L = lib()
+    changes = payload.get("statuses") if isinstance(payload.get("statuses"), dict) else payload
+    TS.set_statuses(L, course, changes)
+    return {"statuses": TS.statuses(L, course), "own": TS.own_statuses(L, course), "labels": TS.STATUSES}
+
+
+def _check_args(payload: dict[str, Any]) -> tuple[Library, str, int | str, dt.date]:
+    course = str(payload.get("course") or "")
+    if not course:
+        raise HTTPException(422, "Cours manquant")
+    number = _exam_id(str(payload.get("exam_number") if payload.get("exam_number") is not None else 1))
+    return lib(), course, number, _date_param(str(payload.get("date") or "")) or dt.date.today()
+
+
+@app.post("/api/exams/suggest")
+def suggest_exam(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """A structure for the exam from the échéancier: the topics taught since the previous exam (the whole course
+    for the final), without the topics tagged NE."""
+    L, course, number, date = _check_args(payload)
+    topics, taught = TS.suggested_topics(L, course, number, date)
+    ed = L.default_structure(course, number, topics)
+    return {"exam_def": ed.to_dict(), "topics": topics, "taught": taught.to_dict()}
+
+
+@app.post("/api/exams/topic-check")
+def topic_check(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """Statuses of the topics, what the échéancier teaches before the exam, and the warnings: obligatory (DM)
+    topics not evaluated yet this session, and topics not taught (NE) that the exam draws from."""
+    L, course, number, date = _check_args(payload)
+    ed = (ExamDef.from_dict({**payload["exam_def"], "course": course, "number": number})
+          if isinstance(payload.get("exam_def"), dict) else L.exam_def(course, number, date))
+    placed = [str(t) for t in payload.get("placed_topics") or [] if t]
+    return TS.check(L, course, number, date, ed, placed or None)
 
 
 @app.put("/api/exams/{course}/{number}")
@@ -431,6 +494,26 @@ def plan(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
     out["export_dir"] = str(export_dir(L, req))
     out["formula_sheet"] = bool(L.formula_sheet(req.course, req.exam_number).strip())
     out["coverage"] = _coverage(L, p)
+    out["warnings"] += _ne_warnings(L, p)
+    return out
+
+
+def _ne_warnings(L: Library, p) -> list[str]:
+    """One warning per question drawn from a topic tagged « non enseigné »."""
+    st = TS.statuses(L, p.request.course)
+    labels = L.config.get("topics") or {}
+    out: list[str] = []
+    for v in p.versions:
+        for it in v.placed:
+            try:
+                q = L.get(it.question_id)
+            except KeyError:
+                continue
+            if st.get(q.topic) == "ne":
+                w = (f"« {q.title} » vient d'un sujet non enseigné (NE) : "
+                     f"{labels.get(q.topic) or q.topic.replace('_', ' ')}")
+                if w not in out:
+                    out.append(w)
     return out
 
 
@@ -462,7 +545,7 @@ def _coverage(L: Library, p) -> dict[str, Any] | None:
 def exam_alternatives(payload: dict[str, Any] = Body(...)) -> list[dict[str, Any]]:
     L = lib(include_shared=bool(payload.get("include_shared")))
     req = ExamRequest.from_dict(payload)
-    ed = req.exam_def or L.exam_def(req.course, req.exam_number)
+    ed = req.exam_def or L.exam_def(req.course, req.exam_number, req.date)
     exclude = set(payload.get("exclude") or [])
     return [{**q.summary(), **_share_info(L, q.id)} for q in alternatives(L, ed, req.course, payload["slot"], exclude)]
 
@@ -1989,6 +2072,8 @@ def get_course_info(course: str) -> dict[str, Any]:
 @app.put("/api/plans-de-cours/{course}")
 def put_course_info(course: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
     info = PC.CourseInfo.from_dict(course, payload)
+    # the DM / C / NE tags are changed with PUT /api/courses/{course}/topic-status: keep the saved ones
+    info.topic_status = _course_infos().get(course).topic_status
     _course_infos().save(info)
     return _info_payload(info)
 

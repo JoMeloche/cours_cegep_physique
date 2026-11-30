@@ -1,6 +1,17 @@
 export type QType = 'developpement' | 'conceptuel'
 
-export interface Topic { name: string; label: string; n_dev: number; n_concept: number }
+/** Status of a topic in the course: devis ministériel (obligatory), au choix, non enseigné; '' = not tagged. */
+export type TopicStatus = 'dm' | 'c' | 'ne' | ''
+export interface Topic { name: string; label: string; n_dev: number; n_concept: number; status?: TopicStatus }
+export interface TaughtTopics {
+  plan: { course: string; name: string; title: string } | null
+  since_last: string[]; so_far: string[]; in_plan: string[]; sources: Record<string, string[]>; exam_found: boolean
+}
+export interface TopicCheck {
+  statuses: Record<string, TopicStatus>; session: string; taught: TaughtTopics; evaluated: Record<string, string[]>
+  dm_total: number; dm_remaining: { topic: string; maybe: boolean; taught: boolean; in_plan: boolean }[]
+  ne_selected: string[]; is_final: boolean
+}
 /** An exam of a course: 1, 2, 3, … or the end-of-term exam. */
 export type ExamId = number | 'final'
 export interface Course { code: string; print_code?: string; title?: string; full_title?: string; group?: string; topics: Topic[]; exams: ExamId[]; exam_titles?: Record<string, string> }
@@ -354,7 +365,14 @@ export const api = {
   saveQuestion: (p: unknown) => req<QuestionFull>('PUT', '/api/questions', p),
   deleteQuestion: (id: string) => req<{ deleted: string }>('DELETE', `/api/questions/${enc(id)}`),
   testQuestion: (p: unknown) => req<TestResult>('POST', '/api/questions/test', p),
-  examDef: (course: string, n: ExamId) => req<ExamDef>('GET', `/api/exams/${encodeURIComponent(course)}/${n}`),
+  examDef: (course: string, n: ExamId, date?: string) => req<ExamDef>('GET', `/api/exams/${encodeURIComponent(course)}/${n}${date ? `?date=${date}` : ''}`),
+  topicStatus: (course: string) => req<{ statuses: Record<string, TopicStatus>; own: Record<string, TopicStatus> }>('GET', `/api/courses/${encodeURIComponent(course)}/topic-status`),
+  saveTopicStatus: (course: string, statuses: Record<string, TopicStatus>) =>
+    req<{ statuses: Record<string, TopicStatus>; own: Record<string, TopicStatus> }>('PUT', `/api/courses/${encodeURIComponent(course)}/topic-status`, { statuses }),
+  suggestExam: (p: { course: string; exam_number: ExamId; date: string }) =>
+    req<{ exam_def: ExamDef; topics: string[]; taught: TaughtTopics }>('POST', '/api/exams/suggest', p),
+  topicCheck: (p: { course: string; exam_number: ExamId; date: string; exam_def?: ExamDef; placed_topics?: string[] }) =>
+    req<TopicCheck>('POST', '/api/exams/topic-check', p),
   deleteExamDef: (course: string, n: ExamId) => req<{ deleted: boolean; exams: ExamId[] }>('DELETE', `/api/exams/${encodeURIComponent(course)}/${n}`),
   saveExamDef: (e: ExamDef) => req<ExamDef>('PUT', `/api/exams/${encodeURIComponent(e.course)}/${e.number}`, e),
   plan: (r: ExamRequest) => req<Plan>('POST', '/api/exams/plan', r),

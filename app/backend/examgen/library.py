@@ -494,7 +494,9 @@ class Library:
     def exam_path(self, course: str, number: int | str) -> Path:
         return self.exams_dir / course / f"examen_{exam_id(number)}.yaml"
 
-    def exam_def(self, course: str, number: int | str) -> ExamDef:
+    def exam_def(self, course: str, number: int | str, date: "dt.date | None" = None) -> ExamDef:
+        """The saved structure of an exam, else the one of the bank it draws from, else a proposed one: the topics
+        the échéancier teaches before the exam (on `date`'s semester), without the topics tagged « non enseigné »."""
         number = exam_id(number)
         p = self.exam_path(course, number)
         if p.exists():
@@ -505,7 +507,14 @@ class Library:
             if sp.exists():
                 d = yaml.safe_load(sp.read_text(encoding="utf-8"))
                 return ExamDef.from_dict({**d, "course": course, "number": number})
-        topics = self.topics(course)
+        from .topic_status import suggested_topics
+        topics, _ = suggested_topics(self, course, number, date)
+        return self.default_structure(course, number, topics)
+
+    def default_structure(self, course: str, number: int | str, topics: list[str] | None = None) -> ExamDef:
+        """A starting structure drawing from `topics` (default: every topic of the course)."""
+        number = exam_id(number)
+        topics = self.topics(course) if topics is None else topics
         dev = [t for t in topics if self.questions(course, t, "developpement")]
         con = [t for t in topics if self.questions(course, t, "conceptuel")]
         if number == FINAL:
@@ -517,9 +526,10 @@ class Library:
             if con:
                 secs.append(ExamSection("Questions conceptuelles", "conceptuel", [ExamSlot(con, 8)], points=20))
             return ExamDef(course, number, 180, secs)
-        # default: one development question per topic, 20 points each
+        # one development question per topic, 20 points each; more than four topics share the four questions
+        n = min(len(dev), 4)
         secs = [ExamSection("Questions à développement", "developpement",
-                            [ExamSlot([t], 1, 20) for t in dev[:4]])]
+                            [ExamSlot(dev[i::n], 1, 20) for i in range(n)])]
         if con:
             secs.append(ExamSection("Questions conceptuelles", "conceptuel", [ExamSlot(con, 5)], points=20))
         return ExamDef(course, number, 120, secs)

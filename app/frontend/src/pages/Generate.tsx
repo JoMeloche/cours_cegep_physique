@@ -21,6 +21,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '@/lib/auth'
 import { CopiesCard, CoverageView, DEFAULT_ADAPT, FormulaSheetRow, SeedBadge, SeedField } from '@/components/ExamExtras'
 import type { AdaptOptions } from '@/lib/api'
+import { ExamTopicsCard, statusSuffix } from '@/components/TopicStatus'
 
 const PROFS_KEY = 'examgen.professors.'
 const COPIES_KEY = 'examgen.copies.'
@@ -153,7 +154,7 @@ export default function Generate() {
     const c = rememberedCopies(course)
     setCopies(c.copies ?? 0); setDuplex(c.duplex !== false); setAdaptOn(!!c.adaptOn)
     if (c.adapt) setAdapt({ ...DEFAULT_ADAPT, ...c.adapt })
-    api.examDef(course, examNumber).then((d) => { setExamDef(d); setDuration(d.duration_min || 120) })
+    api.examDef(course, examNumber, isoDate(date)).then((d) => { setExamDef(d); setDuration(d.duration_min || 120) })
   }, [course, examNumber]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function refreshSheet() {
@@ -248,7 +249,7 @@ export default function Generate() {
   /** Add the next numbered exam, or the final exam, with a starting structure saved right away. */
   async function addExam(n: ExamId) {
     try {
-      const d = await api.examDef(course, n)
+      const d = await api.examDef(course, n, isoDate(date))
       await api.saveExamDef(d)
       await refreshCourses()
       setExamNumber(n)
@@ -263,7 +264,7 @@ export default function Generate() {
       setDeleteOpen(false)
       if (typeof examNumber === 'number' && examNumber <= 3) {
         toast.success(`${examLabel(examNumber)} réinitialisé`)
-        const d = await api.examDef(course, examNumber); setExamDef(d); setDuration(d.duration_min || 120)
+        const d = await api.examDef(course, examNumber, isoDate(date)); setExamDef(d); setDuration(d.duration_min || 120)
       } else {
         toast.success(`${examLabel(examNumber, examDef?.title)} retiré`, { description: 'Les PDF déjà exportés sont conservés.' })
         setExamNumber(exams[0] ?? 1)
@@ -293,6 +294,12 @@ export default function Generate() {
     const diff = version.placed.reduce((a, p) => a + (p.difficulty ?? 0), 0) / Math.max(1, version.placed.length)
     return { time, pts, diff }
   }, [version])
+
+  // topics of the questions drawn (all versions), for the DM / NE warnings once the exam is generated
+  const placedTopics = useMemo(() => {
+    if (!plan || !examDef || JSON.stringify(plan.exam_def.sections) !== JSON.stringify(examDef.sections)) return []
+    return [...new Set(plan.versions.flatMap((v) => v.placed.map((p) => p.topic ?? '')).filter(Boolean))]
+  }, [plan, examDef])
 
   const savedExams = courseObj?.exams ?? []
   const examIds = useMemo(() => {
@@ -393,7 +400,12 @@ export default function Generate() {
           )}
 
           {examDef && courseObj && (
-            <StructureEditor def={examDef} onChange={setExamDef} topics={courseObj.topics.map((t) => ({ value: t.name, label: t.label }))}
+            <ExamTopicsCard course={course} exam={examNumber} date={isoDate(date)} def={examDef} placedTopics={placedTopics}
+              topics={courseObj.topics} onApply={setExamDef} onStatusChanged={refreshCourses} />
+          )}
+
+          {examDef && courseObj && (
+            <StructureEditor def={examDef} onChange={setExamDef} topics={courseObj.topics.map((t) => ({ value: t.name, label: t.label + statusSuffix(t.status) }))}
               onSave={saveStructure} canDelete={savedExams.includes(examNumber)} deleteLabel={isBuiltIn ? 'Réinitialiser la structure' : 'Retirer cet examen'} onDelete={() => setDeleteOpen(true)} />
           )}
 
