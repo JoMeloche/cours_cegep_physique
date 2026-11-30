@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { AlertTriangle, Download, Eye, Loader2, Plus, Save, Sparkles, Trash2 } from 'lucide-react'
+import { AlertTriangle, Download, Eye, LayoutTemplate, Loader2, Plus, Save, Sparkles, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
@@ -9,7 +9,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { Field, Input, Textarea } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { PdfView } from '@/components/PdfView'
-import { api, type Course, type CourseOutline as Outline, type Evaluation, type PlanSummary } from '@/lib/api'
+import { api, type Course, type CourseOutline as Outline, type Evaluation, type OutlineTemplates, type PlanSummary } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 const fr = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',')
@@ -23,9 +23,11 @@ export default function CourseOutline() {
   const [saved, setSaved] = useState('')
   const [busy, setBusy] = useState<'save' | 'pdf' | 'suggest' | null>(null)
   const [pdf, setPdf] = useState<{ id: string; name: string } | null>(null)
+  const [tpls, setTpls] = useState<OutlineTemplates | null>(null)
 
   const [params] = useSearchParams()
   useEffect(() => {
+    api.outlineTemplates().then(setTpls).catch(() => undefined)
     Promise.all([api.courses(), api.plans()]).then(([cs, ps]) => {
       setCourses(cs); setPlans(ps)
       const first = cs.find((c) => c.code === params.get('course')) ?? cs.find((c) => c.topics.length) ?? cs[0]
@@ -85,10 +87,16 @@ export default function CourseOutline() {
         </>} />
       <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 lg:p-8 xl:grid-cols-2">
         <Card className="xl:col-span-2">
-          <CardBody className="grid gap-4 pt-5 md:grid-cols-2">
+          <CardBody className="grid gap-4 pt-5 md:grid-cols-3">
             <Field label="Cours"><Select value={course} onChange={setCourse} options={courses.map((c) => ({ value: c.code, label: <span>{c.code} <span className="text-muted-foreground">· {c.full_title ?? c.title}</span></span> }))} /></Field>
             <Field label="Échéancier (dates du PDF)" hint={coursePlans.length ? undefined : 'Aucun échéancier pour ce cours : créez-en un dans l’écran Échéancier.'}>
               <Select value={planName} onChange={setPlanName} placeholder="Aucun échéancier" options={coursePlans.map((p) => ({ value: p.name, label: `${p.name}${p.group ? ` · groupe ${p.group}` : ''}` }))} />
+            </Field>
+            <Field label="Modèle du cégep" hint={<Link to={`/plan-de-cours/modeles${course ? `?course=${encodeURIComponent(course)}` : ''}`} className="inline-flex items-center gap-1 font-medium text-primary hover:underline"><LayoutTemplate className="h-3.5 w-3.5" />Gérer les modèles (logo, en-tête, PIEA…)</Link>}>
+              <Select value={o?.template || '__default'} onChange={(v) => set({ template: v === '__default' ? '' : v })}
+                options={[{ value: '__default', label: `Par défaut · ${tpls?.templates.find((x) => x.id === tpls.default)?.name ?? 'Modèle de base'}` },
+                  ...(tpls?.templates ?? []).map((x) => ({ value: x.id, label: x.name })),
+                  ...(o?.template && tpls && !tpls.templates.some((x) => x.id === o.template) ? [{ value: o.template, label: `${o.template} (supprimé : modèle par défaut)` }] : [])]} />
             </Field>
           </CardBody>
         </Card>
@@ -204,7 +212,7 @@ export default function CourseOutline() {
           </Card>
 
           <Card>
-            <CardHeader title="Politiques et règles" description="Textes de départ à remplacer par ceux de votre département et de la PIEA." />
+            <CardHeader title="Politiques et règles" description="Règles propres à ce cours ou à votre département. Les textes que le cégep impose à tous (PIEA…) vont dans le modèle du cégep." />
             <CardBody className="space-y-3">
               {o.policies.map((p, i) => (
                 <div key={i} className="space-y-1.5 rounded-lg border p-3">

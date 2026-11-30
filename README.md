@@ -126,6 +126,12 @@ Programme, pondération, enseignants et disponibilités, présentation, compéte
 pondérations (proposées d'après l'échéancier), calendrier par semaine, matériel et politiques. Le PDF prend ses dates
 dans l'échéancier choisi : ajoutez une séance et le calendrier du plan de cours suit (`plans_de_cours/<cours>.yaml`).
 
+**Un modèle par cégep** (Plan de cours → *Gérer les modèles*) : logo et sa position, nom du cégep et du département,
+couleur, bloc titre (centré, à gauche ou en bandeau), en-tête et pied de page avec champs (`{cours}`, `{session}`,
+`{page}`…), ordre des sections, textes obligatoires du cégep (PIEA, politique linguistique…), blocs et préambule LaTeX.
+Chaque cours choisit son modèle, ou prend celui par défaut. Un modèle s'exporte en un fichier JSON, logo compris, que
+les collègues du même cégep importent en un clic (`plans_de_cours/modeles/<modèle>.yaml`).
+
 <p align="center"><img src="docs/assets/plan-de-cours-pdf.png" alt="Plan de cours en PDF : enseignant et calendrier de la session semaine par semaine" width="60%"></p>
 
 ### 🧪 Laboratoires
@@ -410,6 +416,8 @@ cours), *Contenu* (Laboratoires, Quiz), *Évaluations* (Générer un examen, Exa
 **Course outline (plan de cours)**
 - Program, weighting, teachers and office hours, competency and elements, evaluations (suggested from the schedule),
   weekly calendar, materials and policies, as a PDF dated from the chosen échéancier.
+- One editable template per cégep: logo, header and footer, colour, layout, section order, mandatory texts (PIEA…),
+  raw LaTeX blocks; picked per course, shared with colleagues as one JSON file (logo included).
 
 **Labs**
 - A LaTeX lab bank with editor and PDF preview. Header with the course (top left), the semester **A26** (top right) and

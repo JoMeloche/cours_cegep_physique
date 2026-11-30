@@ -67,6 +67,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "setup_done": False,
     "school": "",
     "logo": "",                 # image file in figures/, printed on the cover page
+    "plan_de_cours_template": "",  # modèle de plan de cours used by courses that pick none (plans_de_cours/modeles)
     "professors": [],
     "default_professor": "",
     # code -> {title, full_title, group, questions_from: [other course folders whose questions it may use]}

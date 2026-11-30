@@ -15,6 +15,7 @@ import Planner from '@/pages/Planner'
 import Labs from '@/pages/Labs'
 import Quizzes from '@/pages/Quizzes'
 import CourseOutline from '@/pages/CourseOutline'
+import OutlineTemplates from '@/pages/OutlineTemplates'
 import Correction from '@/pages/Correction'
 import Results from '@/pages/Results'
 import Stats from '@/pages/Stats'
@@ -182,6 +183,7 @@ export default function App() {
           <Route path="/labs" element={<Labs />} />
           <Route path="/quiz" element={<Quizzes />} />
           <Route path="/plan-de-cours" element={<CourseOutline />} />
+          <Route path="/plan-de-cours/modeles" element={<OutlineTemplates />} />
           <Route path="/exports" element={<Exports />} />
           <Route path="/correction" element={<Correction />} />
           <Route path="/correction/:id" element={<Correction />} />
