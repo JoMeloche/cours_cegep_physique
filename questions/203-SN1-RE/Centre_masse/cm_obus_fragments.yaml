@@ -1,0 +1,14 @@
+title: Obus qui explose au sommet de sa trajectoire
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  v0: {type: integer, min: 40, max: 120, step: 5, unit: m/s, label: Vitesse initiale}
+  th: {type: integer, min: 30, max: 70, step: 5, unit: °, si: 0.017453292519943295, label: Angle de tir}
+solution:
+  mode: manual
+  parts:
+    a: {expr: v0**2*sin(2*th)/g, unit: m, label: Point de chute du centre de masse}
+    b: {expr: 1.5*v0**2*sin(2*th)/g, unit: m, label: Point de chute du second fragment}

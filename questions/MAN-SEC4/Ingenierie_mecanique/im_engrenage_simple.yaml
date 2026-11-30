@@ -1,0 +1,17 @@
+title: Vitesse de rotation d'un engrenage
+type: developpement
+points: 20
+time_min: 8
+difficulty: 1
+figures: []
+variables:
+  Z1: {type: integer, min: 10, max: 30, step: 1, unit: dents, label: Dents de la roue menante}
+  Z2: {type: integer, min: 20, max: 80, step: 2, unit: dents, label: Dents de la roue menée}
+  n1: {type: integer, min: 300, max: 3000, step: 100, unit: tr/min, label: Vitesse de la roue menante}
+constraints:
+- Z2 > 1.2*Z1
+solution:
+  mode: manual
+  parts:
+    a: {expr: Z1/Z2, unit: '', label: Rapport de transmission}
+    b: {expr: n1*Z1/Z2, unit: tr/min, label: Vitesse de la roue menée}

@@ -1,0 +1,15 @@
+title: Puissance dans deux couches en série
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'En régime permanent, la température de l''interface ne change pas : toute l''énergie qui sort d''une couche entre dans l''autre. C''est la chute de température qui diffère d''une couche à l''autre.'
+choices:
+- Elles sont égales
+- La puissance est plus grande dans la brique
+- La puissance est plus grande dans l'isolant
+- Elles dépendent seulement de l'épaisseur de chaque couche

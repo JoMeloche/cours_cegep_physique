@@ -1,0 +1,15 @@
+title: Effet de doubler l'épaisseur d'un mur
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: $P = kA\Delta T/L$ est inversement proportionnelle à l'épaisseur $L$.
+choices:
+- Elle double
+- Elle reste la même
+- Elle est divisée par deux
+- Elle est divisée par quatre

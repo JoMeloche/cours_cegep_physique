@@ -1,0 +1,15 @@
+title: Pente d'un graphique force-allongement
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: $F = k\Delta x$ est l'équation d'une droite passant par l'origine, de pente $k$. L'aire sous la courbe donne l'énergie.
+choices:
+- L'énergie emmagasinée
+- La constante de rappel $k$
+- La masse suspendue
+- La limite d'élasticité

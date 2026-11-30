@@ -1,0 +1,16 @@
+title: Comparer un simple et un double vitrage
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+variables:
+  A: {type: decimal, min: 1.0, max: 2.5, step: 0.1, unit: m^2, label: Aire de la fenêtre}
+  dT: {type: integer, min: 20, max: 45, step: 1, unit: K, label: Différence de température}
+  ea: {type: integer, min: 6, max: 16, step: 1, unit: mm, si: 0.001, label: Épaisseur de la lame d'air}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 0.80*A*dT/0.004, unit: W, label: Simple vitrage}
+    b: {expr: dT/(2*0.004/(0.80*A) + ea/(0.026*A)), unit: W, label: Double vitrage}
+    c: {expr: 0.80*A*dT/0.004/(dT/(2*0.004/(0.80*A) + ea/(0.026*A))), unit: '', label: Rapport des puissances}

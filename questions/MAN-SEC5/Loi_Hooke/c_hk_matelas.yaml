@@ -1,0 +1,15 @@
+title: Ressorts d'un matelas
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: Tous les ressorts ont la même constante ; l'enfoncement est proportionnel à la force, plus grande là où le corps est plus lourd.
+choices:
+- Parce que les ressorts des hanches sont plus faibles
+- Parce que la force exercée par le corps y est plus grande
+- Parce que la constante de rappel varie avec la température
+- Parce que les pieds repoussent les ressorts

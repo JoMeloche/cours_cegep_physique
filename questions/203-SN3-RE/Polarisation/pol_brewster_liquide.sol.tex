@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Angle de Brewster}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n_1 = \num{1.00}$, $n_2 = \num{\v{n}}$ ; variable recherchée : $\theta_B$
+    \item \textbf{Équations pertinentes :}
+    \[ \tan\theta_B = \frac{n_2}{n_1} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \theta_B = \arctan\frac{n_2}{n_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta_B = \arctan(\num{\v{n}}) = \ang{\fpeval{round(atand(\v{n}),1)}} \]
+    \item \textbf{Réponse :} $\theta_B = \mathbf{\ang{\fpeval{round(atand(\v{n}),1)}}}$.
+\end{enumerate}
+\subsubsection*{Question b) Angle de réfraction}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\theta_B$, $n_2$ ; variable recherchée : $\theta_2$
+    \item \textbf{Équations pertinentes :}
+    \[ n_1\sin\theta_B = n_2\sin\theta_2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \theta_2 = \arcsin\frac{\sin\theta_B}{n_2} \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta_2 = \arcsin\frac{\sin(\ang{\fpeval{round(atand(\v{n}),1)}})}{\num{\v{n}}} = \ang{\fpeval{round(asind(sind(atand(\v{n}))/\v{n}),1)}} \]
+    \item \textbf{Réponse :} $\theta_2 = \mathbf{\ang{\fpeval{round(asind(sind(atand(\v{n}))/\v{n}),1)}}}$ ; on a bien $\theta_B + \theta_2 = \ang{90}$, donc l'angle entre les rayons réfléchi et réfracté est de \ang{90}.
+\end{enumerate}
+\subsubsection*{Question c) Vitesse dans le liquide}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $c = \qty{3.00e8}{m/s}$, $n = \num{\v{n}}$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :}
+    \[ n = \frac{c}{v} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v = \frac{c}{n} \]
+    \item \textbf{Résolution numérique :}
+    \[ v = \frac{\num{3.00e8}}{\num{\v{n}}} = \ResSci{3e8/\v{n}}{m/s} \]
+    \item \textbf{Réponse :} $v = \mathbf{\ResSci{3e8/\v{n}}{m/s}}$.
+\end{enumerate}

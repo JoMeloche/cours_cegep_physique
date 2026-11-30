@@ -1,0 +1,15 @@
+title: Forçage et réchauffement dus au CO2
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  C1: {type: integer, min: 400, max: 900, step: 10, unit: ppm, label: Concentration de CO2}
+  lam: {type: decimal, min: 0.5, max: 1.2, step: 0.05, unit: K/(W/m^2), label: Sensibilité climatique}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 5.35*log(C1/280), unit: W/m**2, label: Forçage radiatif}
+    b: {expr: lam*5.35*log(C1/280), unit: K, label: Hausse de température}
+    c: {expr: lam*5.35*log(2), unit: K, label: Hausse pour un doublement}

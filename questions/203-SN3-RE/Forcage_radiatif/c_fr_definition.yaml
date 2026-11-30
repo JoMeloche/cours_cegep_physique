@@ -1,0 +1,15 @@
+title: Définition du forçage radiatif
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: Le forçage radiatif est la variation imposée du bilan net (entrant moins sortant) au sommet de l'atmosphère, moyennée sur la surface terrestre.
+choices:
+- Une hausse de \qty{2}{W/m^2} de la puissance émise par le Soleil
+- 'Un déséquilibre du bilan énergétique de la Terre : elle reçoit \qty{2}{W/m^2} de plus qu''elle n''émet, en moyenne'
+- Une hausse de \qty{2}{\kelvin} de la température moyenne
+- La puissance réfléchie par les nuages

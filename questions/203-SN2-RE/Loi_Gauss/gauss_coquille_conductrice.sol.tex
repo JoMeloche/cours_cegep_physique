@@ -1,0 +1,44 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Surface intérieure}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $q = \qty{\v{q}}{nC}$ ; $E = 0$ dans le métal ; variable recherchée : $q_a$
+    \item \textbf{Équations pertinentes :}
+    \[ \oint_{\text{dans le métal}} \vec E\cdot\mathrm{d}\vec A = 0 = \frac{q + q_a}{\varepsilon_0} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ q_a = -q \]
+    \item \textbf{Résolution numérique :}
+    \[ q_a = -\qty{\v{q}}{nC} \]
+    \item \textbf{Réponse :} $q_a = \mathbf{\qty{-\v{q}}{nC}}$.
+\end{enumerate}
+\subsubsection*{Question b) Surface extérieure}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $Q = \qty{\v{Q}}{nC}$, $q_a$ ; variable recherchée : $q_b$
+    \item \textbf{Équations pertinentes :}
+    \[ q_a + q_b = Q \]
+    \item \textbf{Isolation de la variable recherchée :} \[ q_b = Q - q_a = Q + q \]
+    \item \textbf{Résolution numérique :}
+    \[ q_b = \num{\v{Q}} + \num{\v{q}} = \qty{\fpeval{\v{Q}+\v{q}}}{nC} \]
+    \item \textbf{Réponse :} $q_b = \mathbf{\qty{\fpeval{\v{Q}+\v{q}}}{nC}}$.
+\end{enumerate}
+\subsubsection*{Question c) Champ dans la cavité et dans le métal}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $r = a/2 = \qty{\fpeval{\vsi{a}/2}}{m}$, $q_{\text{int}} = q$ ; variable recherchée : $E$
+    \item \textbf{Équations pertinentes :}
+    \[ E\cdot 4\pi r^2 = \frac{q_{\text{int}}}{\varepsilon_0} \quad\Rightarrow\quad E = \frac{kq_{\text{int}}}{r^2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E = \frac{\num{8.99e9}\cdot\ValSci{\vsi{q}}}{\num{\fpeval{\vsi{a}/2}}^2} = \Res{8.99e9*\vsi{q}/(\vsi{a}/2)^2}{N/C} \]
+    \item \textbf{Réponse :} Dans la cavité : $E = \mathbf{\Res{8.99e9*\vsi{q}/(\vsi{a}/2)^2}{N/C}}$ ; dans le métal : $E = \mathbf{0}$.
+\end{enumerate}
+\subsubsection*{Question d) Champ à l'extérieur}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $r = \qty{\vsi{r}}{m}$, $q_{\text{int}} = q + Q = \qty{\fpeval{\v{Q}+\v{q}}}{nC}$ ; variable recherchée : $E$
+    \item \textbf{Équations pertinentes :}
+    \[ E = \frac{k|q_{\text{int}}|}{r^2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E = \frac{\num{8.99e9}\cdot\ValSci{abs(\vsi{q}+\vsi{Q})}}{\num{\vsi{r}}^2} = \Res{8.99e9*abs(\vsi{q}+\vsi{Q})/\vsi{r}^2}{N/C} \]
+    \item \textbf{Réponse :} $E = \mathbf{\Res{8.99e9*abs(\vsi{q}+\vsi{Q})/\vsi{r}^2}{N/C}}$, radial vers l'extérieur si $q + Q > 0$, vers l'intérieur sinon.
+\end{enumerate}

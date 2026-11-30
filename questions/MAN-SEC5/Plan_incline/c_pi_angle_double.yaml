@@ -1,0 +1,15 @@
+title: Doubler l'angle d'un plan incliné
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$a = g\sin\theta$ : $\sin 30^\circ / \sin 15^\circ \approx 1{,}93$, un peu moins du double, car le sinus n''est pas proportionnel à l''angle.'
+choices:
+- Elle double exactement
+- Elle augmente, mais moins que le double
+- Elle reste la même
+- Elle diminue

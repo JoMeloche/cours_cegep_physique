@@ -1,0 +1,16 @@
+title: Flux d'un champ uniforme à travers une surface
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  E: {type: integer, min: 100, max: 2000, step: 50, unit: N/C, label: Champ électrique}
+  R: {type: integer, min: 5, max: 30, step: 1, unit: cm, si: 0.01, label: Rayon}
+  th: {type: integer, min: 20, max: 70, step: 5, unit: °, label: Angle avec la normale}
+solution:
+  mode: manual
+  parts:
+    a: {expr: E*pi*R**2, unit: N*m**2/C, label: Flux à angle nul}
+    b: {expr: E*pi*R**2*cos(rad(th)), unit: N*m**2/C, label: Flux incliné}
+    c: {expr: E*pi*R**2, unit: N*m**2/C, label: Flux à travers l'hémisphère}

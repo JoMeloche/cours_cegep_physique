@@ -1,0 +1,17 @@
+title: Particule alpha ralentie par une différence de potentiel
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  K: {type: decimal, min: 1.0, max: 6.0, step: 0.5, unit: MeV, label: Énergie cinétique initiale}
+  dV: {type: decimal, min: 0.2, max: 2.5, step: 0.1, unit: MV, label: Différence de potentiel}
+constraints:
+- 2*dV < K
+solution:
+  mode: manual
+  parts:
+    a: {expr: sqrt(2*K*1.602e-13/6.64e-27), unit: m/s, label: Vitesse initiale}
+    b: {expr: K - 2*dV, unit: MeV, label: Énergie finale}
+    c: {expr: sqrt(2*(K-2*dV)*1.602e-13/6.64e-27), unit: m/s, label: Vitesse finale}

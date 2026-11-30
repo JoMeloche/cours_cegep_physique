@@ -1,0 +1,16 @@
+title: Constante tirée d'un graphique force-allongement
+type: developpement
+points: 20
+time_min: 10
+difficulty: 1
+figures: []
+variables:
+  F1: {type: decimal, min: 2.0, max: 10.0, step: 0.5, unit: N, label: Force mesurée}
+  x1: {type: decimal, min: 2.0, max: 10.0, step: 0.5, unit: cm, label: Allongement mesuré}
+  x2: {type: decimal, min: 1.0, max: 12.0, step: 0.5, unit: cm, label: Allongement visé}
+solution:
+  mode: manual
+  parts:
+    a: {expr: F1/(x1/100), unit: N/m, label: Constante}
+    b: {expr: F1/(x1/100)*x2/100, unit: N, label: Force pour l'allongement visé}
+    c: {expr: 0.5*F1/(x1/100)*(x2/100)**2, unit: J, label: Énergie}

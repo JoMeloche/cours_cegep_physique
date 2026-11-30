@@ -1,0 +1,15 @@
+title: Le métal semble plus froid que le bois
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: Les deux objets sont à \qty{20}{\celsius}. La sensation dépend de la puissance $P = kA\Delta T/L$ retirée à la peau, plus grande pour un $k$ élevé.
+choices:
+- Le métal est à une température plus basse que le bois
+- Le métal a une conductivité thermique plus grande et retire plus vite la chaleur de la main
+- Le bois produit de la chaleur
+- Le métal réfléchit le rayonnement infrarouge de la main

@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse à l'entrée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta V = \qty{\v{V0}}{V}$, $m_e$, $e$ ; variable recherchée : $v_0$
+    \item \textbf{Équations pertinentes :}
+    \[ e\,\Delta V = \tfrac{1}{2}m_ev_0^2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v_0 = \sqrt{\frac{2e\,\Delta V}{m_e}} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_0 = \sqrt{\frac{2\cdot\num{1.602e-19}\cdot\num{\v{V0}}}{\num{9.11e-31}}} = \ResSci{sqrt(2*1.602e-19*\v{V0}/9.11e-31)}{m/s} \]
+    \item \textbf{Réponse :} $v_0 = \mathbf{\ResSci{sqrt(2*1.602e-19*\v{V0}/9.11e-31)}{m/s}}$.
+\end{enumerate}
+\subsubsection*{Question b) Temps entre les plaques}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L = \qty{\vsi{L}}{m}$, $v_0 = \ResSci{sqrt(2*1.602e-19*\v{V0}/9.11e-31)}{m/s}$ ; variable recherchée : $t$
+    \item \textbf{Équations pertinentes :}
+    \[ L = v_0 t \quad\text{(MRU horizontal)} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ t = \frac{L}{v_0} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{\num{\vsi{L}}}{\ValSci{sqrt(2*1.602e-19*\v{V0}/9.11e-31)}} = \ResSci{\vsi{L}/sqrt(2*1.602e-19*\v{V0}/9.11e-31)}{s} \]
+    \item \textbf{Réponse :} $t = \mathbf{\ResSci{\vsi{L}/sqrt(2*1.602e-19*\v{V0}/9.11e-31)}{s}}$.
+\end{enumerate}
+\subsubsection*{Question c) Déviation à la sortie}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $E = \qty{\v{E}}{N/C}$, $t$ ; variable recherchée : $y$
+    \item \textbf{Équations pertinentes :}
+    \[ a = \frac{eE}{m_e} \qquad y = \tfrac{1}{2}at^2 \]
+    \item \textbf{Isolation de la variable recherchée :} en remplaçant $t = L/v_0$ et $v_0^2 = 2e\Delta V/m_e$ : \[ y = \frac{EL^2}{4\,\Delta V} \]
+    \item \textbf{Résolution numérique :}
+    \[ y = \frac{\num{\v{E}}\cdot\num{\vsi{L}}^2}{4\cdot\num{\v{V0}}} = \ResSci{\v{E}*\vsi{L}^2/(4*\v{V0})}{m} \]
+    \item \textbf{Réponse :} $y = \mathbf{\Res{1000*\v{E}*\vsi{L}^2/(4*\v{V0})}{mm}}$ ; ce résultat ne dépend ni de la charge ni de la masse de la particule.
+\end{enumerate}

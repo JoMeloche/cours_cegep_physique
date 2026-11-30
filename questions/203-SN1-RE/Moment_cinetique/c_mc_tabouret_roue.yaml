@@ -1,0 +1,15 @@
+title: Personne sur un tabouret qui retourne une roue
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Le moment cinétique total vertical reste $+L$. La roue a maintenant $-L$, donc la personne doit acquérir $+2L$ : elle tourne dans le sens antihoraire.'
+choices:
+- Rien, car la personne n'a pas touché au sol
+- La personne se met à tourner dans le sens horaire
+- La personne se met à tourner dans le sens antihoraire
+- La personne tourne d'un demi-tour puis s'arrête

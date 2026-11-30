@@ -1,0 +1,16 @@
+title: Deux disques couplés sur le même axe
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  I1: {type: decimal, min: 0.1, max: 0.8, step: 0.05, unit: kg.m^2, label: Moment d'inertie du disque 1}
+  I2: {type: decimal, min: 0.1, max: 0.8, step: 0.05, unit: kg.m^2, label: Moment d'inertie du disque 2}
+  w1: {type: integer, min: 100, max: 600, step: 20, unit: tr/min, si: 0.10471975511965977, label: Vitesse angulaire du disque 1}
+solution:
+  mode: manual
+  parts:
+    a: {expr: I1*w1, unit: kg*m**2/s, label: Moment cinétique initial}
+    b: {expr: I1*w1/(I1+I2), unit: rad/s, label: Vitesse angulaire commune}
+    c: {expr: I2/(I1+I2), unit: '', label: Fraction d'énergie perdue}

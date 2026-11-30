@@ -1,0 +1,15 @@
+title: Lunettes polarisantes et reflets
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: Un axe vertical bloque la composante horizontale, qui domine dans la lumière réfléchie.
+choices:
+- Horizontalement
+- Verticalement
+- À \ang{45}
+- L'orientation n'a pas d'importance

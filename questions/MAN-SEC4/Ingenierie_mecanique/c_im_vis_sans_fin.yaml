@@ -1,0 +1,15 @@
+title: Roue et vis sans fin
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: La vis entraîne la roue avec une grande réduction de vitesse ; le frottement empêche la roue d'entraîner la vis, ce qui est utile pour les mécanismes de levage et les mécaniques de guitare.
+choices:
+- La roue peut toujours entraîner la vis
+- 'Seule la vis peut entraîner la roue : le système est irréversible'
+- La vis et la roue tournent à la même vitesse
+- Le système transforme la rotation en translation

@@ -1,0 +1,15 @@
+title: Distance d'un séisme à partir des ondes P et S
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  dt: {type: integer, min: 10, max: 120, step: 2, unit: s, label: Écart d'arrivée}
+  vP: {type: decimal, min: 5.5, max: 7.5, step: 0.1, unit: km/s, label: Vitesse des ondes P}
+  vS: {type: decimal, min: 3.0, max: 4.2, step: 0.1, unit: km/s, label: Vitesse des ondes S}
+solution:
+  mode: manual
+  parts:
+    a: {expr: dt/(1/vS - 1/vP), unit: km, label: Distance de l'épicentre}
+    b: {expr: dt/(1/vS - 1/vP)/vP, unit: s, label: Temps de trajet des ondes P}

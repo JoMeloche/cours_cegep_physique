@@ -1,0 +1,15 @@
+title: Où se produisent les séismes
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Les plaques se rapprochent, s''éloignent ou glissent l''une contre l''autre à leurs frontières : les contraintes s''y accumulent et se libèrent.'
+choices:
+- Au centre des plaques tectoniques
+- Aux frontières entre les plaques tectoniques
+- Uniquement au fond des océans
+- Près des pôles

@@ -1,0 +1,15 @@
+title: Champ d'un plan infini chargé
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Avec une surface de Gauss cylindrique traversant le plan : $2EA = \sigma A/\varepsilon_0$, donc $E = \sigma/(2\varepsilon_0)$, indépendant de la distance.'
+choices:
+- Il diminue comme $1/r^2$
+- Il diminue comme $1/r$
+- Il reste constant
+- Il augmente linéairement

@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Simple vitrage}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $k_v = \num{0.80}$, $A = \qty{\v{A}}{m^2}$, $L = \qty{0.004}{m}$, $\Delta T = \qty{\v{dT}}{K}$ ; variable recherchée : $P_1$
+    \item \textbf{Équations pertinentes :}
+    \[ P = \frac{kA\,\Delta T}{L} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ P_1 = \frac{\num{0.80}\cdot\num{\v{A}}\cdot\num{\v{dT}}}{\num{0.004}} = \Res{0.80*\v{A}*\v{dT}/0.004}{W} \]
+    \item \textbf{Réponse :} $P_1 = \mathbf{\Res{0.80*\v{A}*\v{dT}/0.004}{W}}$.
+\end{enumerate}
+\subsubsection*{Question b) Double vitrage}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} deux vitres et une lame d'air de \qty{\vsi{ea}}{m}, en série ; variable recherchée : $P_2$
+    \item \textbf{Équations pertinentes :}
+    \[ R = \frac{L}{kA} \qquad R_{\text{tot}} = 2R_v + R_a \qquad P = \frac{\Delta T}{R_{\text{tot}}} \]
+    \item \textbf{Isolation de la variable recherchée :} $R_v = \Res{0.004/(0.80*\v{A})}{K/W}$, $R_a = \Res{\vsi{ea}/(0.026*\v{A})}{K/W}$, $R_{\text{tot}} = \Res{2*0.004/(0.80*\v{A})+\vsi{ea}/(0.026*\v{A})}{K/W}$.
+    \item \textbf{Résolution numérique :}
+    \[ P_2 = \frac{\num{\v{dT}}}{\Val{2*0.004/(0.80*\v{A})+\vsi{ea}/(0.026*\v{A})}} = \Res{\v{dT}/(2*0.004/(0.80*\v{A})+\vsi{ea}/(0.026*\v{A}))}{W} \]
+    \item \textbf{Réponse :} $P_2 = \mathbf{\Res{\v{dT}/(2*0.004/(0.80*\v{A})+\vsi{ea}/(0.026*\v{A}))}{W}}$.
+\end{enumerate}
+\subsubsection*{Question c) Rapport des pertes}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P_1$, $P_2$ ; variable recherchée : $P_1/P_2$
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{P_1}{P_2} \]
+    \item \textbf{Isolation de la variable recherchée :} on divise les résultats.
+    \item \textbf{Résolution numérique :}
+    \[ \frac{P_1}{P_2} = \frac{\Val{0.80*\v{A}*\v{dT}/0.004}}{\Val{\v{dT}/(2*0.004/(0.80*\v{A})+\vsi{ea}/(0.026*\v{A}))}} = \Val{0.80*\v{A}*\v{dT}/0.004/(\v{dT}/(2*0.004/(0.80*\v{A})+\vsi{ea}/(0.026*\v{A})))} \]
+    \item \textbf{Réponse :} La perte est environ \textbf{\Res{0.80*\v{A}*\v{dT}/0.004/(\v{dT}/(2*0.004/(0.80*\v{A})+\vsi{ea}/(0.026*\v{A})))}{}} fois plus faible : c'est la lame d'air qui isole.
+\end{enumerate}

@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Position du centre de masse}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $M_1 = \ResSci{\vsi{M1}}{kg}$, $M_2 = \ResSci{\vsi{M2}}{kg}$, $d = \ResSci{\vsi{d}}{m}$ ; variable recherchée : $r_1$
+    \item \textbf{Équations pertinentes :}
+    \[ x_{\text{CM}} = \frac{M_1x_1 + M_2x_2}{M_1+M_2} \]
+    \item \textbf{Isolation de la variable recherchée :} avec l'étoile 1 à l'origine et l'étoile 2 en $x = d$ : \[ r_1 = \frac{M_2 d}{M_1 + M_2} \]
+    \item \textbf{Résolution numérique :}
+    \[ r_1 = \frac{\num{\v{M2}}\cdot\ValSci{\vsi{d}}}{\num{\v{M1}}+\num{\v{M2}}} = \ResSci{\v{M2}*\vsi{d}/(\v{M1}+\v{M2})}{m} \]
+    \item \textbf{Réponse :} $r_1 = \mathbf{\ResSci{\v{M2}*\vsi{d}/(\v{M1}+\v{M2})}{m}}$ (\Res{\v{M2}*\v{d}/(\v{M1}+\v{M2})}{UA}). Les masses solaires se simplifient.
+\end{enumerate}
+\subsubsection*{Question b) Rayon de l'orbite de l'étoile 2}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d$, $r_1$ ; variable recherchée : $r_2$
+    \item \textbf{Équations pertinentes :}
+    \[ r_1 + r_2 = d \]
+    \item \textbf{Isolation de la variable recherchée :} \[ r_2 = d - r_1 = \frac{M_1 d}{M_1+M_2} \]
+    \item \textbf{Résolution numérique :}
+    \[ r_2 = \frac{\num{\v{M1}}\cdot\ValSci{\vsi{d}}}{\num{\v{M1}}+\num{\v{M2}}} = \ResSci{\v{M1}*\vsi{d}/(\v{M1}+\v{M2})}{m} \]
+    \item \textbf{Réponse :} $r_2 = \mathbf{\ResSci{\v{M1}*\vsi{d}/(\v{M1}+\v{M2})}{m}}$ (\Res{\v{M1}*\v{d}/(\v{M1}+\v{M2})}{UA}).
+\end{enumerate}
+\subsubsection*{Question c) Rapport des vitesses}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $r_1$, $r_2$, même période $T$ ; variable recherchée : $v_2/v_1$
+    \item \textbf{Équations pertinentes :}
+    \[ v = \frac{2\pi r}{T} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \frac{v_2}{v_1} = \frac{r_2}{r_1} = \frac{M_1}{M_2} \]
+    \item \textbf{Résolution numérique :}
+    \[ \frac{v_2}{v_1} = \frac{\num{\v{M1}}}{\num{\v{M2}}} = \Val{\v{M1}/\v{M2}} \]
+    \item \textbf{Réponse :} $v_2/v_1 = \mathbf{\Res{\v{M1}/\v{M2}}{}}$ : l'étoile la moins massive va la plus vite (et la quantité de mouvement totale est nulle).
+\end{enumerate}

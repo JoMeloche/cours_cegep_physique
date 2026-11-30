@@ -1,0 +1,16 @@
+title: Énergie d'un arc et vitesse de la flèche
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  k: {type: integer, min: 200, max: 800, step: 20, unit: N/m, label: Constante de l'arc}
+  x: {type: integer, min: 30, max: 60, step: 2, unit: cm, label: Tension de la corde}
+  m: {type: integer, min: 20, max: 40, step: 2, unit: g, label: Masse de la flèche}
+solution:
+  mode: manual
+  parts:
+    a: {expr: k*x/100, unit: N, label: Force maximale}
+    b: {expr: 0.5*k*(x/100)**2, unit: J, label: Énergie emmagasinée}
+    c: {expr: sqrt(k*(x/100)**2/(m/1000)), unit: m/s, label: Vitesse de la flèche}

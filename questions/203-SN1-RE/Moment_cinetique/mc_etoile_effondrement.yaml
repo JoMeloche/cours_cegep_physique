@@ -1,0 +1,16 @@
+title: Étoile qui s'effondre en étoile à neutrons
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  R1: {type: decimal, min: 5.0, max: 9.0, step: 0.5, unit: '', si: 100000000.0, label: Rayon initial (×10^5 km)}
+  T1: {type: integer, min: 20, max: 35, step: 1, unit: d, si: 86400, label: Période de rotation initiale}
+  R2: {type: integer, min: 10, max: 20, step: 1, unit: km, si: 1000, label: Rayon final}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 2*pi/T1, unit: rad/s, label: Vitesse angulaire initiale}
+    b: {expr: T1*(R2/R1)**2, unit: s, label: Période finale}
+    c: {expr: (R1/R2)**2, unit: '', label: Rapport des énergies cinétiques}

@@ -1,0 +1,15 @@
+title: Ressort étiré par une force double
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Loi de Hooke : $F = k\Delta x$, l''allongement est proportionnel à la force.'
+choices:
+- Il reste le même
+- Il double
+- Il quadruple
+- Il diminue de moitié

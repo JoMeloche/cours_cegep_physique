@@ -1,0 +1,15 @@
+title: Électron freiné par un champ uniforme
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  v0: {type: decimal, min: 1.0, max: 8.0, step: 0.5, unit: '', si: 1000000.0, label: Vitesse initiale (×10^6 m/s)}
+  E: {type: integer, min: 200, max: 2000, step: 100, unit: N/C, label: Champ électrique}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 1.602e-19*E/9.11e-31, unit: m/s**2, label: Décélération}
+    b: {expr: v0**2/(2*1.602e-19*E/9.11e-31), unit: m, label: Distance d'arrêt}
+    c: {expr: 2*v0/(1.602e-19*E/9.11e-31), unit: s, label: Temps avant le retour}

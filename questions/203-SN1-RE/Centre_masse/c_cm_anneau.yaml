@@ -1,0 +1,15 @@
+title: Centre de masse d'un anneau
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Par symétrie, chaque élément de masse a un vis-à-vis diamétralement opposé : le centre de masse est au centre géométrique, même s''il n''y a pas de matière à cet endroit.'
+choices:
+- Sur l'anneau, au point le plus bas
+- Au centre de l'anneau, là où il n'y a pas de matière
+- Il n'existe pas, car l'anneau est creux
+- N'importe où sur l'anneau

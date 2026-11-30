@@ -1,0 +1,15 @@
+title: Sensibilité climatique
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Les rétroactions positives amplifient la réponse en température pour un même forçage : $\lambda$ est plus grand que la seule réponse de Planck, $\lambda_0 = 1/(4\sigma T^3)$.'
+choices:
+- Il diminue
+- Il augmente
+- Il ne change pas, car il ne dépend que de la loi de Stefan-Boltzmann
+- Il devient négatif

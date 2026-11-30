@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Accélération}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $q = \ResSci{\vsi{q}}{C}$, $E = \ResSci{\vsi{E}}{N/C}$, $m = \ResSci{\vsi{m}}{kg}$ ; variable recherchée : $a$
+    \item \textbf{Équations pertinentes :}
+    \[ qE = ma \]
+    \item \textbf{Isolation de la variable recherchée :} \[ a = \frac{qE}{m} \]
+    \item \textbf{Résolution numérique :}
+    \[ a = \frac{\ValSci{\vsi{q}}\cdot\ValSci{\vsi{E}}}{\ValSci{\vsi{m}}} = \ResSci{\vsi{q}*\vsi{E}/\vsi{m}}{m/s^2} \]
+    \item \textbf{Réponse :} $a = \mathbf{\ResSci{\vsi{q}*\vsi{E}/\vsi{m}}{m/s^2}}$.
+\end{enumerate}
+\subsubsection*{Question b) Temps entre les plaques}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L = \qty{\vsi{L}}{m}$, $v = \qty{\v{v}}{m/s}$ ; variable recherchée : $t$
+    \item \textbf{Équations pertinentes :}
+    \[ L = vt \]
+    \item \textbf{Isolation de la variable recherchée :} \[ t = \frac{L}{v} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{\num{\vsi{L}}}{\num{\v{v}}} = \ResSci{\vsi{L}/\v{v}}{s} \]
+    \item \textbf{Réponse :} $t = \mathbf{\ResSci{\vsi{L}/\v{v}}{s}}$.
+\end{enumerate}
+\subsubsection*{Question c) Déviation}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $a$, $t$ ; variable recherchée : $y$
+    \item \textbf{Équations pertinentes :}
+    \[ y = \tfrac{1}{2}at^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ y = \tfrac{1}{2}\cdot\ValSci{\vsi{q}*\vsi{E}/\vsi{m}}\cdot(\ValSci{\vsi{L}/\v{v}})^2 = \ResSci{\vsi{q}*\vsi{E}/\vsi{m}*(\vsi{L}/\v{v})^2/2}{m} \]
+    \item \textbf{Réponse :} $y = \mathbf{\Res{1000*\vsi{q}*\vsi{E}/\vsi{m}*(\vsi{L}/\v{v})^2/2}{mm}}$ ; en variant la charge, l'imprimante place chaque goutte au bon endroit.
+\end{enumerate}

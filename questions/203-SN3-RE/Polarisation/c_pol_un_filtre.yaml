@@ -1,0 +1,15 @@
+title: Lumière naturelle à travers un polariseur
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: La moyenne de $\cos^2\theta$ sur toutes les directions de polarisation vaut $1/2$, quelle que soit l'orientation du filtre.
+choices:
+- $I_0$
+- $I_0/2$
+- $I_0/4$
+- Elle dépend de l'orientation du filtre

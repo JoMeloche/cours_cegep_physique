@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Puissance reçue}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I = \qty{\v{I}}{W/m^2}$, $A = \qty{\v{A}}{m^2}$ ; variable recherchée : $P_{\text{reçue}}$
+    \item \textbf{Équations pertinentes :}
+    \[ P_{\text{reçue}} = I\times A \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ P_{\text{reçue}} = \num{\v{I}}\times\num{\v{A}} = \qty{\fpeval{\v{I}*\v{A}}}{W} \]
+    \item \textbf{Réponse :} $P_{\text{reçue}} = $ \textbf{\qty{\fpeval{\v{I}*\v{A}}}{W}}.
+\end{enumerate}
+\subsubsection*{Question b) Puissance électrique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P_{\text{reçue}}$, rendement $= \qty{\v{eta}}{\percent}$ ; variable recherchée : $P_{\text{élec}}$
+    \item \textbf{Équations pertinentes :}
+    \[ \text{rendement} = \frac{P_{\text{élec}}}{P_{\text{reçue}}}\times 100 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ P_{\text{élec}} = P_{\text{reçue}}\times\frac{\text{rendement}}{100} \]
+    \item \textbf{Résolution numérique :}
+    \[ P_{\text{élec}} = \num{\fpeval{\v{I}*\v{A}}}\times\num{\fpeval{\v{eta}/100}} = \Res{\v{I}*\v{A}*\v{eta}/100}{W} \]
+    \item \textbf{Réponse :} $P_{\text{élec}} = $ \textbf{\Res{\v{I}*\v{A}*\v{eta}/100}{W}}.
+\end{enumerate}
+\subsubsection*{Question c) Énergie par jour}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P_{\text{élec}}$, $\Delta t = \qty{\v{h}}{h}$ ; variable recherchée : $E$
+    \item \textbf{Équations pertinentes :}
+    \[ E = P\,\Delta t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E = \Res{\v{I}*\v{A}*\v{eta}/100/1000}{kW}\times\qty{\v{h}}{h} = \Res{\v{I}*\v{A}*\v{eta}/100*\v{h}/1000}{kWh} \]
+    \item \textbf{Réponse :} $E = $ \textbf{\Res{\v{I}*\v{A}*\v{eta}/100*\v{h}/1000}{kWh}} par jour.
+\end{enumerate}

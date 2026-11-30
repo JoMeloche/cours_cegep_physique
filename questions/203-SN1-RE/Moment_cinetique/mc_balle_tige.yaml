@@ -1,0 +1,17 @@
+title: Balle de mastic qui frappe une tige pivotante
+type: developpement
+points: 20
+time_min: 15
+difficulty: 4
+figures: []
+variables:
+  m: {type: integer, min: 20, max: 120, step: 5, unit: g, si: 0.001, label: Masse de la balle}
+  v: {type: decimal, min: 3.0, max: 12.0, step: 0.5, unit: m/s, label: Vitesse de la balle}
+  M: {type: decimal, min: 0.3, max: 1.5, step: 0.05, unit: kg, label: Masse de la tige}
+  L: {type: decimal, min: 0.6, max: 1.5, step: 0.05, unit: m, label: Longueur de la tige}
+solution:
+  mode: manual
+  parts:
+    a: {expr: m*v*L/2, unit: kg*m**2/s, label: Moment cinétique de la balle}
+    b: {expr: m*v*L/2/(M*L**2/12 + m*L**2/4), unit: rad/s, label: Vitesse angulaire après le choc}
+    c: {expr: 1 - (m*v*L/2)**2/(M*L**2/12 + m*L**2/4)/(m*v**2), unit: '', label: Fraction d'énergie perdue}

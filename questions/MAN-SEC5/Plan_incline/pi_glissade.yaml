@@ -1,0 +1,16 @@
+title: Enfant sur une glissoire
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  m: {type: integer, min: 15, max: 45, step: 1, unit: kg, label: Masse de l'enfant}
+  th: {type: integer, min: 20, max: 45, step: 1, unit: °, label: Inclinaison}
+  L: {type: decimal, min: 2.0, max: 6.0, step: 0.5, unit: m, label: Longueur de la glissoire}
+solution:
+  mode: manual
+  parts:
+    a: {expr: m*9.8*sin(rad(th)), unit: N, label: Composante parallèle du poids}
+    b: {expr: 9.8*sin(rad(th)), unit: m/s**2, label: Accélération}
+    c: {expr: sqrt(2*9.8*sin(rad(th))*L), unit: m/s, label: Vitesse en bas}

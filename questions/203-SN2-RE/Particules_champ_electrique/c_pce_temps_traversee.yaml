@@ -1,0 +1,15 @@
+title: Temps de traversée entre deux plaques
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'La force est verticale : la composante horizontale de la vitesse reste $v_0$, donc $t = L/v_0$ ne change pas. Seule la déviation double.'
+choices:
+- Il double
+- Il est divisé par deux
+- Il ne change pas
+- Il est divisé par quatre

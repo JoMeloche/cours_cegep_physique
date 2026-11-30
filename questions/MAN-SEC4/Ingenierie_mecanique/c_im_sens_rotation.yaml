@@ -1,0 +1,15 @@
+title: 'Sens de rotation : engrenage ou chaîne'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Au point de contact de deux engrenages, les dents vont dans le même sens, donc les roues tournent en sens opposés. La chaîne fait le tour des deux roues : elles tournent dans le même sens (comme sur un vélo).'
+choices:
+- Elles tournent dans le même sens dans les deux cas
+- Elles tournent en sens opposés dans les deux cas
+- 'Engrenées : sens opposés ; avec une chaîne : même sens'
+- 'Engrenées : même sens ; avec une chaîne : sens opposés'

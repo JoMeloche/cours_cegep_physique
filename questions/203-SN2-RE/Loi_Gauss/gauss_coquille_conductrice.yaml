@@ -1,0 +1,21 @@
+title: Charge au centre d'une coquille conductrice chargée
+type: developpement
+points: 20
+time_min: 15
+difficulty: 4
+figures: []
+variables:
+  q: {type: decimal, min: 1.0, max: 10.0, step: 0.5, unit: nC, si: 1.0e-09, label: Charge au centre}
+  Q: {type: decimal, min: -10.0, max: 10.0, step: 0.5, unit: nC, si: 1.0e-09, label: Charge de la coquille}
+  a: {type: integer, min: 5, max: 10, step: 1, unit: cm, si: 0.01, label: Rayon intérieur}
+  b: {type: integer, min: 12, max: 20, step: 1, unit: cm, si: 0.01, label: Rayon extérieur}
+  r: {type: integer, min: 25, max: 60, step: 5, unit: cm, si: 0.01, label: Distance d'observation}
+constraints:
+- abs(q + Q) > 0.4e-9
+solution:
+  mode: manual
+  parts:
+    a: {expr: -q, unit: C, label: Charge sur la surface intérieure}
+    b: {expr: q + Q, unit: C, label: Charge sur la surface extérieure}
+    c: {expr: 8.99e9*q/(a/2)**2, unit: N/C, label: Champ dans la cavité}
+    d: {expr: 8.99e9*abs(q+Q)/r**2, unit: N/C, label: Champ à l'extérieur}

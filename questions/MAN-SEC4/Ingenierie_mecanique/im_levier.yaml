@@ -1,0 +1,16 @@
+title: Soulever une roche avec un levier
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  m: {type: integer, min: 80, max: 400, step: 10, unit: kg, label: Masse de la roche}
+  L: {type: decimal, min: 1.5, max: 3.0, step: 0.1, unit: m, label: Longueur du levier}
+  r: {type: integer, min: 15, max: 50, step: 5, unit: cm, label: Distance roche-appui}
+solution:
+  mode: manual
+  parts:
+    a: {expr: m*9.8, unit: N, label: Poids de la roche}
+    b: {expr: m*9.8*(r/100)/(L - r/100), unit: N, label: Force à appliquer}
+    c: {expr: (L - r/100)/(r/100), unit: '', label: Avantage mécanique}

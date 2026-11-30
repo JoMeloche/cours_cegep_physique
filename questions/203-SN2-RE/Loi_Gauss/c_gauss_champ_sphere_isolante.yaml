@@ -1,0 +1,15 @@
+title: Champ à l'intérieur d'une sphère isolante chargée
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: La charge intérieure vaut $Q r^3/R^3$ et $E\cdot 4\pi r^2 = q_{\text{int}}/\varepsilon_0$, d'où $E = kQr/R^3$.
+choices:
+- Elle est nulle
+- Elle est proportionnelle à $r$
+- Elle est proportionnelle à $1/r^2$
+- Elle est constante

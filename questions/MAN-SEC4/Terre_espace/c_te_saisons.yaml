@@ -1,0 +1,15 @@
+title: Origine des saisons
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: L'axe incliné d'environ \ang{23.5} fait varier la hauteur du Soleil et la durée du jour au cours de l'année. La Terre est même plus proche du Soleil en janvier.
+choices:
+- La variation de la distance entre la Terre et le Soleil
+- L'inclinaison de l'axe de rotation de la Terre par rapport à son orbite
+- La rotation de la Terre sur elle-même
+- Les variations de l'activité du Soleil

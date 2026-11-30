@@ -1,0 +1,15 @@
+title: Énergie d'un ressort étiré deux fois plus
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$E_{p\text{é}} = \tfrac{1}{2}k\Delta x^2$ : l''énergie varie comme le carré de l''allongement.'
+choices:
+- Elle double
+- Elle quadruple
+- Elle reste la même
+- Elle est multipliée par 8

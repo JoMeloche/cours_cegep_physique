@@ -1,0 +1,15 @@
+title: Chute de température dans un mur isolé
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'La puissance est la même dans les deux couches : $\Delta T = PL/(kA)$ est plus grande là où $k$ est plus petit (résistance thermique plus grande).'
+choices:
+- Dans le bois
+- Dans la laine minérale
+- Elle est la même dans les deux couches
+- On ne peut pas le savoir sans les températures

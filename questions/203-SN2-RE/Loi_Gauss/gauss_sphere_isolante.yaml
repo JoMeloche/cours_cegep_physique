@@ -1,0 +1,20 @@
+title: Champ d'une sphère isolante uniformément chargée
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+variables:
+  Q: {type: decimal, min: 1.0, max: 20.0, step: 0.5, unit: nC, si: 1.0e-09, label: Charge totale}
+  R: {type: integer, min: 5, max: 20, step: 1, unit: cm, si: 0.01, label: Rayon de la sphère}
+  r1: {type: integer, min: 1, max: 19, step: 1, unit: cm, si: 0.01, label: Distance intérieure}
+  r2: {type: integer, min: 10, max: 60, step: 2, unit: cm, si: 0.01, label: Distance extérieure}
+constraints:
+- r1 < 0.9*R
+- r2 > 1.1*R
+solution:
+  mode: manual
+  parts:
+    a: {expr: Q*r1**3/R**3, unit: C, label: Charge intérieure}
+    b: {expr: 8.99e9*Q*r1/R**3, unit: N/C, label: Champ à l'intérieur}
+    c: {expr: 8.99e9*Q/r2**2, unit: N/C, label: Champ à l'extérieur}

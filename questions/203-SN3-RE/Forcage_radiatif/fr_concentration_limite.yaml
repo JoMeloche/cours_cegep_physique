@@ -1,0 +1,16 @@
+title: Concentration de CO2 compatible avec une cible de réchauffement
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  dT: {type: decimal, min: 1.0, max: 3.0, step: 0.1, unit: K, label: Réchauffement maximal}
+  lam: {type: decimal, min: 0.6, max: 1.1, step: 0.05, unit: K/(W/m^2), label: Sensibilité climatique}
+constraints:
+- dT/lam/5.35 > 0.1
+solution:
+  mode: manual
+  parts:
+    a: {expr: dT/lam, unit: W/m**2, label: Forçage maximal}
+    b: {expr: 280*exp(dT/lam/5.35), unit: ppm, label: Concentration maximale}

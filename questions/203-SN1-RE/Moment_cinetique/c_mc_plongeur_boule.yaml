@@ -1,0 +1,15 @@
+title: Plongeur qui se met en boule
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: '$L = I\omega$ est conservé et $K = L^2/(2I)$ : comme $I$ diminue, $K$ augmente. Le travail vient des muscles du plongeur.'
+choices:
+- Elle augmente
+- Elle diminue
+- Elle reste constante
+- Elle devient nulle

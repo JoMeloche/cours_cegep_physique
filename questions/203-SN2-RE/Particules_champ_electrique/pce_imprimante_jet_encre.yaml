@@ -1,0 +1,21 @@
+title: Gouttelette d'une imprimante à jet d'encre
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  m: {type: decimal, min: 0.8, max: 2.5, step: 0.1, unit: '', si: 1.0e-10, label: Masse (×10^-10 kg)}
+  q: {type: decimal, min: 0.5, max: 3.0, step: 0.1, unit: pC, si: 1.0e-12, label: Charge de la goutte}
+  v: {type: integer, min: 15, max: 30, step: 1, unit: m/s, label: Vitesse}
+  E: {type: decimal, min: 0.5, max: 2.0, step: 0.1, unit: '', si: 1000000.0, label: Champ (×10^6 N/C)}
+  L: {type: decimal, min: 0.5, max: 2.0, step: 0.1, unit: cm, si: 0.01, label: Longueur des plaques}
+constraints:
+- q*E/m*(L/v)**2/2 < 0.003
+- q*E/m*(L/v)**2/2 > 0.00005
+solution:
+  mode: manual
+  parts:
+    a: {expr: q*E/m, unit: m/s**2, label: Accélération}
+    b: {expr: L/v, unit: s, label: Temps entre les plaques}
+    c: {expr: q*E/m*(L/v)**2/2, unit: m, label: Déviation}

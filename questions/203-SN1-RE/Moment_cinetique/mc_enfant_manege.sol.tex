@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Moment cinétique de l'enfant}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{kg}$, $v = \qty{\v{v}}{m/s}$, $r_\perp = R = \qty{\v{R}}{m}$ ; variable recherchée : $L$
+    \item \textbf{Équations pertinentes :}
+    \[ L = m v r_\perp \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ L = \num{\v{m}} \cdot \num{\v{v}} \cdot \num{\v{R}} = \Res{\v{m}*\v{v}*\v{R}}{kg.m^2/s} \]
+    \item \textbf{Réponse :} $L = \mathbf{\Res{\v{m}*\v{v}*\v{R}}{kg.m^2/s}}$.
+\end{enumerate}
+\subsubsection*{Question b) Vitesse angulaire finale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L = \Res{\v{m}*\v{v}*\v{R}}{kg.m^2/s}$, $M = \qty{\v{M}}{kg}$, $R = \qty{\v{R}}{m}$ ; variable recherchée : $\omega$
+    \item \textbf{Équations pertinentes :}
+    \[ L_i = L_f \qquad I = \tfrac{1}{2}MR^2 + mR^2 \qquad L_f = I\omega \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \omega = \frac{mvR}{\tfrac{1}{2}MR^2 + mR^2} \] avec $I = \Res{\v{M}*\v{R}^2/2+\v{m}*\v{R}^2}{kg.m^2}$.
+    \item \textbf{Résolution numérique :}
+    \[ \omega = \frac{\Val{\v{m}*\v{v}*\v{R}}}{\Val{\v{M}*\v{R}^2/2+\v{m}*\v{R}^2}} = \Res{\v{m}*\v{v}*\v{R}/(\v{M}*\v{R}^2/2+\v{m}*\v{R}^2)}{rad/s} \]
+    \item \textbf{Réponse :} $\omega = \mathbf{\Res{\v{m}*\v{v}*\v{R}/(\v{M}*\v{R}^2/2+\v{m}*\v{R}^2)}{rad/s}}$.
+\end{enumerate}
+\subsubsection*{Question c) Énergie perdue}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m$, $v$, $I = \Res{\v{M}*\v{R}^2/2+\v{m}*\v{R}^2}{kg.m^2}$, $\omega = \Res{\v{m}*\v{v}*\v{R}/(\v{M}*\v{R}^2/2+\v{m}*\v{R}^2)}{rad/s}$ ; variable recherchée : $\Delta K$
+    \item \textbf{Équations pertinentes :}
+    \[ K_i = \tfrac{1}{2}mv^2 \qquad K_f = \tfrac{1}{2}I\omega^2 \qquad K_{\text{perdue}} = K_i - K_f \]
+    \item \textbf{Isolation de la variable recherchée :} les équations sont déjà isolées.
+    \item \textbf{Résolution numérique :}
+    \[ K_i = \Res{\v{m}*\v{v}^2/2}{J} \qquad K_f = \Res{(\v{m}*\v{v}*\v{R})^2/(2*(\v{M}*\v{R}^2/2+\v{m}*\v{R}^2))}{J} \]
+    \item \textbf{Réponse :} $K_{\text{perdue}} = \mathbf{\Res{\v{m}*\v{v}^2/2-(\v{m}*\v{v}*\v{R})^2/(2*(\v{M}*\v{R}^2/2+\v{m}*\v{R}^2))}{J}}$ : la collision est parfaitement inélastique.
+\end{enumerate}
