@@ -1,0 +1,17 @@
+title: Trois filtres polarisants
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  I0: {type: integer, min: 100, max: 800, step: 20, unit: W/m^2, label: Intensité de la lumière naturelle}
+  th: {type: integer, min: 10, max: 80, step: 5, unit: °, label: Angle du filtre du milieu}
+constraints:
+- th != 45
+solution:
+  mode: manual
+  parts:
+    a: {expr: I0/2*cos(rad(th))**2, unit: W/m**2, label: Après le deuxième filtre}
+    b: {expr: I0/2*cos(rad(th))**2*sin(rad(th))**2, unit: W/m**2, label: Après le troisième filtre}
+    c: {expr: I0/8, unit: W/m**2, label: Intensité maximale possible}

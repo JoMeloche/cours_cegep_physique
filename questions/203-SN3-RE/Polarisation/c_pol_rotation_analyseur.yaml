@@ -1,0 +1,15 @@
+title: Rotation d'un analyseur
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: $I = I_0\cos^2\theta$ s'annule pour $\theta = \ang{90}$ et $\theta = \ang{270}$.
+choices:
+- Jamais
+- Une fois
+- Deux fois
+- Quatre fois

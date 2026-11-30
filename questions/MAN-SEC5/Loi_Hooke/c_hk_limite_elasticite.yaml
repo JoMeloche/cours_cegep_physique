@@ -1,0 +1,15 @@
+title: Au-delà de la limite d'élasticité
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: La loi de Hooke n'est valide que dans le domaine élastique ; au-delà, la déformation devient permanente.
+choices:
+- Il reprend toujours sa forme initiale
+- Il se déforme de façon permanente et la loi de Hooke ne s'applique plus
+- Sa constante de rappel double
+- Il emmagasine plus d'énergie qu'il n'en reçoit

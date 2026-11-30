@@ -1,0 +1,44 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Force résultante}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{kg}$, $\theta = \ang{\v{th}}$, $F_f = \qty{\v{Ff}}{N}$ ; variable recherchée : $F_{\text{rés}}$
+    \item \textbf{Équations pertinentes :}
+    \[ F_{g\parallel} = mg\sin\theta \qquad F_{\text{rés}} = F_{g\parallel} - F_f \]
+    \item \textbf{Isolation de la variable recherchée :} les équations sont déjà isolées.
+    \item \textbf{Résolution numérique :}
+    \[ F_{g\parallel} = \Res{\v{m}*9.8*sind(\v{th})}{N} \qquad F_{\text{rés}} = \Val{\v{m}*9.8*sind(\v{th})} - \num{\v{Ff}} = \Res{\v{m}*9.8*sind(\v{th})-\v{Ff}}{N} \]
+    \item \textbf{Réponse :} $F_{\text{rés}} = $ \textbf{\Res{\v{m}*9.8*sind(\v{th})-\v{Ff}}{N}}, vers le bas de la pente.
+\end{enumerate}
+\subsubsection*{Question b) Accélération}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F_{\text{rés}}$, $m$ ; variable recherchée : $a$
+    \item \textbf{Équations pertinentes :}
+    \[ F_{\text{rés}} = ma \]
+    \item \textbf{Isolation de la variable recherchée :} \[ a = \frac{F_{\text{rés}}}{m} \]
+    \item \textbf{Résolution numérique :}
+    \[ a = \frac{\Val{\v{m}*9.8*sind(\v{th})-\v{Ff}}}{\num{\v{m}}} = \Res{(\v{m}*9.8*sind(\v{th})-\v{Ff})/\v{m}}{m/s^2} \]
+    \item \textbf{Réponse :} $a = $ \textbf{\Res{(\v{m}*9.8*sind(\v{th})-\v{Ff})/\v{m}}{m/s^2}}.
+\end{enumerate}
+\subsubsection*{Question c) Vitesse}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_i = 0$, $a$, $\Delta t = \qty{\v{t}}{s}$ ; variable recherchée : $v_f$
+    \item \textbf{Équations pertinentes :}
+    \[ v_f = v_i + a\Delta t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v_f = 0 + \Val{(\v{m}*9.8*sind(\v{th})-\v{Ff})/\v{m}}\times\num{\v{t}} = \Res{(\v{m}*9.8*sind(\v{th})-\v{Ff})/\v{m}*\v{t}}{m/s} \]
+    \item \textbf{Réponse :} $v_f = $ \textbf{\Res{(\v{m}*9.8*sind(\v{th})-\v{Ff})/\v{m}*\v{t}}{m/s}}.
+\end{enumerate}
+\subsubsection*{Question d) Distance}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_i = 0$, $a$, $\Delta t$ ; variable recherchée : $\Delta x$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta x = v_i\Delta t + \tfrac{1}{2}a\Delta t^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta x = \tfrac{1}{2}\times\Val{(\v{m}*9.8*sind(\v{th})-\v{Ff})/\v{m}}\times\num{\v{t}}^2 = \Res{0.5*(\v{m}*9.8*sind(\v{th})-\v{Ff})/\v{m}*\v{t}^2}{m} \]
+    \item \textbf{Réponse :} $\Delta x = $ \textbf{\Res{0.5*(\v{m}*9.8*sind(\v{th})-\v{Ff})/\v{m}*\v{t}^2}{m}}.
+\end{enumerate}

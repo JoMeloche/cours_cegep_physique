@@ -1,0 +1,18 @@
+title: Mur de bois isolé à la laine minérale
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  A: {type: integer, min: 8, max: 25, step: 1, unit: m^2, label: Aire du mur}
+  L1: {type: decimal, min: 1.0, max: 3.0, step: 0.5, unit: cm, si: 0.01, label: Épaisseur du bois}
+  L2: {type: integer, min: 8, max: 20, step: 1, unit: cm, si: 0.01, label: Épaisseur de l'isolant}
+  Ti: {type: integer, min: 18, max: 22, step: 1, unit: \celsius, label: Température intérieure}
+  Te: {type: integer, min: -30, max: -10, step: 1, unit: \celsius, label: Température extérieure}
+solution:
+  mode: manual
+  parts:
+    a: {expr: L1/(0.12*A) + L2/(0.040*A), unit: K/W, label: Résistance thermique totale}
+    b: {expr: (Ti-Te)/(L1/(0.12*A) + L2/(0.040*A)), unit: W, label: Puissance perdue}
+    c: {expr: Ti - (Ti-Te)/(L1/(0.12*A) + L2/(0.040*A))*L1/(0.12*A), unit: °C, label: Température à l'interface}

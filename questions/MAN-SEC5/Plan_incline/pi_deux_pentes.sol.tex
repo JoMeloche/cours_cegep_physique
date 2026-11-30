@@ -1,0 +1,44 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Longueur de la pente douce}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $h = \qty{\v{h}}{m}$, $\theta_1 = \ang{\v{th1}}$ ; variable recherchée : $L_1$
+    \item \textbf{Équations pertinentes :}
+    \[ \sin\theta = \frac{h}{L} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ L = \frac{h}{\sin\theta} \]
+    \item \textbf{Résolution numérique :}
+    \[ L_1 = \frac{\num{\v{h}}}{\sin\ang{\v{th1}}} = \Res{\v{h}/sind(\v{th1})}{m} \]
+    \item \textbf{Réponse :} $L_1 = $ \textbf{\Res{\v{h}/sind(\v{th1})}{m}}.
+\end{enumerate}
+\subsubsection*{Question b) Durée sur la pente douce}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L_1$, $a_1 = g\sin\theta_1 = \Res{9.8*sind(\v{th1})}{m/s^2}$, $v_i = 0$ ; variable recherchée : $\Delta t_1$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta x = \tfrac{1}{2}a\Delta t^2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \Delta t = \sqrt{\frac{2\Delta x}{a}} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta t_1 = \sqrt{\frac{2\times\Val{\v{h}/sind(\v{th1})}}{\Val{9.8*sind(\v{th1})}}} = \Res{sqrt(2*\v{h}/(9.8*sind(\v{th1})^2))}{s} \]
+    \item \textbf{Réponse :} $\Delta t_1 = $ \textbf{\Res{sqrt(2*\v{h}/(9.8*sind(\v{th1})^2))}{s}}.
+\end{enumerate}
+\subsubsection*{Question c) Durée sur la pente raide}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L_2 = \Res{\v{h}/sind(\v{th2})}{m}$, $a_2 = \Res{9.8*sind(\v{th2})}{m/s^2}$ ; variable recherchée : $\Delta t_2$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta t = \sqrt{\frac{2\Delta x}{a}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta t_2 = \sqrt{\frac{2\times\Val{\v{h}/sind(\v{th2})}}{\Val{9.8*sind(\v{th2})}}} = \Res{sqrt(2*\v{h}/(9.8*sind(\v{th2})^2))}{s} \]
+    \item \textbf{Réponse :} $\Delta t_2 = $ \textbf{\Res{sqrt(2*\v{h}/(9.8*sind(\v{th2})^2))}{s}}.
+\end{enumerate}
+\subsubsection*{Question d) Vitesse en bas}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v^2 = 2aL$ avec $aL = g\sin\theta\cdot\dfrac{h}{\sin\theta} = gh$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :}
+    \[ v_f^2 = 2a\Delta x = 2gh \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v_f = \sqrt{2gh} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_f = \sqrt{2\times\num{9.8}\times\num{\v{h}}} = \Res{sqrt(2*9.8*\v{h})}{m/s} \]
+    \item \textbf{Réponse :} Les deux billes arrivent à \textbf{\Res{sqrt(2*9.8*\v{h})}{m/s}} : la vitesse finale ne dépend que de la hauteur, mais la bille sur la pente raide arrive plus tôt.
+\end{enumerate}

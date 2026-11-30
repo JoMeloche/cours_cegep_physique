@@ -1,0 +1,15 @@
+title: Pourquoi négliger la gravité
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Pour $E = \qty{1000}{N/C}$ : $eE \approx \qty{1.6e-16}{N}$ et $mg \approx \qty{9e-30}{N}$, un rapport d''environ $10^{13}$.'
+choices:
+- Parce que la gravité n'agit pas sur les particules chargées
+- Parce que la force électrique est des milliards de fois plus grande que le poids
+- Parce que l'électron se déplace trop vite
+- Parce que le poids est compensé par la poussée de l'air

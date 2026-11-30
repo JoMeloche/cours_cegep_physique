@@ -1,0 +1,15 @@
+title: Personne qui marche dans une barque
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Aucune force extérieure horizontale : le centre de masse du système, initialement au repos, reste immobile. Quand la personne avance, la barque recule.'
+choices:
+- La barque reste immobile
+- La barque avance dans le même sens que la personne
+- La barque recule et le centre de masse du système reste immobile
+- La barque recule et le centre de masse avance

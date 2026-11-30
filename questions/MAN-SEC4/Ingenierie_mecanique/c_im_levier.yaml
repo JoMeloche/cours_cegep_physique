@@ -1,0 +1,15 @@
+title: Ouvrir une porte près des charnières
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'L''effet de rotation dépend de la force et de sa distance à l''axe : plus on pousse près de l''axe (charnières), plus la force nécessaire est grande.'
+choices:
+- Parce que la porte est plus lourde près des charnières
+- Parce que le bras de levier est plus court et qu'il faut une force plus grande
+- Parce que le frottement est plus grand près des charnières
+- Parce que la porte est plus rigide près des charnières

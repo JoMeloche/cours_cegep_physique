@@ -1,0 +1,16 @@
+title: Pare-chocs à ressort d'un chariot
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  m: {type: decimal, min: 0.5, max: 3.0, step: 0.1, unit: kg, label: Masse du chariot}
+  v: {type: decimal, min: 0.5, max: 2.5, step: 0.1, unit: m/s, label: Vitesse}
+  k: {type: integer, min: 100, max: 1000, step: 50, unit: N/m, label: Constante du ressort}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 0.5*m*v**2, unit: J, label: Énergie cinétique}
+    b: {expr: sqrt(m*v**2/k), unit: m, label: Compression maximale}
+    c: {expr: k*sqrt(m*v**2/k), unit: N, label: Force maximale}

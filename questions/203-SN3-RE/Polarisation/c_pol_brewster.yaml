@@ -1,0 +1,15 @@
+title: Réflexion à l'angle de Brewster
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: À l'angle de Brewster, les rayons réfléchi et réfracté sont perpendiculaires ; la composante dans le plan d'incidence n'est pas réfléchie, il ne reste que celle parallèle à la surface.
+choices:
+- Il est nul
+- Il est totalement polarisé parallèlement à la surface
+- Il est totalement polarisé dans le plan d'incidence
+- Il est non polarisé

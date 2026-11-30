@@ -1,0 +1,15 @@
+title: Recul d'une barque quand une personne s'y déplace
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  m: {type: integer, min: 50, max: 95, step: 5, unit: kg, label: Masse de la personne}
+  M: {type: integer, min: 60, max: 200, step: 10, unit: kg, label: Masse de la barque}
+  L: {type: decimal, min: 2.5, max: 5.0, step: 0.1, unit: m, label: Longueur de la barque}
+solution:
+  mode: manual
+  parts:
+    a: {expr: m*L/(m+M), unit: m, label: Recul de la barque}
+    b: {expr: L - m*L/(m+M), unit: m, label: Déplacement de la personne par rapport au quai}

@@ -1,0 +1,15 @@
+title: Pourquoi le double vitrage isole
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'La conductivité de l''air (\qty{\approx 0.026}{W/(m.K)}) est environ 30 fois plus petite que celle du verre : la mince lame d''air a une grande résistance thermique.'
+choices:
+- Le verre devient plus épais
+- La couche d'air ou de gaz entre les vitres a une conductivité thermique très faible
+- Les deux vitres réfléchissent la chaleur l'une vers l'autre
+- L'air entre les vitres circule et emporte la chaleur

@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Accélération}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $e$, $m_e$, $E = \qty{\v{E}}{N/C}$ ; variable recherchée : $a$
+    \item \textbf{Équations pertinentes :}
+    \[ F = eE = m_ea \]
+    \item \textbf{Isolation de la variable recherchée :} \[ a = \frac{eE}{m_e} \]
+    \item \textbf{Résolution numérique :}
+    \[ a = \frac{\num{1.602e-19}\cdot\num{\v{E}}}{\num{9.11e-31}} = \ResSci{1.602e-19*\v{E}/9.11e-31}{m/s^2} \]
+    \item \textbf{Réponse :} $a = \mathbf{\ResSci{1.602e-19*\v{E}/9.11e-31}{m/s^2}}$, opposée à la vitesse (charge négative).
+\end{enumerate}
+\subsubsection*{Question b) Distance d'arrêt}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_0 = \ResSci{\vsi{v0}}{m/s}$, $v = 0$, $a$ ; variable recherchée : $d$
+    \item \textbf{Équations pertinentes :}
+    \[ v^2 = v_0^2 - 2ad \]
+    \item \textbf{Isolation de la variable recherchée :} \[ d = \frac{v_0^2}{2a} \]
+    \item \textbf{Résolution numérique :}
+    \[ d = \frac{(\ValSci{\vsi{v0}})^2}{2\cdot\ValSci{1.602e-19*\v{E}/9.11e-31}} = \ResSci{\vsi{v0}^2/(2*1.602e-19*\v{E}/9.11e-31)}{m} \]
+    \item \textbf{Réponse :} $d = \mathbf{\Res{100*\vsi{v0}^2/(2*1.602e-19*\v{E}/9.11e-31)}{cm}}$.
+\end{enumerate}
+\subsubsection*{Question c) Temps avant le retour}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_0$, $a$ ; variable recherchée : $t$
+    \item \textbf{Équations pertinentes :}
+    \[ x = v_0t - \tfrac{1}{2}at^2 = 0 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ t = \frac{2v_0}{a} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{2\cdot\ValSci{\vsi{v0}}}{\ValSci{1.602e-19*\v{E}/9.11e-31}} = \ResSci{2*\vsi{v0}/(1.602e-19*\v{E}/9.11e-31)}{s} \]
+    \item \textbf{Réponse :} $t = \mathbf{\ResSci{2*\vsi{v0}/(1.602e-19*\v{E}/9.11e-31)}{s}}$.
+\end{enumerate}

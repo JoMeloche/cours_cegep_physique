@@ -1,0 +1,15 @@
+title: Forçage d'un doublement du CO2
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: Chaque doublement donne le même forçage, $5{,}35\ln 2 \approx \qty{3.7}{W/m^2}$.
+choices:
+- Le second est deux fois plus grand
+- Ils sont égaux
+- Le second est deux fois plus petit
+- Le second est quatre fois plus grand

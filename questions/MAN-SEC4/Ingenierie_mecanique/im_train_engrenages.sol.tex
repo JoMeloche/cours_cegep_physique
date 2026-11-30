@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse de l'axe B-C}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n_A = \qty{\v{n1}}{tr/min}$, $Z_A = \num{\v{Z1}}$, $Z_B = \num{\v{Z2}}$ ; variable recherchée : $n_B$
+    \item \textbf{Équations pertinentes :}
+    \[ n_AZ_A = n_BZ_B \]
+    \item \textbf{Isolation de la variable recherchée :} \[ n_B = n_A\frac{Z_A}{Z_B} \]
+    \item \textbf{Résolution numérique :}
+    \[ n_B = \num{\v{n1}}\times\frac{\num{\v{Z1}}}{\num{\v{Z2}}} = \Res{\v{n1}*\v{Z1}/\v{Z2}}{tr/min} \]
+    \item \textbf{Réponse :} $n_B = n_C = $ \textbf{\Res{\v{n1}*\v{Z1}/\v{Z2}}{tr/min}} (même axe).
+\end{enumerate}
+\subsubsection*{Question b) Vitesse de la roue D}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n_C = n_B$, $Z_C = \num{\v{Z3}}$, $Z_D = \num{\v{Z4}}$ ; variable recherchée : $n_D$
+    \item \textbf{Équations pertinentes :}
+    \[ n_CZ_C = n_DZ_D \]
+    \item \textbf{Isolation de la variable recherchée :} \[ n_D = n_C\frac{Z_C}{Z_D} \]
+    \item \textbf{Résolution numérique :}
+    \[ n_D = \Val{\v{n1}*\v{Z1}/\v{Z2}}\times\frac{\num{\v{Z3}}}{\num{\v{Z4}}} = \Res{\v{n1}*\v{Z1}/\v{Z2}*\v{Z3}/\v{Z4}}{tr/min} \]
+    \item \textbf{Réponse :} $n_D = $ \textbf{\Res{\v{n1}*\v{Z1}/\v{Z2}*\v{Z3}/\v{Z4}}{tr/min}}.
+\end{enumerate}
+\subsubsection*{Question c) Facteur de réduction et sens}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n_A$, $n_D$ ; variable recherchée : $n_A/n_D$
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{n_A}{n_D} = \frac{Z_B\times Z_D}{Z_A\times Z_C} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \frac{n_A}{n_D} = \frac{\num{\v{Z2}}\times\num{\v{Z4}}}{\num{\v{Z1}}\times\num{\v{Z3}}} = \Val{\v{Z2}*\v{Z4}/(\v{Z1}*\v{Z3})} \]
+    \item \textbf{Réponse :} La vitesse est divisée par \textbf{\Res{\v{Z2}*\v{Z4}/(\v{Z1}*\v{Z3})}{}}. Chaque engrenage inverse le sens : après deux engrenages, la roue D tourne dans le \textbf{même sens} que le moteur.
+\end{enumerate}

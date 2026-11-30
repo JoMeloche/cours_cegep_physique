@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse finale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $r_1 = \qty{\vsi{r1}}{m}$, $r_2 = \qty{\vsi{r2}}{m}$, $v_1 = \qty{\v{v1}}{m/s}$ ; variable recherchée : $v_2$
+    \item \textbf{Équations pertinentes :}
+    \[ m v_1 r_1 = m v_2 r_2 \]
+    \item \textbf{Isolation de la variable recherchée :} la tension est dirigée vers le trou ($\tau = 0$), donc $L$ est conservé : \[ v_2 = \frac{v_1 r_1}{r_2} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_2 = \frac{\num{\v{v1}} \cdot \num{\vsi{r1}}}{\num{\vsi{r2}}} = \Res{\v{v1}*\vsi{r1}/\vsi{r2}}{m/s} \]
+    \item \textbf{Réponse :} $v_2 = \mathbf{\Res{\v{v1}*\vsi{r1}/\vsi{r2}}{m/s}}$.
+\end{enumerate}
+\subsubsection*{Question b) Tension finale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\vsi{m}}{kg}$, $v_2$, $r_2$ ; variable recherchée : $T$
+    \item \textbf{Équations pertinentes :}
+    \[ \sum F_c = m\frac{v^2}{r} \qquad T = m\frac{v_2^2}{r_2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ T = \num{\vsi{m}} \cdot \frac{\Val{\v{v1}*\vsi{r1}/\vsi{r2}}^2}{\num{\vsi{r2}}} = \Res{\vsi{m}*(\v{v1}*\vsi{r1}/\vsi{r2})^2/\vsi{r2}}{N} \]
+    \item \textbf{Réponse :} $T = \mathbf{\Res{\vsi{m}*(\v{v1}*\vsi{r1}/\vsi{r2})^2/\vsi{r2}}{N}}$.
+\end{enumerate}
+\subsubsection*{Question c) Travail de la main}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m$, $v_1$, $v_2$ ; variable recherchée : $W$
+    \item \textbf{Équations pertinentes :}
+    \[ W = \Delta K = \tfrac{1}{2}mv_2^2 - \tfrac{1}{2}mv_1^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ W = \tfrac{1}{2}\cdot\num{\vsi{m}}\left(\Val{\v{v1}*\vsi{r1}/\vsi{r2}}^2 - \num{\v{v1}}^2\right) = \Res{\vsi{m}*((\v{v1}*\vsi{r1}/\vsi{r2})^2-\v{v1}^2)/2}{J} \]
+    \item \textbf{Réponse :} $W = \mathbf{\Res{\vsi{m}*((\v{v1}*\vsi{r1}/\vsi{r2})^2-\v{v1}^2)/2}{J}}$ : le moment cinétique est conservé, mais pas l'énergie cinétique.
+\end{enumerate}

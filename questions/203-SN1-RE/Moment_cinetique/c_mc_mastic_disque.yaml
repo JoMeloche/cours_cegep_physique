@@ -1,0 +1,15 @@
+title: Mastic qui tombe sur un disque en rotation
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Aucun moment de force extérieur vertical : $L$ est conservé. La collision est parfaitement inélastique, donc de l''énergie cinétique est perdue et $\omega$ diminue (car $I$ augmente).'
+choices:
+- La vitesse angulaire et l'énergie cinétique
+- Le moment cinétique seulement
+- Le moment cinétique et l'énergie cinétique
+- L'énergie cinétique seulement

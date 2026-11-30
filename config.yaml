@@ -58,6 +58,17 @@ topics:
   Proprietes_matiere: Propriétés de la matière
   Biologie: Biologie
   Chimie: Chimie
+  Moment_cinetique: Moment cinétique et sa conservation
+  Centre_masse: Centre de masse
+  Particules_champ_electrique: Particules chargées dans un champ électrique
+  Loi_Gauss: Loi de Gauss
+  Polarisation: Polarisation de la lumière
+  Conduction_thermique: Conduction thermique
+  Forcage_radiatif: Forçage radiatif et réchauffement
+  Terre_espace: Terre et espace
+  Ingenierie_mecanique: Ingénierie mécanique
+  Loi_Hooke: Loi de Hooke et énergie élastique
+  Plan_incline: Plan incliné
 latex:
   engine: pdflatex
   path: ''

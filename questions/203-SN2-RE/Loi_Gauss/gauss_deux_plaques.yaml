@@ -1,0 +1,17 @@
+title: Champ entre deux grandes plaques chargées
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+variables:
+  s: {type: decimal, min: 0.5, max: 10.0, step: 0.5, unit: \micro C/m^2, si: 1.0e-06, label: Densité surfacique de charge}
+  d: {type: decimal, min: 0.5, max: 5.0, step: 0.5, unit: mm, si: 0.001, label: Écart entre les plaques}
+  A: {type: integer, min: 20, max: 400, step: 10, unit: cm^2, si: 0.0001, label: Aire des plaques}
+solution:
+  mode: manual
+  parts:
+    a: {expr: s/(2*8.854e-12), unit: N/C, label: Champ d'une plaque}
+    b: {expr: s/8.854e-12, unit: N/C, label: Champ entre les plaques}
+    c: {expr: s*d/8.854e-12, unit: V, label: Différence de potentiel}
+    d: {expr: s*A, unit: C, label: Charge d'une plaque}

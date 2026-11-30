@@ -1,0 +1,15 @@
+title: Forçage dû à une variation de l'albédo
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  da: {type: decimal, min: 0.002, max: 0.02, step: 0.001, unit: '', label: Baisse de l'albédo}
+  lam: {type: decimal, min: 0.6, max: 1.1, step: 0.05, unit: K/(W/m^2), label: Sensibilité climatique}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 1361/4*da, unit: W/m**2, label: Forçage}
+    b: {expr: lam*1361/4*da, unit: K, label: Hausse de température}
+    c: {expr: 1361/4*da*4*pi*6.37e6**2, unit: W, label: Puissance supplémentaire absorbée}

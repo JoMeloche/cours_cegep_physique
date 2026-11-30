@@ -1,0 +1,18 @@
+title: Fabriquer un dynamomètre
+type: developpement
+points: 20
+time_min: 8
+difficulty: 1
+figures: []
+variables:
+  k: {type: integer, min: 20, max: 200, step: 10, unit: N/m, label: Constante du ressort}
+  L: {type: integer, min: 8, max: 20, step: 1, unit: cm, label: Longueur de l'échelle}
+  F: {type: decimal, min: 0.5, max: 5.0, step: 0.5, unit: N, label: Force mesurée}
+constraints:
+- F < k*L/100
+solution:
+  mode: manual
+  parts:
+    a: {expr: k*L/100, unit: N, label: Force maximale mesurable}
+    b: {expr: F/k*100, unit: cm, label: Allongement pour la force mesurée}
+    c: {expr: F/9.8*1000, unit: g, label: Masse correspondante}

@@ -1,0 +1,15 @@
+title: Flux à travers une sphère plus grande
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Le champ diminue comme $1/r^2$ et l''aire augmente comme $r^2$ : le flux $q/\varepsilon_0$ ne dépend que de la charge intérieure.'
+choices:
+- Il est multiplié par 4
+- Il est multiplié par 2
+- Il ne change pas
+- Il est divisé par 4

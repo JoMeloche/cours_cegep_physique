@@ -1,0 +1,15 @@
+title: Énergie gagnée entre deux plaques
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$K = |q|\Delta V$ ne dépend pas de la masse : la particule alpha a deux fois la charge, donc deux fois l''énergie.'
+choices:
+- Le proton
+- La particule alpha, avec deux fois plus d'énergie
+- La particule alpha, avec quatre fois plus d'énergie
+- Ils ont la même énergie

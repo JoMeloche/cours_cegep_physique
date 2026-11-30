@@ -1,0 +1,24 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Point de chute du centre de masse}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_0 = \qty{\v{v0}}{m/s}$, $\theta = \ang{\v{th}}$, $g = \qty{9.81}{m/s^2}$ ; variable recherchée : $R$
+    \item \textbf{Équations pertinentes :}
+    \[ R = \frac{v_0^2\sin(2\theta)}{g} \]
+    \item \textbf{Isolation de la variable recherchée :} l'explosion ne fait intervenir que des forces intérieures ; le centre de masse suit la parabole de l'obus et touche le sol à la portée $R$.
+    \item \textbf{Résolution numérique :}
+    \[ R = \frac{\num{\v{v0}}^2\sin(\ang{\fpeval{2*\v{th}}})}{\num{9.81}} = \Res{\v{v0}^2*sind(2*\v{th})/9.81}{m} \]
+    \item \textbf{Réponse :} $x_{\text{CM}} = \mathbf{\Res{\v{v0}^2*sind(2*\v{th})/9.81}{m}}$.
+\end{enumerate}
+\subsubsection*{Question b) Point de chute du second fragment}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $R$ ; fragment 1 tombe à la verticale du sommet, en $x_1 = R/2$ ; variable recherchée : $x_2$
+    \item \textbf{Équations pertinentes :}
+    \[ x_{\text{CM}} = \frac{m x_1 + m x_2}{2m} \]
+    \item \textbf{Isolation de la variable recherchée :} les deux fragments partent du sommet à la même hauteur avec une vitesse verticale nulle : ils touchent le sol en même temps. \[ x_2 = 2x_{\text{CM}} - x_1 = 2R - \frac{R}{2} = \frac{3R}{2} \]
+    \item \textbf{Résolution numérique :}
+    \[ x_2 = \frac{3}{2}\cdot\Val{\v{v0}^2*sind(2*\v{th})/9.81} = \Res{1.5*\v{v0}^2*sind(2*\v{th})/9.81}{m} \]
+    \item \textbf{Réponse :} Le second fragment touche le sol à $\mathbf{\Res{1.5*\v{v0}^2*sind(2*\v{th})/9.81}{m}}$ du canon.
+\end{enumerate}

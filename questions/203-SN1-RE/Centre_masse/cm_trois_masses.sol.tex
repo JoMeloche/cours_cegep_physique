@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Abscisse du centre de masse}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m_1$, $m_2$, $m_3$, $x_1 = 0$, $x_2 = \qty{\v{x2}}{cm}$, $x_3 = \qty{\v{x3}}{cm}$ ; variable recherchée : $x_{\text{CM}}$
+    \item \textbf{Équations pertinentes :}
+    \[ x_{\text{CM}} = \frac{\sum m_i x_i}{\sum m_i} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ x_{\text{CM}} = \frac{\num{\v{m1}}\cdot 0 + \num{\v{m2}}\cdot\num{\v{x2}} + \num{\v{m3}}\cdot\num{\v{x3}}}{\Val{\v{m1}+\v{m2}+\v{m3}}} = \Res{(\v{m2}*\v{x2}+\v{m3}*\v{x3})/(\v{m1}+\v{m2}+\v{m3})}{cm} \]
+    \item \textbf{Réponse :} $x_{\text{CM}} = \mathbf{\Res{(\v{m2}*\v{x2}+\v{m3}*\v{x3})/(\v{m1}+\v{m2}+\v{m3})}{cm}}$.
+\end{enumerate}
+\subsubsection*{Question b) Ordonnée du centre de masse}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $y_1 = y_2 = 0$, $y_3 = \qty{\v{y3}}{cm}$ ; variable recherchée : $y_{\text{CM}}$
+    \item \textbf{Équations pertinentes :}
+    \[ y_{\text{CM}} = \frac{\sum m_i y_i}{\sum m_i} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ y_{\text{CM}} = \frac{\num{\v{m3}}\cdot\num{\v{y3}}}{\Val{\v{m1}+\v{m2}+\v{m3}}} = \Res{\v{m3}*\v{y3}/(\v{m1}+\v{m2}+\v{m3})}{cm} \]
+    \item \textbf{Réponse :} $y_{\text{CM}} = \mathbf{\Res{\v{m3}*\v{y3}/(\v{m1}+\v{m2}+\v{m3})}{cm}}$.
+\end{enumerate}
+\subsubsection*{Question c) Point d'appui}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $x_{\text{CM}}$, $y_{\text{CM}}$ ; variable recherchée : $d$
+    \item \textbf{Équations pertinentes :}
+    \[ d = \sqrt{x_{\text{CM}}^2 + y_{\text{CM}}^2} \]
+    \item \textbf{Isolation de la variable recherchée :} le poids total agit au centre de masse ; l'appui doit s'y trouver.
+    \item \textbf{Résolution numérique :}
+    \[ d = \sqrt{\Val{(\v{m2}*\v{x2}+\v{m3}*\v{x3})/(\v{m1}+\v{m2}+\v{m3})}^2 + \Val{\v{m3}*\v{y3}/(\v{m1}+\v{m2}+\v{m3})}^2} = \Res{sqrt(((\v{m2}*\v{x2}+\v{m3}*\v{x3})/(\v{m1}+\v{m2}+\v{m3}))^2+(\v{m3}*\v{y3}/(\v{m1}+\v{m2}+\v{m3}))^2)}{cm} \]
+    \item \textbf{Réponse :} Il faut placer le doigt au centre de masse, à \textbf{\Res{sqrt(((\v{m2}*\v{x2}+\v{m3}*\v{x3})/(\v{m1}+\v{m2}+\v{m3}))^2+(\v{m3}*\v{y3}/(\v{m1}+\v{m2}+\v{m3}))^2)}{cm}} de $m_1$.
+\end{enumerate}

@@ -1,0 +1,16 @@
+title: Pertes de chaleur par une fenêtre
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  A: {type: decimal, min: 0.8, max: 3.0, step: 0.1, unit: m^2, label: Aire de la fenêtre}
+  e: {type: decimal, min: 3.0, max: 6.0, step: 0.5, unit: mm, si: 0.001, label: Épaisseur du verre}
+  Ti: {type: integer, min: 18, max: 23, step: 1, unit: \celsius, label: Température intérieure de la vitre}
+  Te: {type: integer, min: -25, max: -5, step: 1, unit: \celsius, label: Température extérieure de la vitre}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 0.80*A*(Ti-Te)/e, unit: W, label: Puissance perdue}
+    b: {expr: 0.80*A*(Ti-Te)/e*86400/3.6e6, unit: kWh, label: Énergie perdue en 24 h}

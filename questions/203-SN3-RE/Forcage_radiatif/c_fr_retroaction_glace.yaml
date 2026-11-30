@@ -1,0 +1,15 @@
+title: Rétroaction glace-albédo
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'La glace a un albédo élevé ; la remplacer par une surface sombre augmente l''énergie absorbée : c''est une rétroaction positive.'
+choices:
+- Elle l'amplifie, car le sol et l'océan absorbent plus que la glace
+- Elle le réduit, car la fonte absorbe de la chaleur latente de façon permanente
+- Elle n'a pas d'effet sur le bilan radiatif
+- Elle le réduit, car l'eau réfléchit plus que la glace

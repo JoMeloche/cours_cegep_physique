@@ -1,0 +1,15 @@
+title: Petite roue qui entraîne une grande roue
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Les deux roues font passer le même nombre de dents par seconde au point de contact : la roue qui a plus de dents fait moins de tours. C''est une réduction de vitesse (et une augmentation de la force).'
+choices:
+- Elle tourne plus vite
+- Elle tourne moins vite
+- Elle tourne à la même vitesse
+- Elle tourne plus vite et dans le même sens

@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Disque perpendiculaire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $E = \qty{\v{E}}{N/C}$, $R = \qty{\vsi{R}}{m}$, $\theta = 0$ ; variable recherchée : $\Phi$
+    \item \textbf{Équations pertinentes :}
+    \[ \Phi = EA\cos\theta \qquad A = \pi R^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Phi = \num{\v{E}}\cdot\pi\cdot\num{\vsi{R}}^2 = \Res{\v{E}*pi*\vsi{R}^2}{N.m^2/C} \]
+    \item \textbf{Réponse :} $\Phi = \mathbf{\Res{\v{E}*pi*\vsi{R}^2}{N.m^2/C}}$.
+\end{enumerate}
+\subsubsection*{Question b) Disque incliné}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\theta = \ang{\v{th}}$ ; variable recherchée : $\Phi'$
+    \item \textbf{Équations pertinentes :}
+    \[ \Phi' = EA\cos\theta \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Phi' = \Val{\v{E}*pi*\vsi{R}^2}\cdot\cos\ang{\v{th}} = \Res{\v{E}*pi*\vsi{R}^2*cosd(\v{th})}{N.m^2/C} \]
+    \item \textbf{Réponse :} $\Phi' = \mathbf{\Res{\v{E}*pi*\vsi{R}^2*cosd(\v{th})}{N.m^2/C}}$.
+\end{enumerate}
+\subsubsection*{Question c) Flux à travers l'hémisphère}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} surface fermée disque + hémisphère, $q_{\text{int}} = 0$ ; variable recherchée : $\Phi_{\text{hém}}$
+    \item \textbf{Équations pertinentes :}
+    \[ \Phi_{\text{disque}} + \Phi_{\text{hém}} = \frac{q_{\text{int}}}{\varepsilon_0} = 0 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ |\Phi_{\text{hém}}| = |\Phi_{\text{disque}}| \]
+    \item \textbf{Résolution numérique :}
+    \[ |\Phi_{\text{hém}}| = \Res{\v{E}*pi*\vsi{R}^2}{N.m^2/C} \]
+    \item \textbf{Réponse :} $|\Phi_{\text{hém}}| = \mathbf{\Res{\v{E}*pi*\vsi{R}^2}{N.m^2/C}}$ : tout ce qui entre par le disque sort par l'hémisphère.
+\end{enumerate}

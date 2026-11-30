@@ -1,0 +1,15 @@
+title: Chariot retenu par une corde sur une pente
+type: developpement
+points: 20
+time_min: 8
+difficulty: 1
+figures: []
+variables:
+  m: {type: integer, min: 100, max: 600, step: 20, unit: kg, label: Masse du chariot}
+  th: {type: integer, min: 10, max: 35, step: 1, unit: °, label: Inclinaison}
+solution:
+  mode: manual
+  parts:
+    a: {expr: m*9.8, unit: N, label: Poids}
+    b: {expr: m*9.8*sin(rad(th)), unit: N, label: Tension de la corde}
+    c: {expr: m*9.8*cos(rad(th)), unit: N, label: Force normale}

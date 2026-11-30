@@ -1,0 +1,17 @@
+title: Enfant qui saute sur un manège
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+variables:
+  m: {type: integer, min: 20, max: 45, step: 1, unit: kg, label: Masse de l'enfant}
+  v: {type: decimal, min: 2.0, max: 5.0, step: 0.1, unit: m/s, label: Vitesse de l'enfant}
+  M: {type: integer, min: 100, max: 300, step: 10, unit: kg, label: Masse du manège}
+  R: {type: decimal, min: 1.2, max: 2.5, step: 0.1, unit: m, label: Rayon du manège}
+solution:
+  mode: manual
+  parts:
+    a: {expr: m*v*R, unit: kg*m**2/s, label: Moment cinétique de l'enfant}
+    b: {expr: m*v*R/(M*R**2/2 + m*R**2), unit: rad/s, label: Vitesse angulaire finale}
+    c: {expr: m*v**2/2 - (M*R**2/2 + m*R**2)*(m*v*R/(M*R**2/2 + m*R**2))**2/2, unit: J, label: Énergie perdue}

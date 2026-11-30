@@ -1,0 +1,16 @@
+title: Salinité de l'eau de mer
+type: developpement
+points: 20
+time_min: 8
+difficulty: 1
+figures: []
+variables:
+  s: {type: decimal, min: 30.0, max: 40.0, step: 0.5, unit: g/L, label: Salinité}
+  V: {type: integer, min: 2, max: 50, step: 1, unit: L, label: Volume d'eau de mer}
+  m: {type: integer, min: 100, max: 1000, step: 50, unit: g, label: Masse de sel voulue}
+solution:
+  mode: manual
+  parts:
+    a: {expr: s*V, unit: g, label: Masse de sel}
+    b: {expr: s*1000, unit: ppm, label: Salinité en ppm}
+    c: {expr: m/s, unit: L, label: Volume à évaporer}

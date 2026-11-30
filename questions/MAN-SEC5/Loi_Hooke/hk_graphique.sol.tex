@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Constante de rappel}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F = \qty{\v{F1}}{N}$, $\Delta x = \qty{\fpeval{\v{x1}/100}}{m}$ ; variable recherchée : $k$ (pente)
+    \item \textbf{Équations pertinentes :}
+    \[ k = \frac{F}{\Delta x} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ k = \frac{\num{\v{F1}}}{\num{\fpeval{\v{x1}/100}}} = \Res{\v{F1}/(\v{x1}/100)}{N/m} \]
+    \item \textbf{Réponse :} $k = $ \textbf{\Res{\v{F1}/(\v{x1}/100)}{N/m}}.
+\end{enumerate}
+\subsubsection*{Question b) Force pour l'allongement visé}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $k$, $\Delta x' = \qty{\fpeval{\v{x2}/100}}{m}$ ; variable recherchée : $F'$
+    \item \textbf{Équations pertinentes :}
+    \[ F' = k\Delta x' \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F' = \Val{\v{F1}/(\v{x1}/100)}\times\num{\fpeval{\v{x2}/100}} = \Res{\v{F1}/(\v{x1}/100)*\v{x2}/100}{N} \]
+    \item \textbf{Réponse :} $F' = $ \textbf{\Res{\v{F1}/(\v{x1}/100)*\v{x2}/100}{N}}.
+\end{enumerate}
+\subsubsection*{Question c) Énergie}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $k$, $\Delta x'$ ; variable recherchée : $E_{p\text{é}}$
+    \item \textbf{Équations pertinentes :}
+    \[ E_{p\text{é}} = \tfrac{1}{2}k\Delta x^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E_{p\text{é}} = \tfrac{1}{2}\times\Val{\v{F1}/(\v{x1}/100)}\times\num{\fpeval{\v{x2}/100}}^2 = \Res{0.5*\v{F1}/(\v{x1}/100)*(\v{x2}/100)^2}{J} \]
+    \item \textbf{Réponse :} $E_{p\text{é}} = $ \textbf{\Res{0.5*\v{F1}/(\v{x1}/100)*(\v{x2}/100)^2}{J}} ; c'est l'\textbf{aire du triangle} sous la droite.
+\end{enumerate}

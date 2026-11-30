@@ -1,0 +1,15 @@
+title: Effet de la masse sur l'accélération
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: $a = g\sin\theta$ ne dépend pas de la masse (la force et l'inertie augmentent dans la même proportion).
+choices:
+- Le bloc le plus lourd accélère davantage
+- Le bloc le plus léger accélère davantage
+- Ils ont la même accélération
+- Ils ne bougent pas

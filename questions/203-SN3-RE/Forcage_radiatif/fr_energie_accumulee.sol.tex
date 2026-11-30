@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Puissance accumulée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $N = \qty{\v{N}}{W/m^2}$, $R = \qty{6.37e6}{m}$ ; variable recherchée : $P$
+    \item \textbf{Équations pertinentes :}
+    \[ P = N\cdot 4\pi R^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ P = \num{\v{N}}\cdot 4\pi\,(\num{6.37e6})^2 = \ResSci{\v{N}*4*pi*6.37e6^2}{W} \]
+    \item \textbf{Réponse :} $P = \mathbf{\ResSci{\v{N}*4*pi*6.37e6^2}{W}}$.
+\end{enumerate}
+\subsubsection*{Question b) Énergie accumulée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P$, $\Delta t = \ResSci{\vsi{ans}}{s}$ ; variable recherchée : $E$
+    \item \textbf{Équations pertinentes :}
+    \[ E = P\,\Delta t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E = \ValSci{\v{N}*4*pi*6.37e6^2}\cdot\ValSci{\vsi{ans}} = \ResSci{\v{N}*4*pi*6.37e6^2*\vsi{ans}}{J} \]
+    \item \textbf{Réponse :} $E = \mathbf{\ResSci{\v{N}*4*pi*6.37e6^2*\vsi{ans}}{J}}$ ; l'essentiel est stocké dans les océans.
+\end{enumerate}
+\subsubsection*{Question c) Comparaison avec la consommation humaine}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $E_{1\,\text{an}} = \ResSci{\v{N}*4*pi*6.37e6^2*3.156e7}{J}$, $E_{\text{humanité}} = \qty{6e20}{J}$ ; variable recherchée : rapport
+    \item \textbf{Équations pertinentes :}
+    \[ \text{rapport} = \frac{E_{1\,\text{an}}}{E_{\text{humanité}}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \text{rapport} = \frac{\ValSci{\v{N}*4*pi*6.37e6^2*3.156e7}}{\num{6e20}} = \Val{\v{N}*4*pi*6.37e6^2*3.156e7/6e20} \]
+    \item \textbf{Réponse :} La Terre accumule environ \textbf{\Res{\v{N}*4*pi*6.37e6^2*3.156e7/6e20}{}} fois la consommation d'énergie annuelle de l'humanité.
+\end{enumerate}

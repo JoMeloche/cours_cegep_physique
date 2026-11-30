@@ -1,0 +1,15 @@
+title: Gaz à effet de serre
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: Le $\mathrm{CO_2}$ absorbe le rayonnement infrarouge émis par la Terre et en renvoie une partie vers le sol. $\mathrm{N_2}$, $\mathrm{O_2}$ et Ar n'absorbent pas l'infrarouge.
+choices:
+- Le diazote ($\mathrm{N_2}$)
+- Le dioxygène ($\mathrm{O_2}$)
+- Le dioxyde de carbone ($\mathrm{CO_2}$)
+- L'argon ($\mathrm{Ar}$)

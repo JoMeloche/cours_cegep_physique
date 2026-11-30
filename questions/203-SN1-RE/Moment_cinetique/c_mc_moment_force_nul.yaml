@@ -1,0 +1,15 @@
+title: Condition de conservation du moment cinétique
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$\sum\tau_{\text{ext}} = \mathrm{d}L/\mathrm{d}t$ : seul un moment de force extérieur nul garantit $L$ constant, même si des forces non conservatives agissent.'
+choices:
+- Quand la somme des forces extérieures est nulle
+- Quand la somme des moments de force extérieurs par rapport à cet axe est nulle
+- Quand le système ne subit aucune force de frottement
+- Quand l'énergie mécanique du système est conservée

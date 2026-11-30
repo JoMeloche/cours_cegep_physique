@@ -1,0 +1,15 @@
+title: Composante du poids le long d'un plan incliné
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: $F_{g\parallel} = mg\sin\theta$ augmente avec l'angle, jusqu'à valoir $mg$ à \ang{90}.
+choices:
+- Elle diminue
+- Elle augmente
+- Elle reste la même
+- Elle devient nulle

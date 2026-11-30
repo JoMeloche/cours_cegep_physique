@@ -1,0 +1,15 @@
+title: Bloc qui descend à vitesse constante
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Vitesse constante : force résultante nulle (1\textsuperscript{re} loi de Newton). Le frottement compense exactement $mg\sin\theta$.'
+choices:
+- Elle est nulle
+- Elle est égale à la composante du poids parallèle au plan
+- Elle est plus grande que la composante parallèle du poids
+- Elle est égale au poids

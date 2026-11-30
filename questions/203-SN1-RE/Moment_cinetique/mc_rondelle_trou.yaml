@@ -1,0 +1,17 @@
+title: Rondelle retenue par une corde qui passe dans un trou
+type: developpement
+points: 20
+time_min: 13
+difficulty: 3
+figures: []
+variables:
+  m: {type: integer, min: 100, max: 500, step: 10, unit: g, si: 0.001, label: Masse de la rondelle}
+  r1: {type: integer, min: 40, max: 80, step: 5, unit: cm, si: 0.01, label: Rayon initial}
+  r2: {type: integer, min: 10, max: 35, step: 5, unit: cm, si: 0.01, label: Rayon final}
+  v1: {type: decimal, min: 1.0, max: 3.0, step: 0.1, unit: m/s, label: Vitesse initiale}
+solution:
+  mode: manual
+  parts:
+    a: {expr: v1*r1/r2, unit: m/s, label: Vitesse finale}
+    b: {expr: m*(v1*r1/r2)**2/r2, unit: N, label: Tension finale}
+    c: {expr: m*(v1*r1/r2)**2/2 - m*v1**2/2, unit: J, label: Travail de la main}

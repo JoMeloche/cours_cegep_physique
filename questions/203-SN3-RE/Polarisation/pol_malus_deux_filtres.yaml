@@ -1,0 +1,16 @@
+title: Loi de Malus avec deux filtres
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  I0: {type: integer, min: 200, max: 900, step: 20, unit: W/m^2, label: Intensité de la lumière naturelle}
+  th: {type: integer, min: 15, max: 75, step: 5, unit: °, label: Angle entre les axes}
+  f: {type: integer, min: 5, max: 40, step: 5, unit: '%', label: Fraction visée}
+solution:
+  mode: manual
+  parts:
+    a: {expr: I0/2, unit: W/m**2, label: Après le polariseur}
+    b: {expr: I0/2*cos(rad(th))**2, unit: W/m**2, label: Après l'analyseur}
+    c: {expr: deg(acos(sqrt(2*f/100))), unit: °, label: Angle pour la fraction visée}

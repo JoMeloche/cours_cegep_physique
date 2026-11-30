@@ -1,0 +1,44 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Forçage du CO$_2$}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $C = \qty{\v{C1}}{ppm}$, $C_0 = \qty{280}{ppm}$ ; variable recherchée : $\Delta F_{\text{CO}_2}$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta F = 5{,}35\,\ln\frac{C}{C_0} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta F_{\text{CO}_2} = 5{,}35\,\ln\frac{\num{\v{C1}}}{280} = \Res{5.35*ln(\v{C1}/280)}{W/m^2} \]
+    \item \textbf{Réponse :} $\Delta F_{\text{CO}_2} = \mathbf{\Res{5.35*ln(\v{C1}/280)}{W/m^2}}$.
+\end{enumerate}
+\subsubsection*{Question b) Forçage net}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta F_{\text{CO}_2}$, $\Delta F_{\text{CH}_4} = \qty{\v{Fm}}{W/m^2}$, $\Delta F_{\text{aér}} = \qty{-\v{Fa}}{W/m^2}$ ; variable recherchée : $\Delta F_{\text{net}}$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta F_{\text{net}} = \sum \Delta F_i \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta F_{\text{net}} = \Val{5.35*ln(\v{C1}/280)} + \num{\v{Fm}} - \num{\v{Fa}} = \Res{5.35*ln(\v{C1}/280)+\v{Fm}-\v{Fa}}{W/m^2} \]
+    \item \textbf{Réponse :} $\Delta F_{\text{net}} = \mathbf{\Res{5.35*ln(\v{C1}/280)+\v{Fm}-\v{Fa}}{W/m^2}}$.
+\end{enumerate}
+\subsubsection*{Question c) Réchauffement d'équilibre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta F_{\text{net}}$, $\lambda$ ; variable recherchée : $\Delta T$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta T = \lambda\,\Delta F_{\text{net}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta T = \num{\v{lam}}\cdot\Val{5.35*ln(\v{C1}/280)+\v{Fm}-\v{Fa}} = \Res{\v{lam}*(5.35*ln(\v{C1}/280)+\v{Fm}-\v{Fa})}{K} \]
+    \item \textbf{Réponse :} $\Delta T = \mathbf{\Res{\v{lam}*(5.35*ln(\v{C1}/280)+\v{Fm}-\v{Fa})}{K}}$.
+\end{enumerate}
+\subsubsection*{Question d) Réchauffement masqué par les aérosols}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $|\Delta F_{\text{aér}}| = \qty{\v{Fa}}{W/m^2}$ ; variable recherchée : $\Delta T_{\text{aér}}$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta T_{\text{aér}} = \lambda\,|\Delta F_{\text{aér}}| \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta T_{\text{aér}} = \num{\v{lam}}\cdot\num{\v{Fa}} = \Res{\v{lam}*\v{Fa}}{K} \]
+    \item \textbf{Réponse :} Le réchauffement augmenterait de $\mathbf{\Res{\v{lam}*\v{Fa}}{K}}$ : les aérosols masquent une partie du réchauffement.
+\end{enumerate}

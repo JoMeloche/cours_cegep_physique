@@ -1,0 +1,17 @@
+title: Production de panneaux solaires
+type: developpement
+points: 20
+time_min: 10
+difficulty: 1
+figures: []
+variables:
+  I: {type: integer, min: 600, max: 1000, step: 50, unit: W/m^2, label: Rayonnement solaire}
+  A: {type: decimal, min: 5.0, max: 30.0, step: 0.5, unit: m^2, label: Aire des panneaux}
+  eta: {type: integer, min: 15, max: 22, step: 1, unit: '%', label: Rendement}
+  h: {type: decimal, min: 3.0, max: 6.0, step: 0.5, unit: h, label: Heures d'ensoleillement}
+solution:
+  mode: manual
+  parts:
+    a: {expr: I*A, unit: W, label: Puissance reçue}
+    b: {expr: I*A*eta/100, unit: W, label: Puissance électrique}
+    c: {expr: I*A*eta/100*h/1000, unit: kWh, label: Énergie par jour}

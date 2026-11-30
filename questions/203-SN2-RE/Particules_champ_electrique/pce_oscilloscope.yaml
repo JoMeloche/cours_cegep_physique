@@ -1,0 +1,18 @@
+title: Déviation dans un tube cathodique
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+variables:
+  V0: {type: integer, min: 500, max: 3000, step: 100, unit: V, label: Tension d'accélération}
+  E: {type: integer, min: 2000, max: 20000, step: 500, unit: N/C, label: Champ entre les plaques}
+  L: {type: decimal, min: 2.0, max: 5.0, step: 0.5, unit: cm, si: 0.01, label: Longueur des plaques}
+constraints:
+- E*L**2/(4*V0) < 0.004
+solution:
+  mode: manual
+  parts:
+    a: {expr: sqrt(2*1.602e-19*V0/9.11e-31), unit: m/s, label: Vitesse à l'entrée}
+    b: {expr: L/sqrt(2*1.602e-19*V0/9.11e-31), unit: s, label: Temps entre les plaques}
+    c: {expr: E*L**2/(4*V0), unit: m, label: Déviation à la sortie}

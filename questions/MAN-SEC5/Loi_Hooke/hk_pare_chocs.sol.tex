@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Énergie cinétique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{kg}$, $v = \qty{\v{v}}{m/s}$ ; variable recherchée : $E_k$
+    \item \textbf{Équations pertinentes :}
+    \[ E_k = \tfrac{1}{2}mv^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E_k = \tfrac{1}{2}\times\num{\v{m}}\times\num{\v{v}}^2 = \Res{0.5*\v{m}*\v{v}^2}{J} \]
+    \item \textbf{Réponse :} $E_k = $ \textbf{\Res{0.5*\v{m}*\v{v}^2}{J}}.
+\end{enumerate}
+\subsubsection*{Question b) Compression maximale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $E_{p\text{é}} = E_k$ (conservation de l'énergie), $k = \qty{\v{k}}{N/m}$ ; variable recherchée : $\Delta x$
+    \item \textbf{Équations pertinentes :}
+    \[ E_{p\text{é}} = \tfrac{1}{2}k\Delta x^2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \Delta x = \sqrt{\frac{2E_{p\text{é}}}{k}} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta x = \sqrt{\frac{2\times\Val{0.5*\v{m}*\v{v}^2}}{\num{\v{k}}}} = \Res{sqrt(\v{m}*\v{v}^2/\v{k})}{m} \]
+    \item \textbf{Réponse :} $\Delta x = $ \textbf{\Res{100*sqrt(\v{m}*\v{v}^2/\v{k})}{cm}}.
+\end{enumerate}
+\subsubsection*{Question c) Force maximale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $k$, $\Delta x$ ; variable recherchée : $F$
+    \item \textbf{Équations pertinentes :}
+    \[ F = k\Delta x \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F = \num{\v{k}}\times\Val{sqrt(\v{m}*\v{v}^2/\v{k})} = \Res{\v{k}*sqrt(\v{m}*\v{v}^2/\v{k})}{N} \]
+    \item \textbf{Réponse :} $F = $ \textbf{\Res{\v{k}*sqrt(\v{m}*\v{v}^2/\v{k})}{N}}.
+\end{enumerate}

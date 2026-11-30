@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse angulaire initiale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $T_1 = \qty{\v{T1}}{d} = \qty{\vsi{T1}}{s}$ ; variable recherchée : $\omega_1$
+    \item \textbf{Équations pertinentes :}
+    \[ \omega = \frac{2\pi}{T} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \omega_1 = \frac{2\pi}{\num{\vsi{T1}}} = \ResSci{2*pi/\vsi{T1}}{rad/s} \]
+    \item \textbf{Réponse :} $\omega_1 = \mathbf{\ResSci{2*pi/\vsi{T1}}{rad/s}}$.
+\end{enumerate}
+\subsubsection*{Question b) Période finale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $R_1 = \ResSci{\vsi{R1}}{m}$, $R_2 = \qty{\vsi{R2}}{m}$, $T_1 = \qty{\vsi{T1}}{s}$ ; variable recherchée : $T_2$
+    \item \textbf{Équations pertinentes :}
+    \[ I_1\omega_1 = I_2\omega_2 \qquad I = \tfrac{2}{5}MR^2 \qquad \omega = \frac{2\pi}{T} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ MR_1^2\frac{2\pi}{T_1} = MR_2^2\frac{2\pi}{T_2} \quad\Rightarrow\quad T_2 = T_1\left(\frac{R_2}{R_1}\right)^2 \]
+    \item \textbf{Résolution numérique :}
+    \[ T_2 = \num{\vsi{T1}} \cdot \left(\frac{\num{\vsi{R2}}}{\ValSci{\vsi{R1}}}\right)^2 = \ResSci{\vsi{T1}*(\vsi{R2}/\vsi{R1})^2}{s} \]
+    \item \textbf{Réponse :} $T_2 = \mathbf{\ResSci{\vsi{T1}*(\vsi{R2}/\vsi{R1})^2}{s}}$, soit \Res{1000*\vsi{T1}*(\vsi{R2}/\vsi{R1})^2}{ms} : l'étoile fait des centaines de tours par seconde (pulsar).
+\end{enumerate}
+\subsubsection*{Question c) Rapport des énergies cinétiques}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L$ conservé, $R_1$, $R_2$ ; variable recherchée : $K_2/K_1$
+    \item \textbf{Équations pertinentes :}
+    \[ K = \frac{L^2}{2I} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \frac{K_2}{K_1} = \frac{I_1}{I_2} = \left(\frac{R_1}{R_2}\right)^2 \]
+    \item \textbf{Résolution numérique :}
+    \[ \frac{K_2}{K_1} = \left(\frac{\ValSci{\vsi{R1}}}{\num{\vsi{R2}}}\right)^2 = \ValSci{(\vsi{R1}/\vsi{R2})^2} \]
+    \item \textbf{Réponse :} L'énergie cinétique de rotation est multipliée par \textbf{\ValSci{(\vsi{R1}/\vsi{R2})^2}} ; elle provient de l'énergie gravitationnelle libérée par l'effondrement.
+\end{enumerate}

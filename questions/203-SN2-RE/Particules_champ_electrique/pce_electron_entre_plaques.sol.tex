@@ -1,0 +1,44 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Temps de traversée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L = \qty{\vsi{L}}{m}$, $v_0 = \ResSci{\vsi{v0}}{m/s}$ ; variable recherchée : $t$
+    \item \textbf{Équations pertinentes :}
+    \[ L = v_0t \]
+    \item \textbf{Isolation de la variable recherchée :} \[ t = \frac{L}{v_0} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{\num{\vsi{L}}}{\ValSci{\vsi{v0}}} = \ResSci{\vsi{L}/\vsi{v0}}{s} \]
+    \item \textbf{Réponse :} $t = \mathbf{\ResSci{\vsi{L}/\vsi{v0}}{s}}$.
+\end{enumerate}
+\subsubsection*{Question b) Accélération}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} déviation $y = d/2 = \qty{\fpeval{\vsi{d}/2}}{m}$, $t$ ; variable recherchée : $a$
+    \item \textbf{Équations pertinentes :}
+    \[ y = \tfrac{1}{2}at^2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ a = \frac{2y}{t^2} = \frac{d}{t^2} \]
+    \item \textbf{Résolution numérique :}
+    \[ a = \frac{\num{\vsi{d}}}{(\ValSci{\vsi{L}/\vsi{v0}})^2} = \ResSci{\vsi{d}/(\vsi{L}/\vsi{v0})^2}{m/s^2} \]
+    \item \textbf{Réponse :} $a = \mathbf{\ResSci{\vsi{d}/(\vsi{L}/\vsi{v0})^2}{m/s^2}}$.
+\end{enumerate}
+\subsubsection*{Question c) Champ électrique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $a$, $m_e$, $e$ ; variable recherchée : $E$
+    \item \textbf{Équations pertinentes :}
+    \[ eE = m_ea \]
+    \item \textbf{Isolation de la variable recherchée :} \[ E = \frac{m_ea}{e} \]
+    \item \textbf{Résolution numérique :}
+    \[ E = \frac{\num{9.11e-31}\cdot\ValSci{\vsi{d}/(\vsi{L}/\vsi{v0})^2}}{\num{1.602e-19}} = \Res{9.11e-31*\vsi{d}/(\vsi{L}/\vsi{v0})^2/1.602e-19}{N/C} \]
+    \item \textbf{Réponse :} $E = \mathbf{\Res{9.11e-31*\vsi{d}/(\vsi{L}/\vsi{v0})^2/1.602e-19}{N/C}}$.
+\end{enumerate}
+\subsubsection*{Question d) Différence de potentiel}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $E$, $d = \qty{\vsi{d}}{m}$ ; variable recherchée : $\Delta V$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta V = Ed \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta V = \Val{9.11e-31*\vsi{d}/(\vsi{L}/\vsi{v0})^2/1.602e-19}\cdot\num{\vsi{d}} = \Res{9.11e-31*\vsi{d}^2/(\vsi{L}/\vsi{v0})^2/1.602e-19}{V} \]
+    \item \textbf{Réponse :} $\Delta V = \mathbf{\Res{9.11e-31*\vsi{d}^2/(\vsi{L}/\vsi{v0})^2/1.602e-19}{V}}$.
+\end{enumerate}
