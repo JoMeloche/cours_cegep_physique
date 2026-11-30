@@ -12,7 +12,9 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   The output folder can be changed in Settings (desktop app), optionally moving existing files.
 - **Statut des sujets selon le devis ministériel : DM, C, NE**. Chaque sujet de la banque se marque *DM* (devis
   ministériel, obligatoire), *C* (au choix) ou *NE* (non enseigné), par cours, depuis *Questions → DM / C / NE* ou
-  l'écran d'examen. Un cours qui pige dans la banque d'un autre en reprend les statuts.
+  l'écran d'examen. Un cours qui pige dans la banque d'un autre en reprend les statuts. Les cours 203-SN1-RE,
+  203-SN2-RE et 203-SN3-RE arrivent déjà marqués selon le devis de Sciences de la nature (200.B1, compétences 0P01,
+  0P02, 0P03) : DM pour les sujets que le devis nomme, C pour les autres.
   Topics of the bank can be tagged DM (mandatory), C (optional) or NE (not taught), per course.
 - **Sujets proposés à la création d'un examen** : un nouvel examen part des sujets que l'échéancier enseigne depuis
   l'examen précédent (tout le cours pour l'examen final), sans les sujets NE. Le bouton *Proposer la structure à

@@ -52,6 +52,34 @@ def normalize_status(v: Any) -> str:
     return t
 
 
+# Built-in tags for the starter courses, from the devis of Sciences de la nature (200.B1, version 2021):
+# 0P01 Mécanique, 0P02 Électricité et magnétisme, 0P03 Ondes et physique moderne. A topic the devis names is DM; the
+# others of the bank are C. For 0P03 the devis names « physique quantique » and « physique nucléaire » without a list:
+# the photoelectric effect and radioactive decay stand for them, the other modern-physics topics are C.
+# A course uses these until its own tags are saved (the first change copies them into its plan de cours file).
+_DEVIS_200B1 = {
+    "203-SN1-RE": ["Cinematique_1D", "Projectile", "Mouvement_circulaire", "Lois_Newton", "Frottement_plan_incline",
+                   "Travail_energie", "Quantite_mouvement", "Rotation", "Equilibre_statique", "Moment_cinetique",
+                   "Centre_masse"],
+    "203-SN2-RE": ["Coulomb", "Champ_electrique", "Potentiel_electrique", "Particules_champ_electrique",
+                   "Courant_resistance", "Circuits", "Condensateurs", "Force_magnetique", "Induction"],
+    "203-SN3-RE": ["MHS", "Onde_progressive", "Onde_sinusoidale", "Onde_stationnaire", "Intensite", "Polarisation",
+                   "Interference", "Diffraction", "Interference_diffraction", "Conduction_thermique",
+                   "Radiation_thermique", "Corps_noir", "Corps_gris", "Effet_de_serre", "Forcage_radiatif",
+                   "Photoelectrique", "Desintegration"],
+}
+
+
+def default_statuses(lib: "Library", course: str) -> dict[str, str]:
+    """Built-in tags of a starter course: DM for the topics its devis names, C for the other topics of its bank."""
+    dm = _DEVIS_200B1.get(course)
+    if not dm:
+        return {}
+    d = lib.questions_dir / course
+    names = sorted(p.name for p in d.iterdir() if p.is_dir()) if d.is_dir() else []
+    return {t: "dm" if t in dm else "c" for t in names}
+
+
 # ------------------------------------------------------------------ storage
 def _store(lib: "Library"):
     from .plan_cours import CourseInfoStore
@@ -59,10 +87,12 @@ def _store(lib: "Library"):
 
 
 def own_statuses(lib: "Library", course: str) -> dict[str, str]:
+    """The course's saved tags, else the built-in ones of a starter course."""
     try:
-        return dict(_store(lib).get(course).topic_status)
+        saved = dict(_store(lib).get(course).topic_status)
     except (ValueError, OSError):
-        return {}
+        saved = {}
+    return saved or default_statuses(lib, course)
 
 
 def statuses(lib: "Library", course: str) -> dict[str, str]:
@@ -77,6 +107,8 @@ def set_statuses(lib: "Library", course: str, changes: dict[str, Any]) -> dict[s
     """Change some tags of a course ('' removes one). Returns the course's own tags."""
     st = _store(lib)
     info = st.get(course)
+    if not info.topic_status:  # start from the built-in tags, so changing one keeps the others
+        info.topic_status = default_statuses(lib, course)
     for topic, v in (changes or {}).items():
         topic = str(topic).strip()
         if not topic or "/" in topic or topic.startswith("."):

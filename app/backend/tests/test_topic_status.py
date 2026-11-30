@@ -59,10 +59,12 @@ def test_taught_topics_follow_the_echeancier(root):
 def test_statuses_and_proposed_structure(client, root):
     r = client.put("/api/courses/203-SN3-RE/topic-status", json={"statuses": {"MHS": "DM", "Doppler": "ne", "Battements": "c"}})
     assert r.status_code == 200, r.text
-    assert r.json()["statuses"] == {"MHS": "dm", "Doppler": "ne", "Battements": "c"}
+    st = r.json()["statuses"]
+    assert (st["MHS"], st["Doppler"], st["Battements"]) == ("dm", "ne", "c")
+    assert st["Interference"] == "dm" and st["Compton"] == "c"  # built-in tags kept
     assert client.put("/api/courses/203-SN3-RE/topic-status", json={"statuses": {"MHS": "x"}}).status_code == 422
     topics = {t["name"]: t for t in next(c for c in client.get("/api/courses").json() if c["code"] == "203-SN3-RE")["topics"]}
-    assert topics["MHS"]["status"] == "dm" and topics["Compton"]["status"] == ""
+    assert topics["MHS"]["status"] == "dm" and topics["Compton"]["status"] == "c"
     # the plan de cours keeps the tags when it is saved from its own screen
     info = client.get("/api/plans-de-cours/203-SN3-RE").json()
     info.pop("topic_status", None)
@@ -90,13 +92,14 @@ def test_warnings(client, root):
                                                     "exam_def": {"sections": [{"title": "D", "type": "developpement", "slots": [{"topic": "Doppler", "count": 1, "points": 20}]}]}}).json()
     assert c["evaluated"] == {"MHS": ["Examen 1"]}
     remaining = {r["topic"]: r for r in c["dm_remaining"]}
-    assert set(remaining) == {"Interference", "Compton"}  # Compton was evaluated in another session only
+    assert {"Interference", "Compton"} <= set(remaining) and "MHS" not in remaining  # Compton: another session only
     assert remaining["Interference"]["taught"] and not remaining["Compton"]["in_plan"]
     assert c["ne_selected"] == ["Doppler"]
     # the topics of the drawn questions count once the exam is generated
     c2 = client.post("/api/exams/topic-check", json={"course": "203-SN3-RE", "exam_number": 2, "date": "2026-10-30",
                                                      "placed_topics": ["Interference"]}).json()
-    assert {r["topic"] for r in c2["dm_remaining"]} == {"Compton"}
+    left = {r["topic"] for r in c2["dm_remaining"]}
+    assert "Compton" in left and "Interference" not in left
 
 
 def test_plan_warns_about_a_question_not_taught(client):
@@ -106,3 +109,17 @@ def test_plan_warns_about_a_question_not_taught(client):
                                              "exam_def": {"course": "203-SN3-RE", "number": 1, "sections": [
                                                  {"title": "D", "type": "developpement", "slots": [{"topic": "Doppler", "count": 1, "points": 20}]}]}}).json()
     assert any("non enseigné (NE)" in w for w in p["warnings"]), p["warnings"]
+
+
+def test_builtin_devis_tags(root):
+    L = Library(root)
+    sn1 = TS.statuses(L, "203-SN1-RE")
+    assert sn1["Centre_masse"] == "dm" and sn1["Mouvement_relatif"] == "c"
+    assert TS.statuses(L, "203-SN2-RE")["Loi_Gauss"] == "c"
+    sn3 = TS.statuses(L, "203-SN3-RE")
+    assert sn3["Forcage_radiatif"] == "dm" and sn3["Doppler"] == "c"
+    assert TS.statuses(L, "MAN-SEC4") == {}
+    # changing one tag keeps the built-in others
+    TS.set_statuses(L, "203-SN3-RE", {"Doppler": "dm"})
+    sn3 = TS.statuses(L, "203-SN3-RE")
+    assert sn3["Doppler"] == "dm" and sn3["MHS"] == "dm" and sn3["Compton"] == "c"
