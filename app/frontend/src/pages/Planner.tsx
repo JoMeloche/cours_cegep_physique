@@ -615,7 +615,7 @@ function ScheduleEditor({ plan, teachers, group, onGroup, edit, calendars, onCal
         <CardBody className="grid gap-3 sm:grid-cols-2">
           <Field label="Calendrier de la session" className="sm:col-span-2"><Select value={plan.calendar} onChange={onCalendar} options={calendars.filter((c) => !c.error).map((c) => ({ value: c.code, label: c.title ? `${c.code} · ${c.title}` : c.code }))} /></Field>
           <Field label="Enseignant" className="sm:col-span-2"
-            hint={`Nomme le dossier du cours${plan.folder ? ` : ${plan.folder}` : ' : Enseignant/Session/Cours'}, partagé par tous les groupes.`}>
+            hint={`Nomme le dossier du cours${plan.folder ? ` : ${plan.folder}` : ' : Cours/Session/Prénom'}, partagé par tous les groupes.`}>
             <Input list="planner-teachers" value={plan.teacher ?? ''} placeholder={teachers.default} onChange={(e) => edit((p) => ({ ...p, teacher: e.target.value }))} />
             <datalist id="planner-teachers">{teachers.list.map((t) => <option key={t} value={t} />)}</datalist>
           </Field>

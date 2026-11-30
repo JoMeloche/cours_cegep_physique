@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { CheckCircle2, KeyRound, Loader2, Plus, Save, Trash2, XCircle } from 'lucide-react'
+import { CheckCircle2, FolderOpen, KeyRound, Loader2, Plus, Save, Trash2, XCircle } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { LatexEditor } from '@/components/LatexEditor'
 import { CoursesEditor, LogoEditor, ProfessorsEditor, bankFoldersOf } from '@/components/ConfigEditors'
@@ -9,7 +9,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field, Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { api, authApi, type AdaptOptions, type Config, type PrintOptions } from '@/lib/api'
+import { api, authApi, type AdaptOptions, type Config, type ExportsLocation, type PrintOptions } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { PasswordInput, passwordHint } from '@/pages/Auth'
 import { fileBaseName, sessionCode } from '@/lib/utils'
@@ -133,6 +133,10 @@ export default function Settings() {
 
         <PrintCard print={cfg.print ?? {}} onPrint={(p) => set({ print: { ...cfg.print, ...p } })}
           adapted={{ extra_time: 33, font_size: 14, sans: true, spacing: 1.5, one_per_page: true, ...cfg.adapted }} onAdapted={(a) => set({ adapted: a })} />
+
+        <SaveFolderCard layout={cfg.folder_layout || 'course/session/firstname'} onLayout={(folder_layout) => set({ folder_layout })}
+          layoutDirty={dirty && cfg.folder_layout !== (JSON.parse(saved) as Config).folder_layout}
+          example={{ course: firstCourse, session: sessionCode(today, cfg.sessions), teacher: cfg.default_professor || cfg.professors[0] || '' }} />
 
         <Card className="xl:col-span-2">
           <CardHeader title="LaTeX et génération" />
@@ -290,6 +294,69 @@ function CorrectionCard({ value, onChange }: { value?: CorrectionSettings; onCha
           <p className="text-xs text-muted-foreground">La note d'un examen n'est jamais décidée par l'IA : elle lit la réponse finale, l'application la compare à la clé de la version.</p>
           <p className="text-xs text-muted-foreground">Ordinateur conseillé : carte graphique de 12 à 16 Go (8 Go minimum) ou Mac à puce Apple de 32 Go.{' '}
             <a href={DOCS_URL} target="_blank" rel="noreferrer" className="font-medium text-primary hover:underline">Installer Ollama (Windows, macOS, Linux) et configurations</a></p>
+        </div>
+      </CardBody>
+    </Card>
+  )
+}
+
+const LAYOUTS = [
+  { value: 'course/session/firstname', label: 'Cours / Session / Prénom', example: (c: string, s: string, t: string) => `${c}/${s}/${firstName(t) || 'Prénom'}` },
+  { value: 'teacher/session/course', label: 'Enseignant / Session / Cours (avant 2.2)', example: (c: string, s: string, t: string) => `${t || 'Enseignant'}/${s}/${c}` },
+]
+function firstName(t: string) { return t.trim().split(/\s+/)[0] ?? '' }
+
+/** Where generated files go (the folder can be changed in the desktop app) and how the course folders inside it are named. */
+function SaveFolderCard({ layout, onLayout, layoutDirty, example }: { layout: string; onLayout: (l: string) => void; layoutDirty: boolean; example: { course: string; session: string; teacher: string } }) {
+  const [loc, setLoc] = useState<ExportsLocation | null>(null)
+  const [path, setPath] = useState('')
+  const [move, setMove] = useState(true)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { api.exportsLocation().then((l) => { setLoc(l); setPath(l.custom ? l.path : '') }).catch(() => {}) }, [])
+  if (!loc) return null
+  const changed = (path.trim() || loc.default) !== loc.path
+  async function apply(p: string) {
+    setBusy(true)
+    try {
+      const r = await api.setExportsLocation(p, move)
+      setLoc(r); setPath(r.custom ? r.path : '')
+      toast.success(`Dossier de sauvegarde : ${r.path}`, r.skipped.length ? { description: `${r.skipped.length} fichier(s) déjà présent(s) laissé(s) dans l'ancien dossier.` } : undefined)
+    } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
+  }
+  async function reorganize() {
+    setBusy(true)
+    try {
+      const r = await api.reorganizeExports()
+      if (!r.moved.length) toast.success('Les dossiers des cours sont déjà bien organisés')
+      else toast.success(`${r.moved.length} dossier(s) de cours déplacé(s)`, { description: r.moved.join(' · ') + (r.skipped.length ? ` · ${r.skipped.length} fichier(s) déjà présent(s) laissé(s) en place` : '') })
+    } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
+  }
+  const ex = LAYOUTS.find((l) => l.value === layout) ?? LAYOUTS[0]
+  return (
+    <Card className="xl:col-span-2" id="sauvegarde">
+      <CardHeader title="Dossier de sauvegarde" description="Où vont les examens, échéanciers, labos, quiz et sauvegardes Moodle produits." />
+      <CardBody className="grid gap-6 md:grid-cols-2">
+        <div className="space-y-3">
+          {loc.editable ? <>
+            <Field label="Dossier" hint={`Chemin complet. Vide : ${loc.default}`}>
+              <Input className="font-mono text-sm" value={path} placeholder={loc.default} onChange={(e) => setPath(e.target.value)} />
+            </Field>
+            <label className="flex items-center gap-2 text-sm"><Switch checked={move} onChange={setMove} aria-label="Déplacer les fichiers existants" />Déplacer les fichiers existants dans le nouveau dossier</label>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => apply(path)} disabled={!changed || busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FolderOpen className="h-4 w-4" />}Utiliser ce dossier</Button>
+              <Button variant="outline" onClick={() => api.open(loc.path).catch((e) => toast.error((e as Error).message))}>Ouvrir</Button>
+            </div>
+          </> : <div className="rounded-lg bg-muted p-3 text-sm">
+            <span className="block break-all font-mono text-xs">{loc.path}</span>
+            <span className="mt-1 block text-xs text-muted-foreground">Le dossier se choisit dans l'application de bureau ; sur le web, les fichiers restent sur le serveur.</span>
+          </div>}
+        </div>
+        <div className="space-y-3">
+          <Field label="Dossier de chaque cours" hint={<>Par exemple : <span className="font-mono">{ex.example(example.course, example.session, example.teacher)}/Examens</span></>}>
+            <Select value={layout} onChange={onLayout} options={LAYOUTS.map((l) => ({ value: l.value, label: l.label }))} />
+          </Field>
+          <Button variant="outline" onClick={reorganize} disabled={busy || layoutDirty} title={layoutDirty ? 'Enregistrez d’abord les paramètres' : undefined}>Réorganiser les dossiers existants</Button>
+          <p className="text-xs text-muted-foreground">Déplace les dossiers des cours faits avec l'autre organisation. Les fichiers déjà présents à destination ne sont pas remplacés.</p>
         </div>
       </CardBody>
     </Card>

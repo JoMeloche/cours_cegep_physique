@@ -70,6 +70,11 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "plan_de_cours_template": "",  # modèle de plan de cours used by courses that pick none (plans_de_cours/modeles)
     "professors": [],
     "default_professor": "",
+    # where generated files go (desktop app only): an absolute folder; empty = <library>/exports
+    "exports_folder": "",
+    # course folders inside it: "course/session/firstname" (203-NYC-05/A26/Jo/) or "teacher/session/course"
+    # (Jo Meloche/A26/203-NYC-05/, before 2.2)
+    "folder_layout": "course/session/firstname",
     # code -> {title, full_title, group, questions_from: [other course folders whose questions it may use]}
     "courses": {},
     "topics": {},               # optional pretty labels: {Onde_stationnaire: "Onde stationnaire / résonnante"}
@@ -195,13 +200,25 @@ class Library:
         self.figures_dir = self.root / "figures"
         self.templates_dir = self.root / "templates"
         self.exams_dir = self.root / "exams"
-        self.exports_dir = self.root / "exports"
         self.formulas_dir = self.root / "formulas"
         self.history_dir = self.root / ".history"    # earlier versions of questions, outside questions/
         self.trash_dir = self.root / ".trash"        # deleted questions, restorable
         self._cache: dict[str, Question] | None = None
         self._errors: dict[str, str] = {}
         self._stamp: tuple | None = None
+
+    @property
+    def default_exports_dir(self) -> Path:
+        return self.root / "exports"
+
+    @property
+    def exports_dir(self) -> Path:
+        """Where generated files go: the folder chosen in Settings (desktop app only), else <library>/exports."""
+        if os.environ.get("EXAMGEN_DESKTOP") == "1":
+            chosen = str(self.config.get("exports_folder") or "").strip()
+            if chosen and Path(chosen).expanduser().is_absolute():
+                return Path(chosen).expanduser()
+        return self.default_exports_dir
 
     # ------------------------------------------------------------------ setup
     def ensure(self) -> "Library":
