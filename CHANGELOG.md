@@ -6,6 +6,8 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [2.1.3] - 2026-11-30
+
 ### Ajouté / Added
 - **Dossier de sauvegarde au choix** (application de bureau) : *Paramètres → Dossier de sauvegarde* choisit où vont
   les examens, échéanciers, labos, quiz et sauvegardes Moodle, et peut y déplacer les fichiers existants.
@@ -281,7 +283,8 @@ Première version publique / First public release.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.2...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.3...HEAD
+[2.1.3]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.2...v2.1.3
 [2.1.2]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.0.0...v2.1.0
