@@ -143,7 +143,7 @@ def plan_ics(cal: PL.Calendar, plan: PL.CoursePlan, *, quiz_titles: dict[str, st
         lines += ["", f"{code}{group} · semaine {r.week}" + (f" · {r.swap_label}" if r.swap_label else "")]
         desc = "\n".join(lines).strip()
         summary = f"{code} · {slot} : {title}"
-        cat = "Examen" if is_exam else PL.KINDS.get(r.kind, "Cours")
+        cat = "Examen" if is_exam else PL.CATEGORIES[s.color_category][0]
         if r.start and r.status == "class":
             event(f"s{r.session}", summary, desc, dt.datetime.combine(r.date, r.start),
                   minutes=(r.hours or 1) * 60, location=r.room, category=cat, url=link[0] if link else "")

@@ -117,3 +117,44 @@ def test_plan_pdf(client):
     assert r.status_code == 200, r.text
     pdf = client.get(f"/api/previews/{r.json()['pdf']}.pdf")
     assert pdf.status_code == 200 and pdf.content[:4] == b"%PDF"
+
+
+def test_color_categories_found_from_the_text_or_chosen():
+    p = plan([
+        {"kind": "theorie", "topics": ["Section 1.1 : les MHS"]},
+        {"kind": "labo", "activity": "Laboratoire 1 : pendule"},
+        {"kind": "theorie", "topics": ["Révision"]},
+        {"kind": "theorie", "activity": "Examen 1", "exam": 1},
+        {"kind": "labo", "activity": "Quiz 2"},
+        {"kind": "labo", "activity": "Présentations orales"},
+        {"kind": "theorie", "topics": ["Section 1.2"], "category": "labo"},
+        {"kind": "final"},
+    ])
+    assert [s.color_category for s in p.sessions] == ["theorie", "labo", "revision", "examen", "quiz", "evaluation",
+                                                      "labo", "examen"]
+    assert p.sessions[6].auto_category == "theorie"
+    rows = PL.build_schedule(cal(), p).rows
+    assert next(r for r in rows if r.status == "off").category(p) == "conge"
+    with pytest.raises(PL.PlanError):
+        plan([{"kind": "theorie", "category": "sieste"}])
+
+
+def test_plan_colors_round_trip_and_validation():
+    base = {"calendar": "A26", "meetings": [{"day": "lundi", "kind": "theorie"}], "sessions": [{"kind": "theorie"}]}
+    p = PL.CoursePlan.from_dict("203-SN3-RE", "g2", {**base, "colors": {"examen": "abcdef", "labo": "#10b981"}})
+    assert p.colors == {"examen": "#ABCDEF"}   # the default color of labo is not stored
+    assert p.to_dict()["colors"] == {"examen": "#ABCDEF"}
+    assert {c["key"]: c["color"] for c in p.categories()}["examen"] == "#ABCDEF"
+    with pytest.raises(PL.PlanError):
+        PL.CoursePlan.from_dict("203-SN3-RE", "g2", {**base, "colors": {"examen": "rouge"}})
+    tex = PL.plan_tex(cal(), p, "A26")
+    assert r"\definecolor{catexamen}{HTML}{ABCDEF}" in tex and r"\rowcolor{cattheorie" in tex
+
+
+def test_schedule_payload_gives_the_color_code(client):
+    p = client.get("/api/plans/203-SN3-RE/A26-g2").json()
+    sch = client.post("/api/plans/schedule", json={"plan": p}).json()
+    assert [c["key"] for c in sch["categories"]][:3] == ["theorie", "labo", "examen"]
+    assert len(sch["session_categories"]) == len(p["sessions"])
+    exam = next(r for r in sch["rows"] if r["exam"] == 1)
+    assert exam["category"] == "examen" and exam["color"] == "#EF4444"

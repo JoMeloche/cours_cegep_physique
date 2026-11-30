@@ -163,6 +163,8 @@ export interface PlanSession {
   slides?: string
   /** The same slides as a PDF (converted or uploaded): what students get. */
   slides_pdf?: string
+  /** Color code of the séance; absent: found from its text (an exam, a lab, a review…). */
+  category?: PlanCategory
   /** Other keys are kept as they are. */
   [key: string]: unknown
 }
@@ -176,7 +178,12 @@ export interface CoursePlan {
   folder?: string
   /** Every group follows the same sessions, on its own days. The API always sends at least one group. */
   groups: PlanGroup[]; sessions: PlanSession[]
+  /** Colors of the color code changed from the defaults: category -> "#RRGGBB". */
+  colors?: Partial<Record<PlanCategory, string>>
 }
+export type PlanCategory = 'theorie' | 'labo' | 'examen' | 'quiz' | 'evaluation' | 'revision' | 'conge'
+/** One color of the échéancier's color code. */
+export interface PlanCategoryInfo { key: PlanCategory; label: string; color: string; default: string }
 export interface PlanSummary { course: string; name: string; calendar?: string; title?: string; group?: string; groups?: string[]; n_sessions?: number; error?: string; my_share?: 'all' | 'users' | null }
 
 /* ---------- whole courses: .cours files, duplicates, sharing */
@@ -208,6 +215,8 @@ export interface ScheduleRow {
   swap_label: string; label: string; topics: string[]; activity: string; due: string[]; exam: ExamId | null; note: string
   lab: string | null; lab_number: number | null; lab_missing: boolean; due_labs: string[]
   slides: string; slides_pdf: string
+  /** color code of the row ('' for a free period) and its color */
+  category: PlanCategory | ''; color: string | null
 }
 export interface SlidesUpload { slides: string | null; slides_pdf: string | null; converted: boolean; warning: string | null }
 /** The teacher's own copy of a class's slides (presentation or PDF). */
@@ -217,6 +226,8 @@ export interface Schedule {
   rows: ScheduleRow[]; warnings: string[]; session: string
   counts: Record<MeetingKind, { slots: number; sessions: number }>
   labs: Record<string, PlanLabUse>
+  /** the color code, and each séance's category (chosen or found from its text) */
+  categories: PlanCategoryInfo[]; session_categories: { category: PlanCategory; auto: PlanCategory }[]
   /** the group these dates are for, and every group of the plan with its number of warnings */
   group: string; groups: { code: string; warnings: number }[]
 }
