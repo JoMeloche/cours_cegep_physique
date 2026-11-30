@@ -30,6 +30,39 @@ LAB_ID_RE = re.compile(r"^[A-Za-z0-9_-]+/[A-Za-z0-9_-]+$")
 GROUP_SUFFIX_RE = re.compile(r"\s*[·•,–—-]?\s*\bgr(?:ou)?pe?\s+\S+\s*$", re.I)
 LAB_NUM_RE = re.compile(r"\blabo(?:ratoire)?\s*(?:n[°o]\s*)?(\d{1,2})\b", re.I)
 
+# Color code of the échéancier: each séance falls in one category (found from its text, or chosen by hand),
+# and each category has a color, the same on screen and in the PDF. A plan can change the colors (`colors:`).
+CATEGORIES: dict[str, tuple[str, str]] = {   # key -> (label, default color)
+    "theorie": ("Théorie", "#3B82F6"),
+    "labo": ("Laboratoire", "#10B981"),
+    "examen": ("Examen", "#EF4444"),
+    "quiz": ("Quiz", "#F59E0B"),
+    "evaluation": ("Autre évaluation", "#EC4899"),
+    "revision": ("Révision", "#8B5CF6"),
+    "conge": ("Congé", "#94A3B8"),
+}
+COLOR_RE = re.compile(r"^#?([0-9A-Fa-f]{6})$")
+_EXAM_RE = re.compile(r"\b(examens?|exam|intra|test)\b", re.I)
+_QUIZ_RE = re.compile(r"\b(quiz|mini[- ]?tests?)\b", re.I)
+_EVAL_RE = re.compile(r"\b(présentations?\s+orales?|exposés?|évaluations?|oral)\b", re.I)
+_REVIEW_RE = re.compile(r"^\s*(révision|revision|retour sur|période de questions)", re.I)
+
+
+def check_color(v: Any) -> str:
+    m = COLOR_RE.match(str(v or "").strip())
+    if not m:
+        raise PlanError(f"Couleur invalide : {v!r} (format #RRGGBB)")
+    return "#" + m.group(1).upper()
+
+
+def check_category(v: Any) -> str:
+    c = str(v or "").strip().lower()
+    c = {"théorie": "theorie", "théo": "theorie", "theo": "theorie", "lab": "labo", "laboratoire": "labo",
+         "exam": "examen", "révision": "revision", "évaluation": "evaluation", "congé": "conge", "auto": ""}.get(c, c)
+    if c and c not in CATEGORIES:
+        raise PlanError(f"Catégorie de séance inconnue : {v!r} ({', '.join(CATEGORIES)})")
+    return c
+
 
 class PlanError(ValueError):
     pass
@@ -255,6 +288,7 @@ class Session:
     slides: str = ""              # the class's presentation, in slides/<course>/ (.pptx, .ppt, .odp)
     slides_pdf: str = ""          # the same slides as a PDF (converted, or uploaded by hand): what students get
     extra: dict[str, Any] = field(default_factory=dict)  # other keys (quiz, …), kept as they are
+    category: str = ""            # color code (CATEGORIES); "" = found from the séance's text (auto_category)
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "Session":
@@ -286,7 +320,7 @@ class Session:
         return cls(kind, _text_list(d.get("topics")), str(d.get("activity") or "").strip(),
                    _text_list(d.get("due")), exam, str(d.get("note") or "").strip(), lab, lab_number,
                    str(d.get("remettre") or "").strip(), str(d.get("remettre_text") or "").rstrip(), due,
-                   _file_name(d.get("slides")), _file_name(d.get("slides_pdf")), extra)
+                   _file_name(d.get("slides")), _file_name(d.get("slides_pdf")), extra, check_category(d.get("category")))
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {"kind": self.kind}
@@ -314,12 +348,33 @@ class Session:
             out["slides"] = self.slides
         if self.slides_pdf:
             out["slides_pdf"] = self.slides_pdf
+        if self.category:
+            out["category"] = self.category
         out.update(self.extra)
         return out
 
+    @property
+    def auto_category(self) -> str:
+        """The color category the séance's own text suggests: an exam, a quiz, a lab, a review…"""
+        if self.kind == "final" or self.exam is not None or _EXAM_RE.search(self.activity):
+            return "examen"
+        if _QUIZ_RE.search(self.activity):
+            return "quiz"
+        if _EVAL_RE.search(self.activity):
+            return "evaluation"
+        if self.lab or LAB_NUM_RE.search(self.activity) or re.search(r"(?i)\blabo", self.activity):
+            return "labo"
+        if self.topics and all(_REVIEW_RE.match(t) for t in self.topics) and not self.activity:
+            return "revision"
+        return "labo" if self.kind == "labo" else "theorie"
+
+    @property
+    def color_category(self) -> str:
+        return self.category or self.auto_category
+
 
 _SESSION_KEYS = {"kind", "topics", "activity", "due", "exam", "note", "lab", "lab_number", "remettre", "remettre_text",
-                 "remettre_date", "slides", "slides_pdf"}
+                 "remettre_date", "slides", "slides_pdf", "category"}
 
 
 def _file_name(v: Any) -> str:
@@ -403,6 +458,7 @@ class CoursePlan:
     groups: list[Group] = field(default_factory=lambda: [Group()])
     sessions: list[Session] = field(default_factory=list)
     n_groups: int = 0             # in a view from for_group(): how many groups the whole plan has
+    colors: dict[str, str] = field(default_factory=dict)   # category -> "#RRGGBB", only the changed ones
 
     @classmethod
     def from_dict(cls, course: str, name: str, d: dict[str, Any]) -> "CoursePlan":
@@ -423,10 +479,20 @@ class CoursePlan:
                 raise PlanError("Deux groupes portent le même numéro : " + ", ".join(dup))
         if len(groups) > 30:
             raise PlanError("Un échéancier ne peut pas compter plus de 30 groupes")
+        raw_colors = d.get("colors") or {}
+        if not isinstance(raw_colors, dict):
+            raise PlanError("« colors » doit associer une catégorie à une couleur")
+        colors: dict[str, str] = {}
+        for k, v in raw_colors.items():
+            key = check_category(k)
+            if key and v not in (None, ""):
+                c = check_color(v)
+                if c != CATEGORIES[key][1]:
+                    colors[key] = c
         return cls(course=check_code(course, "Cours"), name=check_code(name), calendar=check_code(d.get("calendar"), "Calendrier"),
                    title=str(d.get("title") or "").strip(), intro=str(d.get("intro") or "").strip(),
                    teacher=str(d.get("teacher") or "").strip(), groups=groups,
-                   sessions=[Session.from_dict(s) for s in d.get("sessions") or []])
+                   sessions=[Session.from_dict(s) for s in d.get("sessions") or []], colors=colors)
 
     def to_dict(self, *, as_groups: bool = False) -> dict[str, Any]:
         """The file's content. One plain group keeps the one-group form (files stay readable by 1.x) unless
@@ -442,8 +508,17 @@ class CoursePlan:
             out["meetings"] = [m.to_dict() for m in g.meetings]
         else:
             out["groups"] = [g.to_dict() for g in self.groups]
+        if self.colors:
+            out["colors"] = dict(self.colors)
         out["sessions"] = [s.to_dict() for s in self.sessions]
         return out
+
+    def color(self, category: str) -> str:
+        return self.colors.get(category) or CATEGORIES[category][1]
+
+    def categories(self) -> list[dict[str, str]]:
+        """The color code: every category, its label and its color in this plan."""
+        return [{"key": k, "label": label, "color": self.color(k), "default": c} for k, (label, c) in CATEGORIES.items()]
 
     # the group this plan (or view) is about: the first one
     @property
@@ -512,9 +587,19 @@ class Row:
     end: dt.date | None = None    # final-exam period
     start: dt.time | None = None  # the meeting's start time, when known
 
+    def category(self, plan: CoursePlan) -> str:
+        """The row's color category: the séance's, « conge » for a day without class, "" for a free period."""
+        if self.status in {"off", "cancelled"}:
+            return "conge"
+        if self.session is not None:
+            return plan.sessions[self.session].color_category
+        return ""
+
     def to_dict(self, plan: CoursePlan) -> dict[str, Any]:
         s = plan.sessions[self.session] if self.session is not None else None
+        cat = self.category(plan)
         return {
+            "category": cat, "color": plan.color(cat) if cat else None,
             "date": self.date.isoformat(), "end": self.end.isoformat() if self.end else None,
             "date_label": date_short_fr(self.date), "weekday": WEEKDAYS[self.date.weekday()], "week": self.week,
             "status": self.status, "kind": self.kind, "number": self.number,
@@ -724,6 +809,8 @@ def schedule_payload(cal: Calendar, plan: CoursePlan, session_code: str,
         elif u.due_date is None and _lab_variant_name((labs or {}).get(u.lab), u.remettre):
             warnings.append(f"Laboratoire {u.number} : aucune période après le labo pour la remise ; indiquez une date de remise.")
     return {"rows": rows, "warnings": warnings, "counts": sch.counts,
+            "categories": plan.categories(),
+            "session_categories": [{"category": s.color_category, "auto": s.auto_category} for s in plan.sessions],
             "session": cal.session or session_code, "calendar": cal.to_dict(),
             "labs": {k: {"number": u.number, "sessions": u.sessions,
                          "lab_date": u.lab_date.isoformat() if u.lab_date else None,
@@ -883,6 +970,10 @@ def _slides_cell(s: Session | None, slide_link: SlideLink | None) -> str:
     return (r"\newline " if s.topics else "") + r"\href{" + _tex_url(url) + "}{" + r"\textcolor{blue!60!black}{" + tex_escape(label) + "}}"
 
 
+_ROW_TINT = 12    # % of the category's color behind a row of the PDF
+_CELL_TINT = 35   # … behind its « Séance » cell, and in the legend
+
+
 def plan_tex(cal: Calendar, plan: CoursePlan, session_code: str, *, course_title: str = "", school: str = "",
              labs: dict[str, Any] | None = None, slide_link: SlideLink | None = None) -> str:
     """The day-to-day plan as a landscape LaTeX table, in the layout of a cégep « échéancier ». `slide_link(s)`
@@ -897,6 +988,7 @@ def plan_tex(cal: Calendar, plan: CoursePlan, session_code: str, *, course_title
                       for m in plan.meetings)
     body = []
     last_week = None
+    used: list[str] = []
     for j, r in enumerate(sch.rows):
         s = plan.sessions[r.session] if r.session is not None else None
         due = (s.due if s else []) + extra_due.get(j, [])
@@ -904,20 +996,25 @@ def plan_tex(cal: Calendar, plan: CoursePlan, session_code: str, *, course_title
         if last_week is not None and r.week != last_week:
             body.append(r"\hline")
         last_week = r.week
+        cat = r.category(plan)
+        if cat and cat not in used:
+            used.append(cat)
+        tint = rf"\rowcolor{{cat{cat}!{_ROW_TINT}}}" if cat else ""
+        mark = rf"\cellcolor{{cat{cat}!{_CELL_TINT}}}" if cat else ""
         if r.status == "final":
             when = f"Semaine {r.week}" + (f"\\newline {tex_escape(date_short_fr(r.date))} au {tex_escape(date_short_fr(r.end))}"
                                           if r.end and r.end != r.date else "")
-            body.append(f"{when} & \\textbf{{Examen final}} & {_cell_lines(s.topics if s else [])} & "
+            body.append(f"{tint}{when} & {mark}\\textbf{{Examen final}} & {_cell_lines(s.topics if s else [])} & "
                         f"{tex_escape(s.activity if s and s.activity else 'Examen final')} & {tex_escape(s.note if s else '')} \\\\")
             continue
         date = tex_escape(date_short_fr(r.date))
         if r.status in {"off", "cancelled"}:
-            body.append(f"{date} & \\textit{{Congé}} & \\multicolumn{{3}}{{l}}{{\\textit{{{tex_escape(r.label)}}}}} \\\\")
+            body.append(f"{tint}{date} & {mark}\\textit{{Congé}} & \\multicolumn{{3}}{{>{{\\raggedright\\arraybackslash}}p{{\\dimexpr 18.8cm+3\\tabcolsep\\relax}}}}{{\\textit{{{tex_escape(r.label)}}}}} \\\\")
             continue
         slot = f"{KIND_SHORT[r.kind]} {r.number}"
         if r.status == "free":
             free_due = _cell_lines(["À remettre : " + ", ".join(due)]) if due else ""
-            body.append(f"{date} & {slot} & \\textit{{Période libre}} & {free_due} & {tex_escape(r.room)} \\\\")
+            body.append(f"{tint}{date} & {mark}{slot} & \\textit{{Période libre}} & {free_due} & {tex_escape(r.room)} \\\\")
             continue
         activity = [act_text] if act_text else []
         if due:
@@ -930,8 +1027,14 @@ def plan_tex(cal: Calendar, plan: CoursePlan, session_code: str, *, course_title
         act = _cell_lines(activity)
         if s and s.exam is not None and act_text:
             act = r"\textbf{" + tex_escape(act_text) + "}" + (r"\newline " + _cell_lines(activity[1:]) if activity[1:] else "")
-        body.append(f"{date} & {slot} & {_cell_lines(s.topics if s else [])}{_slides_cell(s, slide_link)} & {act} & "
+        body.append(f"{tint}{date} & {mark}{slot} & {_cell_lines(s.topics if s else [])}{_slides_cell(s, slide_link)} & {act} & "
                     f"{_cell_lines(remark)} \\\\")
+    order = list(CATEGORIES)
+    used.sort(key=order.index)
+    colors = "\n".join(rf"\definecolor{{cat{k}}}{{HTML}}{{{plan.color(k)[1:]}}}" for k in CATEGORIES)
+    legend = r"\quad ".join(rf"\fcolorbox{{cat{k}}}{{cat{k}!{_CELL_TINT}}}{{\rule{{0pt}}{{5pt}}\rule{{5pt}}{{0pt}}}}\,{tex_escape(CATEGORIES[k][0])}"
+                            for k in used)
+    legend = ("{\\centering\\small " + legend + "\\par}\\smallskip") if legend else ""
     warn = ""
     if sch.warnings:
         warn = r"\par\medskip{\small\color{red!70!black}" + r"\newline ".join(tex_escape(w) for w in sch.warnings) + "}"
@@ -942,8 +1045,9 @@ def plan_tex(cal: Calendar, plan: CoursePlan, session_code: str, *, course_title
 \usepackage[french]{{babel}}
 \usepackage[landscape,margin=1.6cm,top=1.8cm]{{geometry}}
 \usepackage{{longtable,array}}
-\usepackage{{xcolor}}
+\usepackage[table]{{xcolor}}
 \usepackage[hidelinks]{{hyperref}}
+{colors}
 \makeatletter
 \def\ps@plan{{\def\@oddhead{{\small {left}\hfill {tex_escape(session)}}}\let\@evenhead\@oddhead
   \def\@oddfoot{{\hfil\small\thepage\hfil}}\let\@evenfoot\@oddfoot}}
@@ -957,8 +1061,9 @@ def plan_tex(cal: Calendar, plan: CoursePlan, session_code: str, *, course_title
 {"{" + r"\small " + tex_escape(plan.intro) + "}" + r"\\[2pt]" if plan.intro else ""}
 {{\small {tex_escape(meet)}}}
 \end{{center}}
+{legend}
 {warn}
-\begin{{longtable}}{{@{{}}>{{\raggedright}}p{{2.6cm}}>{{\raggedright}}p{{1.8cm}}>{{\raggedright}}p{{9.6cm}}>{{\raggedright}}p{{5.6cm}}>{{\raggedright\arraybackslash}}p{{3.6cm}}@{{}}}}
+\begin{{longtable}}{{@{{}}>{{\raggedright}}p{{2.6cm}}>{{\raggedright}}p{{1.8cm}}>{{\raggedright}}p{{9.6cm}}>{{\raggedright}}p{{5.6cm}}>{{\raggedright\arraybackslash}}p{{\dimexpr 3.6cm-\tabcolsep\relax}}}}
 \hline
 \textbf{{Date}} & \textbf{{Séance}} & \textbf{{Notions abordées}} & \textbf{{Laboratoire / évaluation}} & \textbf{{Local / remarque}} \\
 \hline

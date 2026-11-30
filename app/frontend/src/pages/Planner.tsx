@@ -20,13 +20,15 @@ import { DuplicateDialog, ImportCourseDialog, SharedCoursesDialog } from '@/comp
 import { useAuth } from '@/lib/auth'
 import {
   api, courseExportUrl, courseTarget, slidesUrl, type CalendarSummary, type Course, type CoursePlan, type DayOff, type ExamId, type LabSummary, type Meeting,
-  type MeetingKind, type PlanGroup, type PlanLabUse, type PlanSession, type PlanSummary, type Schedule, type ScheduleRow, type SemesterCalendar, type Weekday,
+  type MeetingKind, type PlanCategory, type PlanCategoryInfo, type PlanGroup, type PlanLabUse, type PlanSession, type PlanSummary, type Schedule, type ScheduleRow, type SemesterCalendar, type Weekday,
 } from '@/lib/api'
 import { cn, examLabel } from '@/lib/utils'
 
 const WEEKDAYS: Weekday[] = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
 const dayLabel = (d: string) => d.charAt(0).toUpperCase() + d.slice(1)
 const KIND_LABEL: Record<string, string> = { theorie: 'Théorie', labo: 'Labo', final: 'Examen final' }
+/** A color with some transparency ("#RRGGBB" + alpha), for the tint behind a row. */
+const tint = (color: string | null | undefined, alpha = '1f') => (color ? `${color}${alpha}` : undefined)
 const planKey = (p: { course: string; name: string }) => `${p.course}/${p.name}`
 const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean)
 /** The selected group (by its number), or the first one. */
@@ -269,8 +271,8 @@ export default function Planner() {
             <Segmented aria-label="Section" value={tab} onChange={setTab} className="w-full [&>button]:flex-1"
               options={[{ value: 'sessions', label: `Séances (${plan.sessions.length})` }, { value: 'schedule', label: 'Horaire' }, { value: 'calendar', label: 'Calendrier' }]} />
             {tab === 'sessions' && <SessionsEditor plan={plan} group={group} edit={editPlan} when={whenBySession} exams={courseInfo?.exams ?? []}
-              labs={labs} labUses={schedule?.labs ?? {}} onLabPdf={openLabPdf} labBusy={labBusy} converter={converter} />}
-            {tab === 'schedule' && <ScheduleEditor plan={plan} teachers={teachers} group={group} onGroup={setGroup} edit={editPlan} calendars={calendars} onCalendar={switchCalendar} onDelete={removePlan} />}
+              labs={labs} labUses={schedule?.labs ?? {}} categories={schedule?.categories ?? []} sessionCategories={schedule?.session_categories ?? []} onLabPdf={openLabPdf} labBusy={labBusy} converter={converter} />}
+            {tab === 'schedule' && <ScheduleEditor plan={plan} categories={schedule?.categories ?? []} teachers={teachers} group={group} onGroup={setGroup} edit={editPlan} calendars={calendars} onCalendar={switchCalendar} onDelete={removePlan} />}
             {tab === 'calendar' && (calendar
               ? <CalendarEditor cal={calendar} edit={editCalendar} plans={plans} />
               : <Card><CardBody className="text-sm text-muted-foreground">Calendrier « {plan.calendar} » introuvable. <button className="font-medium text-primary hover:underline cursor-pointer" onClick={() => { setCalendar(blankCalendar(plan.calendar)); setDirty((d) => ({ ...d, calendar: true })) }}>Le créer</button></CardBody></Card>)}
@@ -321,9 +323,9 @@ export default function Planner() {
 }
 
 /* ------------------------------------------------------------------ sessions */
-function SessionsEditor({ plan, group, edit, when, exams, labs, labUses, onLabPdf, labBusy, converter }: {
+function SessionsEditor({ plan, group, edit, when, exams, labs, labUses, categories, sessionCategories, onLabPdf, labBusy, converter }: {
   plan: CoursePlan; group: string; edit: (f: (p: CoursePlan) => CoursePlan) => void; when: Map<number, ScheduleRow>; exams: ExamId[]
-  labs: LabSummary[]; labUses: Record<string, PlanLabUse>; onLabPdf: (lab: string) => void; labBusy: string | null; converter: boolean
+  labs: LabSummary[]; labUses: Record<string, PlanLabUse>; categories: PlanCategoryInfo[]; sessionCategories: { category: PlanCategory; auto: PlanCategory }[]; onLabPdf: (lab: string) => void; labBusy: string | null; converter: boolean
 }) {
   const kinds = new Set(plan.groups.flatMap((g) => g.meetings.map((m) => m.kind)))
   const set = (i: number, s: Partial<PlanSession>) => edit((p) => ({ ...p, sessions: p.sessions.map((x, j) => (j === i ? { ...x, ...s } : x)) }))
@@ -337,6 +339,8 @@ function SessionsEditor({ plan, group, edit, when, exams, labs, labUses, onLabPd
   const remove = (i: number) => edit((p) => ({ ...p, sessions: p.sessions.filter((_, j) => j !== i) }))
   const nextKind = (): MeetingKind => (kinds.has('theorie') ? 'theorie' : 'labo')
   const examOptions = [{ value: '', label: 'Aucun' }, ...Array.from(new Set<ExamId>([1, 2, 3, ...exams, 'final'])).map((e) => ({ value: String(e), label: examLabel(e) }))]
+  const catInfo = (k: string | undefined) => categories.find((c) => c.key === k)
+  const dot = (color: string) => <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full align-middle" style={{ background: color }} />
   let n = { theorie: 0, labo: 0 }
 
   return (
@@ -346,9 +350,12 @@ function SessionsEditor({ plan, group, edit, when, exams, labs, labUses, onLabPd
         const r = when.get(i)
         if (s.kind !== 'final') n = { ...n, [s.kind]: n[s.kind] + 1 }
         const label = s.kind === 'final' ? 'Examen final' : `${s.kind === 'labo' ? 'Labo' : 'Théo'} ${n[s.kind]}`
+        const sc = sessionCategories[i]
+        const cat = catInfo(s.category ?? sc?.category)
+        const auto = catInfo(sc?.auto)
         return (
-          <Card key={i} className={cn('overflow-hidden', s.exam != null && 'border-primary/50')}>
-            <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-3 py-2">
+          <Card key={i} className={cn('overflow-hidden', s.exam != null && 'border-primary/50')} style={cat ? { borderLeft: `4px solid ${cat.color}` } : undefined}>
+            <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-3 py-2" style={cat ? { background: tint(cat.color, '14') } : undefined}>
               <span className="text-sm font-semibold">{label}</span>
               {r ? <Badge tone={r.swap_label ? 'warning' : 'default'}>{r.date_label}{r.swap_label ? ` · ${r.swap_label}` : ''}</Badge>
                 : <Badge tone="danger">pas de date</Badge>}
@@ -362,6 +369,11 @@ function SessionsEditor({ plan, group, edit, when, exams, labs, labUses, onLabPd
             <div className="space-y-3 p-3">
               <Segmented aria-label="Type de séance" value={s.kind} onChange={(k) => set(i, { kind: k, ...(k === 'final' ? { exam: 'final' } : {}) })}
                 options={[{ value: 'theorie', label: 'Théorie' }, { value: 'labo', label: 'Labo' }, { value: 'final', label: 'Examen final' }]} />
+              {categories.length > 0 && <Field label="Couleur dans l'échéancier">
+                <Select aria-label="Couleur dans l'échéancier" value={s.category ?? 'auto'} onChange={(v) => set(i, { category: v === 'auto' ? undefined : v as PlanCategory })}
+                  options={[{ value: 'auto', label: <span className="inline-flex items-center gap-2">{auto && dot(auto.color)}Automatique{auto ? ` (${auto.label})` : ''}</span> },
+                    ...categories.filter((c) => c.key !== 'conge').map((c) => ({ value: c.key, label: <span className="inline-flex items-center gap-2">{dot(c.color)}{c.label}</span> }))]} />
+              </Field>}
               <Field label="Notions abordées (une par ligne)">
                 <Textarea rows={Math.max(2, (s.topics?.length ?? 0) + 1)} value={(s.topics ?? []).join('\n')}
                   onChange={(e) => set(i, { topics: e.target.value.split('\n') })} onBlur={(e) => set(i, { topics: lines(e.target.value) })}
@@ -549,8 +561,8 @@ function GroupBar({ plan, group, onGroup, edit, schedule }: {
 }
 
 /* ------------------------------------------------------------------ weekly schedule */
-function ScheduleEditor({ plan, teachers, group, onGroup, edit, calendars, onCalendar, onDelete }: {
-  plan: CoursePlan; teachers: { list: string[]; default: string }; group: string; onGroup: (g: string) => void; edit: (f: (p: CoursePlan) => CoursePlan) => void; calendars: CalendarSummary[]
+function ScheduleEditor({ plan, categories, teachers, group, onGroup, edit, calendars, onCalendar, onDelete }: {
+  plan: CoursePlan; categories: PlanCategoryInfo[]; teachers: { list: string[]; default: string }; group: string; onGroup: (g: string) => void; edit: (f: (p: CoursePlan) => CoursePlan) => void; calendars: CalendarSummary[]
   onCalendar: (code: string) => void; onDelete: () => void
 }) {
   const gi = groupIndex(plan, group)
@@ -623,6 +635,20 @@ function ScheduleEditor({ plan, teachers, group, onGroup, edit, calendars, onCal
           <Field label="Ligne sous le titre" className="sm:col-span-2"><Input value={plan.intro ?? ''} onChange={(e) => edit((p) => ({ ...p, intro: e.target.value }))} placeholder="Les numéros de section renvoient au manuel…" /></Field>
         </CardBody>
       </Card>
+      {categories.length > 0 && <Card>
+        <CardHeader title="Code de couleur" description="La couleur de chaque type de séance, à l'écran et dans le PDF de l'échéancier. Le type de chaque séance se choisit dans l'onglet Séances (automatique par défaut)." />
+        <CardBody className="grid gap-2 sm:grid-cols-2">
+          {categories.map((c) => (
+            <label key={c.key} className="flex items-center gap-2.5 rounded-lg border px-2.5 py-1.5 text-sm" style={{ background: tint(c.color, '14') }}>
+              <input type="color" aria-label={`Couleur : ${c.label}`} value={c.color.toLowerCase()} className="h-7 w-9 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
+                onChange={(e) => { const v = e.target.value.toUpperCase(); edit((p) => ({ ...p, colors: { ...p.colors, [c.key]: v } })) }} />
+              <span className="flex-1">{c.label}</span>
+              {c.color.toUpperCase() !== c.default.toUpperCase() && <button type="button" className="text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                onClick={() => edit((p) => { const { [c.key]: _, ...rest } = p.colors ?? {}; return { ...p, colors: rest } })}>par défaut</button>}
+            </label>
+          ))}
+        </CardBody>
+      </Card>}
       <Button variant="ghost" size="sm" className="text-danger" onClick={onDelete}><Trash2 className="h-4 w-4" />Supprimer cet échéancier</Button>
     </div>
   )
@@ -690,6 +716,7 @@ function PlanPreview({ plan, group, schedule, error, courseLabel, onLabPdf, labB
               {KIND_LABEL[k]} {schedule.counts[k].sessions}/{schedule.counts[k].slots}
             </Badge>))}
         </div>} />
+      {schedule && <ColorLegend categories={schedule.categories} rows={schedule.rows} />}
       {(error || !!schedule?.warnings.length) && (
         <div className="space-y-1 border-b bg-warning/10 px-4 py-2.5 text-sm text-warning sm:px-5">
           {error && <p className="flex gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
@@ -706,8 +733,9 @@ function PlanPreview({ plan, group, schedule, error, courseLabel, onLabPdf, labB
               const newWeek = i === 0 || schedule.rows[i - 1].week !== r.week
               const off = r.status === 'off' || r.status === 'cancelled'
               return (
-                <tr key={`${r.date}-${r.kind}-${i}`} className={cn('align-top', newWeek && i > 0 && 'border-t', off && 'bg-muted/50 text-muted-foreground', r.exam != null && 'bg-accent/60')}>
-                  <td className="px-3 py-2 tabular-nums text-muted-foreground">{newWeek ? r.week : ''}</td>
+                <tr key={`${r.date}-${r.kind}-${i}`} className={cn('align-top', newWeek && i > 0 && 'border-t', off && 'text-muted-foreground')}
+                  style={r.color ? { background: tint(r.color) } : undefined}>
+                  <td className="px-3 py-2 tabular-nums text-muted-foreground" style={r.color ? { boxShadow: `inset 4px 0 0 ${r.color}` } : undefined}>{newWeek ? r.week : ''}</td>
                   <td className="whitespace-nowrap px-3 py-2">{r.status === 'final' && r.end && r.end !== r.date ? `${r.date_label} →` : r.date_label}
                     {r.swap_label && <div className="text-xs text-warning">{r.swap_label}</div>}</td>
                   <td className="whitespace-nowrap px-3 py-2 font-medium">{off ? <span className="italic font-normal">Congé</span> : r.slot_label}
@@ -737,6 +765,23 @@ function PlanPreview({ plan, group, schedule, error, courseLabel, onLabPdf, labB
         {!schedule && !error && <div className="grid h-40 place-items-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>}
       </div>
     </Card>
+  )
+}
+
+/** The color code above the preview: the colors the échéancier uses, with how many séances each. */
+function ColorLegend({ categories, rows }: { categories: PlanCategoryInfo[]; rows: ScheduleRow[] }) {
+  const count = new Map<string, number>()
+  for (const r of rows) if (r.category) count.set(r.category, (count.get(r.category) ?? 0) + 1)
+  const used = categories.filter((c) => count.has(c.key))
+  if (!used.length) return null
+  return (
+    <div className="flex flex-wrap gap-1.5 border-b px-4 py-2 sm:px-5" aria-label="Code de couleur">
+      {used.map((c) => (
+        <span key={c.key} className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs" style={{ background: tint(c.color), borderColor: tint(c.color, '66') }}>
+          <span className="h-2 w-2 rounded-full" style={{ background: c.color }} />{c.label}<span className="tabular-nums text-muted-foreground">{count.get(c.key)}</span>
+        </span>
+      ))}
+    </div>
   )
 }
 

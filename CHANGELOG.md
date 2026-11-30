@@ -6,6 +6,14 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté / Added
+- **Code de couleur de l'échéancier** : chaque séance prend une couleur selon son type (théorie, laboratoire,
+  examen, quiz, autre évaluation, révision, congé). Le type est trouvé d'après le texte de la séance (« Examen 1 »,
+  « Laboratoire 3 », « Révision »…) et se change dans *Séances → Couleur dans l'échéancier*. Les couleurs se
+  modifient dans *Horaire → Code de couleur*. L'aperçu, le PDF de l'échéancier (avec une légende) et les catégories
+  du fichier agenda (.ics) suivent le même code.
+  Échéancier rows are color-coded by séance type (auto-detected, editable), with custom colors and a legend in the PDF.
+
 ## [2.1.3] - 2026-11-30
 
 ### Ajouté / Added
