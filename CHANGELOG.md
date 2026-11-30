@@ -6,6 +6,8 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [2.1.2] - 2026-11-30
+
 ### Ajouté / Added
 - **Modèles de plan de cours par cégep** : un écran *Plan de cours → Gérer les modèles* règle le logo (au-dessus, à
   gauche ou dans l'en-tête), le cégep et le département, la couleur, le bloc titre (centré, à gauche, bandeau), les
@@ -254,7 +256,8 @@ Première version publique / First public release.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.1...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.2...HEAD
+[2.1.2]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v1.0.1...v2.0.0
