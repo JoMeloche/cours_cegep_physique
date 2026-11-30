@@ -6,6 +6,16 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté / Added
+- **Dossier de sauvegarde au choix** (application de bureau) : *Paramètres → Dossier de sauvegarde* choisit où vont
+  les examens, échéanciers, labos, quiz et sauvegardes Moodle, et peut y déplacer les fichiers existants.
+  The output folder can be changed in Settings (desktop app), optionally moving existing files.
+
+### Modifié / Changed
+- **Dossier de chaque cours : `Cours/Session/Prénom`** (ex. `203-NYC-05/A26/Jo/`) au lieu de
+  `Enseignant/Session/Cours`. L'ancienne organisation reste au choix dans les Paramètres, et le bouton
+  *Réorganiser les dossiers existants* déplace les dossiers déjà créés. Course folders are now course/session/first name.
+
 ## [2.1.2] - 2026-11-30
 
 ### Ajouté / Added

@@ -21,7 +21,11 @@ export interface Config {
   cover: { instructions: string; note: string; professor_label: string; professors_label?: string; name_label: string }
   print?: PrintOptions
   adapted?: AdaptOptions
+  /** Course folders: "course/session/firstname" (203-NYC-05/A26/Jo) or "teacher/session/course" (before 2.2). */
+  folder_layout?: string
 }
+/** Where generated files go. `editable`: the folder can be changed (desktop app). */
+export interface ExportsLocation { path: string; default: string; custom: boolean; layout: string; editable: boolean }
 /** What goes with every exported exam. */
 export interface PrintOptions { footer?: boolean; bareme_on_copy?: boolean; answer_key?: boolean; seed_on_solution?: boolean }
 /** Adapted copies for students with accommodations (services adaptés). */
@@ -155,9 +159,9 @@ export interface PlanSession {
 export interface PlanGroup { code: string; title?: string; meetings: Meeting[]; days_off?: DayOff[]; swaps?: DaySwap[] }
 export interface CoursePlan {
   course: string; name: string; calendar: string; title?: string; intro?: string
-  /** Names the course folder <teacher>/<session>/<course>/ (default: the default teacher in Settings). */
+  /** Names the course folder <course>/<session>/<first name>/ (default: the default teacher in Settings). */
   teacher?: string
-  /** Read only: the course folder, relative to the exports folder, e.g. "Jo/A26/203-SN3-RE". */
+  /** Read only: the course folder, relative to the exports folder, e.g. "203-SN3-RE/A26/Jo". */
   folder?: string
   /** Every group follows the same sessions, on its own days. The API always sends at least one group. */
   groups: PlanGroup[]; sessions: PlanSession[]
@@ -360,6 +364,9 @@ export const api = {
   deleteExport: (course: string, name: string) => req<{ ok: boolean }>('DELETE', `/api/exports/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
   coursePlanFolder: (course: string, name: string) =>
     req<{ path: string; relative: string }>('POST', `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}/folder`, {}),
+  exportsLocation: () => req<ExportsLocation>('GET', '/api/exports/location'),
+  setExportsLocation: (path: string, move: boolean) => req<ExportsLocation & { skipped: string[] }>('PUT', '/api/exports/location', { path, move }),
+  reorganizeExports: () => req<{ moved: string[]; skipped: string[]; layout: string }>('POST', '/api/exports/reorganize', {}),
   open: (path: string, reveal = false) => req<{ ok: boolean }>('POST', '/api/open', { path, reveal }),
   figures: () => req<string[]>('GET', '/api/figures'),
   calendars: () => req<CalendarSummary[]>('GET', '/api/calendars'),

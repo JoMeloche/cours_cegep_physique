@@ -138,6 +138,9 @@ def put_config(cfg: dict[str, Any] = Body(...)) -> dict[str, Any]:
     L = lib()
     if LX.RESTRICTED:
         cfg = {k: v for k, v in cfg.items() if k != "latex"}  # the server decides which TeX runs
+    cfg = {k: v for k, v in cfg.items() if k != "exports_folder"}  # changed with PUT /api/exports/location
+    if "folder_layout" in cfg and cfg["folder_layout"] not in PL.FOLDER_LAYOUTS:
+        raise HTTPException(422, "Organisation des dossiers inconnue")
     merged = {**L.config, **cfg}
     L.save_config(merged)
     return L.config
@@ -544,7 +547,7 @@ def _sol_suffix(L: Library) -> str:
 
 def _exam_dirs(L: Library) -> list[tuple[str, Path]]:
     """Every generated exam folder with its course: exports/<course>/Examen_1_A26 (before 2.0), and
-    <teacher>/<session>/<course>/Examens/Examen_1_A26 in the course folders."""
+    <course>/<session>/<first name>/Examens/Examen_1_A26 (or <teacher>/<session>/<course>/…) in the course folders."""
     out: list[tuple[str, Path]] = []
     base = L.exports_dir
     for d in base.glob("*/*"):
@@ -581,7 +584,94 @@ def _course_dir(plan: PL.CoursePlan, cal: PL.Calendar, *, create: bool = False) 
     from .generate import printed_code
     L = own_lib()
     session = cal.session or session_code(cal.start, L.config.get("sessions"))
-    return PL.course_folder(L.exports_dir, _plan_teacher(plan), session, printed_code(plan.course, L.config), create=create)
+    return PL.course_folder(L.exports_dir, _plan_teacher(plan), session, printed_code(plan.course, L.config),
+                            create=create, layout=_folder_layout(L))
+
+
+def _folder_layout(L: Library) -> str:
+    layout = str(L.config.get("folder_layout") or "")
+    return layout if layout in PL.FOLDER_LAYOUTS else PL.DEFAULT_FOLDER_LAYOUT
+
+
+# ------------------------------------------------------------------ where generated files go
+def _location(L: Library) -> dict[str, Any]:
+    return {"path": str(L.exports_dir), "default": str(L.default_exports_dir),
+            "custom": L.exports_dir != L.default_exports_dir, "layout": _folder_layout(L),
+            "editable": desktop_mode()}
+
+
+@app.get("/api/exports/location")
+def get_exports_location() -> dict[str, Any]:
+    return _location(own_lib())
+
+
+@app.put("/api/exports/location")
+def put_exports_location(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """Desktop only: choose the folder that receives generated files (empty: back to <library>/exports).
+    `move`: also move what the old folder holds into the new one (files already there are left alone)."""
+    if not desktop_mode():
+        raise HTTPException(403, "Disponible seulement dans l'application de bureau")
+    L = own_lib()
+    raw = str(payload.get("path") or "").strip()
+    new = Path(raw).expanduser() if raw else L.default_exports_dir
+    if not new.is_absolute():
+        raise HTTPException(422, "Indiquez un chemin complet, par exemple C:\\Users\\Jo\\Documents\\Cours")
+    if new.exists() and not new.is_dir():
+        raise HTTPException(422, "Ce chemin est un fichier, pas un dossier")
+    try:
+        new.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise HTTPException(422, f"Impossible de créer ce dossier : {exc}") from None
+    old = L.exports_dir
+    skipped: list[str] = []
+    if payload.get("move") and old.is_dir() and old.resolve() != new.resolve():
+        o, n = old.resolve(), new.resolve()
+        if o in n.parents or n in o.parents:
+            raise HTTPException(422, "Le nouveau dossier ne peut pas être dans l'ancien (ni l'inverse) si on déplace les fichiers")
+        skipped = PL.merge_folder(old, new)
+        if old == L.default_exports_dir:
+            old.mkdir(exist_ok=True)
+    cfg = L.config
+    cfg["exports_folder"] = "" if new == L.default_exports_dir else str(new)
+    L.save_config(cfg)
+    return {**_location(L), "skipped": skipped}
+
+
+@app.post("/api/exports/reorganize")
+def reorganize_exports() -> dict[str, Any]:
+    """Move the course folder of every échéancier made with the other layout to where the current layout
+    puts it (e.g. Jo Meloche/A26/203-NYC-05/ -> 203-NYC-05/A26/Jo/). Files already at the destination stay."""
+    from .generate import printed_code
+    L = own_lib()
+    layout = _folder_layout(L)
+    st = _plans()
+    moved: list[str] = []
+    skipped: list[str] = []
+    base = L.exports_dir
+    for c, n in st.plan_ids():
+        try:
+            p = st.plan(c, n)
+            cal = st.calendar(p.calendar)
+        except (PL.PlanError, ValueError, OSError):
+            continue
+        session = cal.session or session_code(cal.start, L.config.get("sessions"))
+        code, teacher = printed_code(p.course, L.config), _plan_teacher(p)
+        dest = PL.course_folder(base, teacher, session, code, layout=layout)
+        for other in PL.FOLDER_LAYOUTS:
+            src = PL.course_folder(base, teacher, session, code, layout=other)
+            if other == layout or src == dest or not src.is_dir():
+                continue
+            if dest in src.parents or src in dest.parents:
+                continue
+            rel = f"{src.relative_to(base).as_posix()} → {dest.relative_to(base).as_posix()}"
+            left = PL.merge_folder(src, dest)
+            moved.append(rel)
+            skipped += [f"{src.relative_to(base).as_posix()}/{x}" for x in left]
+            for d in list(src.parents):   # the emptied <teacher>/<session>/ above it
+                if d == base or base not in d.parents or not d.is_dir() or any(d.iterdir()):
+                    break
+                d.rmdir()
+    return {"moved": moved, "skipped": skipped, "layout": layout}
 
 
 def _exam_course_folder(req: ExamRequest) -> Path | None:
@@ -660,7 +750,8 @@ def open_path(payload: dict[str, str] = Body(...)) -> dict[str, bool]:
         raise HTTPException(403, "Disponible seulement dans l'application de bureau")
     L = lib()
     p = Path(payload["path"]).resolve()
-    if not str(p).startswith(str(L.root.resolve())):
+    allowed = (L.root.resolve(), L.exports_dir.resolve())
+    if not any(p == a or a in p.parents for a in allowed):
         raise HTTPException(403)
     if payload.get("reveal") and p.is_file():
         p = p.parent

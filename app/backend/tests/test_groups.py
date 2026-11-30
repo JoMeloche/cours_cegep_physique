@@ -1,6 +1,7 @@
 """Several groups of one course: the same sessions, each group on its own weekly schedule."""
 import datetime as dt
 import os
+from pathlib import Path
 
 import pytest
 import yaml
@@ -146,7 +147,7 @@ def test_moodle_course_backup_per_group(client):
     assert r.json()["name"] == "moodle_203-SN3-RE_A26_gr3.mbz"
 
 
-# ------------------------------------------------------------------ course folder <teacher>/<session>/<course>/
+# ------------------------------------------------------------------ course folder <course>/<session>/<first name>/
 def test_course_folder_shared_by_groups(client):
     import json
     from examgen import api
@@ -155,10 +156,10 @@ def test_course_folder_shared_by_groups(client):
     p["teacher"] = "Jo Meloche"
     p["groups"].append({"code": "3", "meetings": G1})
     assert client.put("/api/plans/203-SN3-RE/A26-g2", json=p).status_code == 200
-    course_dir = client.root / "exports" / "Jo Meloche" / "A26" / "203-SN3-RE"
+    course_dir = client.root / "exports" / "203-SN3-RE" / "A26" / "Jo"
     assert all((course_dir / sub).is_dir() for sub in PL.COURSE_SUBFOLDERS)
-    assert client.get("/api/plans/203-SN3-RE/A26-g2").json()["folder"] == "Jo Meloche/A26/203-SN3-RE"
-    assert client.post("/api/plans/203-SN3-RE/A26-g2/folder").json()["relative"] == "Jo Meloche/A26/203-SN3-RE"
+    assert client.get("/api/plans/203-SN3-RE/A26-g2").json()["folder"] == "203-SN3-RE/A26/Jo"
+    assert client.post("/api/plans/203-SN3-RE/A26-g2/folder").json()["relative"] == "203-SN3-RE/A26/Jo"
 
     # exams of that course and semester go in its Examens/ folder; another semester keeps exports/<course>/
     req = ExamRequest.from_dict({"course": "203-SN3-RE", "exam_number": 1, "date": "2026-10-09", "professor": "Jo Meloche"})
@@ -179,3 +180,65 @@ def test_course_folder_shared_by_groups(client):
     assert client.get("/api/exports/203-SN1-RE/Examen_1_A26/a_v1.pdf").status_code == 404
     assert client.delete("/api/exports/203-SN3-RE/Examen_1_A26").json()["ok"]
     assert (course_dir / "Examens").is_dir() and not ex.exists()
+
+
+def test_course_folder_layouts():
+    assert PL.first_name("Marie-Ève  Tremblay") == "Marie-Ève" and PL.first_name("") == ""
+    assert PL.course_folder(Path("x"), "Jo Meloche", "A26", "203-NYC-05") == Path("x/203-NYC-05/A26/Jo")
+    assert PL.course_folder(Path("x"), "", "A26", "203-NYC-05") == Path("x/203-NYC-05/A26")
+    assert PL.course_folder(Path("x"), "Jo Meloche", "A26", "203-NYC-05", layout="teacher/session/course") \
+        == Path("x/Jo Meloche/A26/203-NYC-05")
+
+
+def test_legacy_layout_and_reorganize(client):
+    import json
+    p = client.get("/api/plans/203-SN3-RE/A26-g2").json()
+    p["teacher"] = "Jo Meloche"
+    # an older install: <teacher>/<session>/<course>/
+    assert client.put("/api/config", json={"folder_layout": "teacher/session/course"}).status_code == 200
+    assert client.put("/api/plans/203-SN3-RE/A26-g2", json=p).status_code == 200
+    old = client.root / "exports" / "Jo Meloche" / "A26" / "203-SN3-RE"
+    assert (old / "Examens").is_dir()
+    ex = old / "Examens" / "Examen_1_A26"
+    ex.mkdir()
+    (ex / "a_v1.pdf").write_bytes(b"%PDF-1.4")
+    (ex / "record.json").write_text(json.dumps({"request": {"course": "203-SN3-RE", "date": "2026-10-09"}}))
+    assert client.put("/api/config", json={"folder_layout": "nope"}).status_code == 422
+
+    # switch to the new layout and move what is there
+    assert client.put("/api/config", json={"folder_layout": "course/session/firstname"}).status_code == 200
+    r = client.post("/api/exports/reorganize").json()
+    assert r["moved"] == ["Jo Meloche/A26/203-SN3-RE → 203-SN3-RE/A26/Jo"] and r["skipped"] == []
+    new = client.root / "exports" / "203-SN3-RE" / "A26" / "Jo"
+    assert (new / "Examens" / "Examen_1_A26" / "a_v1.pdf").is_file()
+    assert not (client.root / "exports" / "Jo Meloche").exists()
+    assert {(e["course"], e["name"]) for e in client.get("/api/exports").json()} == {("203-SN3-RE", "Examen_1_A26")}
+    assert client.post("/api/exports/reorganize").json()["moved"] == []
+
+
+def test_exports_location(client, tmp_path, monkeypatch):
+    loc = client.get("/api/exports/location").json()
+    assert loc["path"] == str(client.root / "exports") and not loc["custom"] and not loc["editable"]
+    assert client.put("/api/exports/location", json={"path": str(tmp_path / "x")}).status_code == 403
+    # a folder set in config.yaml is ignored outside the desktop app
+    client.put("/api/config", json={"exports_folder": str(tmp_path / "x")})
+    assert client.get("/api/exports/location").json()["path"] == str(client.root / "exports")
+
+    monkeypatch.setenv("EXAMGEN_DESKTOP", "1")
+    old = client.root / "exports" / "203-SN1-RE" / "Examen_2_H26"
+    old.mkdir(parents=True)
+    (old / "b_v1.pdf").write_bytes(b"%PDF-1.4")
+    assert client.put("/api/exports/location", json={"path": "relatif/dossier"}).status_code == 422
+    dest = tmp_path / "Mes cours"
+    r = client.put("/api/exports/location", json={"path": str(dest), "move": True})
+    assert r.status_code == 200, r.text
+    assert r.json()["custom"] and r.json()["path"] == str(dest)
+    assert (dest / "203-SN1-RE" / "Examen_2_H26" / "b_v1.pdf").is_file() and not old.exists()
+    assert (client.root / "exports").is_dir()
+    assert {(e["course"], e["name"]) for e in client.get("/api/exports").json()} == {("203-SN1-RE", "Examen_2_H26")}
+    # saving the settings keeps the chosen folder
+    client.put("/api/config", json={**client.get("/api/config").json(), "exports_folder": ""})
+    assert client.get("/api/exports/location").json()["path"] == str(dest)
+    # back to the default folder
+    r = client.put("/api/exports/location", json={"path": "", "move": True}).json()
+    assert not r["custom"] and (client.root / "exports" / "203-SN1-RE" / "Examen_2_H26" / "b_v1.pdf").is_file()

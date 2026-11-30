@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+import shutil
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable
@@ -398,7 +399,7 @@ class CoursePlan:
     calendar: str
     title: str = ""
     intro: str = ""               # a line under the title, e.g. which textbook the sections refer to
-    teacher: str = ""             # names the course folder: <teacher>/<session>/<course>/ (planner.course_folder)
+    teacher: str = ""             # names the course folder: <course>/<session>/<first name>/ (planner.course_folder)
     groups: list[Group] = field(default_factory=lambda: [Group()])
     sessions: list[Session] = field(default_factory=list)
     n_groups: int = 0             # in a view from for_group(): how many groups the whole plan has
@@ -806,16 +807,51 @@ def folder_name(s: str) -> str:
     return s[:80]
 
 
-def course_folder(exports_dir: Path, teacher: str, session: str, course_code: str, *, create: bool = False) -> Path:
-    """Where everything made for one course in one semester goes: <teacher>/<session>/<course>/, e.g.
-    exports/Jo Meloche/A26/203-NYC-05/, with Examens/, Echeancier/, Laboratoires/, Quiz/ and Moodle/. Every group
-    of the course shares it. Without a teacher name: <session>/<course>/."""
-    parts = [p for p in (folder_name(teacher), folder_name(session), folder_name(course_code)) if p]
+FOLDER_LAYOUTS = ("course/session/firstname", "teacher/session/course")
+DEFAULT_FOLDER_LAYOUT = FOLDER_LAYOUTS[0]
+
+
+def first_name(teacher: str) -> str:
+    """« Jo Meloche » -> « Jo », « Marie-Ève Tremblay » -> « Marie-Ève »."""
+    parts = str(teacher or "").split()
+    return parts[0] if parts else ""
+
+
+def course_folder(exports_dir: Path, teacher: str, session: str, course_code: str, *, create: bool = False,
+                  layout: str = DEFAULT_FOLDER_LAYOUT) -> Path:
+    """Where everything made for one course in one semester goes, with Examens/, Echeancier/, Laboratoires/,
+    Quiz/ and Moodle/. Every group of the course shares it.
+    - "course/session/firstname" (default): <course>/<session>/<first name>/, e.g. exports/203-NYC-05/A26/Jo/
+    - "teacher/session/course" (before 2.2): <teacher>/<session>/<course>/, e.g. exports/Jo Meloche/A26/203-NYC-05/
+    Without a teacher name, that level is left out."""
+    if layout == "teacher/session/course":
+        names = (teacher, session, course_code)
+    else:
+        names = (course_code, session, first_name(teacher))
+    parts = [p for p in (folder_name(n) for n in names) if p]
     d = Path(exports_dir).joinpath(*parts)
     if create:
         for sub in COURSE_SUBFOLDERS:
             (d / sub).mkdir(parents=True, exist_ok=True)
     return d
+
+
+def merge_folder(src: Path, dest: Path) -> list[str]:
+    """Move everything in src into dest (made if needed), folder by folder; a file already in dest is left
+    where it is (returned, relative to src). Empty folders left in src are removed."""
+    skipped: list[str] = []
+    dest.mkdir(parents=True, exist_ok=True)
+    for item in sorted(src.iterdir()):
+        target = dest / item.name
+        if not target.exists():
+            shutil.move(str(item), str(target))
+        elif item.is_dir() and target.is_dir():
+            skipped += [f"{item.name}/{s}" for s in merge_folder(item, target)]
+        else:
+            skipped.append(item.name)
+    if not any(src.iterdir()):
+        src.rmdir()
+    return skipped
 
 
 # ------------------------------------------------------------------ PDF
