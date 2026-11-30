@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Forçage radiatif}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $S = \qty{1361}{W/m^2}$, $\Delta\alpha = \num{\v{da}}$ ; variable recherchée : $\Delta F$
+    \item \textbf{Équations pertinentes :}
+    \[ P_{\text{abs}} = (1-\alpha)\,S\,\pi R^2 \qquad F = \frac{P_{\text{abs}}}{4\pi R^2} = \frac{(1-\alpha)S}{4} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \Delta F = \frac{S}{4}\,\Delta\alpha \] (une baisse de l'albédo donne un forçage positif).
+    \item \textbf{Résolution numérique :}
+    \[ \Delta F = \frac{1361}{4}\cdot\num{\v{da}} = \Res{1361/4*\v{da}}{W/m^2} \]
+    \item \textbf{Réponse :} $\Delta F = \mathbf{\Res{1361/4*\v{da}}{W/m^2}}$.
+\end{enumerate}
+\subsubsection*{Question b) Hausse de température}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta F$, $\lambda$ ; variable recherchée : $\Delta T$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta T = \lambda\,\Delta F \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta T = \num{\v{lam}}\cdot\Val{1361/4*\v{da}} = \Res{\v{lam}*1361/4*\v{da}}{K} \]
+    \item \textbf{Réponse :} $\Delta T = \mathbf{\Res{\v{lam}*1361/4*\v{da}}{K}}$.
+\end{enumerate}
+\subsubsection*{Question c) Puissance supplémentaire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta F$, $R = \qty{6.37e6}{m}$ ; variable recherchée : $\Delta P$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta P = \Delta F\cdot 4\pi R^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta P = \Val{1361/4*\v{da}}\cdot 4\pi\,(\num{6.37e6})^2 = \ResSci{1361/4*\v{da}*4*pi*6.37e6^2}{W} \]
+    \item \textbf{Réponse :} $\Delta P = \mathbf{\ResSci{1361/4*\v{da}*4*pi*6.37e6^2}{W}}$.
+\end{enumerate}

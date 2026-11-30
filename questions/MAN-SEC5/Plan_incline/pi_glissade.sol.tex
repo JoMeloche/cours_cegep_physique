@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Composante parallèle du poids}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{kg}$, $\theta = \ang{\v{th}}$ ; variable recherchée : $F_{g\parallel}$
+    \item \textbf{Équations pertinentes :}
+    \[ F_g = mg \qquad F_{g\parallel} = F_g\sin\theta \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F_{g\parallel} = \num{\v{m}}\times\num{9.8}\times\sin\ang{\v{th}} = \Res{\v{m}*9.8*sind(\v{th})}{N} \]
+    \item \textbf{Réponse :} $F_{g\parallel} = $ \textbf{\Res{\v{m}*9.8*sind(\v{th})}{N}}.
+\end{enumerate}
+\subsubsection*{Question b) Accélération}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F_{\text{rés}} = F_{g\parallel}$, $m$ ; variable recherchée : $a$
+    \item \textbf{Équations pertinentes :}
+    \[ F_{\text{rés}} = ma \]
+    \item \textbf{Isolation de la variable recherchée :} \[ a = \frac{F_{g\parallel}}{m} = g\sin\theta \]
+    \item \textbf{Résolution numérique :}
+    \[ a = \frac{\Val{\v{m}*9.8*sind(\v{th})}}{\num{\v{m}}} = \Res{9.8*sind(\v{th})}{m/s^2} \]
+    \item \textbf{Réponse :} $a = $ \textbf{\Res{9.8*sind(\v{th})}{m/s^2}}.
+\end{enumerate}
+\subsubsection*{Question c) Vitesse en bas}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_i = 0$, $a$, $\Delta x = \qty{\v{L}}{m}$ ; variable recherchée : $v_f$
+    \item \textbf{Équations pertinentes :}
+    \[ v_f^2 = v_i^2 + 2a\Delta x \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v_f = \sqrt{2a\Delta x} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_f = \sqrt{2\times\Val{9.8*sind(\v{th})}\times\num{\v{L}}} = \Res{sqrt(2*9.8*sind(\v{th})*\v{L})}{m/s} \]
+    \item \textbf{Réponse :} $v_f = $ \textbf{\Res{sqrt(2*9.8*sind(\v{th})*\v{L})}{m/s}}.
+\end{enumerate}

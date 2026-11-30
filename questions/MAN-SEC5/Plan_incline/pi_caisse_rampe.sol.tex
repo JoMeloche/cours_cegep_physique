@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Angle de la rampe}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $h = \qty{\v{h}}{m}$, $L = \qty{\v{L}}{m}$ ; variable recherchée : $\theta$
+    \item \textbf{Équations pertinentes :}
+    \[ \sin\theta = \frac{h}{L} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \theta = \arcsin\frac{h}{L} \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta = \arcsin\frac{\num{\v{h}}}{\num{\v{L}}} = \ang{\fpeval{round(asind(\v{h}/\v{L}),1)}} \]
+    \item \textbf{Réponse :} $\theta = $ \textbf{\ang{\fpeval{round(asind(\v{h}/\v{L}),1)}}}.
+\end{enumerate}
+\subsubsection*{Question b) Force à exercer}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} vitesse constante : $F = F_{g\parallel}$ ; $m = \qty{\v{m}}{kg}$ ; variable recherchée : $F$
+    \item \textbf{Équations pertinentes :}
+    \[ F_{g\parallel} = mg\sin\theta = mg\frac{h}{L} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F = \num{\v{m}}\times\num{9.8}\times\frac{\num{\v{h}}}{\num{\v{L}}} = \Res{\v{m}*9.8*\v{h}/\v{L}}{N} \]
+    \item \textbf{Réponse :} $F = $ \textbf{\Res{\v{m}*9.8*\v{h}/\v{L}}{N}}, au lieu de \Res{\v{m}*9.8}{N} pour la soulever directement.
+\end{enumerate}
+\subsubsection*{Question c) Travail}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F$, $\Delta x = L$ ; variable recherchée : $W$
+    \item \textbf{Équations pertinentes :}
+    \[ W = F\Delta x \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ W = \Val{\v{m}*9.8*\v{h}/\v{L}}\times\num{\v{L}} = \Res{\v{m}*9.8*\v{h}}{J} \qquad W_{\text{vertical}} = mgh = \Res{\v{m}*9.8*\v{h}}{J} \]
+    \item \textbf{Réponse :} $W = $ \textbf{\Res{\v{m}*9.8*\v{h}}{J}} : \textbf{le même travail} qu'en soulevant la caisse ; la rampe réduit la force, pas le travail.
+\end{enumerate}

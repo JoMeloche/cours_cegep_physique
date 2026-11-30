@@ -1,0 +1,15 @@
+title: Pourquoi utiliser une rampe
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: Le travail ($mgh$) est le même ; la rampe est une machine simple qui réduit la force ($mg\sin\theta$) au prix d'une plus grande distance.
+choices:
+- De diminuer le travail à fournir
+- De diminuer la force à appliquer, en augmentant la distance parcourue
+- D'éliminer le poids de la caisse
+- De diminuer l'énergie potentielle finale de la caisse

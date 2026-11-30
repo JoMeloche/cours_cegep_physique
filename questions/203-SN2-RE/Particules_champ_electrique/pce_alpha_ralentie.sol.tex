@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse initiale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $K = \qty{\v{K}}{MeV} = \ResSci{\v{K}*1.602e-13}{J}$, $m = \qty{6.64e-27}{kg}$ ; variable recherchée : $v_i$
+    \item \textbf{Équations pertinentes :}
+    \[ K = \tfrac{1}{2}mv^2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v = \sqrt{\frac{2K}{m}} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_i = \sqrt{\frac{2\cdot\ValSci{\v{K}*1.602e-13}}{\num{6.64e-27}}} = \ResSci{sqrt(2*\v{K}*1.602e-13/6.64e-27)}{m/s} \]
+    \item \textbf{Réponse :} $v_i = \mathbf{\ResSci{sqrt(2*\v{K}*1.602e-13/6.64e-27)}{m/s}}$.
+\end{enumerate}
+\subsubsection*{Question b) Énergie finale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $q = 2e$, $\Delta V = \qty{\v{dV}}{MV}$ ; variable recherchée : $K_f$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta K = -q\,\Delta V \]
+    \item \textbf{Isolation de la variable recherchée :} \[ K_f = K_i - 2e\,\Delta V \]
+    \item \textbf{Résolution numérique :}
+    \[ K_f = \qty{\v{K}}{MeV} - 2\cdot\qty{\v{dV}}{MeV} = \Res{\v{K}-2*\v{dV}}{MeV} \]
+    \item \textbf{Réponse :} $K_f = \mathbf{\Res{\v{K}-2*\v{dV}}{MeV}}$ (avec l'électronvolt, $e\,\Delta V$ en MV donne directement des MeV).
+\end{enumerate}
+\subsubsection*{Question c) Vitesse finale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $K_f = \ResSci{(\v{K}-2*\v{dV})*1.602e-13}{J}$ ; variable recherchée : $v_f$
+    \item \textbf{Équations pertinentes :}
+    \[ K = \tfrac{1}{2}mv^2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v_f = \sqrt{\frac{2K_f}{m}} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_f = \sqrt{\frac{2\cdot\ValSci{(\v{K}-2*\v{dV})*1.602e-13}}{\num{6.64e-27}}} = \ResSci{sqrt(2*(\v{K}-2*\v{dV})*1.602e-13/6.64e-27)}{m/s} \]
+    \item \textbf{Réponse :} $v_f = \mathbf{\ResSci{sqrt(2*(\v{K}-2*\v{dV})*1.602e-13/6.64e-27)}{m/s}}$.
+\end{enumerate}

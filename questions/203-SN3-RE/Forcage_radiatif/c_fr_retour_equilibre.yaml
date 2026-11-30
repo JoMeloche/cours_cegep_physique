@@ -1,0 +1,15 @@
+title: Retour à l'équilibre après un forçage
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'La loi de Stefan-Boltzmann fournit une rétroaction négative : l''émission augmente avec $T$ jusqu''à compenser le forçage.'
+choices:
+- Parce que le forçage disparaît après quelques années
+- Parce qu'en se réchauffant, la Terre émet plus de rayonnement infrarouge ($\propto T^4$), jusqu'à rétablir l'équilibre
+- Parce que l'océan absorbe toute l'énergie supplémentaire
+- Parce que l'albédo augmente toujours avec la température

@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Accélération}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\theta = \ang{\v{th}}$, $g = \qty{9.8}{m/s^2}$ ; variable recherchée : $a$
+    \item \textbf{Équations pertinentes :}
+    \[ a = g\sin\theta \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ a = \num{9.8}\times\sin\ang{\v{th}} = \Res{9.8*sind(\v{th})}{m/s^2} \]
+    \item \textbf{Réponse :} $a = $ \textbf{\Res{9.8*sind(\v{th})}{m/s^2}}, dirigée \textbf{vers le bas} du plan (elle ralentit la rondelle).
+\end{enumerate}
+\subsubsection*{Question b) Distance parcourue}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_i = \qty{\v{v0}}{m/s}$, $v_f = 0$, $a = -\Res{9.8*sind(\v{th})}{m/s^2}$ ; variable recherchée : $\Delta x$
+    \item \textbf{Équations pertinentes :}
+    \[ v_f^2 = v_i^2 + 2a\Delta x \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \Delta x = \frac{-v_i^2}{2a} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta x = \frac{-\num{\v{v0}}^2}{2\times(-\Val{9.8*sind(\v{th})})} = \Res{\v{v0}^2/(2*9.8*sind(\v{th}))}{m} \]
+    \item \textbf{Réponse :} $\Delta x = $ \textbf{\Res{\v{v0}^2/(2*9.8*sind(\v{th}))}{m}}.
+\end{enumerate}
+\subsubsection*{Question c) Temps de montée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_i$, $v_f = 0$, $a$ ; variable recherchée : $\Delta t$
+    \item \textbf{Équations pertinentes :}
+    \[ v_f = v_i + a\Delta t \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \Delta t = \frac{-v_i}{a} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta t = \frac{-\num{\v{v0}}}{-\Val{9.8*sind(\v{th})}} = \Res{\v{v0}/(9.8*sind(\v{th}))}{s} \]
+    \item \textbf{Réponse :} $\Delta t = $ \textbf{\Res{\v{v0}/(9.8*sind(\v{th}))}{s}}.
+\end{enumerate}

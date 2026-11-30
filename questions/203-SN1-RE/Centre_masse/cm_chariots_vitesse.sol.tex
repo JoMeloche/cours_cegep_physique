@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse du centre de masse}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m_1 = \qty{\v{m1}}{kg}$, $v_1 = \qty{\v{v1}}{m/s}$, $m_2 = \qty{\v{m2}}{kg}$, $v_2 = \qty{-\v{v2}}{m/s}$ (axe vers la droite) ; variable recherchée : $v_{\text{CM}}$
+    \item \textbf{Équations pertinentes :}
+    \[ v_{\text{CM}} = \frac{m_1v_1 + m_2v_2}{m_1+m_2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v_{\text{CM}} = \frac{\num{\v{m1}}\cdot\num{\v{v1}} + \num{\v{m2}}\cdot(\num{-\v{v2}})}{\Val{\v{m1}+\v{m2}}} = \Res{(\v{m1}*\v{v1}-\v{m2}*\v{v2})/(\v{m1}+\v{m2})}{m/s} \]
+    \item \textbf{Réponse :} $v_{\text{CM}} = \mathbf{\Res{(\v{m1}*\v{v1}-\v{m2}*\v{v2})/(\v{m1}+\v{m2})}{m/s}}$ (un signe négatif signifie vers la gauche).
+\end{enumerate}
+\subsubsection*{Question b) Vitesse après la collision}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $p_{\text{tot}}$ conservée ; variable recherchée : $v_f$
+    \item \textbf{Équations pertinentes :}
+    \[ m_1v_1 + m_2v_2 = (m_1+m_2)\,v_f \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v_f = \frac{m_1v_1 + m_2v_2}{m_1+m_2} = v_{\text{CM}} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_f = \Res{(\v{m1}*\v{v1}-\v{m2}*\v{v2})/(\v{m1}+\v{m2})}{m/s} \]
+    \item \textbf{Réponse :} $v_f = \mathbf{\Res{(\v{m1}*\v{v1}-\v{m2}*\v{v2})/(\v{m1}+\v{m2})}{m/s}}$ : les chariots accrochés se déplacent avec leur centre de masse, dont la vitesse n'a pas changé.
+\end{enumerate}
+\subsubsection*{Question c) Énergie perdue}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m_1$, $v_1$, $m_2$, $v_2$, $v_f$ ; variable recherchée : $K_i - K_f$
+    \item \textbf{Équations pertinentes :}
+    \[ K = \tfrac{1}{2}mv^2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ K_i - K_f = \tfrac{1}{2}m_1v_1^2 + \tfrac{1}{2}m_2v_2^2 - \tfrac{1}{2}(m_1+m_2)v_f^2 \]
+    \item \textbf{Résolution numérique :}
+    \[ K_i = \Res{\v{m1}*\v{v1}^2/2+\v{m2}*\v{v2}^2/2}{J} \qquad K_f = \Res{(\v{m1}*\v{v1}-\v{m2}*\v{v2})^2/(2*(\v{m1}+\v{m2}))}{J} \]
+    \item \textbf{Réponse :} $K_i - K_f = \mathbf{\Res{\v{m1}*\v{v1}^2/2+\v{m2}*\v{v2}^2/2-(\v{m1}*\v{v1}-\v{m2}*\v{v2})^2/(2*(\v{m1}+\v{m2}))}{J}}$.
+\end{enumerate}

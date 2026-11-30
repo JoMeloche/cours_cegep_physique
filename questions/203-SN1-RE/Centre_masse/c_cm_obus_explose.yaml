@@ -1,0 +1,15 @@
+title: Obus qui explose en vol
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Les forces de l''explosion sont intérieures. Seule la gravité agit de l''extérieur : $\vec a_{\text{CM}} = \vec g$ et le centre de masse continue la parabole.'
+choices:
+- Il tombe verticalement
+- Il continue sur la même parabole
+- Il s'arrête au point de l'explosion
+- Il suit la trajectoire du plus gros fragment

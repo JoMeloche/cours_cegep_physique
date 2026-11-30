@@ -1,0 +1,15 @@
+title: Ressort le plus rigide
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: '$k = F/\Delta x$ : pour la même force, l''allongement de A est 3 fois plus petit, donc A est 3 fois plus rigide.'
+choices:
+- $k_A = 3k_B$
+- $k_B = 3k_A$
+- $k_A = k_B$
+- $k_A = 9k_B$

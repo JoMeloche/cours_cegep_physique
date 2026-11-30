@@ -1,0 +1,16 @@
+title: Fond d'une casserole sur un rond de cuisinière
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  P: {type: integer, min: 800, max: 2500, step: 100, unit: W, label: Puissance transmise}
+  d: {type: integer, min: 14, max: 26, step: 2, unit: cm, si: 0.01, label: Diamètre du fond}
+  e: {type: decimal, min: 2.0, max: 6.0, step: 0.5, unit: mm, si: 0.001, label: Épaisseur du fond}
+solution:
+  mode: manual
+  parts:
+    a: {expr: pi*d**2/4, unit: m**2, label: Aire du fond}
+    b: {expr: P*e/(205*pi*d**2/4), unit: K, label: Écart de température (aluminium)}
+    c: {expr: P*e/(16*pi*d**2/4), unit: K, label: Écart de température (acier inoxydable)}

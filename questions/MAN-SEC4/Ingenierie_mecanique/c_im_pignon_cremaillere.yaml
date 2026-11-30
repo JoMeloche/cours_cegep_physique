@@ -1,0 +1,15 @@
+title: Système pignon-crémaillère
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'C''est un système de transformation du mouvement (réversible) : la rotation du pignon fait avancer la crémaillère en ligne droite.'
+choices:
+- Il transmet un mouvement de rotation à une autre roue
+- Il transforme un mouvement de rotation en mouvement de translation
+- Il transforme une translation en rotation seulement
+- Il guide une pièce en rotation

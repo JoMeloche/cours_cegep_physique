@@ -1,0 +1,15 @@
+title: Flux à travers les faces d'un cube
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  q: {type: decimal, min: 0.5, max: 9.5, step: 0.5, unit: nC, si: 1.0e-09, label: Charge au centre}
+  a: {type: integer, min: 5, max: 40, step: 5, unit: cm, si: 0.01, label: Arête du cube}
+solution:
+  mode: manual
+  parts:
+    a: {expr: q/8.854e-12, unit: N*m**2/C, label: Flux total}
+    b: {expr: q/8.854e-12/6, unit: N*m**2/C, label: Flux par face}
+    c: {expr: -q/8.854e-12, unit: N*m**2/C, label: Flux total avec la charge ajoutée}

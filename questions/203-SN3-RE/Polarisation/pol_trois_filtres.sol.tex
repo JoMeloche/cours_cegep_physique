@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Après le deuxième filtre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I_0 = \qty{\v{I0}}{W/m^2}$, $\theta_{12} = \ang{\v{th}}$ ; variable recherchée : $I_2$
+    \item \textbf{Équations pertinentes :}
+    \[ I_1 = \frac{I_0}{2} \qquad I_2 = I_1\cos^2\theta_{12} \]
+    \item \textbf{Isolation de la variable recherchée :} les équations sont déjà isolées.
+    \item \textbf{Résolution numérique :}
+    \[ I_2 = \frac{\num{\v{I0}}}{2}\cos^2(\ang{\v{th}}) = \Res{\v{I0}/2*cosd(\v{th})^2}{W/m^2} \]
+    \item \textbf{Réponse :} $I_2 = \mathbf{\Res{\v{I0}/2*cosd(\v{th})^2}{W/m^2}}$.
+\end{enumerate}
+\subsubsection*{Question b) Après le troisième filtre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I_2$, $\theta_{23} = \ang{90} - \ang{\v{th}} = \ang{\fpeval{90-\v{th}}}$ ; variable recherchée : $I_3$
+    \item \textbf{Équations pertinentes :}
+    \[ I_3 = I_2\cos^2\theta_{23} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ I_3 = \Val{\v{I0}/2*cosd(\v{th})^2}\cdot\cos^2(\ang{\fpeval{90-\v{th}}}) = \Res{\v{I0}/2*cosd(\v{th})^2*sind(\v{th})^2}{W/m^2} \]
+    \item \textbf{Réponse :} $I_3 = \mathbf{\Res{\v{I0}/2*cosd(\v{th})^2*sind(\v{th})^2}{W/m^2}}$.
+\end{enumerate}
+\subsubsection*{Question c) Intensité maximale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I_3(\theta) = \tfrac{I_0}{2}\cos^2\theta\sin^2\theta$ ; variable recherchée : $\theta_{\max}$ et $I_{3,\max}$
+    \item \textbf{Équations pertinentes :}
+    \[ \cos\theta\sin\theta = \tfrac{1}{2}\sin 2\theta \quad\Rightarrow\quad I_3 = \frac{I_0}{8}\sin^2 2\theta \]
+    \item \textbf{Isolation de la variable recherchée :} le maximum est atteint quand $\sin 2\theta = 1$, soit $\theta = \ang{45}$.
+    \item \textbf{Résolution numérique :}
+    \[ I_{3,\max} = \frac{\num{\v{I0}}}{8} = \Res{\v{I0}/8}{W/m^2} \]
+    \item \textbf{Réponse :} $\theta = \mathbf{\ang{45}}$ et $I_{3,\max} = \mathbf{\Res{\v{I0}/8}{W/m^2}}$.
+\end{enumerate}

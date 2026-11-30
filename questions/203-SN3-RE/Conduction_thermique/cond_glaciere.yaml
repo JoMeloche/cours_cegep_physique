@@ -1,0 +1,16 @@
+title: Glace qui fond dans une glacière
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  A: {type: decimal, min: 0.4, max: 1.2, step: 0.05, unit: m^2, label: Aire totale des parois}
+  e: {type: decimal, min: 1.5, max: 4.0, step: 0.5, unit: cm, si: 0.01, label: Épaisseur des parois}
+  Te: {type: integer, min: 20, max: 35, step: 1, unit: \celsius, label: Température extérieure}
+  t: {type: integer, min: 4, max: 24, step: 1, unit: h, si: 3600, label: Durée}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 0.033*A*Te/e, unit: W, label: Puissance qui entre}
+    b: {expr: 0.033*A*Te/e*t/3.33e5, unit: kg, label: Masse de glace fondue}

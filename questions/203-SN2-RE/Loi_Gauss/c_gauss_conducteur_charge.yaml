@@ -1,0 +1,15 @@
+title: Où se trouve la charge d'un conducteur
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Dans un conducteur à l''équilibre, $E = 0$ : une surface de Gauss juste sous la surface ne contient aucune charge nette. Toute la charge est à la surface.'
+choices:
+- Uniformément répartie dans tout le volume
+- Au centre de la sphère
+- Sur la surface extérieure
+- Moitié au centre, moitié à la surface

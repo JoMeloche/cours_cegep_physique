@@ -1,0 +1,15 @@
+title: Plaque dont on découpe un trou
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'On retire de la masse à droite : le centre de masse se déplace vers la gauche, du côté où il reste plus de matière.'
+choices:
+- Au centre du disque
+- Légèrement à droite du centre
+- Légèrement à gauche du centre
+- Au centre du trou

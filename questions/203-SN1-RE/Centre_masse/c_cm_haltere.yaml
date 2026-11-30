@@ -1,0 +1,15 @@
+title: Centre de masse d'un haltère inégal
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: '$x_{\text{CM}} = \dfrac{2\cdot 0 + 1\cdot L}{2 + 1} = L/3$ : le centre de masse est plus près de la masse la plus grande.'
+choices:
+- $L/3$
+- $L/2$
+- $2L/3$
+- $L/4$

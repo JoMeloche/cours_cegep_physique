@@ -1,0 +1,16 @@
+title: Balle lancée par un ressort vertical
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  k: {type: integer, min: 300, max: 1500, step: 50, unit: N/m, label: Constante du ressort}
+  x: {type: decimal, min: 3.0, max: 10.0, step: 0.5, unit: cm, label: Compression}
+  m: {type: integer, min: 20, max: 100, step: 5, unit: g, label: Masse de la balle}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 0.5*k*(x/100)**2, unit: J, label: Énergie élastique}
+    b: {expr: 0.5*k*(x/100)**2/(m/1000*9.8), unit: m, label: Hauteur atteinte}
+    c: {expr: sqrt(k*(x/100)**2/(m/1000)), unit: m/s, label: Vitesse de sortie}

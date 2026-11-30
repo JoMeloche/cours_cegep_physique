@@ -1,0 +1,15 @@
+title: Trajectoire d'un électron lancé perpendiculairement au champ
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'La force $q\vec E$ est constante et perpendiculaire à la vitesse initiale : c''est le même mouvement qu''un projectile (MRU + MRUA).'
+choices:
+- Une droite
+- Un arc de cercle
+- Une parabole
+- Une hélice

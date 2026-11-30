@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Poids}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{kg}$ ; variable recherchée : $F_g$
+    \item \textbf{Équations pertinentes :}
+    \[ F_g = mg \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F_g = \num{\v{m}}\times\num{9.8} = \qty{\fpeval{\v{m}*9.8}}{N} \]
+    \item \textbf{Réponse :} $F_g = $ \textbf{\qty{\fpeval{\v{m}*9.8}}{N}}.
+\end{enumerate}
+\subsubsection*{Question b) Tension de la corde}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} équilibre le long de la rampe : $T = F_{g\parallel}$ ; variable recherchée : $T$
+    \item \textbf{Équations pertinentes :}
+    \[ F_{g\parallel} = F_g\sin\theta \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ T = \num{\fpeval{\v{m}*9.8}}\times\sin\ang{\v{th}} = \Res{\v{m}*9.8*sind(\v{th})}{N} \]
+    \item \textbf{Réponse :} $T = $ \textbf{\Res{\v{m}*9.8*sind(\v{th})}{N}}.
+\end{enumerate}
+\subsubsection*{Question c) Force normale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} équilibre perpendiculairement à la rampe : $F_N = F_{g\perp}$ ; variable recherchée : $F_N$
+    \item \textbf{Équations pertinentes :}
+    \[ F_{g\perp} = F_g\cos\theta \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F_N = \num{\fpeval{\v{m}*9.8}}\times\cos\ang{\v{th}} = \Res{\v{m}*9.8*cosd(\v{th})}{N} \]
+    \item \textbf{Réponse :} $F_N = $ \textbf{\Res{\v{m}*9.8*cosd(\v{th})}{N}}.
+\end{enumerate}

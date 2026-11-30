@@ -1,0 +1,15 @@
+title: Énergie accumulée par la Terre à cause d'un déséquilibre
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  N: {type: decimal, min: 0.5, max: 1.5, step: 0.1, unit: W/m^2, label: Déséquilibre énergétique}
+  ans: {type: integer, min: 10, max: 50, step: 5, unit: ans, si: 31560000.0, label: Durée}
+solution:
+  mode: manual
+  parts:
+    a: {expr: N*4*pi*6.37e6**2, unit: W, label: Puissance accumulée}
+    b: {expr: N*4*pi*6.37e6**2*ans, unit: J, label: Énergie accumulée}
+    c: {expr: N*4*pi*6.37e6**2*3.156e7/6e20, unit: '', label: Rapport à la consommation mondiale}

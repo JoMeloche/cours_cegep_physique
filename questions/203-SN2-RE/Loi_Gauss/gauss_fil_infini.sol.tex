@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Charge intérieure}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\lambda = \ResSci{\vsi{lam}}{C/m}$, $L = \qty{\vsi{L}}{m}$ ; variable recherchée : $q_{\text{int}}$
+    \item \textbf{Équations pertinentes :}
+    \[ q_{\text{int}} = \lambda L \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ q_{\text{int}} = \ValSci{\vsi{lam}}\cdot\num{\vsi{L}} = \ResSci{\vsi{lam}*\vsi{L}}{C} \]
+    \item \textbf{Réponse :} $q_{\text{int}} = \mathbf{\ResSci{\vsi{lam}*\vsi{L}}{C}}$.
+\end{enumerate}
+\subsubsection*{Question b) Flux}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $q_{\text{int}}$ ; variable recherchée : $\Phi_E$
+    \item \textbf{Équations pertinentes :}
+    \[ \Phi_E = \frac{q_{\text{int}}}{\varepsilon_0} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Phi_E = \frac{\ValSci{\vsi{lam}*\vsi{L}}}{\num{8.854e-12}} = \Res{\vsi{lam}*\vsi{L}/8.854e-12}{N.m^2/C} \]
+    \item \textbf{Réponse :} $\Phi_E = \mathbf{\Res{\vsi{lam}*\vsi{L}/8.854e-12}{N.m^2/C}}$.
+\end{enumerate}
+\subsubsection*{Question c) Champ électrique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Phi_E$, $r = \qty{\vsi{r}}{m}$, $L$ ; variable recherchée : $E$
+    \item \textbf{Équations pertinentes :}
+    \[ \Phi_E = E\cdot 2\pi rL \quad\text{(aucun flux à travers les bases)} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ E = \frac{\lambda}{2\pi\varepsilon_0 r} \]
+    \item \textbf{Résolution numérique :}
+    \[ E = \frac{\ValSci{\vsi{lam}}}{2\pi\cdot\num{8.854e-12}\cdot\num{\vsi{r}}} = \Res{\vsi{lam}/(2*pi*8.854e-12*\vsi{r})}{N/C} \]
+    \item \textbf{Réponse :} $E = \mathbf{\Res{\vsi{lam}/(2*pi*8.854e-12*\vsi{r})}{N/C}}$, perpendiculaire au fil ; la longueur $L$ choisie se simplifie.
+\end{enumerate}

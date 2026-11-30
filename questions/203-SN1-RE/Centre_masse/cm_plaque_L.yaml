@@ -1,0 +1,18 @@
+title: Centre de masse d'une plaque en L
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+variables:
+  a: {type: integer, min: 30, max: 60, step: 2, unit: cm, label: Longueur de la base}
+  b: {type: integer, min: 30, max: 60, step: 2, unit: cm, label: Hauteur totale}
+  e: {type: integer, min: 6, max: 14, step: 2, unit: cm, label: Largeur des bras}
+constraints:
+- e < 0.4*a
+- e < 0.4*b
+solution:
+  mode: manual
+  parts:
+    x: {expr: (a*e*a/2 + (b-e)*e*e/2)/(a*e + (b-e)*e), unit: '', label: x_CM (cm)}
+    y: {expr: (a*e*e/2 + (b-e)*e*(e + (b-e)/2))/(a*e + (b-e)*e), unit: '', label: y_CM (cm)}

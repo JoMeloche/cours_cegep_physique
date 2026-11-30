@@ -1,0 +1,18 @@
+title: Train de deux engrenages
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  Z1: {type: integer, min: 10, max: 20, step: 1, unit: dents, label: Roue A (menante)}
+  Z2: {type: integer, min: 30, max: 60, step: 2, unit: dents, label: Roue B}
+  Z3: {type: integer, min: 10, max: 20, step: 1, unit: dents, label: Roue C (même axe que B)}
+  Z4: {type: integer, min: 30, max: 60, step: 2, unit: dents, label: Roue D}
+  n1: {type: integer, min: 1000, max: 6000, step: 250, unit: tr/min, label: Vitesse du moteur}
+solution:
+  mode: manual
+  parts:
+    a: {expr: n1*Z1/Z2, unit: tr/min, label: Vitesse de l'axe B-C}
+    b: {expr: n1*Z1/Z2*Z3/Z4, unit: tr/min, label: Vitesse de la roue D}
+    c: {expr: Z2*Z4/(Z1*Z3), unit: '', label: Facteur de réduction}

@@ -1,0 +1,15 @@
+title: Mécanisme de la conduction
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: La conduction se fait de proche en proche (vibrations, collisions, électrons libres) ; la convection déplace la matière et le rayonnement n'a pas besoin de milieu.
+choices:
+- Transfert d'énergie par le déplacement d'un fluide chaud
+- Transfert d'énergie par des ondes électromagnétiques
+- Transfert d'énergie par collisions entre particules voisines, sans déplacement global de matière
+- Transfert de température d'un objet à un autre

@@ -1,0 +1,16 @@
+title: Champ d'un long cylindre chargé
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  lam: {type: decimal, min: 0.5, max: 10.0, step: 0.5, unit: nC/m, si: 1.0e-09, label: Densité linéique de charge}
+  r: {type: integer, min: 2, max: 50, step: 1, unit: cm, si: 0.01, label: Distance à l'axe}
+  L: {type: integer, min: 10, max: 50, step: 5, unit: cm, si: 0.01, label: Longueur du cylindre de Gauss}
+solution:
+  mode: manual
+  parts:
+    a: {expr: lam*L, unit: C, label: Charge intérieure}
+    b: {expr: lam*L/8.854e-12, unit: N*m**2/C, label: Flux}
+    c: {expr: lam/(2*pi*8.854e-12*r), unit: N/C, label: Champ}

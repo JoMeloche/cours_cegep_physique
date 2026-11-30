@@ -1,0 +1,15 @@
+title: Flux d'une charge située hors de la surface
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Toute ligne de champ qui entre dans la surface en ressort : le flux net ne dépend que de la charge intérieure, ici nulle.'
+choices:
+- $q/\varepsilon_0$
+- Zéro
+- $-q/\varepsilon_0$
+- Il dépend de la distance entre la charge et la surface

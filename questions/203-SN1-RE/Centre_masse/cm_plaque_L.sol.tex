@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Abscisse du centre de masse}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} Rectangle 1 (base) : $\v{a}\times\v{e}$, centre $(\Val{\v{a}/2}\,;\Val{\v{e}/2})$ ; rectangle 2 (bras, au-dessus de la base) : $\v{e}\times\Val{\v{b}-\v{e}}$, centre $(\Val{\v{e}/2}\,;\Val{\v{e}+(\v{b}-\v{e})/2})$ (en cm) ; variable recherchée : $x_{\text{CM}}$
+    \item \textbf{Équations pertinentes :}
+    \[ x_{\text{CM}} = \frac{A_1x_1 + A_2x_2}{A_1 + A_2} \]
+    \item \textbf{Isolation de la variable recherchée :} la plaque est uniforme, donc chaque masse est proportionnelle à l'aire : $A_1 = \Val{\v{a}*\v{e}}$, $A_2 = \Val{(\v{b}-\v{e})*\v{e}}$ (cm²).
+    \item \textbf{Résolution numérique :}
+    \[ x_{\text{CM}} = \frac{\Val{\v{a}*\v{e}}\cdot\Val{\v{a}/2} + \Val{(\v{b}-\v{e})*\v{e}}\cdot\Val{\v{e}/2}}{\Val{\v{a}*\v{e}+(\v{b}-\v{e})*\v{e}}} = \Res{(\v{a}*\v{e}*\v{a}/2+(\v{b}-\v{e})*\v{e}*\v{e}/2)/(\v{a}*\v{e}+(\v{b}-\v{e})*\v{e})}{cm} \]
+    \item \textbf{Réponse :} $x_{\text{CM}} = \mathbf{\Res{(\v{a}*\v{e}*\v{a}/2+(\v{b}-\v{e})*\v{e}*\v{e}/2)/(\v{a}*\v{e}+(\v{b}-\v{e})*\v{e})}{cm}}$.
+\end{enumerate}
+\subsubsection*{Question b) Ordonnée du centre de masse}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} mêmes aires et centres ; variable recherchée : $y_{\text{CM}}$
+    \item \textbf{Équations pertinentes :}
+    \[ y_{\text{CM}} = \frac{A_1y_1 + A_2y_2}{A_1 + A_2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ y_{\text{CM}} = \frac{\Val{\v{a}*\v{e}}\cdot\Val{\v{e}/2} + \Val{(\v{b}-\v{e})*\v{e}}\cdot\Val{\v{e}+(\v{b}-\v{e})/2}}{\Val{\v{a}*\v{e}+(\v{b}-\v{e})*\v{e}}} = \Res{(\v{a}*\v{e}*\v{e}/2+(\v{b}-\v{e})*\v{e}*(\v{e}+(\v{b}-\v{e})/2))/(\v{a}*\v{e}+(\v{b}-\v{e})*\v{e})}{cm} \]
+    \item \textbf{Réponse :} $y_{\text{CM}} = \mathbf{\Res{(\v{a}*\v{e}*\v{e}/2+(\v{b}-\v{e})*\v{e}*(\v{e}+(\v{b}-\v{e})/2))/(\v{a}*\v{e}+(\v{b}-\v{e})*\v{e})}{cm}}$.
+\end{enumerate}
+\subsubsection*{Question c) Position par rapport à la plaque}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $x_{\text{CM}}$, $y_{\text{CM}}$, $e = \qty{\v{e}}{cm}$
+    \item \textbf{Équations pertinentes :}
+    \[ \text{point sur la plaque} \iff x \le e \text{ ou } y \le e \]
+    \item \textbf{Isolation de la variable recherchée :} on compare les deux coordonnées à la largeur des bras.
+    \item \textbf{Résolution numérique :}
+    \[ x_{\text{CM}} = \Res{(\v{a}*\v{e}*\v{a}/2+(\v{b}-\v{e})*\v{e}*\v{e}/2)/(\v{a}*\v{e}+(\v{b}-\v{e})*\v{e})}{cm} \qquad y_{\text{CM}} = \Res{(\v{a}*\v{e}*\v{e}/2+(\v{b}-\v{e})*\v{e}*(\v{e}+(\v{b}-\v{e})/2))/(\v{a}*\v{e}+(\v{b}-\v{e})*\v{e})}{cm} \qquad e = \qty{\v{e}}{cm} \]
+    \item \textbf{Réponse :} Les deux coordonnées sont plus grandes que $e$ : le centre de masse se trouve \textbf{hors de la plaque}, dans le coin vide de l'équerre.
+\end{enumerate}

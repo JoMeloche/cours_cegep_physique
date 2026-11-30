@@ -1,0 +1,15 @@
+title: Fonction d'un rail
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Les rails dirigent le mouvement du tiroir en ligne droite : c''est un guidage en translation.'
+choices:
+- Une liaison complète
+- Un guidage en translation
+- Un guidage en rotation
+- Une étanchéité

@@ -1,0 +1,15 @@
+title: Charge au centre d'une coquille conductrice
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Le champ est nul dans le métal : une surface de Gauss dans le métal doit enfermer une charge nulle, donc $-q$ sur la surface intérieure (et $+q$ sur la surface extérieure, la coquille restant neutre).'
+choices:
+- $+q$
+- $-q$
+- Aucune
+- $-q/2$

@@ -1,0 +1,15 @@
+title: Effet des aérosols volcaniques
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Les aérosols augmentent l''albédo planétaire : moins d''énergie solaire est absorbée, d''où un refroidissement temporaire (ex. Pinatubo, 1991).'
+choices:
+- Un forçage positif, car ils absorbent l'infrarouge
+- Un forçage négatif, car ils réfléchissent une partie du rayonnement solaire
+- Aucun effet, car ils sont au-dessus des nuages
+- Un forçage positif, car ils diminuent l'albédo

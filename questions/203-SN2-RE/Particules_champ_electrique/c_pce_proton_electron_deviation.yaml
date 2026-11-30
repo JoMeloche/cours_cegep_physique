@@ -1,0 +1,15 @@
+title: Déviation d'un proton et d'un électron
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: Les forces sont égales en grandeur et opposées, mais $a = eE/m$ est environ 1836 fois plus grande pour l'électron.
+choices:
+- Elles sont identiques
+- Elles sont de sens opposés et celle de l'électron est beaucoup plus grande
+- Elles sont de même sens et celle du proton est plus grande
+- Elles sont de sens opposés et de même grandeur

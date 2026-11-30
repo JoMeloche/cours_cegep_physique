@@ -1,0 +1,20 @@
+title: 'Forçage net : CO2, méthane et aérosols'
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+variables:
+  C1: {type: integer, min: 380, max: 560, step: 10, unit: ppm, label: Concentration de CO2}
+  Fm: {type: decimal, min: 0.3, max: 0.7, step: 0.05, unit: W/m^2, label: Forçage du méthane}
+  Fa: {type: decimal, min: 0.5, max: 1.4, step: 0.1, unit: W/m^2, label: Forçage des aérosols (valeur absolue)}
+  lam: {type: decimal, min: 0.6, max: 1.1, step: 0.05, unit: K/(W/m^2), label: Sensibilité climatique}
+constraints:
+- 5.35*log(C1/280) + Fm - Fa > 0.3
+solution:
+  mode: manual
+  parts:
+    a: {expr: 5.35*log(C1/280), unit: W/m**2, label: Forçage du CO2}
+    b: {expr: 5.35*log(C1/280) + Fm - Fa, unit: W/m**2, label: Forçage net}
+    c: {expr: lam*(5.35*log(C1/280) + Fm - Fa), unit: K, label: Réchauffement d'équilibre}
+    d: {expr: lam*Fa, unit: K, label: Réchauffement masqué par les aérosols}

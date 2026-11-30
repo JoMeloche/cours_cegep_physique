@@ -1,0 +1,17 @@
+title: Déplacement d'une crémaillère
+type: developpement
+points: 20
+time_min: 8
+difficulty: 1
+figures: []
+variables:
+  Z: {type: integer, min: 12, max: 40, step: 2, unit: dents, label: Dents du pignon}
+  p: {type: decimal, min: 3.0, max: 8.0, step: 0.5, unit: mm, label: Pas des dents}
+  t: {type: decimal, min: 0.5, max: 5.0, step: 0.5, unit: tours, label: Nombre de tours}
+  n: {type: integer, min: 10, max: 120, step: 10, unit: tr/min, label: Vitesse du pignon}
+solution:
+  mode: manual
+  parts:
+    a: {expr: Z*p, unit: mm, label: Avance par tour}
+    b: {expr: Z*p*t, unit: mm, label: Déplacement}
+    c: {expr: Z*p*n/60, unit: mm/s, label: Vitesse de la crémaillère}

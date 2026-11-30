@@ -1,0 +1,15 @@
+title: Ce que prouve la polarisation
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Polariser, c''est choisir une direction d''oscillation perpendiculaire à la propagation : seules les ondes transversales en ont une.'
+choices:
+- Parce que la lumière est une onde transversale et le son une onde longitudinale
+- Parce que la lumière va beaucoup plus vite que le son
+- Parce que le son a une longueur d'onde trop grande
+- Parce que la lumière peut se propager dans le vide

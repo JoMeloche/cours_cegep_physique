@@ -1,0 +1,15 @@
+title: Vitesse d'une planète sur une orbite elliptique
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'La force gravitationnelle est dirigée vers l''étoile : son moment de force par rapport à l''étoile est nul et $L = mvr_\perp$ reste constant. Si $r$ diminue, $v$ augmente.'
+choices:
+- Parce que la force gravitationnelle exerce un moment de force qui l'accélère
+- Parce que son moment cinétique par rapport à l'étoile est conservé
+- Parce que son énergie cinétique est conservée
+- Parce que sa quantité de mouvement est conservée

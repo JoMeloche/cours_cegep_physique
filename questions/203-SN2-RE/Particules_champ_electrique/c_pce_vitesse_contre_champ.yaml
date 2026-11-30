@@ -1,0 +1,15 @@
+title: Électron lancé dans le sens du champ
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'La force sur une charge négative est opposée à $\vec E$ : elle s''oppose ici à la vitesse.'
+choices:
+- Il accélère
+- Il ralentit, s'arrête puis revient
+- Il garde une vitesse constante
+- Il dévie à angle droit

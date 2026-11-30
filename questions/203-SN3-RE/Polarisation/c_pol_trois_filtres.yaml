@@ -1,0 +1,15 @@
+title: Troisième filtre entre deux filtres croisés
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$I = \tfrac{I_0}{2}\cos^2 45^\circ\cos^2 45^\circ = I_0/8$ : le filtre du milieu change la direction de polarisation.'
+choices:
+- Toujours aucune lumière
+- De la lumière, avec $1/8$ de l'intensité naturelle incidente
+- De la lumière, avec $1/2$ de l'intensité naturelle incidente
+- De la lumière, avec $1/4$ de l'intensité naturelle incidente

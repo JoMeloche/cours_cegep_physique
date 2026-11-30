@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Forçage radiatif}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $C = \qty{\v{C1}}{ppm}$, $C_0 = \qty{280}{ppm}$ ; variable recherchée : $\Delta F$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta F = 5{,}35\,\ln\frac{C}{C_0} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta F = 5{,}35\,\ln\frac{\num{\v{C1}}}{280} = \Res{5.35*ln(\v{C1}/280)}{W/m^2} \]
+    \item \textbf{Réponse :} $\Delta F = \mathbf{\Res{5.35*ln(\v{C1}/280)}{W/m^2}}$.
+\end{enumerate}
+\subsubsection*{Question b) Hausse de température}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta F$, $\lambda = \num{\v{lam}}$ ; variable recherchée : $\Delta T$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta T = \lambda\,\Delta F \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta T = \num{\v{lam}}\cdot\Val{5.35*ln(\v{C1}/280)} = \Res{\v{lam}*5.35*ln(\v{C1}/280)}{K} \]
+    \item \textbf{Réponse :} $\Delta T = \mathbf{\Res{\v{lam}*5.35*ln(\v{C1}/280)}{K}}$.
+\end{enumerate}
+\subsubsection*{Question c) Doublement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $C/C_0 = 2$ ; variable recherchée : $\Delta T_{2\times}$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta T_{2\times} = \lambda\cdot 5{,}35\,\ln 2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta T_{2\times} = \num{\v{lam}}\cdot 5{,}35\cdot\ln 2 = \Res{\v{lam}*5.35*ln(2)}{K} \]
+    \item \textbf{Réponse :} $\Delta T_{2\times} = \mathbf{\Res{\v{lam}*5.35*ln(2)}{K}}$, pour un forçage de \Res{5.35*ln(2)}{W/m^2}.
+\end{enumerate}

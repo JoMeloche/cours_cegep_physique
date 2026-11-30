@@ -1,0 +1,15 @@
+title: Vitesse du centre de masse de deux patineurs
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: $M\vec v_{\text{CM}} = \sum m_i\vec v_i = \vec p_{\text{tot}}$, qui est conservée et nulle. Le centre de masse reste au repos.
+choices:
+- Elle est dirigée vers le patineur le plus léger
+- Elle est dirigée vers le patineur le plus lourd
+- Elle est nulle
+- Elle dépend de la force de la poussée

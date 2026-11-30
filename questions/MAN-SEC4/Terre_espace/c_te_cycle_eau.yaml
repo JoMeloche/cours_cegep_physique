@@ -1,0 +1,15 @@
+title: Moteur du cycle de l'eau
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: Le rayonnement solaire réchauffe l'eau de surface et fournit l'énergie nécessaire à l'évaporation ; la gravité ramène l'eau vers le sol (précipitations, ruissellement).
+choices:
+- La chaleur interne de la Terre
+- L'énergie solaire
+- L'énergie des marées
+- La gravité

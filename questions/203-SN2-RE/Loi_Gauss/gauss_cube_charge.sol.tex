@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Flux total}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $q_{\text{int}} = \ResSci{\vsi{q}}{C}$ ; variable recherchée : $\Phi_E$
+    \item \textbf{Équations pertinentes :}
+    \[ \Phi_E = \frac{q_{\text{int}}}{\varepsilon_0} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Phi_E = \frac{\ValSci{\vsi{q}}}{\num{8.854e-12}} = \Res{\vsi{q}/8.854e-12}{N.m^2/C} \]
+    \item \textbf{Réponse :} $\Phi_E = \mathbf{\Res{\vsi{q}/8.854e-12}{N.m^2/C}}$ ; la taille du cube n'intervient pas.
+\end{enumerate}
+\subsubsection*{Question b) Flux par face}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Phi_E$ ; six faces identiques par symétrie ; variable recherchée : $\Phi_{\text{face}}$
+    \item \textbf{Équations pertinentes :}
+    \[ \Phi_{\text{face}} = \frac{\Phi_E}{6} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Phi_{\text{face}} = \frac{\Val{\vsi{q}/8.854e-12}}{6} = \Res{\vsi{q}/8.854e-12/6}{N.m^2/C} \]
+    \item \textbf{Réponse :} $\Phi_{\text{face}} = \mathbf{\Res{\vsi{q}/8.854e-12/6}{N.m^2/C}}$.
+\end{enumerate}
+\subsubsection*{Question c) Flux avec les nouvelles charges}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $q_{\text{int}} = \qty{\v{q}}{nC} - \qty{\fpeval{2*\v{q}}}{nC} = \qty{-\v{q}}{nC}$ ; la charge extérieure ne compte pas ; variable recherchée : $\Phi_E'$
+    \item \textbf{Équations pertinentes :}
+    \[ \Phi_E' = \frac{q_{\text{int}}}{\varepsilon_0} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Phi_E' = \frac{\ValSci{-\vsi{q}}}{\num{8.854e-12}} = \Res{-\vsi{q}/8.854e-12}{N.m^2/C} \]
+    \item \textbf{Réponse :} $\Phi_E' = \mathbf{\Res{-\vsi{q}/8.854e-12}{N.m^2/C}}$ (flux net entrant).
+\end{enumerate}

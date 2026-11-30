@@ -6,6 +6,16 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté / Added
+- **Banque de questions alignée sur les programmes ministériels** : 11 nouvelles sections, 12 questions chacune
+  (6 conceptuelles, 6 à développement avec valeurs aléatoires et solution en cinq étapes), 132 questions en tout.
+  - 203-SN1-RE (devis 200.B1, compétence 0P01) : Moment cinétique, Centre de masse.
+  - 203-SN2-RE (0P02) : Particules chargées dans un champ électrique, Loi de Gauss.
+  - 203-SN3-RE (0P03) : Polarisation, Conduction thermique, Forçage radiatif.
+  - MAN-SEC4 (PFEQ ST/STE) : Terre et espace, Ingénierie mécanique.
+  - MAN-SEC5 (PFEQ Physique) : Loi de Hooke, Plan incliné.
+  New sections from the ministry programs, 132 questions.
+
 ## [2.1.1] - 2026-11-29
 
 ### Ajouté / Added

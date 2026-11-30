@@ -1,0 +1,15 @@
+title: Moment cinétique d'une particule en ligne droite
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$L = mvr_\perp$, où $r_\perp$ est la distance entre $O$ et la droite de la trajectoire : $m$, $v$ et $r_\perp$ sont constants.'
+choices:
+- Il est nul, car la rondelle ne tourne pas
+- Il est non nul et constant
+- Il augmente quand la rondelle s'approche de $O$
+- Il change de signe quand la rondelle passe devant $O$

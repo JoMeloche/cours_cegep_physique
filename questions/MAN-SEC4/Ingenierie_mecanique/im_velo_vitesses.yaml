@@ -1,0 +1,17 @@
+title: Vitesse d'un vélo selon les roues dentées
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  Z1: {type: integer, min: 34, max: 52, step: 2, unit: dents, label: Dents du plateau}
+  Z2: {type: integer, min: 11, max: 28, step: 1, unit: dents, label: Dents du pignon}
+  n: {type: integer, min: 50, max: 100, step: 5, unit: tr/min, label: Cadence de pédalage}
+  D: {type: integer, min: 60, max: 70, step: 1, unit: cm, label: Diamètre de la roue}
+solution:
+  mode: manual
+  parts:
+    a: {expr: n*Z1/Z2, unit: tr/min, label: Vitesse de la roue arrière}
+    b: {expr: pi*D/100, unit: m, label: Distance par tour de roue}
+    c: {expr: n*Z1/Z2*pi*D/100*60/1000, unit: km/h, label: Vitesse du vélo}

@@ -1,0 +1,16 @@
+title: Puissance d'une éolienne
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  D: {type: integer, min: 40, max: 120, step: 5, unit: m, label: Diamètre du rotor}
+  v: {type: decimal, min: 6.0, max: 12.0, step: 0.5, unit: m/s, label: Vitesse du vent}
+  eta: {type: integer, min: 30, max: 45, step: 1, unit: '%', label: Rendement}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 0.5*1.2*pi*(D/2)**2*v**3, unit: W, label: Puissance du vent}
+    b: {expr: 0.5*1.2*pi*(D/2)**2*v**3*eta/100, unit: W, label: Puissance électrique}
+    c: {expr: 0.5*1.2*pi*(D/2)**2*v**3*eta/100*24/1000, unit: kWh, label: Énergie en 24 h}

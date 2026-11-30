@@ -1,0 +1,15 @@
+title: Tourner la polarisation avec plusieurs filtres
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  N: {type: integer, min: 3, max: 9, step: 1, unit: '', label: Nombre de filtres}
+  I0: {type: integer, min: 100, max: 500, step: 20, unit: W/m^2, label: Intensité incidente}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 90/N, unit: °, label: Angle entre deux filtres}
+    b: {expr: I0*cos(rad(90/N))**(2*N), unit: W/m**2, label: Intensité finale}
+    c: {expr: cos(rad(90/N))**(2*N), unit: '', label: Fraction transmise}

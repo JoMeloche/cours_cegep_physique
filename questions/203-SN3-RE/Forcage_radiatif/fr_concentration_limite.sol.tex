@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Forçage maximal}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta T = \qty{\v{dT}}{K}$, $\lambda = \num{\v{lam}}$ ; variable recherchée : $\Delta F$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta T = \lambda\,\Delta F \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \Delta F = \frac{\Delta T}{\lambda} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta F = \frac{\num{\v{dT}}}{\num{\v{lam}}} = \Res{\v{dT}/\v{lam}}{W/m^2} \]
+    \item \textbf{Réponse :} $\Delta F = \mathbf{\Res{\v{dT}/\v{lam}}{W/m^2}}$.
+\end{enumerate}
+\subsubsection*{Question b) Concentration maximale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta F$, $C_0 = \qty{280}{ppm}$ ; variable recherchée : $C$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta F = 5{,}35\,\ln\frac{C}{C_0} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ C = C_0\,e^{\Delta F/5{,}35} \]
+    \item \textbf{Résolution numérique :}
+    \[ C = 280\cdot e^{\Val{\v{dT}/\v{lam}}/5{,}35} = \Res{280*exp(\v{dT}/\v{lam}/5.35)}{ppm} \]
+    \item \textbf{Réponse :} $C = \mathbf{\Res{280*exp(\v{dT}/\v{lam}/5.35)}{ppm}}$.
+\end{enumerate}
+\subsubsection*{Question c) Comparaison}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $C_{\max} = \Res{280*exp(\v{dT}/\v{lam}/5.35)}{ppm}$, $C_{\text{actuelle}} \approx \qty{420}{ppm}$
+    \item \textbf{Équations pertinentes :}
+    \[ C_{\max} - C_{\text{actuelle}} \]
+    \item \textbf{Isolation de la variable recherchée :} on compare les deux valeurs.
+    \item \textbf{Résolution numérique :}
+    \[ C_{\max} - 420 = \Res{280*exp(\v{dT}/\v{lam}/5.35)-420}{ppm} \]
+    \item \textbf{Réponse :} Un résultat positif indique la marge restante ; un résultat négatif signifie que la cible est déjà dépassée à l'équilibre. (Les autres gaz à effet de serre et les aérosols modifient ce bilan.)
+\end{enumerate}
