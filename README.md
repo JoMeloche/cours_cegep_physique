@@ -78,7 +78,7 @@ plan de cours, ses labos, ses quiz, ses examens et sa banque de questions. Le me
 | 🔢 **Numéro de tirage** | Le numéro qui décide des questions et des valeurs est affiché en gros et s'explique simplement : même numéro, même examen. Il est imprimé sur le solutionnaire ; **Refaire** (Examens produits) rouvre un examen avec son numéro et tous ses réglages. |
 | 🔑 **Clé de correction** | Une page avec les réponses finales (unités, chiffres significatifs) et les lettres des choix de réponse, toutes les versions côte à côte. |
 | 🧾 **Barème par partie** | Points par sous-question (a, b, c…) avec critères de correction, imprimés sous la question, dans le solutionnaire et la clé. |
-| 🔁 **Examen de reprise** | Une version qui n'utilise aucune question de l'examen régulier de la session (`…_reprise.pdf`). |
+| 🔁 **Examen de reprise** | Une version qui n'utilise aucune question de l'examen régulier de la session (`…_reprise.pdf`). Choisissez les élèves qui la font : les questions que chacun a déjà eues dans le cours sont aussi écartées. |
 | 📄 **Aide-mémoire** | Feuille de formules LaTeX par cours ou par examen, à la fin de chaque copie ; aide-mémoires fournis pour SN1, SN2 et SN3 (`formulas/`). |
 | 🖨️ **Prêt à imprimer** | Pied de page sur chaque page (cours, examen, version, « Page 3 de 7 ») et un seul PDF d'impression avec les versions en alternance ; en recto verso, chaque copie commence sur une nouvelle feuille. |
 | ♿ **Copies adaptées** | Même version avec temps supplémentaire, texte plus gros, police sans empattement, interligne ou une question par page. |
@@ -193,7 +193,7 @@ session. Une **grille d'évaluation** (critères et points) s'imprime avec le la
 - **Saisie des notes** : pour chaque examen produit (et sa reprise) ou laboratoire, une grille par partie de question
   ou par critère, avec le groupe, le professeur et la version de chaque étudiant. Collez le tableau depuis Excel ou un
   CSV ; les copies confirmées dans la Correction assistée s'ajoutent toutes seules et restent si la correction est
-  supprimée.
+  supprimée. **Exporter pour Omnivox** donne un CSV (No de DA, Nom, Prénom, Groupe, Note) à importer dans Léa.
 - **Statistiques** : moyenne, médiane, écart type et taux de réussite par professeur, session, cours, groupe et
   évaluation ; répartition des notes ; évolution d'une session à l'autre ; écart entre les versions d'un examen ;
   fidélité (α de Cronbach) ; réussite et discrimination de chaque question de la banque et de chacune de ses parties ;

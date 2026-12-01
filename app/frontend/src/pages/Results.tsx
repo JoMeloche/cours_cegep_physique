@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { ArrowLeft, BarChart3, Bot, ClipboardList, ClipboardPaste, Download, FileText, FlaskConical, Loader2, Plus, Save, Trash2, Users } from 'lucide-react'
+import { ArrowLeft, BarChart3, Bot, ClipboardList, ClipboardPaste, Download, FileText, FlaskConical, Loader2, Plus, Save, Trash2, Upload, Users } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
@@ -10,7 +10,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { Field, Input, Textarea } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Segmented, Switch } from '@/components/ui/switch'
-import { fr, notesCsvUrl, pct, results, type ResultSet, type SetSummary, type Sources, type StudentRow } from '@/lib/results'
+import { fr, notesCsvUrl, omnivoxCsvUrl, omnivoxPreview, pct, results, type OmnivoxOptions, type OmnivoxPreview, type ResultSet, type SetSummary, type Sources, type StudentRow } from '@/lib/results'
 import { cn } from '@/lib/utils'
 
 export default function Results() {
@@ -110,7 +110,7 @@ function NewSet() {
 
 /* ------------------------------------------------------------------ the grid */
 const ALL = '__'
-const newRow = (): StudentRow => ({ id: `n${Math.random().toString(36).slice(2, 10)}`, name: '', group: '', teacher: '', version: null, absent: false, scores: {}, source: 'manuel' })
+const newRow = (): StudentRow => ({ id: `n${Math.random().toString(36).slice(2, 10)}`, name: '', da: '', group: '', teacher: '', version: null, absent: false, scores: {}, source: 'manuel' })
 const num = (s: string) => { const x = Number(s.replace(',', '.').trim()); return s.trim() === '' || !Number.isFinite(x) ? null : x }
 
 function SetEditor({ id }: { id: string }) {
@@ -122,6 +122,7 @@ function SetEditor({ id }: { id: string }) {
   const [saving, setSaving] = useState(false)
   const [paste, setPaste] = useState(false)
   const [teamOpen, setTeamOpen] = useState(false)
+  const [omnivoxOpen, setOmnivoxOpen] = useState(false)
   const [confirmEl, confirm] = useConfirm()
   const apply = useCallback((r: ResultSet) => { setRs(r); setRows(r.students); setGroups(r.groups); setDirty(false) }, [])
   useEffect(() => { results.get(id).then(apply).catch((e) => toast.error(e.message)) }, [id, apply])
@@ -203,6 +204,7 @@ function SetEditor({ id }: { id: string }) {
             action={<div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => setTeamOpen(true)}><Users className="h-4 w-4" />Groupes et professeurs</Button>
               <Button size="sm" variant="outline" onClick={() => setPaste(true)} disabled={dirty} title={dirty ? 'Enregistrez d’abord' : undefined}><ClipboardPaste className="h-4 w-4" />Coller depuis Excel</Button>
+              <Button size="sm" variant="outline" onClick={() => setOmnivoxOpen(true)} disabled={dirty} title={dirty ? 'Enregistrez d’abord' : 'Fichier à importer dans Léa (Omnivox)'}><Upload className="h-4 w-4" />Exporter pour Omnivox</Button>
               <a href={notesCsvUrl(rs.id)}><Button size="sm" variant="ghost"><Download className="h-4 w-4" />Gabarit / export CSV</Button></a>
             </div>} />
           <div className="overflow-x-auto">
@@ -210,6 +212,7 @@ function SetEditor({ id }: { id: string }) {
               <thead className="bg-muted/50 text-xs text-muted-foreground">
                 <tr>
                   <th className="sticky left-0 z-[1] bg-muted px-3 py-2 text-left font-medium">Étudiant</th>
+                  <th className="px-2 py-2 text-left font-medium" title="Numéro de demande d'admission (matricule) : c'est lui qui relie la note à l'étudiant dans Omnivox">No de DA</th>
                   <th className="px-2 py-2 text-left font-medium">Groupe</th>
                   <th className="px-2 py-2 text-left font-medium">Professeur</th>
                   {rs.kind === 'exam' && versions.length > 1 && <th className="px-2 py-2 text-left font-medium">Version</th>}
@@ -234,6 +237,9 @@ function SetEditor({ id }: { id: string }) {
                           {r.source.startsWith('correction') && <span title={`Correction assistée${r.job ? ` : ${r.job}` : ''}`}><Bot className="h-3.5 w-3.5 shrink-0 text-primary" /></span>}
                           <Input value={r.name} onChange={(e) => edit(i, { name: e.target.value })} className="h-8 w-48" aria-label="Nom de l'étudiant" placeholder="Nom" />
                         </div>
+                      </td>
+                      <td className="px-1 py-1">
+                        <Input value={r.da ?? ''} onChange={(e) => edit(i, { da: e.target.value })} className="h-8 w-24 tabular-nums" inputMode="numeric" aria-label={`No de DA ${r.name}`} />
                       </td>
                       <td className="px-1 py-1">
                         <Input value={r.group} onChange={(e) => edit(i, { group: e.target.value })} className="h-8 w-16" list="rs-groups" aria-label="Groupe" />
@@ -285,6 +291,7 @@ function SetEditor({ id }: { id: string }) {
         {rs.kind === 'exam' && <KeyCard rs={rs} versions={versions} />}
       </div>
       <PasteDialog open={paste} onOpenChange={setPaste} rs={rs} onDone={apply} />
+      <OmnivoxDialog open={omnivoxOpen} onOpenChange={setOmnivoxOpen} rs={rs} />
       <TeamDialog open={teamOpen} onOpenChange={setTeamOpen} groups={groups} teachers={teacherOptions}
         onChange={(g) => { setGroups(g); setDirty(true) }} />
     </div>
@@ -323,7 +330,7 @@ function PasteDialog({ open, onOpenChange, rs, onDone }: { open: boolean; onOpen
   const [text, setText] = useState('')
   const [replace, setReplace] = useState(false)
   const [busy, setBusy] = useState(false)
-  const head = ['Étudiant', 'Groupe', ...(rs.kind === 'exam' ? ['Version'] : []), ...rs.columns.slice(0, 4).map((c) => c.short), rs.columns.length > 4 ? '…' : ''].filter(Boolean).join('  ')
+  const head = ['Étudiant', 'No de DA', 'Groupe', ...(rs.kind === 'exam' ? ['Version'] : []), ...rs.columns.slice(0, 4).map((c) => c.short), rs.columns.length > 4 ? '…' : ''].filter(Boolean).join('  ')
   const go = async () => {
     setBusy(true)
     try {
@@ -352,6 +359,81 @@ function PasteDialog({ open, onOpenChange, rs, onDone }: { open: boolean; onOpen
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>Annuler</Button>
           <Button onClick={go} disabled={busy || !text.trim()}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ClipboardPaste className="h-4 w-4" />}Importer</Button>
+        </div>
+      </div>
+    </Dialog>
+  )
+}
+
+const SCALES: { value: OmnivoxOptions['scale']; label: string }[] = [
+  { value: 'pct', label: 'En pourcentage (sur 100)' },
+  { value: 'points', label: "En points (sur le total de l'examen)" },
+  { value: 'sur20', label: 'Sur 20' },
+  { value: 'sur10', label: 'Sur 10' },
+]
+const OMNIVOX_KEY = 'examgen.omnivox'
+
+function OmnivoxDialog({ open, onOpenChange, rs }: { open: boolean; onOpenChange: (v: boolean) => void; rs: ResultSet }) {
+  const [o, setO] = useState<OmnivoxOptions>(() => {
+    const d: OmnivoxOptions = { scale: 'pct', group: '', decimals: 1, absent: '' }
+    try { return { ...d, ...JSON.parse(localStorage.getItem(OMNIVOX_KEY) || '{}'), group: '' } } catch { return d }
+  })
+  const [prev, setPrev] = useState<OmnivoxPreview | null>(null)
+  useEffect(() => {
+    if (!open) return
+    try { localStorage.setItem(OMNIVOX_KEY, JSON.stringify({ ...o, group: '' })) } catch { /* private mode */ }
+    omnivoxPreview(rs.id, o).then(setPrev).catch((e) => toast.error(e.message))
+  }, [open, rs.id, o])
+  const set = (p: Partial<OmnivoxOptions>) => setO((x) => ({ ...x, ...p }))
+  const max = prev?.rows.find((r) => r.max)?.max
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} title="Exporter pour Omnivox" className="max-w-2xl"
+      description="Un fichier CSV (No de DA, Nom, Prénom, Groupe, Note) à importer dans l'évaluation correspondante de Léa. Léa relie chaque note à l'étudiant par son numéro de DA.">
+      <div className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Note exportée" hint={o.scale === 'points' && max ? <>Dans Léa, l'évaluation doit être notée sur <b>{fr(max, 2)}</b>.</> : o.scale === 'pct' ? "Dans Léa, l'évaluation est notée sur 100." : undefined}>
+            <Select value={o.scale} onChange={(v) => set({ scale: v as OmnivoxOptions['scale'] })} options={SCALES} aria-label="Note exportée" />
+          </Field>
+          <Field label="Groupe" hint="Léa a une liste par groupe : un fichier par groupe est plus simple à importer.">
+            <Select value={o.group || ALL} onChange={(v) => set({ group: v === ALL ? '' : v })} aria-label="Groupe"
+              options={[{ value: ALL, label: 'Tous les groupes' }, ...(prev?.groups ?? []).map((g) => ({ value: g, label: `Groupe ${g}` }))]} />
+          </Field>
+          <Field label="Décimales">
+            <Segmented value={String(o.decimals)} onChange={(v) => set({ decimals: Number(v) })} options={['0', '1', '2'].map((v) => ({ value: v, label: v }))} />
+          </Field>
+          <Field label="Étudiant absent" hint="Laissé vide, la note reste à saisir dans Léa.">
+            <Segmented value={o.absent ? 'ABS' : ''} onChange={(v) => set({ absent: v })} options={[{ value: '', label: 'Case vide' }, { value: 'ABS', label: '« ABS »' }]} />
+          </Field>
+        </div>
+        {!!prev?.missing_da.length && (
+          <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm">
+            {prev.missing_da.length} étudiant{prev.missing_da.length > 1 ? 's n’ont' : ' n’a'} pas de numéro de DA : {prev.missing_da.slice(0, 6).join(', ')}{prev.missing_da.length > 6 ? '…' : ''}.
+            Ajoutez-le dans la colonne « No de DA » (ou collez-le depuis la liste de classe d'Omnivox), sinon Léa ne pourra pas relier la note.
+          </p>
+        )}
+        {prev && (
+          <div className="max-h-64 overflow-auto rounded-lg border">
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 bg-muted text-xs text-muted-foreground"><tr>
+                <th className="px-3 py-1.5 text-left font-medium">No de DA</th><th className="px-3 py-1.5 text-left font-medium">Nom</th>
+                <th className="px-3 py-1.5 text-left font-medium">Prénom</th><th className="px-3 py-1.5 text-left font-medium">Gr.</th>
+                <th className="px-3 py-1.5 text-right font-medium">Note</th>
+              </tr></thead>
+              <tbody className="divide-y">
+                {prev.rows.map((r, i) => (
+                  <tr key={i}>
+                    <td className={cn('px-3 py-1 tabular-nums', !r.da && 'text-danger')}>{r.da || 'manquant'}</td>
+                    <td className="px-3 py-1">{r.last}</td><td className="px-3 py-1">{r.first}</td><td className="px-3 py-1">{r.group}</td>
+                    <td className="px-3 py-1 text-right tabular-nums">{r.note || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Fermer</Button>
+          <a href={omnivoxCsvUrl(rs.id, o)}><Button disabled={!prev?.rows.length}><Download className="h-4 w-4" />Télécharger le CSV</Button></a>
         </div>
       </div>
     </Dialog>

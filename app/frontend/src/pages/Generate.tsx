@@ -22,6 +22,7 @@ import { useAuth } from '@/lib/auth'
 import { CopiesCard, CoverageView, DEFAULT_ADAPT, FormulaSheetRow, SeedBadge, SeedField } from '@/components/ExamExtras'
 import type { AdaptOptions } from '@/lib/api'
 import { ExamTopicsCard, statusSuffix } from '@/components/TopicStatus'
+import { MakeupStudentsCard, type MakeupStudent } from '@/components/MakeupStudents'
 
 const PROFS_KEY = 'examgen.professors.'
 const COPIES_KEY = 'examgen.copies.'
@@ -95,6 +96,7 @@ export default function Generate() {
   const { state: auth } = useAuth()
   const [includeShared, setIncludeShared] = useState(false)
   const [makeup, setMakeup] = useState(false)
+  const [makeupWho, setMakeupWho] = useState<MakeupStudent[]>([])
   const [seedText, setSeedText] = useState('')
   const [copies, setCopies] = useState(0)
   const [duplex, setDuplex] = useState(true)
@@ -139,7 +141,7 @@ export default function Generate() {
     if (r && r.course === course && r.exam_number === examNumber) {
       restoring.current = null
       setProfessors(r.professors ?? []); setDuration(r.duration_min); setNVersions(r.n_versions); setMode(r.mode)
-      setShuffle(r.shuffle_conceptual !== false); setMakeup(!!r.makeup); setSeedText(r.seed ? String(r.seed) : '')
+      setShuffle(r.shuffle_conceptual !== false); setMakeup(!!r.makeup); setMakeupWho(r.makeup_students ?? []); setSeedText(r.seed ? String(r.seed) : '')
       setCopies(r.print_copies ?? 0); setDuplex(r.duplex !== false)
       setAdaptOn(!!r.adapted); if (r.adapted) setAdapt({ ...DEFAULT_ADAPT, ...r.adapted })
       if (r.exam_def) setExamDef(r.exam_def)
@@ -176,7 +178,7 @@ export default function Generate() {
     return {
       course, exam_number: examNumber, date: isoDate(date), professors, duration_min: duration, n_versions: nVersions,
       mode, shuffle_conceptual: shuffle, shuffle_choices: shuffle, include_shared: auth.sharing && includeShared, exam_def: examDef ? { ...examDef, duration_min: duration } : undefined,
-      makeup, print_copies: copies, duplex, adapted: adaptOn ? { ...adapt, enabled: true } : null,
+      makeup, makeup_students: makeup ? makeupWho : [], print_copies: copies, duplex, adapted: adaptOn ? { ...adapt, enabled: true } : null,
       seed: seedText ? Number(seedText) : undefined,
       ...extra,
     }
@@ -369,7 +371,7 @@ export default function Generate() {
                   <div className="flex h-9 items-center gap-2 text-sm"><Switch checked={shuffle} onChange={setShuffle} aria-label="Mélanger les questions conceptuelles et les choix" />{shuffle ? 'Oui' : 'Non'}</div>
                 </Field>
               </div>
-              <Field label="Type d'examen" hint={makeup ? 'Aucune question des versions régulières déjà exportées pour cette session : pour un élève absent ou malade.' : undefined}>
+              <Field label="Type d'examen" hint={makeup ? 'Aucune question des versions régulières déjà exportées pour cette session, ni des questions que les élèves choisis ont déjà eues.' : undefined}>
                 <Segmented value={makeup ? 'makeup' : 'regular'} onChange={(v) => { const m = v === 'makeup'; setMakeup(m); if (m) setNVersions(1); else setNVersions(config?.default_versions || 3) }} options={[
                   { value: 'regular', label: 'Examen régulier' },
                   { value: 'makeup', label: 'Reprise' },
@@ -390,6 +392,10 @@ export default function Generate() {
               <div className="rounded-lg bg-muted px-3 py-2 font-mono text-xs text-muted-foreground">{makeup ? fileName.replace(/_v1\.pdf$/, '_reprise.pdf') : fileName}</div>
             </CardBody>
           </Card>
+
+          {makeup && course && (
+            <MakeupStudentsCard course={course} exam={examNumber} date={isoDate(date)} value={makeupWho} onChange={setMakeupWho} />
+          )}
 
           <CopiesCard copies={copies} onCopies={setCopies} duplex={duplex} onDuplex={setDuplex} adaptOn={adaptOn} onAdaptOn={setAdaptOn}
             adapt={adapt} onAdapt={setAdapt} nVersions={nVersions} duration={duration} />
@@ -435,7 +441,7 @@ export default function Generate() {
               <CardBody className="space-y-5">
                 <SeedBadge seed={plan.seed} onReuse={seedText === String(plan.seed) ? undefined : () => { setSeedText(String(plan.seed)); toast.success(`Le numéro ${plan.seed} sera réutilisé`, { description: 'Videz le champ « Numéro de tirage » pour revenir aux tirages au hasard.' }) }} />
                 {makeup && plan.excluded !== undefined && plan.excluded > 0 && (
-                  <p className="text-xs text-muted-foreground">{plan.excluded} question{plan.excluded > 1 ? 's' : ''} de l'examen régulier mise{plan.excluded > 1 ? 's' : ''} de côté.</p>
+                  <p className="text-xs text-muted-foreground">{plan.excluded} question{plan.excluded > 1 ? 's' : ''} déjà vue{plan.excluded > 1 ? 's' : ''} (examen régulier{makeupWho.length ? ' et élèves choisis' : ''}) mise{plan.excluded > 1 ? 's' : ''} de côté.</p>
                 )}
                 {plan.versions.length > 1 && (
                   <div className="flex flex-wrap gap-2">
