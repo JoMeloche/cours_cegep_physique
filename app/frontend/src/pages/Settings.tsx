@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { CheckCircle2, FolderOpen, KeyRound, Loader2, Plus, Save, Trash2, XCircle } from 'lucide-react'
 import { PageHeader } from '@/App'
+import { BackupCard } from '@/components/BackupCard'
 import { LatexEditor } from '@/components/LatexEditor'
 import { CoursesEditor, LogoEditor, ProfessorsEditor, bankFoldersOf } from '@/components/ConfigEditors'
 import { Button } from '@/components/ui/button'
@@ -137,6 +138,8 @@ export default function Settings() {
         <SaveFolderCard layout={cfg.folder_layout || 'course/session/firstname'} onLayout={(folder_layout) => set({ folder_layout })}
           layoutDirty={dirty && cfg.folder_layout !== (JSON.parse(saved) as Config).folder_layout}
           example={{ course: firstCourse, session: sessionCode(today, cfg.sessions), teacher: cfg.default_professor || cfg.professors[0] || '' }} />
+
+        <BackupCard />
 
         <Card className="xl:col-span-2">
           <CardHeader title="LaTeX et génération" />

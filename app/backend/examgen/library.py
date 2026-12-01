@@ -104,9 +104,11 @@ DEFAULT_CONFIG: dict[str, Any] = {
     # correction assistée with a local AI (Ollama): off while url is empty
     "correction": {"url": "", "vision_model": "qwen2.5vl:7b", "text_model": "qwen2.5:14b",
                    "tolerance_pct": 2, "min_confidence": 0.7},
+    # automatic backups of the marks and corrections (desktop app): off while folder is empty
+    "backup": {"folder": "", "every_hours": 1, "keep": 48, "copies": False},
 }
 
-NESTED_CONFIG = {"naming", "cover", "latex", "print", "adapted", "correction"}
+NESTED_CONFIG = {"naming", "cover", "latex", "print", "adapted", "correction", "backup"}
 
 
 def merged_config(user: dict[str, Any]) -> dict[str, Any]:

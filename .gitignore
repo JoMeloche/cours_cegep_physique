@@ -29,3 +29,7 @@ app/packaging/linux/dist/
 
 # résultats des étudiants (statistiques), never in git
 .resultats/
+
+# sauvegardes des notes et corrections (avant une restauration), and a restoration in progress
+.sauvegardes/
+.restauration-*/
