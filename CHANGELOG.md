@@ -24,6 +24,11 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   décimale ; les absents restent vides ou « ABS ». Une nouvelle colonne **No de DA** dans la grille des notes
   (reconnue aussi au collage depuis Excel et dans le gabarit CSV) relie chaque note à l'étudiant.
   Grade export for Omnivox / Léa, and a student-number (DA) column in the marks grid.
+- **Avis de nouvelle version** : quand une version plus récente est publiée sur GitHub, une petite carte le signale
+  dans le coin de l'écran, avec un lien pour la télécharger. « Plus tard » la cache jusqu'à la version suivante. Hors
+  ligne, rien ne s'affiche. Sur un serveur partagé, seul l'administrateur la voit. `EXAMGEN_NO_UPDATE_CHECK=1`
+  désactive la vérification.
+  A corner card announces a newer GitHub release with a download link; dismissible, silent offline.
 
 ## [2.1.3] - 2026-11-30
 

@@ -363,10 +363,14 @@ async function upload<T>(url: string, file: File, fields: Record<string, string>
   return data as T
 }
 
+/** `update` is the newest GitHub release when it is newer than this app, else null. */
+export type UpdateCheck = { current: string; update: { version: string; url: string; name: string; published_at: string | null } | null }
+
 const enc = (id: string) => id.split('/').map(encodeURIComponent).join('/')
 
 export const api = {
   health: () => req<{ version: string; root: string; desktop: boolean; latex: string | null; platform: string; auth?: boolean; latex_locked?: boolean; slides_converter?: boolean }>('GET', '/api/health'),
+  updateCheck: () => req<UpdateCheck>('GET', '/api/update-check'),
   config: () => req<Config>('GET', '/api/config'),
   saveConfig: (c: Partial<Config>) => req<Config>('PUT', '/api/config', c),
   courses: () => req<Course[]>('GET', '/api/courses'),
