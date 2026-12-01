@@ -87,6 +87,8 @@ export interface ExamRequest {
   swaps?: Record<string, string>
   /** examen de reprise: no question of the regular exam of this session */
   makeup?: boolean
+  /** who writes the reprise: the questions each one already had are kept out */
+  makeup_students?: { name: string; da: string }[]
   /** one print-ready PDF with the versions alternated, this many copies */
   print_copies?: number; duplex?: boolean
   adapted?: (AdaptOptions & { enabled?: boolean }) | null

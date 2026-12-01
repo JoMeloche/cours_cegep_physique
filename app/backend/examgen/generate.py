@@ -105,6 +105,7 @@ class ExamRequest:
     swaps: dict[str, str] = field(default_factory=dict)       # same as locks, applied once
     time_margin: float | None = None
     makeup: bool = False          # examen de reprise: avoid every question of the regular exam of this session
+    makeup_students: list[dict[str, str]] = field(default_factory=list)  # [{name, da}]: who writes the reprise
     print_copies: int = 0         # > 0: one print-ready PDF with the versions alternated, this many copies
     duplex: bool = True           # in that PDF, each copy starts on a new sheet (blank page after odd page counts)
     adapted: "AdaptOptions | None" = None   # copies for students with accommodations (SAIDE)
@@ -127,6 +128,7 @@ class ExamRequest:
             locks=dict(d.get("locks") or {}), swaps=dict(d.get("swaps") or {}),
             time_margin=d.get("time_margin"),
             makeup=bool(d.get("makeup", False)),
+            makeup_students=student_list(d.get("makeup_students")),
             print_copies=max(0, min(int(d.get("print_copies") or 0), 500)),
             duplex=bool(d.get("duplex", True)),
             adapted=AdaptOptions.from_dict(d["adapted"]) if isinstance(d.get("adapted"), dict) and
@@ -146,6 +148,20 @@ class ExamRequest:
     def professor(self) -> str:
         """The teachers as one line: "A", "A et B", "A, B et C"."""
         return join_names(self.professors)
+
+
+def student_list(x: Any) -> list[dict[str, str]]:
+    """[{name, da}] from a list of names or of {name, da}; duplicates and empty rows dropped."""
+    out: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for it in x or []:
+        it = it if isinstance(it, dict) else {"name": it}
+        name, da = " ".join(str(it.get("name") or "").split())[:120], re.sub(r"\s", "", str(it.get("da") or ""))[:20]
+        key = da or name.lower()
+        if key and key not in seen:
+            seen.add(key)
+            out.append({"name": name, "da": da})
+    return out
 
 
 @dataclass
@@ -268,7 +284,10 @@ def _score(chosen: list[Question], target_time: float, usage: dict[str, list[dic
 
 def pick_questions(lib: Library, slots: list[Slot], course: str, rng: random.Random, target_time: float,
                    locks: dict[str, str], exclude: set[str], usage: dict[str, list[dict]],
-                   trials: int = 300) -> tuple[dict[str, Question], list[str]]:
+                   trials: int = 300, avoid_first: set[str] | None = None) -> tuple[dict[str, Question], list[str]]:
+    """`exclude` is avoided when the bank allows it; `avoid_first` (questions the students of a reprise have already
+    seen) even more: when a slot runs out, a question of `exclude` comes back before one of `avoid_first`."""
+    hard = avoid_first or set()
     pools: dict[str, list[Question]] = {}
     warnings: list[str] = []
     for s in slots:
@@ -291,7 +310,9 @@ def pick_questions(lib: Library, slots: list[Slot], course: str, rng: random.Ran
                     warnings.append(f"Question verrouillée introuvable : {locks[s.key]}")
                 continue
             pool = pools[s.key]
-            cand = [q for q in pool if q.id not in used and q.id not in exclude]
+            cand = [q for q in pool if q.id not in used and q.id not in exclude and q.id not in hard]
+            if not cand:
+                cand = [q for q in pool if q.id not in used and q.id not in hard]
             if not cand:
                 cand = [q for q in pool if q.id not in used]
             if not cand:
@@ -351,6 +372,10 @@ def plan_exam(lib: Library, req: ExamRequest) -> ExamPlan:
         return out
 
     regular: set[str] = makeup_exclusions(lib, req) if req.makeup else set()
+    seen_by: dict[str, list[str]] = {}       # question id -> students of the reprise who already had it
+    if req.makeup and req.makeup_students:
+        seen_by, w = student_exclusions(lib, req)
+        warnings += w
     if req.makeup and not regular:
         warnings.append("Reprise : aucun examen régulier exporté pour cette session n'a été trouvé ; "
                         "les questions récentes sont évitées, sans exclusion.")
@@ -358,19 +383,28 @@ def plan_exam(lib: Library, req: ExamRequest) -> ExamPlan:
     if req.mode == "different":
         seen: set[str] = set(regular)
         for n in range(1, req.n_versions + 1):
-            chosen, w = pick_questions(lib, slots, req.course, rng, target, version_locks(n), seen, usage)
+            chosen, w = pick_questions(lib, slots, req.course, rng, target, version_locks(n), seen, usage,
+                                       avoid_first=set(seen_by))
             warnings += w
             seen |= {q.id for q in chosen.values()}
             picks_per_version.append(chosen)
     else:
-        chosen, w = pick_questions(lib, slots, req.course, rng, target, version_locks(1), set(regular), usage)
+        chosen, w = pick_questions(lib, slots, req.course, rng, target, version_locks(1), set(regular), usage,
+                                   avoid_first=set(seen_by))
         warnings += w
         picks_per_version = [chosen] * req.n_versions
+    pinned = {k for n in range(1, req.n_versions + 1) for k in version_locks(n)}
+    for chosen in picks_per_version:
+        for key, q in chosen.items():
+            if q.id in seen_by and key not in pinned:
+                who = seen_by[q.id]
+                warnings.append(f"Reprise : pas assez de questions inédites pour « {q.topic.replace('_', ' ')} » ; "
+                                f"{join_names(who)} {'a' if len(who) == 1 else 'ont'} déjà eu « {q.title} » "
+                                "(autres valeurs cette fois).")
     if regular:
-        pinned = {k for n in range(1, req.n_versions + 1) for k in version_locks(n)}
         for chosen in picks_per_version:
             for key, q in chosen.items():
-                if q.id in regular and key not in pinned:
+                if q.id in regular and q.id not in seen_by and key not in pinned:
                     warnings.append(f"Reprise : pas assez de questions inédites pour « {q.topic.replace('_', ' ')} » ; "
                                     f"« {q.title} » de l'examen régulier est reprise avec d'autres valeurs.")
 
@@ -401,7 +435,7 @@ def plan_exam(lib: Library, req: ExamRequest) -> ExamPlan:
                 for i, p in zip(idx, items):
                     placed[i] = p
         versions.append(VersionPlan(vi, placed))
-    return ExamPlan(req, ed, seed, versions, sorted(set(warnings)), excluded=len(regular))
+    return ExamPlan(req, ed, seed, versions, sorted(set(warnings)), excluded=len(regular | set(seen_by)))
 
 
 def new_seed() -> int:
@@ -431,6 +465,24 @@ def makeup_exclusions(lib: Library, req: ExamRequest) -> set[str]:
             except (OSError, ValueError, KeyError, TypeError):
                 pass
     return out
+
+
+def student_exclusions(lib: Library, req: ExamRequest) -> tuple[dict[str, list[str]], list[str]]:
+    """Every question the students of this reprise were already given in this course (graded exams of any
+    semester, the version each one wrote), from Résultats. {question id: [names]} and warnings."""
+    from . import results as RS
+    sets = RS.Store(lib.root).all()
+    out: dict[str, list[str]] = {}
+    warnings: list[str] = []
+    for who in req.makeup_students:
+        qids, where = RS.seen_questions(sets, req.course, who)
+        label = who.get("name") or who.get("da") or "?"
+        if not where:
+            warnings.append(f"Reprise : aucune note de {label} dans Résultats pour ce cours ; "
+                            "seules les questions de l'examen régulier sont évitées pour cet élève.")
+        for q in qids:
+            out.setdefault(q, []).append(label)
+    return out, warnings
 
 
 def alternatives(lib: Library, ed: ExamDef, course: str, slot_key: str, exclude: set[str]) -> list[Question]:

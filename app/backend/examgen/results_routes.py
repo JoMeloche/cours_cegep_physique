@@ -247,6 +247,38 @@ def template(set_id: str) -> Response:
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
+@router.get("/sets/{set_id}/omnivox.csv")
+def omnivox(set_id: str, scale: str = Query("pct"), group: str = Query(""), decimals: int = Query(1, ge=0, le=2),
+            absent: str = Query("")) -> Response:
+    """The marks as a CSV for Omnivox / Léa (No de DA, Nom, Prénom, Groupe, Note), one group or all."""
+    rs = _load(set_id)
+    absent = absent.strip()[:10]
+    text = RS.omnivox_csv(rs, scale=scale, group=group, decimals=decimals, absent=absent)
+    base = f"{rs.get('course') or ''}_{rs.get('title') or 'notes'}" + (f"_gr{group}" if group else "")
+    name = CR.safe_name(base).replace(".", "_") + "_Omnivox.csv"
+    return Response(text, media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+@router.get("/sets/{set_id}/omnivox")
+def omnivox_preview(set_id: str, scale: str = Query("pct"), group: str = Query(""), decimals: int = Query(1, ge=0, le=2),
+                    absent: str = Query("")) -> dict[str, Any]:
+    """What the CSV will hold, and the students it cannot be matched on in Léa (no DA)."""
+    rs = _load(set_id)
+    rows = RS.omnivox_rows(rs, scale=scale, group=group, decimals=decimals, absent=absent.strip()[:10])
+    return {"rows": rows, "missing_da": [r["name"] for r in rows if not r["da"]],
+            "groups": sorted({str(s.get("group") or "") for s in rs.get("students") or []} - {""}, key=lambda g: (len(g), g))}
+
+
+@router.get("/eleves")
+def students_for_makeup(course: str = Query(...), exam_number: str = Query(...), date: str = Query("")) -> dict[str, Any]:
+    """The students of a course this semester (from Résultats), to choose who writes a reprise: absent ones first,
+    with the version and mark they got on the regular exam."""
+    sync_corrections()
+    session = _session(date or None)
+    return {"session": session, "students": RS.known_students(_store().all(), course, session, exam_number)}
+
+
 @router.delete("/sets/{set_id}")
 def delete_set(set_id: str) -> dict[str, bool]:
     try:
