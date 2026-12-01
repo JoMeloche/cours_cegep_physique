@@ -37,6 +37,15 @@ export interface Config {
 }
 /** Where generated files go. `editable`: the folder can be changed (desktop app). */
 export interface ExportsLocation { path: string; default: string; custom: boolean; layout: string; editable: boolean }
+/** Sauvegarde des notes et des corrections. `editable`/`auto`: the backup folder (desktop app). */
+export interface BackupArchive { name: string; size: number; date: string; auto: boolean }
+export interface BackupStatus {
+  folder: string; every_hours: number; keep: number; copies: boolean; editable: boolean; auto: boolean
+  evaluations: number; corrections: number; examples: number; last_change: string; up_to_date: boolean
+  archives: BackupArchive[]; folder_exists: boolean; error: string
+}
+export interface BackupInfo { manifest: { created_at: string; copies: boolean; app_version?: string; evaluations: number; corrections: number; examples: number }; evaluations: number; corrections: number; size: number }
+export interface RestoreResult { mode: 'merge' | 'replace'; added: { evaluations: number; corrections: number; examples: number }; kept: { evaluations: number; corrections: number }; safety: string }
 /** What goes with every exported exam. */
 export interface PrintOptions { footer?: boolean; bareme_on_copy?: boolean; answer_key?: boolean; seed_on_solution?: boolean }
 /** Adapted copies for students with accommodations (services adaptés). */
@@ -363,6 +372,15 @@ async function upload<T>(url: string, file: File, fields: Record<string, string>
   return data as T
 }
 
+async function formPost<T>(url: string, fields: Record<string, string>): Promise<T> {
+  const fd = new FormData()
+  for (const [k, v] of Object.entries(fields)) fd.append(k, v)
+  const r = await fetch(url, { method: 'POST', body: fd, credentials: 'same-origin', headers: headersFor('POST', false) })
+  let data = null
+  try { data = await r.json() } catch { data = null }
+  if (!r.ok) throw new ApiError(typeof data?.detail === 'string' ? data.detail : `Erreur ${r.status}`, r.status, data)
+  return data as T
+}
 /** `update` is the newest GitHub release when it is newer than this app, else null. */
 export type UpdateCheck = { current: string; update: { version: string; url: string; name: string; published_at: string | null } | null }
 
@@ -401,6 +419,17 @@ export const api = {
     req<{ path: string; relative: string }>('POST', `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}/folder`, {}),
   exportsLocation: () => req<ExportsLocation>('GET', '/api/exports/location'),
   setExportsLocation: (path: string, move: boolean) => req<ExportsLocation & { skipped: string[] }>('PUT', '/api/exports/location', { path, move }),
+  backup: () => req<BackupStatus>('GET', '/api/sauvegarde'),
+  setBackup: (p: Partial<Pick<BackupStatus, 'folder' | 'every_hours' | 'keep' | 'copies'>>) => req<BackupStatus>('PUT', '/api/sauvegarde', p),
+  backupNow: () => req<BackupStatus & { name: string; path: string }>('POST', '/api/sauvegarde/now', {}),
+  openBackupFolder: () => req<{ ok: boolean }>('POST', '/api/sauvegarde/open', {}),
+  backupUrl: (copies: boolean) => `/api/sauvegarde/archive?copies=${copies}`,
+  inspectBackup: (src: File | string) => src instanceof File
+    ? upload<BackupInfo>('/api/sauvegarde/inspect', src)
+    : formPost<BackupInfo>('/api/sauvegarde/inspect', { name: src }),
+  restoreBackup: (src: File | string, mode: 'merge' | 'replace') => src instanceof File
+    ? upload<RestoreResult>('/api/sauvegarde/restore', src, { mode })
+    : formPost<RestoreResult>('/api/sauvegarde/restore', { name: src, mode }),
   reorganizeExports: () => req<{ moved: string[]; skipped: string[]; layout: string }>('POST', '/api/exports/reorganize', {}),
   open: (path: string, reveal = false) => req<{ ok: boolean }>('POST', '/api/open', { path, reveal }),
   figures: () => req<string[]>('GET', '/api/figures'),

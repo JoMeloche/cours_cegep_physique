@@ -24,6 +24,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import __version__, auth, latex as LX, sharing, values as V
 from .auth_routes import AuthMiddleware, router as auth_router
+from .backup_routes import router as backup_router, start_auto as start_auto_backup
 from .correction_routes import router as correction_router
 from .correction_phone import router as phone_router
 from .results_routes import router as results_router
@@ -44,6 +45,7 @@ async def _lifespan(_app):
     LX.RESTRICTED = auth.enabled()
     if auth.enabled():
         auth.store().purge_expired()  # also creates the first admin or prints the setup code
+    start_auto_backup()   # desktop app: automatic backups of the marks and corrections, when a folder is chosen
     yield
 
 
@@ -57,6 +59,7 @@ app.include_router(auth_router)
 app.include_router(correction_router)   # correction assistée (local AI), off until configured
 app.include_router(phone_router)        # /m/<token>: the phone page that sends copies (token, no account)
 app.include_router(results_router)      # résultats et statistiques
+app.include_router(backup_router)       # sauvegarde des notes et des corrections
 
 _PREVIEWS = Path(tempfile.gettempdir()) / "examgen-previews"
 _PREVIEWS.mkdir(exist_ok=True)
@@ -148,6 +151,7 @@ def put_config(cfg: dict[str, Any] = Body(...)) -> dict[str, Any]:
     if LX.RESTRICTED:
         cfg = {k: v for k, v in cfg.items() if k != "latex"}  # the server decides which TeX runs
     cfg = {k: v for k, v in cfg.items() if k != "exports_folder"}  # changed with PUT /api/exports/location
+    cfg.pop("backup", None)                                         # changed with PUT /api/sauvegarde
     if "folder_layout" in cfg and cfg["folder_layout"] not in PL.FOLDER_LAYOUTS:
         raise HTTPException(422, "Organisation des dossiers inconnue")
     merged = {**L.config, **cfg}

@@ -13,6 +13,15 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   modifient dans *Horaire → Code de couleur*. L'aperçu, le PDF de l'échéancier (avec une légende) et les catégories
   du fichier agenda (.ics) suivent le même code.
   Échéancier rows are color-coded by séance type (auto-detected, editable), with custom colors and a legend in the PDF.
+- **Sauvegarde des notes et corrections** : *Paramètres → Sauvegarde des notes et corrections*. Les notes
+  (`.resultats/`) et la Correction assistée (`.correction/` : lectures de l'IA, corrections et commentaires confirmés,
+  exemples gardés pour les modèles) restent hors de Git ; un bouton les télécharge maintenant dans un .zip, avec ou
+  sans les copies numérisées. Dans l'application de bureau, des **sauvegardes automatiques** vont dans un dossier au
+  choix (clé USB, OneDrive, Dropbox…) chaque heure, aux 4 h ou chaque jour si quelque chose a changé, en gardant les
+  N plus récentes. **Restaurer** : ajouter ce qui manque, ou tout remplacer (une copie de l'état actuel est faite
+  avant).
+  Back up the marks and AI corrections (kept out of Git) as a zip, with automatic backups to a chosen folder and a
+  restore (merge or replace).
 - **Reprise pour des élèves précis** : dans *Générer un examen → Reprise*, choisissez les élèves qui la font (liste
   tirée de la Saisie des notes, absents en premier, ou nom tapé). Les questions que chacun a déjà eues dans ce cours,
   dans la version qu'il a écrite de chaque examen corrigé (même une autre session, pour un élève qui reprend le cours),
