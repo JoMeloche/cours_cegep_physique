@@ -35,6 +35,7 @@ from .model import NAME_RE, VREF_RE, Question, QuestionError
 from .opener import open_with_os
 from . import course_pack as CP, labs as LB, pdc_templates as PT, plan_cours as PC, planner as PL, slides as SL
 from . import topic_status as TS
+from . import update_check as UC
 from .solve import SolveError, solve_parts
 from .validate import validate_question
 
@@ -127,6 +128,13 @@ def health() -> dict[str, Any]:
             "latex": find_engine(cfg.get("engine", "pdflatex"), cfg.get("path", "")),
             "slides_converter": SL.find_converter(str(L.config.get("libreoffice_path") or "")) is not None,
             "platform": platform.system()}
+
+
+@app.get("/api/update-check")
+def update_check() -> dict[str, Any]:
+    """{current, update}: `update` is the latest GitHub release when it is newer than this app, else null.
+    Offline or any other failure: null (the check stays quiet)."""
+    return UC.check()
 
 
 @app.get("/api/config")

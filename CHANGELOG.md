@@ -13,6 +13,11 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   modifient dans *Horaire → Code de couleur*. L'aperçu, le PDF de l'échéancier (avec une légende) et les catégories
   du fichier agenda (.ics) suivent le même code.
   Échéancier rows are color-coded by séance type (auto-detected, editable), with custom colors and a legend in the PDF.
+- **Avis de nouvelle version** : quand une version plus récente est publiée sur GitHub, une petite carte le signale
+  dans le coin de l'écran, avec un lien pour la télécharger. « Plus tard » la cache jusqu'à la version suivante. Hors
+  ligne, rien ne s'affiche. Sur un serveur partagé, seul l'administrateur la voit. `EXAMGEN_NO_UPDATE_CHECK=1`
+  désactive la vérification.
+  A corner card announces a newer GitHub release with a download link; dismissible, silent offline.
 
 ## [2.1.3] - 2026-11-30
 

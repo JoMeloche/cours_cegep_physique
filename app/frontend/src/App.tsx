@@ -21,6 +21,7 @@ import Results from '@/pages/Results'
 import Stats from '@/pages/Stats'
 import { correction } from '@/lib/correction'
 import { useAuth } from '@/lib/auth'
+import UpdateBanner from '@/components/UpdateBanner'
 
 type NavItem = { to: string; label: string; icon: typeof HomeIcon; end?: boolean }
 /** The menu follows a semester: plan it, prepare its content, evaluate, and keep the question bank. */
@@ -58,6 +59,7 @@ export default function App() {
   const [latexOk, setLatexOk] = useState<boolean | null>(null)
   const [needsSetup, setNeedsSetup] = useState<boolean | null>(null)
   const [version, setVersion] = useState('')
+  const [desktop, setDesktop] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [aiOn, setAiOn] = useState(false)
   const location = useLocation()
@@ -77,7 +79,7 @@ export default function App() {
     document.documentElement.classList.toggle('dark', dark)
     localStorage.setItem('theme', dark ? 'dark' : 'light')
   }, [dark])
-  useEffect(() => { api.health().then((h) => { setLatexOk(!!h.latex); setVersion(h.version) }).catch(() => setLatexOk(false)) }, [])
+  useEffect(() => { api.health().then((h) => { setLatexOk(!!h.latex); setVersion(h.version); setDesktop(!!h.desktop) }).catch(() => setLatexOk(false)) }, [])
   useEffect(() => { api.config().then((c) => setNeedsSetup(!c.setup_done)).catch(() => setNeedsSetup(false)) }, [])
   useEffect(() => {
     const check = () => correction.status(false).then((s) => setAiOn(s.enabled)).catch(() => setAiOn(false))
@@ -195,6 +197,8 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
+      {/* On a shared server only the admin can update it, so only the admin hears about new versions. */}
+      {version && (!auth.user || isAdmin) && <UpdateBanner desktop={desktop} />}
     </div>
   )
 }
