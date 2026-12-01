@@ -6,7 +6,9 @@ difficulty: 2
 figures: []
 variables:
   vt: {type: integer, min: 40, max: 150, step: 5, unit: km/h, label: Vitesse du train}
-  th: {type: integer, min: 30, max: 70, step: 5, unit: °, label: Angle des traces avec la verticale}
+  th: {type: integer, min: 30, max: 80, step: 5, unit: °, label: Angle des traces avec la verticale}
+constraints:
+  - 3 < vt/3.6/tan(rad(th)) < 10
 solution:
   mode: manual
   parts:

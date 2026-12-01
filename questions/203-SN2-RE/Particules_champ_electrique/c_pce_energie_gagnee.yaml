@@ -1,4 +1,4 @@
-title: Énergie gagnée entre deux plaques
+title: Vitesse finale d'un proton et d'une particule alpha
 type: conceptuel
 points: 4
 time_min: 4
@@ -6,10 +6,10 @@ difficulty: 2
 figures: []
 variables: {}
 solution: {mode: none}
-answer: B
-explanation: '$K = |q|\Delta V$ ne dépend pas de la masse : la particule alpha a deux fois la charge, donc deux fois l''énergie.'
+answer: A
+explanation: '$K = |q|\Delta V$ : la particule alpha gagne deux fois plus d''énergie, mais elle est quatre fois plus massive. Comme $v = \sqrt{2|q|\Delta V/m}$, $v_p/v_\alpha = \sqrt{(e/m_p)/(2e/4m_p)} = \sqrt{2} \approx 1{,}41$.'
 choices:
-- Le proton
-- La particule alpha, avec deux fois plus d'énergie
-- La particule alpha, avec quatre fois plus d'énergie
-- Ils ont la même énergie
+- Le proton, environ 1,41 fois plus vite
+- La particule alpha, deux fois plus vite
+- Ils ont la même vitesse
+- Le proton, deux fois plus vite

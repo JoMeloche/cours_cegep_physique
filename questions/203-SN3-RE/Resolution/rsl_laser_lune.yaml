@@ -7,7 +7,7 @@ figures: []
 variables:
   Dt: {type: decimal, min: 0.5, max: 3.5, step: 0.1, unit: m, label: Diamètre du télescope émetteur}
   lam: {type: choice, values: [532, 694], unit: nm, si: 1e-9, label: Longueur d'onde du laser}
-  X: {type: decimal, min: 0.5, max: 5.0, step: 0.5, unit: km, si: 1000, label: Diamètre de tache visé}
+  X: {type: decimal, min: 0.2, max: 1.0, step: 0.1, unit: km, si: 1000, label: Diamètre de tache visé}
 constraints:
   - X < 0.8*2*1.22*lam*3.84e8/Dt
 solution:

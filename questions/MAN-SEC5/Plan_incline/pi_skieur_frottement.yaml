@@ -11,6 +11,7 @@ variables:
   t: {type: decimal, min: 3.0, max: 10.0, step: 0.5, unit: s, label: Durée}
 constraints:
 - m*9.8*sin(rad(th)) > Ff + 30
+- (9.8*sin(rad(th)) - Ff/m)*t < 25
 solution:
   mode: manual
   parts:

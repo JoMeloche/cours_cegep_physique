@@ -8,6 +8,9 @@ variables:
   k: {type: integer, min: 200, max: 800, step: 20, unit: N/m, label: Constante de l'arc}
   x: {type: integer, min: 30, max: 60, step: 2, unit: cm, label: Tension de la corde}
   m: {type: integer, min: 20, max: 40, step: 2, unit: g, label: Masse de la flèche}
+constraints:
+  - k*x/100 <= 300
+  - sqrt(k*(x/100)**2/(m/1000)) < 80
 solution:
   mode: manual
   parts:

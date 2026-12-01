@@ -7,7 +7,9 @@ figures: []
 variables:
   v0: {type: decimal, min: 1.0, max: 5.0, step: 0.5, unit: '', si: 100000.0, label: Vitesse initiale (×10^5 m/s)}
   th: {type: integer, min: 30, max: 60, step: 5, unit: °, label: Angle}
-  E: {type: integer, min: 500, max: 3000, step: 100, unit: N/C, label: Champ (vers le bas)}
+  E: {type: integer, min: 1000, max: 20000, step: 500, unit: N/C, label: Champ (vers le bas)}
+constraints:
+  - (v0*sin(rad(th)))**2/(2*1.602e-19*E/1.673e-27) < 0.05
 solution:
   mode: manual
   parts:
