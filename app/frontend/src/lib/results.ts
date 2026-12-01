@@ -10,7 +10,7 @@ export interface SetSummary {
 }
 export interface Column { key: string; short: string; label: string; points: number; number?: number; part?: string }
 export interface StudentRow {
-  id: string; name: string; group: string; teacher: string; version?: number | null; absent: boolean
+  id: string; name: string; da?: string; group: string; teacher: string; version?: number | null; absent: boolean
   scores: Record<string, number>; source: string; job?: string; synced?: string
 }
 export interface KeyQuestion { number: number; question_id: string; title: string; type: string; topic: string; points: number; parts: { key: string; label: string; points: number }[] }
@@ -71,6 +71,22 @@ export const results = {
   stats: (f: Record<string, string>) => call<Stats>('GET', `${base}/stats?${new URLSearchParams(Object.entries(f).filter(([, v]) => v))}`),
 }
 export const notesCsvUrl = (id: string) => `${base}/sets/${id}/notes.csv`
+
+/** Export for Omnivox / Léa: the mark on which scale, for which group. */
+export type OmnivoxScale = 'pct' | 'points' | 'sur20' | 'sur10'
+export interface OmnivoxOptions { scale: OmnivoxScale; group: string; decimals: number; absent: string }
+export interface OmnivoxPreview {
+  rows: { da: string; last: string; first: string; name: string; group: string; note: string; max: number }[]
+  missing_da: string[]; groups: string[]
+}
+const omnivoxQuery = (o: OmnivoxOptions) => new URLSearchParams({ scale: o.scale, group: o.group, decimals: String(o.decimals), absent: o.absent })
+export const omnivoxPreview = (id: string, o: OmnivoxOptions) => call<OmnivoxPreview>('GET', `${base}/sets/${id}/omnivox?${omnivoxQuery(o)}`)
+export const omnivoxCsvUrl = (id: string, o: OmnivoxOptions) => `${base}/sets/${id}/omnivox.csv?${omnivoxQuery(o)}`
+
+/** The students of a course this semester, to choose who writes a reprise. */
+export interface KnownStudent { name: string; da: string; group: string; in_exam: boolean; absent: boolean; version: number | null; pct: number | null }
+export const makeupStudents = (course: string, exam: string | number, date: string) =>
+  call<{ session: string; students: KnownStudent[] }>('GET', `${base}/eleves?${new URLSearchParams({ course, exam_number: String(exam), date })}`)
 
 /** 72.456 -> « 72,5 » */
 export const fr = (x: number | null | undefined, digits = 1) =>

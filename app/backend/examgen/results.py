@@ -67,6 +67,14 @@ def norm_name(name: str) -> str:
     return " ".join(sorted(re.findall(r"[a-z0-9]+", s)))
 
 
+def clean_da(x: Any) -> str:
+    """The student's numéro de DA (matricule) as typed: digits kept, « 2 345 678 » -> « 2345678 »."""
+    s = str(x or "").strip()
+    if re.fullmatch(r"\d+([.,]0+)?", s):   # 2345678.0 from a spreadsheet
+        s = re.split(r"[.,]", s)[0]
+    return re.sub(r"[\s\-]", "", s)[:20]
+
+
 def exam_label(number: Any, makeup: bool = False) -> str:
     base = "Examen final" if str(number) == "final" else f"Examen {number}" if number not in (None, "") else "Examen"
     return base + (" (reprise)" if makeup else "")
@@ -140,6 +148,7 @@ def clean_row(rs: dict[str, Any], r: dict[str, Any]) -> dict[str, Any]:
     row: dict[str, Any] = {
         "id": str(r.get("id") or "") or uuid.uuid4().hex[:10], "name": name,
         "group": str(r.get("group") or "").strip()[:20], "teacher": str(r.get("teacher") or "").strip()[:80],
+        "da": clean_da(r.get("da")),
         "absent": bool(r.get("absent")), "source": str(r.get("source") or "manuel"),
     }
     for k in ("synced", "job"):
@@ -383,7 +392,9 @@ _HEAD = {
     "version": {"version", "v", "ver"},
     "absent": {"absent", "abs", "absence"},
     "total": {"total", "note", "resultat", "score", "points"},
-    "skip": {"sur", "max", "fichier", "confirmee", "pourcentage", "pct", "da", "matricule", "commentaire"},
+    "da": {"da", "noda", "numeroda", "numerodeda", "nodeda", "matricule", "nodossier", "numerodossier",
+           "numerodedossier", "studentid"},
+    "skip": {"sur", "max", "fichier", "confirmee", "pourcentage", "pct", "commentaire"},
 }
 
 
@@ -458,9 +469,11 @@ def merge_rows(rs: dict[str, Any], rows: list[dict[str, Any]], replace: bool = F
     """Add pasted rows; a student already there (same name) gets the new values."""
     kept = [s for s in rs.get("students") or [] if not replace or str(s.get("source", "")).startswith("correction")]
     by_name = {norm_name(s["name"]): s for s in kept}
+    by_da = {s["da"]: s for s in kept if s.get("da")}
     n = 0
     for r in rows:
-        old = by_name.get(norm_name(r["name"]))
+        old = by_da.get(clean_da(r.get("da"))) if clean_da(r.get("da")) else None
+        old = old if old is not None else by_name.get(norm_name(r["name"]))
         if old is not None:
             r = {**old, **{k: v for k, v in r.items() if k != "scores" and v not in ("", None)},
                  "scores": {**(old.get("scores") or {}), **r.get("scores", {})}, "source": "manuel"}
@@ -470,6 +483,8 @@ def merge_rows(rs: dict[str, Any], rows: list[dict[str, Any]], replace: bool = F
             row = clean_row(rs, r)
             kept.append(row)
         by_name[norm_name(row["name"])] = row
+        if row.get("da"):
+            by_da[row["da"]] = row
         n += 1
     rs["students"] = kept
     return n
@@ -479,14 +494,115 @@ def template_csv(rs: dict[str, Any]) -> str:
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=";")
     cols = columns(rs)
-    head = ["Étudiant", "Groupe", "Professeur"] + (["Version"] if rs["kind"] == "exam" else []) + ["Absent"]
+    head = ["Étudiant", "No de DA", "Groupe", "Professeur"] + (["Version"] if rs["kind"] == "exam" else []) + ["Absent"]
     w.writerow(head + [c["short"] for c in cols])
-    w.writerow(["", "", "", *([""] if rs["kind"] == "exam" else []), "", *[f"/{c['points']:g}".replace(".", ",") for c in cols]])
+    w.writerow(["", "", "", "", *([""] if rs["kind"] == "exam" else []), "", *[f"/{c['points']:g}".replace(".", ",") for c in cols]])
     for s in rs.get("students") or []:
         sc = s.get("scores") or {}
-        w.writerow([s["name"], s.get("group", ""), s.get("teacher", ""), *([s.get("version") or ""] if rs["kind"] == "exam" else []),
+        w.writerow([s["name"], s.get("da", ""), s.get("group", ""), s.get("teacher", ""), *([s.get("version") or ""] if rs["kind"] == "exam" else []),
                     "oui" if s.get("absent") else "", *[f"{sc[c['key']]:g}".replace(".", ",") if c["key"] in sc else "" for c in cols]])
-    return "﻿" + buf.getvalue()
+    return "\ufeff" + buf.getvalue()
+
+
+# ------------------------------------------------------------------ export for Omnivox / Léa
+OMNIVOX_SCALES = ("pct", "points", "sur20", "sur10")
+
+
+def split_name(name: str) -> tuple[str, str]:
+    """(Nom, Prénom): « Tremblay, Julie » or « Julie Tremblay » (last word taken as the family name)."""
+    name = " ".join(str(name or "").split())
+    if "," in name:
+        last, first = name.split(",", 1)
+        return last.strip(), first.strip()
+    parts = name.rsplit(" ", 1)
+    return (parts[1], parts[0]) if len(parts) == 2 else (name, "")
+
+
+def omnivox_rows(rs: dict[str, Any], *, scale: str = "pct", group: str = "", decimals: int = 1,
+                 absent: str = "") -> list[dict[str, Any]]:
+    """One row per student, ready for Léa: DA, family name, given name, group and the mark on the chosen scale.
+    pct: mark in percent; points: raw points (the evaluation's « sur » in Léa must be the exam's total);
+    sur20 / sur10: rescaled. Absent students get `absent` (empty by default: Léa leaves the mark blank)."""
+    scale = scale if scale in OMNIVOX_SCALES else "pct"
+    out = []
+    for s in rs.get("students") or []:
+        if group and str(s.get("group") or "") != group:
+            continue
+        res = row_result(rs, s)
+        if s.get("absent") or res is None:
+            note = absent if s.get("absent") else ""
+        else:
+            v = {"pct": res["pct"], "points": res["total"], "sur20": res["pct"] / 5, "sur10": res["pct"] / 10}[scale]
+            note = f"{round(v, decimals):.{decimals}f}".replace(".", ",")
+        last, first = split_name(s["name"])
+        out.append({"da": s.get("da") or "", "last": last, "first": first, "name": s["name"],
+                    "group": s.get("group") or "", "note": note, "max": res["max"] if res else version_max(rs, s.get("version"))})
+    return sorted(out, key=lambda r: (r["group"], norm_name(r["last"]), norm_name(r["first"])))
+
+
+def omnivox_csv(rs: dict[str, Any], **kw: Any) -> str:
+    """A CSV (« ; », decimal comma, UTF-8 with BOM so Excel opens it with the accents) for the « Importer » step of
+    an evaluation in Léa: No de DA, Nom, Prénom, Groupe, Note."""
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter=";", lineterminator="\r\n")
+    w.writerow(["No de DA", "Nom", "Prénom", "Groupe", "Note"])
+    for r in omnivox_rows(rs, **kw):
+        w.writerow([r["da"], r["last"], r["first"], r["group"], r["note"]])
+    return "\ufeff" + buf.getvalue()
+
+
+# ------------------------------------------------------------------ what a student has already seen
+def same_student(row: dict[str, Any], who: dict[str, Any]) -> bool:
+    """Same DA when both have one, otherwise the same name (accents, order and case ignored)."""
+    if row.get("da") and who.get("da"):
+        return clean_da(row["da"]) == clean_da(who["da"])
+    return bool(who.get("name")) and norm_name(row.get("name", "")) == norm_name(who["name"])
+
+
+def seen_questions(sets: Iterable[dict[str, Any]], course: str, who: dict[str, Any]) -> tuple[set[str], list[str]]:
+    """The questions this student was given in every exam of the course already graded here (any semester: a student
+    who takes the course again counts too), and where (« Examen 1 · A26 (version 2) »). A row with no version in an
+    exam with several versions counts every version: the student may have seen any of them. An absent row counts
+    nothing: the student did not see that exam."""
+    qids: set[str] = set()
+    where: list[str] = []
+    for rs in sets:
+        if rs.get("kind") != "exam" or rs.get("course") != course:
+            continue
+        for row in rs.get("students") or []:
+            if row.get("absent") or not same_student(row, who):
+                continue
+            vs = rs.get("versions") or {}
+            v = row.get("version")
+            picked = [vs[str(v)]] if v is not None and str(v) in vs else list(vs.values())
+            qids |= {q["question_id"] for qs in picked for q in qs if q.get("question_id")}
+            where.append((rs.get("title") or exam_label(rs.get("exam_number"), bool(rs.get("makeup"))))
+                         + (f" (version {v})" if v is not None and len(vs) > 1 else ""))
+            break
+    return qids, where
+
+
+def known_students(sets: Iterable[dict[str, Any]], course: str, session: str, exam_number: Any) -> list[dict[str, Any]]:
+    """The students of a course in one semester, for the reprise: everyone in its graded exams and labs, with how
+    they did on this exam (absent, version, mark)."""
+    out: dict[str, dict[str, Any]] = {}
+    for rs in sets:
+        if rs.get("course") != course or (rs.get("session") or "") != session:
+            continue
+        this = rs.get("kind") == "exam" and not rs.get("makeup") and str(rs.get("exam_number")) == str(exam_number)
+        for row in rs.get("students") or []:
+            key = clean_da(row.get("da")) or norm_name(row.get("name", ""))
+            if not key:
+                continue
+            st_ = out.setdefault(key, {"name": row["name"], "da": row.get("da") or "", "group": row.get("group") or "",
+                                       "in_exam": False, "absent": False, "version": None, "pct": None})
+            st_["da"] = st_["da"] or row.get("da") or ""
+            st_["group"] = st_["group"] or row.get("group") or ""
+            if this:
+                res = row_result(rs, row)
+                st_.update(in_exam=True, absent=bool(row.get("absent")), version=row.get("version"),
+                           pct=res["pct"] if res else None)
+    return sorted(out.values(), key=lambda s: (not s["absent"], s["group"], norm_name(s["name"])))
 
 
 # ------------------------------------------------------------------ statistics

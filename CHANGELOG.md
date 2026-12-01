@@ -13,6 +13,17 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   modifient dans *Horaire → Code de couleur*. L'aperçu, le PDF de l'échéancier (avec une légende) et les catégories
   du fichier agenda (.ics) suivent le même code.
   Échéancier rows are color-coded by séance type (auto-detected, editable), with custom colors and a legend in the PDF.
+- **Reprise pour des élèves précis** : dans *Générer un examen → Reprise*, choisissez les élèves qui la font (liste
+  tirée de la Saisie des notes, absents en premier, ou nom tapé). Les questions que chacun a déjà eues dans ce cours,
+  dans la version qu'il a écrite de chaque examen corrigé (même une autre session, pour un élève qui reprend le cours),
+  sont écartées, en plus de celles de l'examen régulier. Si la banque manque de questions, une question de l'examen
+  régulier revient avant une question déjà vue, et un avertissement nomme l'élève.
+  Make-up exams can target chosen students and avoid every question each one already wrote in the course.
+- **Export pour Omnivox (Léa)** : *Saisie des notes → Exporter pour Omnivox* produit un CSV « No de DA ; Nom ;
+  Prénom ; Groupe ; Note » par groupe ou pour tous, en pourcentage, en points, sur 20 ou sur 10, avec la virgule
+  décimale ; les absents restent vides ou « ABS ». Une nouvelle colonne **No de DA** dans la grille des notes
+  (reconnue aussi au collage depuis Excel et dans le gabarit CSV) relie chaque note à l'étudiant.
+  Grade export for Omnivox / Léa, and a student-number (DA) column in the marks grid.
 
 ## [2.1.3] - 2026-11-30
 
