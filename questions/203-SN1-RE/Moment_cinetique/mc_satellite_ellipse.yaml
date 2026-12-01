@@ -7,8 +7,10 @@ figures: []
 variables:
   rp: {type: integer, min: 6700, max: 8000, step: 50, unit: km, si: 1000, label: Distance au périgée}
   ra: {type: integer, min: 10000, max: 40000, step: 500, unit: km, si: 1000, label: Distance à l'apogée}
-  vp: {type: decimal, min: 8.0, max: 10.0, step: 0.1, unit: km/s, si: 1000, label: Vitesse au périgée}
+  vp: {type: decimal, min: 7.0, max: 10.5, step: 0.1, unit: km/s, si: 1000, label: Vitesse au périgée}
   m: {type: integer, min: 200, max: 2000, step: 50, unit: kg, label: Masse du satellite}
+constraints:
+  - abs(vp - sqrt(2*3.986e14*ra/(rp*(rp + ra)))) < 50
 solution:
   mode: manual
   parts:

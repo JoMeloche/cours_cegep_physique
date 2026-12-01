@@ -7,6 +7,8 @@ figures: []
 variables:
   r: {type: integer, min: 200, max: 2000, step: 50, unit: '', si: 1000000.0, label: Rayon de l'orbite (×1000 km)}
   T: {type: decimal, min: 1.0, max: 20.0, step: 0.5, unit: d, si: 86400, label: Période}
+constraints:
+  - 3e23 < 4*pi**2*r**3/(6.67e-11*T**2) < 4e27
 solution:
   mode: manual
   parts:

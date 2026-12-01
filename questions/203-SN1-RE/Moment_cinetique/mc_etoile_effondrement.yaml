@@ -8,6 +8,8 @@ variables:
   R1: {type: decimal, min: 5.0, max: 9.0, step: 0.5, unit: '', si: 100000000.0, label: Rayon initial (×10^5 km)}
   T1: {type: integer, min: 20, max: 35, step: 1, unit: d, si: 86400, label: Période de rotation initiale}
   R2: {type: integer, min: 10, max: 20, step: 1, unit: km, si: 1000, label: Rayon final}
+constraints:
+  - T1*(R2/R1)**2 > 1e-3
 solution:
   mode: manual
   parts:

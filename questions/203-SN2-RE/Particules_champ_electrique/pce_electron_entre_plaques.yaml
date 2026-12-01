@@ -14,4 +14,4 @@ solution:
     a: {expr: L/v0, unit: s, label: Temps de traversée}
     b: {expr: d/(L/v0)**2, unit: m/s**2, label: Accélération}
     c: {expr: 9.11e-31*d/(L/v0)**2/1.602e-19, unit: N/C, label: Champ électrique}
-    d: {expr: 9.11e-31*d/(L/v0)**2/1.602e-19*2*d, unit: V, label: Différence de potentiel}
+    d: {expr: 9.11e-31*d/(L/v0)**2/1.602e-19*d, unit: V, label: Différence de potentiel}

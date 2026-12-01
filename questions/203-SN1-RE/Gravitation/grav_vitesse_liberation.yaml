@@ -7,6 +7,8 @@ figures: []
 variables:
   M: {type: decimal, min: 0.1, max: 10.0, step: 0.1, unit: '', si: 5.97e+24, label: Masse (masses terrestres)}
   R: {type: decimal, min: 0.3, max: 3.0, step: 0.1, unit: '', si: 6370000.0, label: Rayon (rayons terrestres)}
+constraints:
+  - 0.3 < (M/5.97e24)/(R/6.37e6)**3 < 1.6
 solution:
   mode: manual
   parts:

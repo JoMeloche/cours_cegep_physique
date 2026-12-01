@@ -6,8 +6,10 @@ difficulty: 2
 figures: []
 variables:
   f: {type: integer, min: 35, max: 100, step: 5, unit: mm, label: Distance focale de l'objectif}
-  d1: {type: decimal, min: 1.0, max: 5.0, step: 0.5, unit: m, label: Distance du sujet}
+  d1: {type: decimal, min: 2.0, max: 10.0, step: 0.5, unit: m, label: Distance du sujet}
   h: {type: decimal, min: 1.5, max: 1.9, step: 0.1, unit: m, label: Taille du sujet}
+constraints:
+  - h*1000*f/(d1*1000 - f) < 34
 solution:
   mode: manual
   parts:

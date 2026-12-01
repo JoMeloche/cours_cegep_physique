@@ -5,9 +5,9 @@ time_min: 15
 difficulty: 3
 figures: []
 variables:
-  b1: {type: integer, min: 50, max: 85, step: 1, unit: dB, label: Niveau sonore d'une source}
+  b1: {type: integer, min: 55, max: 70, step: 1, unit: dB, label: Niveau sonore d'une source}
   N:  {type: integer, min: 2, max: 12, step: 1, label: Nombre de sources}
-  bmax: {type: integer, min: 85, max: 100, step: 5, unit: dB, label: Niveau maximal permis}
+  bmax: {type: integer, min: 70, max: 85, step: 5, unit: dB, label: Niveau maximal permis}
 constraints:
   - b1 + 10*log10(N) < bmax
   - 3 < bmax - b1 <= 15

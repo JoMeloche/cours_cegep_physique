@@ -6,9 +6,10 @@ difficulty: 2
 figures: []
 variables:
   L: {type: integer, min: 5, max: 50, step: 5, unit: m, label: Longueur de chaque fil}
-  D: {type: decimal, min: 0.8, max: 2.0, step: 0.1, unit: mm, si: 0.001, label: Diamètre du fil}
+  D: {type: decimal, min: 1.0, max: 2.1, step: 0.1, unit: mm, si: 0.001, label: Diamètre du fil}
   I: {type: integer, min: 2, max: 15, step: 1, unit: A, label: Courant}
-constraints: []
+constraints:
+  - 2*I*1.68e-8*L/(pi*D**2/4) < 6
 solution:
   mode: manual
   file: cr_rallonge_cuivre.sol.tex

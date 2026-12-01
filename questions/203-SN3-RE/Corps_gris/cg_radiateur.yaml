@@ -12,6 +12,7 @@ variables:
   Pv: {type: integer, min: 300, max: 900, step: 50, unit: W, label: Puissance nette visée}
 constraints:
   - em*5.67e-8*S*((Tr+273)**4 - (Te+273)**4) < 0.9*Pv
+  - (Pv/(em*5.67e-8*S) + (Te+273)**4)**0.25 - 273 < 90
 solution:
   mode: manual
   parts:

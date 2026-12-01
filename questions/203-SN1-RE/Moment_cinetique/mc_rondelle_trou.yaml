@@ -9,6 +9,8 @@ variables:
   r1: {type: integer, min: 40, max: 80, step: 5, unit: cm, si: 0.01, label: Rayon initial}
   r2: {type: integer, min: 10, max: 35, step: 5, unit: cm, si: 0.01, label: Rayon final}
   v1: {type: decimal, min: 1.0, max: 3.0, step: 0.1, unit: m/s, label: Vitesse initiale}
+constraints:
+  - m*(v1*r1/r2)**2/r2 < 100
 solution:
   mode: manual
   parts:
