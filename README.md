@@ -24,14 +24,9 @@
   <a href="CHANGELOG.md">Nouveautés</a>
 </p>
 
-**CourseGen** (anciennement ExamGen) prépare toute la session d'un cours de cégep à partir de vos fichiers LaTeX. Les **examens**, l'**échéancier**
-daté jour par jour, les **laboratoires** et les **quiz** viennent de la même banque et restent liés : déplacez une
-séance, et la date de remise du labo, la fermeture du quiz et la date de l'examen suivent. Un clic produit ensuite
-le cours complet pour **Moodle**.
+**CourseGen** prépare toute la session d'un cours de cégep à partir de vos fichiers LaTeX. Les **examens**, l'**échéancier** daté jour par jour, les **laboratoires** et les **quiz** viennent de la même banque et restent liés : déplacez une séance, et la date de remise du labo, la fermeture du quiz et la date de l'examen suivent. Un clic produit ensuite le cours complet pour **Moodle**.
 
-La version 1 ne faisait que les examens. Elle les fait toujours : vous choisissez le cours, le numéro d'examen, la date
-et la durée ; l'application choisit les questions, tire de nouvelles valeurs pour chaque version, calcule les solutions
-et produit un PDF d'examen et un PDF de solutionnaire par version, par exemple `203-NYC-05_Examen_1_A26_v1.pdf`.
+La version 1 ne faisait que les examens. Elle les fait toujours : vous choisissez le cours, le numéro d'examen, la date et la durée ; l'application choisit les questions, tire de nouvelles valeurs pour chaque version, calcule les solutions et produit un PDF d'examen et un PDF de solutionnaire par version, par exemple `203-NYC-05_Examen_1_A26_v1.pdf`.
 
 > [!NOTE]
 > Seul le nom du projet change : les installateurs, l'application, la commande `examgen` et l'image Docker gardent
@@ -47,8 +42,7 @@ et produit un PDF d'examen et un PDF de solutionnaire par version, par exemple `
 
 ## 🧭 Tout le cours au même endroit
 
-L'application s'ouvre sur **Mes cours** : les étapes d'une session et une carte par cours qui mène à son échéancier, son
-plan de cours, ses labos, ses quiz, ses examens et sa banque de questions. Le menu suit la session :
+L'application s'ouvre sur **Mes cours** : les étapes d'une session et une carte par cours qui mène à son échéancier, son plan de cours, ses labos, ses quiz, ses examens et sa banque de questions. Le menu suit la session :
 
 | Menu | Écran | Ce qu'il fait |
 |---|---|---|
@@ -88,30 +82,18 @@ plan de cours, ses labos, ses quiz, ses examens et sa banque de questions. Le me
 
 ### 📅 Échéancier
 
-- **Calendrier de la session** : début et fin, congés, journées qui suivent l'horaire d'un autre jour (« le vendredi
-  2 octobre suit l'horaire du lundi »), période des examens finaux. Exemple fourni : Automne 2026 (`calendars/A26.yaml`).
+- **Calendrier de la session** : début et fin, congés, journées qui suivent l'horaire d'un autre jour (« le vendredi  2 octobre suit l'horaire du lundi »), période des examens finaux. Exemple fourni : Automne 2026 (`calendars/A26.yaml`).
 - **Horaire de la semaine** : jours, durée, théorie ou labo, local.
-- **Séances dans l'ordre** : notions, activité, « À remettre », examen, labo ou quiz lié. Chaque séance reçoit sa date ;
-  l'aperçu se met à jour à chaque modification et signale les séances de trop et les périodes libres.
-- **Sorties** : échéancier en PDF. Une séance d'examen ouvre l'écran **Générer un examen** avec le cours, le numéro et la date déjà
-  remplis.
+- **Séances dans l'ordre** : notions, activité, « À remettre », examen, labo ou quiz lié. Chaque séance reçoit sa date ; l'aperçu se met à jour à chaque modification et signale les séances de trop et les périodes libres.
+- **Sorties** : échéancier en PDF. Une séance d'examen ouvre l'écran **Générer un examen** avec le cours, le numéro et la date déjà remplis.
 - **Agenda (`.ics`)** : le bouton **Agenda** donne un fichier par groupe, en version étudiants et en version enseignant.
   Avec une heure de début pour chaque période, les cours deviennent des événements à l'heure du Québec avec le local ;
-  sinon, des événements d'une journée. Chaque événement liste les notions, l'activité, le travail à remettre, la note
-  et, pour un examen, la matière couverte ; remises et fermetures de quiz ont leurs propres événements. S'importe dans
-  Google Agenda, Apple Calendrier, Outlook et Moodle ; réimporter un fichier modifié met à jour les mêmes événements.
-- **Diapositives de chaque cours** : téléversez le PowerPoint d'une séance (.pptx, .odp, .key…), l'application en fait
-  un PDF avec LibreOffice (ou téléversez le PDF). Les versions enseignant (application, agenda, PDF enseignant) pointent
-  vers le PowerPoint ; les étudiants (PDF de l'échéancier, agenda étudiants, cours Moodle) ne reçoivent que le PDF, par
-  un lien public signé. Sur un serveur, `EXAMGEN_PUBLIC_URL` donne l'adresse utilisée par les étudiants.
+  sinon, des événements d'une journée. Chaque événement liste les notions, l'activité, le travail à remettre, la note et, pour un examen, la matière couverte ; remises et fermetures de quiz ont leurs propres événements. S'importe dans Google Agenda, Apple Calendrier, Outlook et Moodle ; réimporter un fichier modifié met à jour les mêmes événements.
+- **Diapositives de chaque cours** : téléversez le PowerPoint d'une séance (.pptx, .odp, .key…), l'application en fait un PDF avec LibreOffice (ou téléversez le PDF). Les versions enseignant (application, agenda, PDF enseignant) pointent vers le PowerPoint ; les étudiants (PDF de l'échéancier, agenda étudiants, cours Moodle) ne reçoivent que le PDF, par un lien public signé. Sur un serveur, `EXAMGEN_PUBLIC_URL` donne l'adresse utilisée par les étudiants.
 - **Dupliquer** un échéancier pour une autre session ou un autre groupe.
-- **Plusieurs groupes par cours** : un même échéancier sert à tous les groupes (ex. 3 groupes de SN1). Séances,
-  notions, labos, examens et quiz sont communs ; chaque groupe a son horaire de la semaine, ses locaux, ses jours sans
-  cours et donc ses dates. Un sélecteur de groupe montre l'échéancier, le PDF, les remises de labo et le `.ics` de chaque
-  groupe ; les quiz et le cours Moodle reçoivent les dates de chaque groupe (dérogations de groupe dans Moodle).
+- **Plusieurs groupes par cours** : un même échéancier sert à tous les groupes (ex. 3 groupes de SN1). Séances, notions, labos, examens et quiz sont communs ; chaque groupe a son horaire de la semaine, ses locaux, ses jours sans cours et donc ses dates. Un sélecteur de groupe montre l'échéancier, le PDF, les remises de labo et le `.ics` de chaque groupe ; les quiz et le cours Moodle reçoivent les dates de chaque groupe (dérogations de groupe dans Moodle).
 - **Dossier du cours** : créer un échéancier crée `Enseignant/Session/Cours/` (ex. `Jo/A26/203-SN3-RE/`) dans les
-  examens produits, avec les sous-dossiers `Examens`, `Echeancier`, `Laboratoires`, `Quiz` et `Moodle`, partagé par
-  tous les groupes. Les examens du cours s'y enregistrent.
+  examens produits, avec les sous-dossiers `Examens`, `Echeancier`, `Laboratoires`, `Quiz` et `Moodle`, partagé par tous les groupes. Les examens du cours s'y enregistrent.
 
 <table>
   <tr>
@@ -122,26 +104,18 @@ plan de cours, ses labos, ses quiz, ses examens et sa banque de questions. Le me
 
 ### 📘 Plan de cours
 
-Programme, pondération, enseignants et disponibilités, présentation, compétence et ses éléments, évaluations et
-pondérations (proposées d'après l'échéancier), calendrier par semaine, matériel et politiques. Le PDF prend ses dates
-dans l'échéancier choisi : ajoutez une séance et le calendrier du plan de cours suit (`plans_de_cours/<cours>.yaml`).
+Programme, pondération, enseignants et disponibilités, présentation, compétence et ses éléments, évaluations et pondérations (proposées d'après l'échéancier), calendrier par semaine, matériel et politiques. Le PDF prend ses dates dans l'échéancier choisi : ajoutez une séance et le calendrier du plan de cours suit (`plans_de_cours/<cours>.yaml`).
 
-**Un modèle par cégep** (Plan de cours → *Gérer les modèles*) : logo et sa position, nom du cégep et du département,
-couleur, bloc titre (centré, à gauche ou en bandeau), en-tête et pied de page avec champs (`{cours}`, `{session}`,
+**Un modèle par cégep** (Plan de cours → *Gérer les modèles*) : logo et sa position, nom du cégep et du département, couleur, bloc titre (centré, à gauche ou en bandeau), en-tête et pied de page avec champs (`{cours}`, `{session}`,
 `{page}`…), ordre des sections, textes obligatoires du cégep (PIEA, politique linguistique…), blocs et préambule LaTeX.
-Chaque cours choisit son modèle, ou prend celui par défaut. Un modèle s'exporte en un fichier JSON, logo compris, que
-les collègues du même cégep importent en un clic (`plans_de_cours/modeles/<modèle>.yaml`).
+Chaque cours choisit son modèle, ou prend celui par défaut. Un modèle s'exporte en un fichier JSON, logo compris, que les collègues du même cégep importent en un clic (`plans_de_cours/modeles/<modèle>.yaml`).
 
 <p align="center"><img src="docs/assets/plan-de-cours-pdf.png" alt="Plan de cours en PDF : enseignant et calendrier de la session semaine par semaine" width="60%"></p>
 
 ### 🧪 Laboratoires
 
 Une banque de laboratoires en LaTeX, comme les questions (`labs/<cours>/<nom>.yaml` + `.tex`), avec éditeur et aperçu PDF.
-L'en-tête imprime le cours en haut à gauche, la session (**A26**) en haut à droite et « Laboratoire 8 : Transferts de
-chaleur » au centre. L'encadré **Travail à remettre** existe en plusieurs variantes par labo (fichier Excel, rapport
-complet…) : chaque échéancier choisit la sienne ou écrit un texte propre à la session. Liée à une séance, le labo reçoit
-son numéro et sa date de remise (par défaut, la période de labo suivante). PDF d'un labo ou ZIP de tous les labos de la
-session. Une **grille d'évaluation** (critères et points) s'imprime avec le labo et note le devoir Moodle. Format : [docs/lab_format.md](docs/lab_format.md).
+L'en-tête imprime le cours en haut à gauche, la session (**A26**) en haut à droite et « Laboratoire 8 : Transferts de chaleur » au centre. L'encadré **Travail à remettre** existe en plusieurs variantes par labo (fichier Excel, rapport complet…) : chaque échéancier choisit la sienne ou écrit un texte propre à la session. Liée à une séance, le labo reçoit son numéro et sa date de remise (par défaut, la période de labo suivante). PDF d'un labo ou ZIP de tous les labos de la session. Une **grille d'évaluation** (critères et points) s'imprime avec le labo et note le devoir Moodle. Format : [docs/lab_format.md](docs/lab_format.md).
 
 <table>
   <tr>
@@ -152,15 +126,9 @@ session. Une **grille d'évaluation** (critères et points) s'imprime avec le la
 
 ### ✅ Quiz et Moodle
 
-- **Quiz** faits de questions de la banque, attachés à une séance : ouverture le jour du cours précédent, fermeture à
-  23 h 59 la veille. Un clic crée un quiz « Préparation au cours de … » pour chaque séance de théorie, d'après ses notions.
-- **Export XML Moodle** : questions conceptuelles en choix multiple avec l'explication en rétroaction, questions de
-  développement en questions **calculées** dont les valeurs changent d'un étudiant à l'autre, LaTeX rendu par MathJax,
-  images et dessins TikZ inclus. Les 1014 questions de la banque s'importent et se corrigent dans Moodle 5.1.
-- **Cours Moodle complet (`.mbz`)** : le bouton **Moodle** de l'échéancier crée une sauvegarde à restaurer dans Moodle :
-  une section par semaine avec ses séances et un encadré « À faire », l'échéancier en PDF et l'agenda `.ics` des étudiants, les quiz avec leurs dates,
-  chaque labo en PDF avec un devoir « Travail à remettre », un devoir par remise et les examens dans le calendrier du
-  cours. Détails : [docs/moodle_course.md](docs/moodle_course.md).
+- **Quiz** faits de questions de la banque, attachés à une séance : ouverture le jour du cours précédent, fermeture à 23 h 59 la veille. Un clic crée un quiz « Préparation au cours de … » pour chaque séance de théorie, d'après ses notions.
+- **Export XML Moodle** : questions conceptuelles en choix multiple avec l'explication en rétroaction, questions de développement en questions **calculées** dont les valeurs changent d'un étudiant à l'autre, LaTeX rendu par MathJax, images et dessins TikZ inclus. Les 1014 questions de la banque s'importent et se corrigent dans Moodle 5.1.
+- **Cours Moodle complet (`.mbz`)** : le bouton **Moodle** de l'échéancier crée une sauvegarde à restaurer dans Moodle : une section par semaine avec ses séances et un encadré « À faire », l'échéancier en PDF et l'agenda `.ics` des étudiants, les quiz avec leurs dates, chaque labo en PDF avec un devoir « Travail à remettre », un devoir par remise et les examens dans le calendrier du cours. Détails : [docs/moodle_course.md](docs/moodle_course.md).
 
 <table>
   <tr>
@@ -171,48 +139,28 @@ session. Une **grille d'évaluation** (critères et points) s'imprime avec le la
 
 ### 🤖 Correction assistée (optionnelle, IA locale)
 
-- **Copies d'examen** : déposez les PDF numérisés ou les photos ; un modèle de vision qui tourne sur votre ordinateur
-  ([Ollama](https://ollama.com)) lit le nom, la version et chaque réponse finale. L'application compare la réponse à la
-  clé **de la version de l'étudiant** (tolérance réglable) et signale les lectures douteuses, les unités et les préfixes
-  oubliés. L'IA ne voit jamais les bonnes réponses ; vous confirmez chaque copie et exportez les notes en CSV.
-- **Rapports de laboratoire** : PDF, photos et fichiers Excel ; points et commentaires proposés pour chaque critère de la
-  grille d'évaluation, à ajuster.
+- **Copies d'examen** : déposez les PDF numérisés ou les photos ; un modèle de vision qui tourne sur votre ordinateur  ([Ollama](https://ollama.com)) lit le nom, la version et chaque réponse finale. L'application compare la réponse à la  clé **de la version de l'étudiant** (tolérance réglable) et signale les lectures douteuses, les unités et les préfixes oubliés. L'IA ne voit jamais les bonnes réponses ; vous confirmez chaque copie et exportez les notes en CSV.
+- **Rapports de laboratoire** : PDF, photos et fichiers Excel ; points et commentaires proposés pour chaque critère de la grille d'évaluation, à ajuster.
 - **Depuis un téléphone** : un code QR ouvre l'appareil photo du téléphone ; chaque copie photographiée arrive dans
   l'application en un PDF, sans passer par la galerie.
-- **Ordinateur** : une carte NVIDIA de 8 Go minimum, 12 à 16 Go recommandés (ou un Mac à puce Apple de 16 Go et plus).
-  Un portable sans carte graphique peut utiliser l'IA d'un autre PC du réseau. Installation pas à pas (Windows, macOS,
-  Linux) et tableau des configurations : [docs/correction_ia.md](docs/correction_ia.md#quel-ordinateur-faut-il-).
-- Désactivée tant qu'aucun serveur Ollama n'est entré dans Paramètres. Les copies restent dans `.correction/`, hors de
-  Git ; les copies confirmées servent d'exemples pour ajuster les modèles plus tard (LoRA).
-  Détails : [docs/correction_ia.md](docs/correction_ia.md).
+- **Ordinateur** : une carte NVIDIA de 8 Go minimum, 12 à 16 Go recommandés (ou un Mac à puce Apple de 16 Go et plus). Un portable sans carte graphique peut utiliser l'IA d'un autre PC du réseau. Installation pas à pas (Windows, macOS, Linux) et tableau des configurations : [docs/correction_ia.md](docs/correction_ia.md#quel-ordinateur-faut-il-).
+- Désactivée tant qu'aucun serveur Ollama n'est entré dans Paramètres. Les copies restent dans `.correction/`, hors de  Git ; les copies confirmées servent d'exemples pour ajuster les modèles plus tard (LoRA). Détails : [docs/correction_ia.md](docs/correction_ia.md).
 
 <p align="center"><img src="docs/assets/correction.png" alt="Correction assistée : pages numérisées, réponses lues, clé de la version et points" width="90%"></p>
 
 ### 📊 Notes et statistiques
 
-- **Saisie des notes** : pour chaque examen produit (et sa reprise) ou laboratoire, une grille par partie de question
-  ou par critère, avec le groupe, le professeur et la version de chaque étudiant. Collez le tableau depuis Excel ou un
-  CSV ; les copies confirmées dans la Correction assistée s'ajoutent toutes seules et restent si la correction est
-  supprimée. **Exporter pour Omnivox** donne un CSV (No de DA, Nom, Prénom, Groupe, Note) à importer dans Léa.
-- **Statistiques** : moyenne, médiane, écart type et taux de réussite par professeur, session, cours, groupe et
-  évaluation ; répartition des notes ; évolution d'une session à l'autre ; écart entre les versions d'un examen ;
-  fidélité (α de Cronbach) ; réussite et discrimination de chaque question de la banque et de chacune de ses parties ;
-  réussite par thème et par critère de laboratoire ; étudiants dont la moyenne est sous le seuil. Filtres combinables.
-- Les notes restent dans `.resultats/`, hors de Git. *Paramètres → Sauvegarde des notes et corrections* en fait une
-  copie (.zip à télécharger, ou sauvegardes automatiques dans un dossier au choix) et la restaure.
+- **Saisie des notes** : pour chaque examen produit (et sa reprise) ou laboratoire, une grille par partie de question  ou par critère, avec le groupe, le professeur et la version de chaque étudiant. Collez le tableau depuis Excel ou un CSV ; les copies confirmées dans la Correction assistée s'ajoutent toutes seules et restent si la correction estsupprimée. **Exporter pour Omnivox** donne un CSV (No de DA, Nom, Prénom, Groupe, Note) à importer dans Léa.
+- **Statistiques** : moyenne, médiane, écart type et taux de réussite par professeur, session, cours, groupe et évaluation ; répartition des notes ; évolution d'une session à l'autre ; écart entre les versions d'un examen ; fidélité (α de Cronbach) ; réussite et discrimination de chaque question de la banque et de chacune de ses parties ; réussite par thème et par critère de laboratoire ; étudiants dont la moyenne est sous le seuil. Filtres combinables.
+- Les notes restent dans `.resultats/`, hors de Git. *Paramètres → Sauvegarde des notes et corrections* en fait une copie (.zip à télécharger, ou sauvegardes automatiques dans un dossier au choix) et la restaure.
 
 <p align="center"><img src="docs/assets/statistiques.png" alt="Statistiques : moyennes, répartition des notes, comparaison par professeur et évolution par session" width="90%"></p>
 
 ### 👥 Partage et comptes
 
-- **Cours complets** : exportez tout un cours dans un fichier `.cours` (échéancier, calendrier, structures d'examen,
-  questions, figures, labos et quiz) et importez-le dans l'application d'un collègue. Une importation n'écrase rien :
-  fichier identique ignoré, question différente ajoutée sous un autre nom.
-- **Version web multi-utilisateur** : n'importe qui peut demander un compte en expliquant pourquoi, un administrateur
-  approuve. Chaque enseignant a sa banque et partage des questions, des labos ou un cours entier avec tous ou avec des
-  collègues choisis, qui le retrouvent dans « Cours partagés avec moi » et le copient pour l'adapter.
-- **Historique et corbeille** : chaque enregistrement d'une question garde la version précédente (30 dernières, bouton
-  **Historique** de l'éditeur) ; une question supprimée ou renommée va dans la corbeille, d'où on la remet dans la banque.
+- **Cours complets** : exportez tout un cours dans un fichier `.cours` (échéancier, calendrier, structures d'examen, questions, figures, labos et quiz) et importez-le dans l'application d'un collègue. Une importation n'écrase rien : fichier identique ignoré, question différente ajoutée sous un autre nom.
+- **Version web multi-utilisateur** : n'importe qui peut demander un compte en expliquant pourquoi, un administrateur  approuve. Chaque enseignant a sa banque et partage des questions, des labos ou un cours entier avec tous ou avec des collègues choisis, qui le retrouvent dans « Cours partagés avec moi » et le copient pour l'adapter.
+- **Historique et corbeille** : chaque enregistrement d'une question garde la version précédente (30 dernières, bouton **Historique** de l'éditeur) ; une question supprimée ou renommée va dans la corbeille, d'où on la remet dans la banque.
 - **Vos données restent chez vous** : tout fonctionne sur votre ordinateur ou votre serveur, sans service externe.
 
 <table>
@@ -265,11 +213,9 @@ Pour un usage dans le navigateur, sur votre poste ou sur un serveur partagé par
    (ou mettez `EXAMGEN_ADMIN_EMAIL` et `EXAMGEN_ADMIN_PASSWORD` dans `.env`). Un écran de bienvenue vous demande
    ensuite votre établissement, vos professeurs et vos cours.
 
-**Comptes** : les demandes de compte s'approuvent ou se refusent dans **Utilisateurs**. Pour mettre l'application
-en ligne en HTTPS, voir [docs/securite.md](docs/securite.md).
+**Comptes** : les demandes de compte s'approuvent ou se refusent dans **Utilisateurs**. Pour mettre l'application en ligne en HTTPS, voir [docs/securite.md](docs/securite.md).
 
-Vos questions, échéanciers, labos, quiz, examens et PDF sont conservés dans le dossier **`mes_examens`** à côté de
-`docker-compose.yml`. Sauvegardez ce dossier.
+Vos questions, échéanciers, labos, quiz, examens et PDF sont conservés dans le dossier **`mes_examens`** à côté de `docker-compose.yml`. Sauvegardez ce dossier.
 
 | Action | Commande |
 |---|---|
@@ -294,30 +240,25 @@ Voir [app/README.md](app/README.md) (Python 3.11+, Node 20+ et une installation 
 Tout se fait dans **Paramètres** :
 
 - **Établissement, logo, professeurs** : imprimés sur la page couverture (un ou plusieurs professeurs par examen).
-- **Cours** : dossier, code imprimé (ex. `203-NYC-05`), discipline, nom, groupe. Un cours peut **utiliser la banque
-  d'un autre dossier** : votre `203-NYC-05` peut piger dans les questions du dossier `203-SN3-RE` sans rien renommer.
+- **Cours** : dossier, code imprimé (ex. `203-NYC-05`), discipline, nom, groupe. Un cours peut **utiliser la banque  d'un autre dossier** : votre `203-NYC-05` peut piger dans les questions du dossier `203-SN3-RE` sans rien renommer.
 - **Noms des fichiers** : modèle avec `{course} {exam} {session} {version} {date} {year}`.
 - **Sessions** : lettre par mois (A = automne, H = hiver, E = été par défaut).
 - **Page couverture** : consignes et note en LaTeX.
 
-La structure de chaque examen (thèmes, nombre de questions, points, titre) se règle dans l'écran **Générer un examen** et
-s'enregistre pour la prochaine fois. Le calendrier de la session et l'horaire du cours se règlent dans **Échéancier**.
+La structure de chaque examen (thèmes, nombre de questions, points, titre) se règle dans l'écran **Générer un examen** et s'enregistre pour la prochaine fois. Le calendrier de la session et l'horaire du cours se règlent dans **Échéancier**.
 
 <p align="center"><img src="docs/assets/settings.png" alt="Écran Paramètres : établissement, professeurs, noms des fichiers, sessions et cours" width="85%"></p>
 
 ## 📝 Ajouter des questions
 
-Écran **Nouvelle question** : l'énoncé en LaTeX, où chaque `\v{nom}` devient une variable ; une ligne par variable
-(intervalle, type de nombre, unité) ; le temps estimé ; la difficulté ; puis la solution (automatique, réponses
-seulement ou LaTeX). Le bouton **Tester** compile la question avec 5 jeux de valeurs avant l'enregistrement.
+Écran **Nouvelle question** : l'énoncé en LaTeX, où chaque `\v{nom}` devient une variable ; une ligne par variable (intervalle, type de nombre, unité) ; le temps estimé ; la difficulté ; puis la solution (automatique, réponses seulement ou LaTeX). Le bouton **Tester** compile la question avec 5 jeux de valeurs avant l'enregistrement.
 
 ```latex
 L'énergie mécanique d'un système bloc-ressort est de \qty{\v{Em}}{J}.
 La masse du bloc est de \qty{\v{Masse}}{g} et la constante de rappel est de \qty{\v{K}}{N/m}.
 ```
 
-Une figure TikZ peut utiliser les mêmes variables, elle sera redessinée pour chaque version. Le format des fichiers
-est décrit dans [docs/question_format.md](docs/question_format.md). Vous avez de bonnes questions ?
+Une figure TikZ peut utiliser les mêmes variables, elle sera redessinée pour chaque version. Le format des fichiers est décrit dans [docs/question_format.md](docs/question_format.md). Vous avez de bonnes questions ?
 [Proposez-les](CONTRIBUTING.md#proposer-des-questions) pour la banque commune.
 
 ## 🗂️ Contenu du dépôt
@@ -342,10 +283,7 @@ est décrit dans [docs/question_format.md](docs/question_format.md). Vous avez d
 
 ## 🤝 Contribuer
 
-Les contributions sont les bienvenues : questions, labos, corrections, traductions, code. Lisez le
-[guide de contribution](CONTRIBUTING.md) et le [code de conduite](CODE_OF_CONDUCT.md).
-Pour signaler un problème de sécurité, voir [SECURITY.md](SECURITY.md) ; le modèle de sécurité de la version web est
-décrit dans [docs/securite.md](docs/securite.md).
+Les contributions sont les bienvenues : questions, labos, corrections, traductions, code. Lisez le [guide de contribution](CONTRIBUTING.md) et le [code de conduite](CODE_OF_CONDUCT.md). Pour signaler un problème de sécurité, voir [SECURITY.md](SECURITY.md) ; le modèle de sécurité de la version web est décrit dans [docs/securite.md](docs/securite.md).
 
 - 🐛 [Signaler un bogue](https://github.com/JoMeloche/cours_cegep_physique/issues/new?template=bug_report.yml)
 - 💡 [Proposer une idée](https://github.com/JoMeloche/cours_cegep_physique/issues/new?template=feature_request.yml)
