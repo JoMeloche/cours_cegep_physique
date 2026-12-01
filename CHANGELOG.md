@@ -14,6 +14,12 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   du fichier agenda (.ics) suivent le même code.
   Échéancier rows are color-coded by séance type (auto-detected, editable), with custom colors and a legend in the PDF.
 
+### Corrigé / Fixed
+- **Revue des banques 203-SN2-RE, 203-SN3-RE et des ajouts de la 2.1.2** (641 questions) : 25 questions corrigées,
+  dont 3 erreurs de physique ou de corrigé (pce_electron_entre_plaques, rr_miroirs_angle, mc_satellite_ellipse),
+  un doublon réécrit et 20 plages de valeurs irréalistes. Détails dans `docs/review_SN2_SN3.md`.
+  Review of the SN2, SN3 and 2.1.2 question banks: 25 questions fixed.
+
 ## [2.1.3] - 2026-11-30
 
 ### Ajouté / Added
