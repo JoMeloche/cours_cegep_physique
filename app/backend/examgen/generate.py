@@ -242,7 +242,7 @@ class ExamPlan:
                     try:
                         q = lib.get(p.question_id)
                         item.update(title=q.title, time_min=q.time_min, difficulty=q.difficulty, type=q.type,
-                                    topic=q.topic)
+                                    topic=q.topic, subtopic=q.subtopic)
                     except KeyError:
                         pass
                 items.append(item)
@@ -264,6 +264,15 @@ def expand_slots(ed: ExamDef) -> list[Slot]:
             for k in range(sl.count):
                 slots.append(Slot(f"{si}.{li}.{k}", si, sl.topics, sec.type, pts))
     return slots
+
+
+def slot_pool(lib: Library, course: str, slot: Slot) -> list[Question]:
+    """Questions a slot can draw: those of its topics, or only of the chosen subtopics (« Topic/Subtopic »)."""
+    out: dict[str, Question] = {}
+    for t in slot.topics:
+        for q in lib.questions(course, t, slot.type):
+            out.setdefault(q.id, q)
+    return list(out.values())
 
 
 def _usage_count(usage: dict[str, list[dict]], qid: str) -> int:
@@ -291,10 +300,10 @@ def pick_questions(lib: Library, slots: list[Slot], course: str, rng: random.Ran
     pools: dict[str, list[Question]] = {}
     warnings: list[str] = []
     for s in slots:
-        pool = [q for t in s.topics for q in lib.questions(course, t, s.type)]
+        pool = slot_pool(lib, course, s)
         pools[s.key] = pool
         if not pool and s.key not in locks:
-            warnings.append(f"Aucune question {s.type} pour {', '.join(s.topics)}")
+            warnings.append(f"Aucune question {s.type} pour {', '.join(t.replace('_', ' ').replace('/', ' › ') for t in s.topics)}")
     best: dict[str, Question] = {}
     best_score = float("inf")
     for _ in range(trials):
@@ -489,7 +498,7 @@ def alternatives(lib: Library, ed: ExamDef, course: str, slot_key: str, exclude:
     slot = next((s for s in expand_slots(ed) if s.key == slot_key), None)
     if slot is None:
         return []
-    return [q for t in slot.topics for q in lib.questions(course, t, slot.type) if q.id not in exclude]
+    return [q for q in slot_pool(lib, course, slot) if q.id not in exclude]
 
 
 # ------------------------------------------------------------------ rendering

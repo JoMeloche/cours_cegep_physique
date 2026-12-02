@@ -2,7 +2,9 @@ export type QType = 'developpement' | 'conceptuel'
 
 /** Status of a topic in the course: devis ministériel (obligatory), au choix, non enseigné; '' = not tagged. */
 export type TopicStatus = 'dm' | 'c' | 'ne' | ''
-export interface Topic { name: string; label: string; n_dev: number; n_concept: number; status?: TopicStatus }
+/** A finer grouping inside a topic (« Miroirs courbes » in Optique géométrique); optional on each question. */
+export interface Subtopic { name: string; n_dev: number; n_concept: number }
+export interface Topic { name: string; label: string; n_dev: number; n_concept: number; status?: TopicStatus; subtopics?: Subtopic[] }
 export interface TaughtTopics {
   plan: { course: string; name: string; title: string } | null
   since_last: string[]; so_far: string[]; in_plan: string[]; sources: Record<string, string[]>; exam_found: boolean
@@ -51,7 +53,7 @@ export interface PrintOptions { footer?: boolean; bareme_on_copy?: boolean; answ
 /** Adapted copies for students with accommodations (services adaptés). */
 export interface AdaptOptions { extra_time: number; font_size: number; sans: boolean; spacing: number; one_per_page: boolean; versions?: number[] }
 export interface QuestionSummary {
-  id: string; course: string; topic: string; name: string; title: string; type: QType; points: number
+  id: string; course: string; topic: string; subtopic?: string; name: string; title: string; type: QType; points: number
   time_min: number; difficulty: number; solution_mode: string; n_variables: number; tags: string[]
   last_used: string; times_used: number; needs_review: boolean; excerpt?: string; answer?: string
   shared_by?: string; read_only?: boolean; my_share?: 'all' | 'users' | null; has_bareme?: boolean
@@ -65,7 +67,7 @@ export interface VariableSpec {
 }
 export interface PartSpec { find?: string; equation?: string; expr?: string; unit?: string; label?: string; symbol?: string; root?: string }
 export interface QuestionMeta {
-  title: string; type: QType; points: number; time_min: number; difficulty: number; figures: string[]; tags?: string[]
+  title: string; subtopic?: string; type: QType; points: number; time_min: number; difficulty: number; figures: string[]; tags?: string[]
   variables?: Record<string, VariableSpec>; constraints?: string[]
   solution: { mode: 'manual' | 'auto' | 'answers_only' | 'none'; file?: string; parts?: Record<string, PartSpec> }
   answer?: string; explanation?: string; choices?: string[]; bareme?: GradeItem[]; [k: string]: unknown
@@ -73,12 +75,13 @@ export interface QuestionMeta {
 export interface QuestionFull extends QuestionSummary {
   meta: QuestionMeta; body: string; solution_tex: string; problems: string[]; usage: { date: string; exam: string }[]
 }
+/** A slot draws from its topics; an entry « Topic/Subtopic » narrows a topic to one of its subtopics. */
 export interface ExamSlot { topic?: string; topics?: string[]; count: number; points?: number | null }
 export interface ExamSection { title: string; type: QType; points?: number | null; slots: ExamSlot[] }
 export interface ExamDef { course: string; number: ExamId; title?: string; duration_min: number; sections: ExamSection[]; saved?: boolean; formula_sheet?: boolean }
 export interface Placed {
   slot: string; section: number; question_id: string; points: number; values: Record<string, unknown>
-  answer: string; title?: string; time_min?: number; difficulty?: number; type?: QType; topic?: string; shared_by?: string
+  answer: string; title?: string; time_min?: number; difficulty?: number; type?: QType; topic?: string; subtopic?: string; shared_by?: string
 }
 export interface Coverage {
   code: string; elements: { id: string; text: string; points: number; pct: number }[]; missing: string[]
@@ -392,7 +395,7 @@ export const api = {
   config: () => req<Config>('GET', '/api/config'),
   saveConfig: (c: Partial<Config>) => req<Config>('PUT', '/api/config', c),
   courses: () => req<Course[]>('GET', '/api/courses'),
-  questions: (p: { course?: string; topic?: string; type?: string; q?: string; scope?: 'mine' | 'shared' | 'all' } = {}) => {
+  questions: (p: { course?: string; topic?: string; subtopic?: string; type?: string; q?: string; scope?: 'mine' | 'shared' | 'all' } = {}) => {
     const s = new URLSearchParams(Object.entries(p).filter(([, v]) => v) as [string, string][])
     return req<{ items: QuestionSummary[]; errors: Record<string, string> }>('GET', `/api/questions?${s}`)
   },

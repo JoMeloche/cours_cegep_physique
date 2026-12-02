@@ -319,8 +319,9 @@ def suggest(lib: Library, course: str, topics: list[str], n: int = 4, *, kinds: 
             continue
         topic_score = sum(3 / df.get(w, 1) for w in want & _tokens(q.topic))
         title_hits = len(want & _tokens(q.title))
+        sub_hits = len(want & _tokens(q.subtopic))   # a session on « miroirs courbes » favours that subtopic
         if topic_score >= 1.5:
-            scored.append((-(topic_score + 0.5 * title_hits), len(usage.get(q.id, [])), q.id, q, topic_score))
+            scored.append((-(topic_score + 0.5 * title_hits + sub_hits), len(usage.get(q.id, [])), q.id, q, topic_score))
     if not scored:
         return []
     best = max(x[4] for x in scored)

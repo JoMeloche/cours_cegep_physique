@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -215,6 +216,7 @@ class Question:
     choices: list[str] = field(default_factory=list)
     pin_last: int = 0
     history: list[dict[str, Any]] = field(default_factory=list)
+    subtopic: str = ""            # optional finer grouping inside the topic, e.g. « Miroirs courbes »
     bareme: list[GradeItem] = field(default_factory=list)   # points per part (a, b, c…) for the grader
     extra: dict[str, Any] = field(default_factory=dict)
     path: Path | None = None
@@ -242,7 +244,7 @@ class Question:
                   base_dir: Path | None = None) -> "Question":
         course, topic, name = qid.split("/")
         meta = dict(meta or {})
-        known = {"title", "type", "points", "time_min", "difficulty", "variables", "constraints", "solution",
+        known = {"title", "subtopic", "type", "points", "time_min", "difficulty", "variables", "constraints", "solution",
                  "figures", "tags", "answer", "explanation", "choices", "pin_last", "history", "bareme"}
         sol = dict(meta.get("solution") or {})
         mode = sol.get("mode", "none")
@@ -264,6 +266,7 @@ class Question:
         q = cls(
             id=qid, course=course, topic=topic, name=name,
             title=str(meta.get("title") or name),
+            subtopic=clean_subtopic(meta.get("subtopic")),
             type=str(meta.get("type", "developpement")),
             points=float(meta.get("points", 0) or 0),
             time_min=float(meta.get("time_min", 0) or 0),
@@ -351,8 +354,10 @@ class Question:
         return LEADING_SUBSECTION_RE.sub("", self.body, count=1)
 
     def meta_dict(self) -> dict[str, Any]:
-        d: dict[str, Any] = {
-            "title": self.title,
+        d: dict[str, Any] = {"title": self.title}
+        if self.subtopic:
+            d["subtopic"] = self.subtopic
+        d |= {
             "type": self.type,
             "points": _intify(self.points),
             "time_min": _intify(self.time_min),
@@ -400,8 +405,8 @@ class Question:
 
     def summary(self) -> dict[str, Any]:
         return {
-            "id": self.id, "course": self.course, "topic": self.topic, "name": self.name,
-            "title": self.title, "type": self.type, "points": self.points, "time_min": self.time_min,
+            "id": self.id, "course": self.course, "topic": self.topic, "subtopic": self.subtopic,
+            "name": self.name, "title": self.title, "type": self.type, "points": self.points, "time_min": self.time_min,
             "difficulty": self.difficulty, "solution_mode": self.solution_mode,
             "n_variables": len(self.variables), "tags": self.tags,
             "last_used": max((h.get("date", "") for h in self.history), default=""),
@@ -409,6 +414,23 @@ class Question:
             "needs_review": bool(self.extra.get("needs_review")),
             "has_bareme": bool(self.bareme),
         }
+
+
+def clean_subtopic(value: Any) -> str:
+    """A subtopic label as stored: one line, no « / » (it separates topic and subtopic in exam slots)."""
+    return re.sub(r"\s+", " ", str(value or "").replace("/", "-")).strip()
+
+
+def label_key(label: str) -> str:
+    """Sort key for French labels: « Énergie » between « Électrisation » and « Force », not after « Z »."""
+    return "".join(c for c in unicodedata.normalize("NFD", label) if not unicodedata.combining(c)).casefold()
+
+
+def split_topic(entry: str) -> tuple[str, str]:
+    """An exam slot entry is a topic folder (« Optique_geometrique ») or a topic and one of its subtopics
+    (« Optique_geometrique/Miroirs courbes »)."""
+    topic, _, sub = str(entry).partition("/")
+    return topic, sub.strip()
 
 
 def _intify(x: float) -> float | int:

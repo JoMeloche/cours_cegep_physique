@@ -14,7 +14,7 @@ import { Select } from '@/components/ui/select'
 import { Segmented, Switch } from '@/components/ui/switch'
 import {
   api, exportZipUrl, type Config, type Course, type ExamDef, type ExamId, type ExamRequest, type ExportResult, type Placed, type Plan,
-  type QuestionSummary,
+  type ExamSlot, type QType, type QuestionSummary, type Topic,
 } from '@/lib/api'
 import { cn, durationText, examLabel, fileBaseName, frNumber, isoDate, sessionCode } from '@/lib/utils'
 import { Link, useLocation } from 'react-router-dom'
@@ -411,7 +411,7 @@ export default function Generate() {
           )}
 
           {examDef && courseObj && (
-            <StructureEditor def={examDef} onChange={setExamDef} topics={courseObj.topics.map((t) => ({ value: t.name, label: t.label + statusSuffix(t.status) }))}
+            <StructureEditor def={examDef} onChange={setExamDef} courseTopics={courseObj.topics} topics={courseObj.topics.map((t) => ({ value: t.name, label: t.label + statusSuffix(t.status) }))}
               onSave={saveStructure} canDelete={savedExams.includes(examNumber)} deleteLabel={isBuiltIn ? 'Réinitialiser la structure' : 'Retirer cet examen'} onDelete={() => setDeleteOpen(true)} />
           )}
 
@@ -462,7 +462,7 @@ export default function Generate() {
                       <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{sec.title}</h4>
                       <div className="divide-y rounded-xl border">
                         {items.map((p, i) => (
-                          <QuestionRow key={p.slot + i} p={p} index={i + 1} topicLabel={topicLabel(p.topic ?? '')}
+                          <QuestionRow key={p.slot + i} p={p} index={i + 1} topicLabel={topicLabel(p.topic ?? '') + (p.subtopic ? ` › ${p.subtopic}` : '')}
                             locked={locked.has(lockKey(version.number, p.slot))}
                             onLock={() => setLocked((s) => { const n = new Set(s); const k = lockKey(version.number, p.slot); if (n.has(k)) n.delete(k); else n.add(k); return n })}
                             onSwap={() => setSwapSlot({ key: p.slot, version: version.number, current: p.question_id })} />
@@ -604,7 +604,7 @@ function SwapDialog({ open, onClose, req, slot, exclude, onPick }: { open: boole
               <button key={q.id} onClick={() => onPick(q.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted cursor-pointer">
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{q.title}{q.shared_by && <span className="ml-2 text-xs font-normal text-primary">· {q.shared_by}</span>}</div>
-                  <div className="text-xs text-muted-foreground">{q.topic.replace(/_/g, ' ')} · {q.time_min} min · utilisée {q.times_used}×</div>
+                  <div className="text-xs text-muted-foreground">{q.topic.replace(/_/g, ' ')}{q.subtopic ? ` › ${q.subtopic}` : ''} · {q.time_min} min · utilisée {q.times_used}×</div>
                 </div>
                 <Difficulty value={q.difficulty} />
               </button>
@@ -626,7 +626,47 @@ function AddProfessorDialog({ open, onClose, onAdd }: { open: boolean; onClose: 
   )
 }
 
-function StructureEditor({ def, onChange, topics, onSave, canDelete, deleteLabel, onDelete }: { def: ExamDef; onChange: (d: ExamDef) => void; topics: { value: string; label: string }[]; onSave: () => void; canDelete: boolean; deleteLabel: string; onDelete: () => void }) {
+/** The entries of a slot as written in the exam file: « Topic » or « Topic/Subtopic ». */
+function slotEntries(sl: ExamSlot): string[] { return sl.topics ?? (sl.topic ? [sl.topic] : []) }
+const baseTopic = (entry: string) => entry.split('/')[0]
+const subOf = (entry: string) => entry.includes('/') ? entry.slice(entry.indexOf('/') + 1) : ''
+
+/** A slot drawing from one topic, or only from some of its subtopics (none chosen = the whole topic). */
+function withSubtopics(sl: ExamSlot, topic: string, subs: string[]): ExamSlot {
+  return subs.length ? { ...sl, topic: undefined, topics: subs.map((s) => `${topic}/${s}`) } : { ...sl, topic, topics: undefined }
+}
+
+function SubtopicChips({ topic, type, selected, count: wanted, onChange }: { topic: Topic; type: QType; selected: string[]; count: number; onChange: (subs: string[]) => void }) {
+  const subs = topic.subtopics ?? []
+  const n = (s: { n_dev: number; n_concept: number }) => (type === 'conceptuel' ? s.n_concept : s.n_dev)
+  const available = selected.length ? subs.filter((s) => selected.includes(s.name)).reduce((a, s) => a + n(s), 0) : n(topic)
+  const chip = 'rounded-full border px-2.5 py-0.5 text-[11px] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 pl-1" role="group" aria-label={`Sous-thèmes de ${topic.label}`}>
+      <button type="button" aria-pressed={!selected.length} onClick={() => onChange([])}
+        className={cn(chip, !selected.length ? 'border-primary bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-muted')}>
+        Tout le thème
+      </button>
+      {subs.map((s) => {
+        const on = selected.includes(s.name)
+        const count = n(s)
+        return (
+          <button key={s.name} type="button" aria-pressed={on} disabled={!count && !on}
+            title={count ? `${count} question${count > 1 ? 's' : ''} ${type === 'conceptuel' ? 'conceptuelle' : 'à développement'}${count > 1 ? 's' : ''}` : 'Aucune question de ce type'}
+            onClick={() => onChange(on ? selected.filter((x) => x !== s.name) : [...selected, s.name])}
+            className={cn(chip, on ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-muted', !count && !on && 'cursor-not-allowed opacity-40')}>
+            {s.name} <span className={cn('tabular-nums', on ? 'opacity-80' : 'text-muted-foreground')}>{count}</span>
+          </button>
+        )
+      })}
+      {selected.length > 0 && available < wanted && (
+        <span className="text-[11px] text-warning">Seulement {available} question{available > 1 ? 's' : ''} dans ce choix pour {wanted} demandée{wanted > 1 ? 's' : ''} : il en manquera {wanted - available}.</span>
+      )}
+    </div>
+  )
+}
+
+function StructureEditor({ def, onChange, topics, courseTopics, onSave, canDelete, deleteLabel, onDelete }: { def: ExamDef; onChange: (d: ExamDef) => void; topics: { value: string; label: string }[]; courseTopics: Topic[]; onSave: () => void; canDelete: boolean; deleteLabel: string; onDelete: () => void }) {
   const update = (fn: (d: ExamDef) => void) => { const d = structuredClone(def); fn(d); onChange(d) }
   const total = def.sections.reduce((a, s) => a + (s.type === 'conceptuel' && s.points ? s.points : s.slots.reduce((b, sl) => b + (sl.points ?? 0) * sl.count, 0)), 0)
   return (
@@ -658,11 +698,15 @@ function StructureEditor({ def, onChange, topics, onSave, canDelete, deleteLabel
               </div>
             )}
             {sec.slots.map((sl, li) => {
-              const t = sl.topics ?? (sl.topic ? [sl.topic] : [])
+              const entries = slotEntries(sl)
+              const t = [...new Set(entries.map(baseTopic))]
+              const topicObj = t.length === 1 ? courseTopics.find((x) => x.name === t[0]) : undefined
+              const chosen = entries.map(subOf).filter(Boolean)
               return (
-                <div key={li} className="flex items-center gap-2">
-                  <Select className="h-8 flex-1 text-xs" value={t[0]} onChange={(v) => update((d) => { d.sections[si].slots[li] = { ...sl, topic: v, topics: undefined } })}
-                    options={topics} placeholder="Thème" />
+                <div key={li} className="space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <Select className="h-8 flex-1 text-xs" value={t[0]} onChange={(v) => update((d) => { d.sections[si].slots[li] = withSubtopics(sl, v, []) })}
+                    options={topics} placeholder="Thème" aria-label={`Thème ${li + 1}`} />
                   {t.length > 1 && <Badge title={t.join(', ')}>+{t.length - 1}</Badge>}
                   <Input className="h-8 w-12 px-2 text-center text-xs" type="number" min={1} value={sl.count} title="Nombre de questions" aria-label={`Nombre de questions, thème ${li + 1}`}
                     onChange={(e) => update((d) => { d.sections[si].slots[li].count = Math.max(1, Number(e.target.value)) })} />
@@ -671,6 +715,11 @@ function StructureEditor({ def, onChange, topics, onSave, canDelete, deleteLabel
                       onChange={(e) => update((d) => { d.sections[si].slots[li].points = Number(e.target.value) })} />
                   )}
                   <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Retirer le thème ${li + 1}`} title="Retirer" onClick={() => update((d) => { d.sections[si].slots.splice(li, 1) })}><Trash2 className="h-3.5 w-3.5" /></Button>
+                </div>
+                {!!topicObj?.subtopics?.length && (
+                  <SubtopicChips topic={topicObj} type={sec.type} selected={chosen} count={sl.count}
+                    onChange={(subs) => update((d) => { d.sections[si].slots[li] = withSubtopics(sl, topicObj.name, subs) })} />
+                )}
                 </div>
               )
             })}

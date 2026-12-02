@@ -41,6 +41,7 @@ Anything not listed here is ignored by the engine (safe to add notes).
 
 ```yaml
 title: Masse-ressort sachant E, m, k     # required
+subtopic: Masse-ressort                 # optional: finer grouping inside the topic (free text, no « / »)
 type: developpement                     # required: developpement | conceptuel
 points: 20                              # required (conceptual usually 4)
 time_min: 15                            # required, estimated minutes
@@ -122,6 +123,20 @@ sections:
     slots:
       - {topics: [Onde_progressive, MHS, Onde_stationnaire, Doppler, Puissance], count: 5}
 ```
+
+A slot entry can narrow a topic to some of its subtopics with `<topic>/<subtopic>`. The slot then draws only
+from questions whose `subtopic` matches (case does not matter); a bare topic still draws from the whole topic.
+
+```yaml
+      - {topics: [Optique_geometrique/Miroirs courbes], count: 1, points: 20}
+      - {topics: [Optique_geometrique/Lentilles, Optique_geometrique/Réfraction], count: 2, points: 10}
+```
+
+### Subtopics
+
+A topic is split only when it covers clearly distinct notions; small or focused topics keep no subtopic.
+In a split topic every question carries one `subtopic`. The labels in use are listed per course and topic by
+`GET /api/courses` (`topics[].subtopics`), and suggested by the question editor.
 
 ## Validation
 

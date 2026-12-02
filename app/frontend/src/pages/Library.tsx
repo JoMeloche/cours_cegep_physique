@@ -28,6 +28,7 @@ export default function Library() {
   const [search, setSearch] = useState('')
   const [review, setReview] = useState(false)
   const [sort, setSort] = useState<'topic' | 'unused' | 'difficulty'>('topic')
+  const [subtopic, setSubtopic] = useState('')
   const [items, setItems] = useState<QuestionSummary[] | null>(null)
   const [previewing, setPreviewing] = useState<string | null>(null)
   const [pdf, setPdf] = useState<{ url: string; title: string } | null>(null)
@@ -43,10 +44,10 @@ export default function Library() {
   useEffect(() => {
     if (!course) return
     setItems(null)
-    const t = setTimeout(() => api.questions({ course, topic: topic || undefined, type: type === 'all' ? undefined : type, q: search || undefined, scope })
+    const t = setTimeout(() => api.questions({ course, topic: topic || undefined, subtopic: (topic && subtopic) || undefined, type: type === 'all' ? undefined : type, q: search || undefined, scope })
       .then((r) => setItems(r.items)).catch((e) => toast.error(e.message)), 150)
     return () => clearTimeout(t)
-  }, [course, topic, type, search, scope, reloadKey])
+  }, [course, topic, subtopic, type, search, scope, reloadKey])
 
   async function copyToMine(q: QuestionSummary) {
     try {
@@ -66,7 +67,8 @@ export default function Library() {
 
   const grouped = useMemo(() => {
     const m = new Map<string, QuestionSummary[]>()
-    for (const q of shown) { const k = sort === 'topic' ? q.topic : ''; m.set(k, [...(m.get(k) ?? []), q]) }
+    // by topic, then by subtopic inside it (« Optique géométrique › Miroirs courbes »)
+    for (const q of shown) { const k = sort === 'topic' ? `${q.topic}/${q.subtopic ?? ''}` : ''; m.set(k, [...(m.get(k) ?? []), q]) }
     return [...m.entries()]
   }, [shown, sort])
 
@@ -81,6 +83,7 @@ export default function Library() {
   }
 
   const label = (t: string) => courseObj?.topics.find((x) => x.name === t)?.label ?? t.replace(/_/g, ' ')
+  const subtopics = courseObj?.topics.find((x) => x.name === topic)?.subtopics ?? []
   const reviewCount = (items ?? []).filter((q) => q.needs_review).length
 
   return (
@@ -104,9 +107,13 @@ export default function Library() {
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input className="pl-9" aria-label="Rechercher une question" type="search" placeholder="Rechercher dans le titre ou le texte…" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
-          <Select className="w-full sm:w-44" aria-label="Cours" value={course} onChange={(v) => { setCourse(v); setTopic('') }} options={courses.map((c) => ({ value: c.code, label: c.code }))} />
-          <Select className="w-full sm:w-56" aria-label="Thème" value={topic || '__all'} onChange={(v) => setTopic(v === '__all' ? '' : v)}
+          <Select className="w-full sm:w-44" aria-label="Cours" value={course} onChange={(v) => { setCourse(v); setTopic(''); setSubtopic('') }} options={courses.map((c) => ({ value: c.code, label: c.code }))} />
+          <Select className="w-full sm:w-56" aria-label="Thème" value={topic || '__all'} onChange={(v) => { setTopic(v === '__all' ? '' : v); setSubtopic('') }}
             options={[{ value: '__all', label: 'Tous les thèmes' }, ...(courseObj?.topics ?? []).map((t) => ({ value: t.name, label: `${t.label}${statusSuffix(t.status)} (${t.n_dev + t.n_concept})` }))]} />
+          {subtopics.length > 0 && (
+            <Select className="w-full sm:w-56" aria-label="Sous-thème" value={subtopic || '__all'} onChange={(v) => setSubtopic(v === '__all' ? '' : v)}
+              options={[{ value: '__all', label: 'Tous les sous-thèmes' }, ...subtopics.map((s) => ({ value: s.name, label: `${s.name} (${s.n_dev + s.n_concept})` }))]} />
+          )}
           <Segmented value={type} onChange={setType} options={[{ value: 'all', label: 'Toutes' }, { value: 'developpement', label: 'Développement' }, { value: 'conceptuel', label: 'Conceptuelles' }]} />
           <Select className="w-full sm:w-48" aria-label="Ordre" value={sort} onChange={(v) => setSort(v as typeof sort)} options={[{ value: 'topic', label: 'Par thème' }, { value: 'unused', label: 'Moins utilisées d\'abord' }, { value: 'difficulty', label: 'Par difficulté' }]} />
           {reviewCount > 0 && (
@@ -117,9 +124,11 @@ export default function Library() {
         </Card>
 
         {!items && <div className="py-20 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" /></div>}
-        {grouped.map(([t, qs]) => (
-          <section key={t}>
-            {t && <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">{label(t)} <StatusBadge status={courseObj?.topics.find((x) => x.name === t)?.status} /><Badge>{qs.length}</Badge></h2>}
+        {grouped.map(([key, qs]) => {
+          const [t, sub] = [key.split('/')[0], key.split('/').slice(1).join('/')]
+          return (
+          <section key={key}>
+            {t && <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">{label(t)}{sub && <span className="font-normal text-muted-foreground">› {sub}</span>} <StatusBadge status={courseObj?.topics.find((x) => x.name === t)?.status} /><Badge>{qs.length}</Badge></h2>}
             <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
               {qs.map((q) => (
                 <Card key={q.id} className="group flex flex-col p-4 transition-shadow hover:shadow-md">
@@ -157,7 +166,8 @@ export default function Library() {
               ))}
             </div>
           </section>
-        ))}
+          )
+        })}
         {items && !shown.length && <p className="py-16 text-center text-muted-foreground">
           {scope === 'shared' ? 'Aucun collègue ne vous a encore partagé de questions pour ce cours.' : 'Aucune question ne correspond.'}</p>}
         <Dialog open={!!pdf} onOpenChange={(v) => !v && setPdf(null)} title={pdf?.title ?? ''} className="max-w-4xl"

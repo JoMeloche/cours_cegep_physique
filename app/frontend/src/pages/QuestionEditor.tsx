@@ -84,6 +84,7 @@ export default function QuestionEditor() {
   const [answer, setAnswer] = useState('')
   const [pinLast, setPinLast] = useState(0)
   const [explanation, setExplanation] = useState('')
+  const [subtopic, setSubtopic] = useState('')
   const [figures, setFigures] = useState<string[]>([])
   const [extra, setExtra] = useState<Record<string, unknown>>({})
   const [bareme, setBareme] = useState<GradeItem[]>([])
@@ -107,7 +108,7 @@ export default function QuestionEditor() {
   function loadQuestion(q: QuestionFull) {
     {
       const m = q.meta
-      setCourse(q.course); setTopic(q.topic); setName(q.name); setTitle(m.title); setQtype(m.type)
+      setCourse(q.course); setTopic(q.topic); setName(q.name); setTitle(m.title); setSubtopic(m.subtopic ?? ''); setQtype(m.type)
       setPoints(m.points); setTime(m.time_min); setDifficulty(m.difficulty); setBody(q.body); setSolution(q.solution_tex)
       setVars(Object.entries(m.variables ?? {}).map(([n, v]) => ({ name: n, ...v, valuesText: (v.values ?? []).join(v.type === 'text' ? ' ;; ' : ', ') })))
       setConstraints(m.constraints ?? []); setMode(m.solution.mode)
@@ -116,7 +117,7 @@ export default function QuestionEditor() {
       setChoices(m.choices ?? []); setAnswer(m.answer ?? ''); setPinLast(Number(m.pin_last ?? 0)); setExplanation(m.explanation ?? '')
       setFigures(m.figures ?? [])
       setBareme(m.bareme ?? [])
-      const known = new Set(['title', 'type', 'points', 'time_min', 'difficulty', 'figures', 'tags', 'variables', 'constraints', 'solution', 'answer', 'explanation', 'choices', 'pin_last', 'history', 'bareme'])
+      const known = new Set(['title', 'subtopic', 'type', 'points', 'time_min', 'difficulty', 'figures', 'tags', 'variables', 'constraints', 'solution', 'answer', 'explanation', 'choices', 'pin_last', 'history', 'bareme'])
       setExtra(Object.fromEntries(Object.entries(m).filter(([k]) => !known.has(k))))
     }
   }
@@ -166,7 +167,7 @@ export default function QuestionEditor() {
       partsOut[p.key] = o
     }
     const meta: QuestionMeta = {
-      ...extra, title: title || name, type: qtype, points, time_min: time, difficulty, figures,
+      ...extra, title: title || name, ...(subtopic.trim() ? { subtopic: subtopic.trim() } : {}), type: qtype, points, time_min: time, difficulty, figures,
       variables, constraints: constraints.filter((c) => c.trim()),
       solution: { mode, ...(Object.keys(partsOut).length ? { parts: partsOut } : {}) },
     }
@@ -231,9 +232,15 @@ export default function QuestionEditor() {
               <Field label="Section (thème)">
                 <Select value={topic} onChange={setTopic} options={[...(courseObj?.topics ?? []).map((t) => ({ value: t.name, label: t.label })), { value: '__new', label: '+ Nouveau thème…' }]} />
               </Field>
-              {topic === '__new' ? (
+              {topic === '__new' && (
                 <Field label="Nouveau thème" hint="Sans accents ni espaces, ex. Effet_Compton"><Input value={newTopic} onChange={(e) => setNewTopic(e.target.value)} /></Field>
-              ) : <div className="hidden md:block" />}
+              )}
+              <Field label="Sous-thème (facultatif)" hint="Pour choisir seulement ce sous-thème dans un examen ou un quiz.">
+                <Input value={subtopic} list="subtopic-options" placeholder="ex. Miroirs courbes" onChange={(e) => setSubtopic(e.target.value.replace(/\//g, '-'))} />
+                <datalist id="subtopic-options">
+                  {(courseObj?.topics.find((t) => t.name === topic)?.subtopics ?? []).map((s) => <option key={s.name} value={s.name} />)}
+                </datalist>
+              </Field>
               <Field label="Nom du fichier" hint={name ? 'Lettres, chiffres, _ et -.' : 'Laissez vide pour le déduire du titre.'}><Input value={name} placeholder={autoName || 'masse_ressort_energie'} onChange={(e) => setName(e.target.value.replace(/[^A-Za-z0-9_-]/g, '_'))} /></Field>
               <Field label="Titre" className="md:col-span-2"><Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Masse-ressort sachant E, m, k" /></Field>
               <Field label="Type">
