@@ -11,7 +11,7 @@ from typing import Any
 
 import yaml
 
-from .model import Question, QuestionError
+from .model import Question, QuestionError, label_key, split_topic
 
 FINAL = "final"
 
@@ -299,13 +299,21 @@ class Library:
             extra = [extra]
         return [course] + [c for c in extra if c != course]
 
-    def questions(self, course: str | None = None, topic: str | None = None, qtype: str | None = None) -> list[Question]:
+    def questions(self, course: str | None = None, topic: str | None = None, qtype: str | None = None,
+                  subtopic: str | None = None) -> list[Question]:
+        """`topic` may name a subtopic too, as exam slots do: « Optique_geometrique/Miroirs courbes »."""
         out = []
         sources = set(self.course_sources(course)) if course else None
+        if topic and "/" in topic:
+            topic, sub = split_topic(topic)
+            subtopic = subtopic or sub
+        want_sub = subtopic.casefold() if subtopic else ""
         for q in self._load_all().values():
             if sources is not None and q.course not in sources:
                 continue
             if topic and q.topic != topic:
+                continue
+            if want_sub and q.subtopic.casefold() != want_sub:
                 continue
             if qtype and q.type != qtype:
                 continue
@@ -483,6 +491,10 @@ class Library:
     def courses(self) -> list[str]:
         found = {p.name for p in self.questions_dir.iterdir() if p.is_dir()} if self.questions_dir.exists() else set()
         return sorted(found | set(self.config.get("courses", {})))
+
+    def subtopics(self, course: str, topic: str) -> list[str]:
+        """Subtopics given to the questions of a topic, alphabetically."""
+        return sorted({q.subtopic for q in self.questions(course, topic) if q.subtopic}, key=label_key)
 
     def topics(self, course: str) -> list[str]:
         out: set[str] = set()

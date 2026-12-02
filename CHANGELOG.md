@@ -7,6 +7,16 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté / Added
+- **Sous-thèmes** : les grands thèmes des banques sont découpés en sous-thèmes (ex. *Optique géométrique* →
+  Réflexion et miroirs plans, Miroirs courbes, Réfraction, Réflexion totale interne, Lentilles). 44 thèmes sur 73
+  sont découpés et leurs 682 questions ont reçu un sous-thème ; les petits thèmes déjà précis restent entiers.
+  Dans *Générer un examen → Structure*, choisissez un thème comme avant (tout le thème), puis au besoin un ou
+  plusieurs sous-thèmes (avec le nombre de questions de chacun). Dans le quiz, *Ajouter des questions → Toute la
+  banque* se filtre par thème et sous-thème ; la Bibliothèque aussi, et elle regroupe les questions par sous-thème.
+  Le sous-thème se change dans l'éditeur de question (champ facultatif). Dans le fichier d'examen, une case
+  s'écrit `Optique_geometrique/Miroirs courbes`.
+  Topics are split into optional subtopics, selectable in the exam structure, the quiz question picker and the
+  library; the whole topic can still be chosen.
 - **Code de couleur de l'échéancier** : chaque séance prend une couleur selon son type (théorie, laboratoire,
   examen, quiz, autre évaluation, révision, congé). Le type est trouvé d'après le texte de la séance (« Examen 1 »,
   « Laboratoire 3 », « Révision »…) et se change dans *Séances → Couleur dans l'échéancier*. Les couleurs se

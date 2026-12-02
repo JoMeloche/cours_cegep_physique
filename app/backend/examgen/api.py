@@ -32,7 +32,7 @@ from .generate import (ExamRequest, alternatives, exam_basename, export_dir, exp
                        preview_question, session_code, load_usage)
 from .latex import LatexError, find_engine
 from .library import ExamDef, Library, exam_id
-from .model import NAME_RE, VREF_RE, Question, QuestionError
+from .model import NAME_RE, VREF_RE, Question, QuestionError, label_key
 from .opener import open_with_os
 from . import course_pack as CP, labs as LB, pdc_templates as PT, plan_cours as PC, planner as PL, slides as SL
 from . import topic_status as TS
@@ -175,10 +175,15 @@ def courses() -> list[dict[str, Any]]:
         status = TS.statuses(L, c)
         for t in L.topics(c):
             qs = L.questions(c, t)
+            subs = sorted({q.subtopic for q in qs if q.subtopic}, key=label_key)
             topics.append({"name": t, "label": (cfg.get("topics") or {}).get(t, t.replace("_", " ")),
                            "status": status.get(t, ""),
                            "n_dev": sum(q.type == "developpement" for q in qs),
-                           "n_concept": sum(q.type == "conceptuel" for q in qs)})
+                           "n_concept": sum(q.type == "conceptuel" for q in qs),
+                           "subtopics": [{"name": st,
+                                          "n_dev": sum(q.subtopic == st and q.type == "developpement" for q in qs),
+                                          "n_concept": sum(q.subtopic == st and q.type == "conceptuel" for q in qs)}
+                                         for st in subs]})
         exams = L.exam_numbers(c)
         titles = {str(n): t for n in exams if (t := L.exam_def(c, n).title)}
         out.append({**info, "code": c, "topics": topics, "exams": exams, "exam_titles": titles})
@@ -211,17 +216,17 @@ def _full(q: Question, L: Library | None = None) -> dict[str, Any]:
 
 @app.get("/api/questions")
 def list_questions(course: str | None = None, topic: str | None = None, type: str | None = None,
-                   q: str | None = None, scope: str = "mine") -> dict[str, Any]:
+                   q: str | None = None, scope: str = "mine", subtopic: str | None = None) -> dict[str, Any]:
     """scope: mine (default) | shared (colleagues' questions shared with me) | all."""
     L = lib(include_shared=scope in {"shared", "all"})
     usage = load_usage(L)
     shares = _my_share_map()
     items = []
     needle = (q or "").lower()
-    for qq in L.questions(course, topic, type):
+    for qq in L.questions(course, topic, type, subtopic=subtopic):
         if scope == "shared" and not _share_info(L, qq.id):
             continue
-        if needle and needle not in (qq.title + " " + qq.body + " " + qq.name).lower():
+        if needle and needle not in (qq.title + " " + qq.subtopic + " " + qq.body + " " + qq.name).lower():
             continue
         s = qq.summary()
         u = usage.get(qq.id, [])
@@ -236,7 +241,7 @@ def list_questions(course: str | None = None, topic: str | None = None, type: st
         if not s.get("shared_by"):
             s["my_share"] = shares.get(qq.id) or shares.get("*")
         items.append(s)
-    items.sort(key=lambda x: (x["course"], x["topic"], x["type"], x["name"]))
+    items.sort(key=lambda x: (x["course"], x["topic"], label_key(x["subtopic"]), x["type"], x["name"]))
     return {"items": items, "errors": L.load_errors}
 
 

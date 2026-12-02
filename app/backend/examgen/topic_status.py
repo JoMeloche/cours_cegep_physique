@@ -292,9 +292,10 @@ def structure_topics(ed: "ExamDef", *, sure_only: bool = False) -> list[str]:
     out: list[str] = []
     for sec in ed.sections:
         for sl in sec.slots:
-            if sure_only and len(sl.topics) > 1 and sl.count < len(sl.topics):
+            base = list(dict.fromkeys(t.partition("/")[0] for t in sl.topics))   # « Topic/Subtopic » → Topic
+            if sure_only and len(base) > 1 and sl.count < len(base):
                 continue
-            for t in sl.topics:
+            for t in base:
                 if t not in out:
                     out.append(t)
     return out

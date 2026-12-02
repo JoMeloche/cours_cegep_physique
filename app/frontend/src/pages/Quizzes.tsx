@@ -16,7 +16,7 @@ import { useConfirm } from '@/components/ui/confirm'
 import { MathHtml } from '@/components/MathHtml'
 import {
   api, moodleXmlUrl, planIcsUrl, quizItem, type Course, type CoursePlan, type MoodleReport, type PlanSummary, type QuestionSummary,
-  type Quiz, type QuizItem, type QuizPreview, type QuizSummary, type Schedule,
+  type Quiz, type QuizItem, type QuizPreview, type QuizSummary, type Schedule, type Topic,
 } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -260,6 +260,7 @@ export default function Quizzes() {
       </div>
 
       {quiz && <QuestionPicker open={picker} onOpenChange={setPicker} course={course} quiz={quiz}
+        courseTopics={courses.find((c) => c.code === course)?.topics ?? []}
         topics={attach !== null ? plan?.sessions[attach]?.topics ?? [] : []}
         onAdd={(ids) => edit((q) => ({ ...q, questions: [...q.questions, ...ids.filter((id) => !q.questions.some((x) => quizItem(x).question === id))] }))} />}
 
@@ -352,9 +353,12 @@ function IconBtn({ label, children, ...rest }: React.ButtonHTMLAttributes<HTMLBu
 }
 
 /* ------------------------------------------------------------------ adding questions */
-function QuestionPicker({ open, onOpenChange, course, quiz, topics, onAdd }: {
-  open: boolean; onOpenChange: (v: boolean) => void; course: string; quiz: Quiz; topics: string[]; onAdd: (ids: string[]) => void
+function QuestionPicker({ open, onOpenChange, course, quiz, topics, courseTopics, onAdd }: {
+  open: boolean; onOpenChange: (v: boolean) => void; course: string; quiz: Quiz; topics: string[]; courseTopics: Topic[]; onAdd: (ids: string[]) => void
 }) {
+  const [topic, setTopic] = useState('__all')
+  const [subtopic, setSubtopic] = useState('__all')
+  const subtopics = courseTopics.find((t) => t.name === topic)?.subtopics ?? []
   const [tab, setTab] = useState<'suggest' | 'bank'>('suggest')
   const [type, setType] = useState<'all' | 'conceptuel' | 'developpement'>('conceptuel')
   const [search, setSearch] = useState('')
@@ -369,11 +373,14 @@ function QuestionPicker({ open, onOpenChange, course, quiz, topics, onAdd }: {
       const p = tab === 'suggest'
         ? api.suggestQuestions({ course, topics, n: 12, numeric: type !== 'conceptuel', exclude: [...inQuiz] })
           .then((xs) => (type === 'developpement' ? xs.filter((x) => x.type === 'developpement') : xs))
-        : api.questions({ course, type: type === 'all' ? undefined : type, q: search || undefined, scope: 'all' }).then((r) => r.items)
+        : api.questions({
+          course, type: type === 'all' ? undefined : type, q: search || undefined, scope: 'all',
+          topic: topic === '__all' ? undefined : topic, subtopic: topic === '__all' || subtopic === '__all' ? undefined : subtopic,
+        }).then((r) => r.items)
       p.then(setItems).catch((e) => toast.error(e.message))
     }, 150)
     return () => clearTimeout(t)
-  }, [open, tab, type, search])
+  }, [open, tab, type, search, topic, subtopic])
   const toggle = (id: string) => setPicked((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id]))
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Ajouter des questions" className="max-w-2xl"
@@ -383,6 +390,16 @@ function QuestionPicker({ open, onOpenChange, course, quiz, topics, onAdd }: {
           <Segmented value={tab} onChange={setTab} options={[{ value: 'suggest', label: <span className="flex items-center gap-1.5"><Lightbulb className="h-3.5 w-3.5" />Suggestions</span> }, { value: 'bank', label: 'Toute la banque' }]} />
           <Segmented value={type} onChange={setType} options={[{ value: 'conceptuel', label: 'Conceptuelles' }, { value: 'developpement', label: 'Numériques' }, { value: 'all', label: 'Toutes' }]} />
         </div>
+        {tab === 'bank' && (
+          <div className="flex flex-wrap gap-2">
+            <Select className="h-9 min-w-0 flex-1 basis-48" aria-label="Thème" value={topic} onChange={(v) => { setTopic(v); setSubtopic('__all') }}
+              options={[{ value: '__all', label: 'Tous les thèmes' }, ...courseTopics.map((t) => ({ value: t.name, label: t.label }))]} />
+            {subtopics.length > 0 && (
+              <Select className="h-9 min-w-0 flex-1 basis-48" aria-label="Sous-thème" value={subtopic} onChange={setSubtopic}
+                options={[{ value: '__all', label: 'Tous les sous-thèmes' }, ...subtopics.map((s) => ({ value: s.name, label: `${s.name} (${s.n_dev + s.n_concept})` }))]} />
+            )}
+          </div>
+        )}
         {tab === 'bank' && <div className="relative"><Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input className="pl-9" placeholder="Chercher (titre, thème, texte)" value={search} onChange={(e) => setSearch(e.target.value)} /></div>}
         <div className="max-h-[50vh] divide-y overflow-auto rounded-lg border">
           {!items && <div className="grid h-24 place-items-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>}
@@ -398,7 +415,7 @@ function QuestionPicker({ open, onOpenChange, course, quiz, topics, onAdd }: {
                     <Badge tone={q.type === 'developpement' ? 'primary' : 'default'}>{q.type === 'developpement' ? 'Numérique' : 'Choix multiple'}</Badge>
                     {q.times_used > 0 && <span className="text-xs font-normal text-muted-foreground">utilisée {q.times_used}×</span>}
                   </div>
-                  <div className="text-xs text-muted-foreground">{q.topic.replace(/_/g, ' ')}{q.excerpt ? ` · ${q.excerpt}` : ''}</div>
+                  <div className="text-xs text-muted-foreground">{q.topic.replace(/_/g, ' ')}{q.subtopic ? ` › ${q.subtopic}` : ''}{q.excerpt ? ` · ${q.excerpt}` : ''}</div>
                 </div>
               </label>
             )
