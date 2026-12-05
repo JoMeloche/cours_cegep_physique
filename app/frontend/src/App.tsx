@@ -1,5 +1,5 @@
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { BarChart3, Bot, BookOpenCheck, ClipboardList, CalendarDays, Dumbbell, FileText, FileUp, FlaskConical, GraduationCap, Home as HomeIcon, ListChecks, Library as LibraryIcon, LogOut, Menu, Moon, NotebookPen, PlusCircle, Settings as SettingsIcon, Sun, Sparkles, Timer, Users, X } from 'lucide-react'
+import { BarChart3, Clapperboard, Bot, BookOpenCheck, ClipboardList, CalendarDays, Dumbbell, FileText, FileUp, FlaskConical, GraduationCap, Home as HomeIcon, ListChecks, Library as LibraryIcon, LogOut, Menu, Moon, NotebookPen, PlusCircle, Settings as SettingsIcon, Sun, Sparkles, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/api'
@@ -20,6 +20,7 @@ import Correction from '@/pages/Correction'
 import Results from '@/pages/Results'
 import Stats from '@/pages/Stats'
 import Importer from '@/pages/Importer'
+import Simulations from '@/pages/Simulations'
 import { correction } from '@/lib/correction'
 import { useAuth } from '@/lib/auth'
 import { setDarkMode, useBranding } from '@/lib/theme'
@@ -39,7 +40,7 @@ export const sections: Section[] = [
     { to: '/quiz', label: 'Quiz', icon: ListChecks },
     { to: '/labs', label: 'Labo', icon: FlaskConical },
     { to: '/devoirs', label: 'Devoir', icon: NotebookPen },
-    { to: '/simulations', label: 'Simulation', icon: Timer },
+    { to: '/simulations', label: 'Simulation', icon: Clapperboard },
     { to: '/exercices', label: 'Exercices', icon: Dumbbell },
   ] },
   { to: '/exports', label: 'Évaluer', icon: ClipboardList, tabs: [
@@ -187,7 +188,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/examens" element={<Generate key="examen" />} />
-          <Route path="/simulations" element={<Generate key="simulation" material="simulation" />} />
+          <Route path="/simulations" element={<Simulations />} />
           <Route path="/devoirs" element={<Generate key="devoir" material="devoir" />} />
           <Route path="/exercices" element={<Generate key="exercices" material="exercices" />} />
           <Route path="/importer" element={<Importer />} />

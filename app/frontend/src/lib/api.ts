@@ -424,6 +424,37 @@ export type UpdateCheck = { current: string; update: { version: string; url: str
 
 const enc = (id: string) => id.split('/').map(encodeURIComponent).join('/')
 
+
+/** Simulations: an interactive HTML page and a manim video, from a physics model or written by an AI. */
+export type SimParam =
+  | { name: string; label: string; type: 'range'; unit: string; min: number; max: number; step: number; default: number }
+  | { name: string; label: string; type: 'choice'; options: { value: string; label: string }[]; default: string }
+  | { name: string; label: string; type: 'bool'; default: boolean }
+export interface SimTemplate { key: string; title: string; topic: string; description: string; params: SimParam[] }
+export interface SimInfo {
+  templates: SimTemplate[]; manim: boolean; custom_video: boolean; local_ai: boolean; model: string; qualities: Record<string, string>
+}
+export interface SimMeta {
+  title: string; template: string; values?: Record<string, number | string | boolean>; locked?: string[]
+  show_info?: boolean; instructions?: string; html?: string; manim?: string; tags?: string[]; [k: string]: unknown
+}
+export interface SimSummary {
+  id: string; course: string; name: string; title: string; template: string; template_title: string; topic: string
+  has_html: boolean; has_manim: boolean; tags: string[]
+}
+export interface SimFull extends SimSummary { meta: SimMeta }
+export type SimPayload = { course: string; name: string; meta: SimMeta; accent?: string }
+
+async function postBlob(url: string, body: unknown): Promise<Blob> {
+  const r = await fetch(url, { method: 'POST', credentials: 'same-origin', headers: headersFor('POST', true), body: JSON.stringify(body) })
+  if (!r.ok) {
+    let msg = `Erreur ${r.status}`
+    try { const d = (await r.json())?.detail; if (typeof d === 'string') msg = d } catch { /* not JSON */ }
+    throw new ApiError(msg, r.status, null)
+  }
+  return r.blob()
+}
+
 export const api = {
   health: () => req<{ version: string; root: string; desktop: boolean; latex: string | null; platform: string; auth?: boolean; latex_locked?: boolean; slides_converter?: boolean }>('GET', '/api/health'),
   updateCheck: () => req<UpdateCheck>('GET', '/api/update-check'),
@@ -514,6 +545,18 @@ export const api = {
   saveLab: (p: { course: string; name: string; meta: LabMeta; body: string; original_id?: string; overwrite?: boolean }) => req<LabFull>('PUT', '/api/labs', p),
   deleteLab: (id: string) => req<{ deleted: string }>('DELETE', `/api/labs/${enc(id)}`),
   copyLab: (id: string) => req<{ id: string }>('POST', '/api/labs/copy', { id }),
+  simInfo: () => req<SimInfo>('GET', '/api/simulations/info'),
+  simulations: (course?: string) => req<{ items: SimSummary[]; errors: Record<string, string> }>('GET', `/api/simulations${course ? `?course=${encodeURIComponent(course)}` : ''}`),
+  simulation: (id: string) => req<SimFull>('GET', `/api/simulations/${enc(id)}`),
+  saveSimulation: (p: SimPayload & { original_id?: string | null; overwrite?: boolean }) => req<SimFull>('PUT', '/api/simulations', p),
+  deleteSimulation: (id: string) => req<{ deleted: string }>('DELETE', `/api/simulations/${enc(id)}`),
+  simPage: (p: SimPayload) => req<{ html: string; url: string }>('POST', '/api/simulations/page', p),
+  simHtmlFile: (p: SimPayload) => postBlob('/api/simulations/download.html', p),
+  simScript: (p: SimPayload) => postBlob('/api/simulations/script', p),
+  simVideo: (p: SimPayload & { quality: string }) => postBlob('/api/simulations/video', p),
+  simAiPrompt: (p: { kind: 'html' | 'manim'; request: string; course: string; accent?: string; current?: string }) => req<{ prompt: string }>('POST', '/api/simulations/ai/prompt', p),
+  simAiLocal: (p: { kind: 'html' | 'manim'; request: string; course: string; accent?: string; current?: string }) => req<{ code: string }>('POST', '/api/simulations/ai/local', p),
+  simAiParse: (p: { kind: 'html' | 'manim'; reply: string }) => req<{ code: string }>('POST', '/api/simulations/ai/parse', p),
   previewLab: (p: { course: string; name: string; meta: LabMeta; body: string; options?: LabPreviewOptions }) =>
     req<{ pdf: string | null; problems: string[]; log?: string }>('POST', '/api/labs/preview', p),
   planLabPdf: (plan: CoursePlan, lab: string, calendar?: SemesterCalendar, group?: string) => req<{ pdf: string; name: string }>('POST', '/api/plans/lab-pdf', { plan, calendar, lab, group }),

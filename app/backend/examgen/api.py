@@ -27,6 +27,7 @@ from .auth_routes import AuthMiddleware, router as auth_router
 from .backup_routes import router as backup_router, start_auto as start_auto_backup
 from .correction_routes import router as correction_router
 from .import_routes import router as import_router
+from .sim_routes import router as sim_router
 from .branding import admin_router as branding_admin_router, router as branding_router
 from .remote import client_router as remote_router, server_router as sync_router, start_auto as start_auto_sync
 from .correction_phone import router as phone_router
@@ -66,6 +67,7 @@ app.include_router(phone_router)        # /m/<token>: the phone page that sends 
 app.include_router(results_router)      # résultats et statistiques
 app.include_router(backup_router)       # sauvegarde des notes et des corrections
 app.include_router(import_router)       # importer des documents (.pdf, .docx…) avec une IA
+app.include_router(sim_router)          # simulations : pages HTML interactives et vidéos manim
 app.include_router(branding_router)     # nom et logo du cégep, thème par défaut, accueil de la connexion (public)
 app.include_router(branding_admin_router)
 app.include_router(sync_router)         # serveur : sauvegarde et banque des collègues pour l'app de bureau
