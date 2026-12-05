@@ -1,0 +1,19 @@
+title: Volumes pulmonaires mesurés au spiromètre
+subtopic: Systèmes respiratoire et circulatoire
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  Vc:  {type: decimal, min: 0.40, max: 0.60, step: 0.05, unit: L, label: Volume courant}
+  VRI: {type: decimal, min: 2.5, max: 3.3, step: 0.1, unit: L, label: Volume de réserve inspiratoire}
+  VRE: {type: decimal, min: 1.0, max: 1.4, step: 0.1, unit: L, label: Volume de réserve expiratoire}
+  VR:  {type: decimal, min: 1.1, max: 1.3, step: 0.1, unit: L, label: Volume résiduel}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "VRI + Vc + VRE", unit: L, label: Capacité vitale}
+    b: {expr: "VRI + Vc + VRE + VR", unit: L, label: Capacité pulmonaire totale}
+    c: {expr: "100*Vc/(VRI + Vc + VRE + VR)", unit: '%', label: Part de l'air renouvelé}

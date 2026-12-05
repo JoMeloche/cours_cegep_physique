@@ -1,0 +1,16 @@
+title: "Nombre de sources pour gagner 20 dB"
+subtopic: Plusieurs sources
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: '$\Delta\beta = 10\log N = \qty{20}{dB}$ donne $N = 10^{2} = 100$ violons.'
+choices:
+  - '$3$'
+  - '$20$'
+  - '$40$'
+  - '$100$'

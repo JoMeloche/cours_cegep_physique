@@ -1,0 +1,38 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Épaisseur perdue}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} vitesse \qty{\v{r}}{\micro m/an}, $\Delta t = \qty{\v{N}}{ans}$ ; variable recherchée : $e_{\text{perdue}}$
+    \item \textbf{Équations pertinentes :}
+    \[ e_{\text{perdue}} = \text{vitesse} \times \Delta t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ e_{\text{perdue}} = \num{\v{r}} \times \num{\v{N}} = \qty{\fpeval{\v{r}*\v{N}}}{\micro m} = \Res{\v{r}*\v{N}/1000}{mm} \]
+    \item \textbf{Réponse :} la poutre perd \textbf{\Res{\v{r}*\v{N}/1000}{mm}} d'épaisseur.
+\end{enumerate}
+
+\subsubsection*{Question b) Masse d'acier perdue}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $A = \qty{\v{A}}{m^2}$, $e_{\text{perdue}} = \ResSci{\v{r}*\v{N}*1e-6}{m}$, $\rho = \qty{7870}{kg/m^3}$ ; variable recherchée : $m$
+    \item \textbf{Équations pertinentes :}
+    \[ V = A \times e_{\text{perdue}} \qquad \rho = \frac{m}{V} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ m = \rho\,A\,e_{\text{perdue}} \]
+    \item \textbf{Résolution numérique :}
+    \[ V = \num{\v{A}} \times \ValSci{\v{r}*\v{N}*1e-6} = \ResSci{\v{A}*\v{r}*\v{N}*1e-6}{m^3} \qquad m = \num{7870} \times \ValSci{\v{A}*\v{r}*\v{N}*1e-6} = \Res{7870*\v{A}*\v{r}*\v{N}*1e-6}{kg} \]
+    \item \textbf{Réponse :} \textbf{\Res{7870*\v{A}*\v{r}*\v{N}*1e-6}{kg}} d'acier sont transformés en rouille.
+\end{enumerate}
+
+\subsubsection*{Question c) Durée avant d'atteindre la perte tolérée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $e = \qty{\v{e}}{mm} = \qty{\fpeval{\v{e}*1000}}{\micro m}$, vitesse \qty{\v{r}}{\micro m/an} ; variable recherchée : $\Delta t$
+    \item \textbf{Équations pertinentes :}
+    \[ e = \text{vitesse} \times \Delta t \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ \Delta t = \frac{e}{\text{vitesse}} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta t = \frac{\num{\fpeval{\v{e}*1000}}}{\num{\v{r}}} = \Res{\v{e}*1000/\v{r}}{ans} \]
+    \item \textbf{Réponse :} la poutre deviendra dangereuse après environ \textbf{\Res{\v{e}*1000/\v{r}}{ans}}. Pour la protéger : la repeindre (barrière contre l'eau et le dioxygène), la galvaniser (couche de zinc), appliquer un enduit ou de l'huile, ou utiliser un acier inoxydable.
+\end{enumerate}

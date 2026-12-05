@@ -1,0 +1,16 @@
+title: 'Vitesse composée de deux vitesses inférieures à c'
+subtopic: Addition des vitesses
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Avec $u = (u''+v)/(1+u''v/c^2)$, on trouve $c - u = c\,(1-u''/c)(1-v/c)/(1+u''v/c^2) > 0$ : $u$ reste toujours inférieure à $c$.'
+choices:
+- '$u = u'' + v$, ce qui peut dépasser $c$'
+- '$u = c$ dès que $u'' + v > c$'
+- '$u$ est toujours inférieure à $c$'
+- '$u$ est toujours inférieure à la plus grande des deux vitesses $u''$ et $v$'

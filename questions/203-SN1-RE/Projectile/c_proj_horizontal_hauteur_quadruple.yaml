@@ -1,0 +1,16 @@
+title: 'Lancer horizontal d''une hauteur quatre fois plus grande'
+subtopic: Lancer horizontal
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: '$t = \sqrt{2h/g}$ : quadrupler $h$ double le temps de vol, et la portée $x = v_0t$ double aussi.'
+choices:
+  - '4 fois plus grande'
+  - '$\sqrt{2}$ fois plus grande'
+  - '2 fois plus grande'
+  - '16 fois plus grande'

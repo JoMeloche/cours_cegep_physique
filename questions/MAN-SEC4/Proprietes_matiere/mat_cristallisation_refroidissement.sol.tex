@@ -1,0 +1,36 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Masse dissoute à 60 °C}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $S_{60} = \qty{\v{S1}}{g}$ par \qty{100}{mL}, $V = \qty{\v{V}}{mL}$ ; variable recherchée : $m_{60}$
+    \item \textbf{Équations pertinentes :}
+    \[ m = S \times \frac{V}{\qty{100}{mL}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ m_{60} = \num{\v{S1}} \times \frac{\num{\v{V}}}{100} = \Res{\v{S1}*\v{V}/100}{g} \]
+    \item \textbf{Réponse :} la solution saturée contient \textbf{\Res{\v{S1}*\v{V}/100}{g}} de nitrate de potassium dissous.
+\end{enumerate}
+
+\subsubsection*{Question b) Masse dissoute à 20 °C}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $S_{20} = \qty{\v{S2}}{g}$ par \qty{100}{mL}, $V = \qty{\v{V}}{mL}$ ; variable recherchée : $m_{20}$
+    \item \textbf{Équations pertinentes :}
+    \[ m = S \times \frac{V}{\qty{100}{mL}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ m_{20} = \num{\v{S2}} \times \frac{\num{\v{V}}}{100} = \Res{\v{S2}*\v{V}/100}{g} \]
+    \item \textbf{Réponse :} à \qty{20}{\degreeCelsius}, seulement \textbf{\Res{\v{S2}*\v{V}/100}{g}} peuvent rester dissous.
+\end{enumerate}
+
+\subsubsection*{Question c) Masse de cristaux formés}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m_{60} = \Res{\v{S1}*\v{V}/100}{g}$, $m_{20} = \Res{\v{S2}*\v{V}/100}{g}$ ; variable recherchée : $m_{\text{cristaux}}$
+    \item \textbf{Équations pertinentes :}
+    \[ m_{\text{cristaux}} = m_{60} - m_{20} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ m_{\text{cristaux}} = \Val{\v{S1}*\v{V}/100} - \Val{\v{S2}*\v{V}/100} = \Res{(\v{S1}-\v{S2})*\v{V}/100}{g} \]
+    \item \textbf{Réponse :} \textbf{\Res{(\v{S1}-\v{S2})*\v{V}/100}{g}} de cristaux se déposent. La solution qui reste est \textbf{saturée} : elle contient la masse maximale de soluté qui peut se dissoudre à \qty{20}{\degreeCelsius}, et du soluté non dissous est en contact avec elle.
+\end{enumerate}

@@ -1,0 +1,36 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Quantité de dioxyde de carbone}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{g}$, $M = \qty{44.01}{g/mol}$ ; variable recherchée : $n(\text{CO}_2)$
+    \item \textbf{Équations pertinentes :}
+    \[ n = \frac{m}{M} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ n(\text{CO}_2) = \frac{\num{\v{m}}}{\num{44.01}} = \Res{\v{m}/44.01}{mol} \]
+    \item \textbf{Réponse :} l'arbre absorbe \textbf{\Res{\v{m}/44.01}{mol}} de CO$_2$.
+\end{enumerate}
+
+\subsubsection*{Question b) Masse de glucose produite}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n(\text{CO}_2) = \Res{\v{m}/44.01}{mol}$, rapport 6 : 1 ; variable recherchée : $m(\text{glucose})$
+    \item \textbf{Équations pertinentes :}
+    \[ n(\text{glucose}) = \frac{n(\text{CO}_2)}{6} \qquad m = n\,M \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ n(\text{glucose}) = \frac{\Val{\v{m}/44.01}}{6} = \Res{\v{m}/44.01/6}{mol} \qquad m = \Val{\v{m}/44.01/6} \times \num{180.16} = \Res{\v{m}/44.01/6*180.16}{g} \]
+    \item \textbf{Réponse :} l'arbre produit \textbf{\Res{\v{m}/44.01/6*180.16}{g}} de glucose.
+\end{enumerate}
+
+\subsubsection*{Question c) Masse de dioxygène libérée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n(\text{CO}_2) = \Res{\v{m}/44.01}{mol}$, rapport 6 : 6 ; variable recherchée : $m(\text{O}_2)$
+    \item \textbf{Équations pertinentes :}
+    \[ n(\text{O}_2) = n(\text{CO}_2) \qquad m = n\,M \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ m(\text{O}_2) = \Val{\v{m}/44.01} \times \num{32.00} = \Res{\v{m}/44.01*32.00}{g} \]
+    \item \textbf{Réponse :} l'arbre libère \textbf{\Res{\v{m}/44.01*32.00}{g}} de dioxygène. La photosynthèse est \textbf{endothermique} : elle absorbe de l'énergie (la lumière du Soleil), qui est emmagasinée dans le glucose.
+\end{enumerate}

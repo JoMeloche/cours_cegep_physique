@@ -1,0 +1,16 @@
+title: 'Pourquoi l''ampoule s''allume instantanément'
+subtopic: Courant et vitesse de dérive
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Les électrons libres sont déjà présents partout dans le circuit ; dès que le champ électrique s''établit (presque à la vitesse de la lumière), ceux du filament se mettent en mouvement.'
+choices:
+  - 'Les électrons sont accélérés presque jusqu''à la vitesse de la lumière'
+  - 'Le champ électrique s''établit presque instantanément dans tout le circuit et met en mouvement tous les électrons libres en même temps'
+  - 'Les électrons quittent la pile et arrivent à l''ampoule en un instant, car le fil est court'
+  - 'La vitesse de dérive devient très grande au moment où l''on ferme l''interrupteur'

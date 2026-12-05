@@ -1,0 +1,16 @@
+title: 'Balle légère qui frappe une boule lourde'
+subtopic: Collisions
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Pour $m_1 \ll m_2$ : $v_{1f} = \frac{m_1 - m_2}{m_1 + m_2}v_{1i} \approx -v_{1i}$ et $v_{2f} \approx 0$. La balle rebondit presque comme sur un mur.'
+choices:
+  - 'La balle s''arrête et la boule part à la vitesse initiale de la balle'
+  - 'La balle et la boule partent ensemble à la même vitesse'
+  - 'La boule acquiert presque toute l''énergie cinétique de la balle'
+  - 'La balle rebondit avec une vitesse de module presque égal à sa vitesse initiale'

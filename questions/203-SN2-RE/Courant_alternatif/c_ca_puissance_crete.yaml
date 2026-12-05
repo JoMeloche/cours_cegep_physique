@@ -1,0 +1,16 @@
+title: 'Puissance en continu et en alternatif de même tension maximale'
+subtopic: Valeurs efficaces et transport
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'En alternatif, $P_{\text{moy}} = V_{\text{eff}}^2/R = (V_0/\sqrt{2})^2/R = V_0^2/(2R)$, soit la moitié de la puissance en continu.'
+choices:
+  - 'Elle est la même'
+  - 'Elle est deux fois plus petite'
+  - 'Elle est $\sqrt{2}$ fois plus petite'
+  - 'Elle est nulle, car la tension moyenne est nulle'

@@ -1,0 +1,18 @@
+title: Retrouver les charges de deux sphères avant leur contact
+subtopic: Électrisation et contact
+type: developpement
+points: 20
+time_min: 16
+difficulty: 4
+figures: []
+variables:
+  F1: {type: decimal, min: 0.5, max: 5.0, step: 0.1, unit: N, label: Force d'attraction avant le contact}
+  F2: {type: decimal, min: 0.1, max: 3.0, step: 0.1, unit: N, label: Force de répulsion après le contact}
+  r:  {type: integer, min: 10, max: 50, step: 1, unit: cm, si: 0.01, label: Distance entre les centres}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "2*r*sqrt(F2/8.99e9)", unit: C, label: Charge totale des deux sphères}
+    b: {expr: "(2*r*sqrt(F2/8.99e9) + sqrt(4*r**2*F2/8.99e9 + 4*F1*r**2/8.99e9))/2", unit: C, label: Charge positive initiale}
+    c: {expr: "(2*r*sqrt(F2/8.99e9) - sqrt(4*r**2*F2/8.99e9 + 4*F1*r**2/8.99e9))/2", unit: C, label: Charge négative initiale}

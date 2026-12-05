@@ -1,0 +1,39 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Constante de rappel}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m_1 = \qty{\vsi{m1}}{kg}$, $x_1 = \qty{\vsi{x1}}{m}$ ; variable recherchée : $k$
+    \item \textbf{Équations pertinentes :}
+    \[ F = m g = k x \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ k = \frac{m_1 g}{x_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ k = \frac{\num{\vsi{m1}} \times \num{9.8}}{\num{\vsi{x1}}} = \Res{\vsi{m1}*9.8/\vsi{x1}}{N/m} \]
+    \item \textbf{Réponse :} la constante de rappel est de \textbf{\Res{\vsi{m1}*9.8/\vsi{x1}}{N/m}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Allongement avec la deuxième masse}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $k = \Res{\vsi{m1}*9.8/\vsi{x1}}{N/m}$, $m_2 = \qty{\vsi{m2}}{kg}$ ; variable recherchée : $x_2$
+    \item \textbf{Équations pertinentes :}
+    \[ k x_2 = m_2 g \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ x_2 = \frac{m_2 g}{k} \]
+    \item \textbf{Résolution numérique :}
+    \[ x_2 = \frac{\num{\vsi{m2}} \times \num{9.8}}{\Val{\vsi{m1}*9.8/\vsi{x1}}} = \Res{\vsi{m2}/\vsi{m1}*\vsi{x1}}{m} = \Res{\v{m2}/\v{m1}*\v{x1}}{cm} \]
+    \item \textbf{Réponse :} le ressort s'allonge de \textbf{\Res{\v{m2}/\v{m1}*\v{x1}}{cm}} (la force est $\num{\v{m2}}/\num{\v{m1}}$ fois plus grande, l'allongement aussi).
+\end{enumerate}
+
+\subsubsection*{Question c) Allongement maximal}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F_{\text{lim}} = \qty{\v{Fl}}{N}$, $k = \Res{\vsi{m1}*9.8/\vsi{x1}}{N/m}$ ; variable recherchée : $x_{\max}$
+    \item \textbf{Équations pertinentes :}
+    \[ F_{\text{lim}} = k\,x_{\max} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ x_{\max} = \frac{F_{\text{lim}}}{k} \]
+    \item \textbf{Résolution numérique :}
+    \[ x_{\max} = \frac{\num{\v{Fl}}}{\Val{\vsi{m1}*9.8/\vsi{x1}}} = \Res{\v{Fl}/(\vsi{m1}*9.8/\vsi{x1})}{m} = \Res{\v{Fl}/(\vsi{m1}*9.8/\vsi{x1})*100}{cm} \]
+    \item \textbf{Réponse :} l'allongement maximal est de \textbf{\Res{\v{Fl}/(\vsi{m1}*9.8/\vsi{x1})*100}{cm}}. L'\textbf{élasticité} est la capacité d'un matériau à reprendre sa forme initiale lorsque la contrainte cesse.
+\end{enumerate}

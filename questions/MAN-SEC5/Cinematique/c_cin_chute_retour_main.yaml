@@ -1,0 +1,17 @@
+title: 'Vitesse d''une balle qui revient à la main'
+subtopic: Chute libre
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+tags: [chute libre]
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Sans résistance de l''air, le mouvement est symétrique : la balle perd \qty{9.81}{m/s} par seconde en montant et en regagne autant en descendant. Elle revient à la hauteur de la main avec la même grandeur de vitesse, \qty{12}{m/s}, mais vers le bas.'
+choices:
+  - '\qty{0}{m/s}, puisqu''elle s''est arrêtée au sommet'
+  - 'Moins de \qty{12}{m/s} vers le bas, car elle a perdu de la vitesse en montant'
+  - '\qty{12}{m/s} vers le bas'
+  - 'Plus de \qty{12}{m/s} vers le bas, car la gravité l''a accélérée pendant toute la descente'

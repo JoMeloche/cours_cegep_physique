@@ -1,0 +1,22 @@
+title: Champ à l'intérieur et à l'extérieur d'un fil épais
+subtopic: Théorème d'Ampère
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+variables:
+  R:  {type: decimal, min: 1.0, max: 5.0, step: 0.5, unit: mm, si: 0.001, label: Rayon du fil}
+  I:  {type: integer, min: 5, max: 100, step: 5, unit: A, label: Courant}
+  r1: {type: decimal, min: 0.2, max: 4.8, step: 0.2, unit: mm, si: 0.001, label: Distance à l'axe (point intérieur)}
+  r2: {type: integer, min: 6, max: 50, step: 1, unit: mm, si: 0.001, label: Distance à l'axe (point extérieur)}
+constraints:
+  - r1 < 0.95*R
+  - r2 > R
+solution:
+  mode: manual
+  parts:
+    a: {expr: "2e-7*I*r1/R**2", unit: T, label: Champ au point intérieur}
+    b: {expr: "2e-7*I/R", unit: T, label: Champ à la surface du fil}
+    c: {expr: "2e-7*I/r2", unit: T, label: Champ au point extérieur}
+    d: {expr: "R**2/r1", unit: m, label: Distance extérieure où le champ égale celui du point intérieur}

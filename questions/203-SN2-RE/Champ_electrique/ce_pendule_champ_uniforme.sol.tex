@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Force électrique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $q = \qty{\v{q}e-9}{C}$, $E = \qty{\vsi{E}}{N/C}$ ; variable recherchée : $F_E$
+    \item \textbf{Équations pertinentes :}
+    \[ F_E = qE \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F_E = \num{\v{q}e-9} \cdot \num{\vsi{E}} = \ResSci{\v{q}*1e-9*\vsi{E}}{N} \]
+    \item \textbf{Réponse :} $F_E = \mathbf{\ResSci{\v{q}*1e-9*\vsi{E}}{N}}$, horizontale vers la droite (charge positive).
+\end{enumerate}
+
+\subsubsection*{Question b) Angle du fil}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F_E$, $m = \qty{\vsi{m}}{kg}$, $g = \qty{9.81}{m/s^2}$ ; variable recherchée : $\theta$
+    \item \textbf{Équations pertinentes :} équilibre de la sphère (poids, tension, force électrique) :
+    \[ \sum F_x = T\sin\theta - F_E = 0 \qquad \sum F_y = T\cos\theta - mg = 0 \]
+    \item \textbf{Isolation de la variable recherchée :} en divisant les deux équations :
+    \[ \tan\theta = \frac{F_E}{mg} \quad\Rightarrow\quad \theta = \arctan\!\left(\frac{F_E}{mg}\right) \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta = \arctan\!\left(\frac{\ResSci{\v{q}*1e-9*\vsi{E}}{}}{\num{\vsi{m}} \cdot \num{9.81}}\right) = \Res{atand(\v{q}*1e-9*\vsi{E}/(\vsi{m}*9.81))}{\degree} \]
+    \item \textbf{Réponse :} $\theta = \mathbf{\Res{atand(\v{q}*1e-9*\vsi{E}/(\vsi{m}*9.81))}{\degree}}$, le fil étant incliné vers la droite.
+\end{enumerate}
+
+\subsubsection*{Question c) Tension du fil}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F_E$, $mg = \Res{\vsi{m}*9.81}{N}$ ; variable recherchée : $T$
+    \item \textbf{Équations pertinentes :} la tension équilibre la somme vectorielle du poids et de la force électrique :
+    \[ T^2 = (mg)^2 + F_E^2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ T = \sqrt{(mg)^2 + F_E^2} \]
+    \item \textbf{Résolution numérique :}
+    \[ T = \sqrt{(\Val{\vsi{m}*9.81})^2 + (\Val{\v{q}*1e-9*\vsi{E}})^2} = \Res{sqrt((\vsi{m}*9.81)^2 + (\v{q}*1e-9*\vsi{E})^2)}{N} \]
+    \item \textbf{Réponse :} $T = \mathbf{\Res{sqrt((\vsi{m}*9.81)^2 + (\v{q}*1e-9*\vsi{E})^2)}{N}}$.
+\end{enumerate}

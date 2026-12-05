@@ -1,0 +1,16 @@
+title: 'Addition des vitesses à basse vitesse'
+subtopic: Addition des vitesses
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Le terme $u''v/c^2 \approx 7 \times 10^{-16}$ est négligeable : aux basses vitesses, la formule relativiste redonne l''addition galiléenne.'
+choices:
+- 'Une valeur pratiquement égale à \qty{32}{m/s}'
+- 'Une valeur nettement inférieure à \qty{32}{m/s}'
+- 'Une valeur égale à $c$'
+- 'Aucune valeur : la formule ne s''applique qu''aux objets qui vont presque à $c$'

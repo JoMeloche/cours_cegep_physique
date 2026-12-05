@@ -1,0 +1,16 @@
+title: 'Électron lancé dans le sens du champ'
+subtopic: Champ uniforme et particules
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'La force sur l''électron, $-e\vec{E}$, est opposée au champ, donc à la vitesse : l''électron décélère uniformément, s''arrête, puis accélère en sens inverse.'
+choices:
+  - 'Il accélère dans le sens du champ'
+  - 'Sa vitesse reste constante, car la force est parallèle à la vitesse'
+  - 'Il décrit une trajectoire circulaire'
+  - 'Il ralentit, s''arrête, puis repart en sens inverse'

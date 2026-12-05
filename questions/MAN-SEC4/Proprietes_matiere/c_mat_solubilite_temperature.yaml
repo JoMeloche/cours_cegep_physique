@@ -1,0 +1,16 @@
+title: 'Solubilité du sucre et température'
+subtopic: 'Propriétés caractéristiques et solubilité'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Pour la plupart des solides, dont le sucre, la solubilité augmente avec la température : on peut dissoudre davantage de sucre dans le thé chaud.'
+choices:
+  - 'On pourra dissoudre plus de sucre dans le thé chaud'
+  - 'On pourra dissoudre plus de sucre dans le thé glacé'
+  - 'On dissoudra la même masse de sucre, car le volume est le même'
+  - 'Le sucre ne se dissout pas dans le thé glacé'

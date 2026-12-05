@@ -1,0 +1,38 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\def\RLmL{(\v{eps}*\vsi{dt}/(\v{I2} - \v{I1}))}
+\subsubsection*{Question a) Inductance}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $|\mathcal{E}| = \qty{\v{eps}}{V}$, $\Delta I = \qty{\fpeval{\v{I2} - \v{I1}}}{A}$, $\Delta t = \qty{\vsi{dt}}{s}$ ; variable recherchée : $L$
+    \item \textbf{Équations pertinentes :}
+    \[ |\mathcal{E}| = L\frac{\Delta I}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ L = \frac{|\mathcal{E}|\,\Delta t}{\Delta I} \]
+    \item \textbf{Résolution numérique :}
+    \[ L = \frac{\num{\v{eps}} \cdot \num{\vsi{dt}}}{\num{\fpeval{\v{I2} - \v{I1}}}} = \Res{\RLmL}{H} \]
+    \item \textbf{Réponse :} $L = \mathbf{\Res{1000*\RLmL}{mH}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Énergie emmagasinée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L$, $I = \qty{\v{I2}}{A}$ ; variable recherchée : $U_B$
+    \item \textbf{Équations pertinentes :}
+    \[ U_B = \frac{1}{2}LI^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ U_B = \frac{1}{2} \cdot \Val{\RLmL} \cdot (\num{\v{I2}})^2 = \Res{0.5*\RLmL*\v{I2}^2}{J} \]
+    \item \textbf{Réponse :} $U_B = \mathbf{\Res{0.5*\RLmL*\v{I2}^2}{J}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Flux à travers une spire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L$, $I = \qty{\v{I2}}{A}$, $N = \v{N}$ ; variable recherchée : $\Phi_B$
+    \item \textbf{Équations pertinentes :} définition de l'inductance :
+    \[ L = \frac{N\Phi_B}{I} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \Phi_B = \frac{LI}{N} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Phi_B = \frac{\Val{\RLmL} \cdot \num{\v{I2}}}{\v{N}} = \ResSci{\RLmL*\v{I2}/\v{N}}{Wb} \]
+    \item \textbf{Réponse :} $\Phi_B = \mathbf{\ResSci{\RLmL*\v{I2}/\v{N}}{Wb}}$.
+\end{enumerate}

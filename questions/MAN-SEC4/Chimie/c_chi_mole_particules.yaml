@@ -1,0 +1,16 @@
+title: 'Nombre de particules dans une mole'
+subtopic: 'Mole et stœchiométrie'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Une mole contient toujours $\num{6.02e23}$ entités, quelle que soit la substance. Les masses diffèrent, car une molécule de O$_2$ est plus lourde qu''une molécule de H$_2$.'
+choices:
+  - 'Ils ont la même masse, mais pas le même nombre de molécules'
+  - 'Le dioxygène contient environ 16 fois plus de molécules'
+  - 'Ils contiennent le même nombre de molécules, mais n''ont pas la même masse'
+  - 'Le dihydrogène contient plus de molécules, car ses molécules sont plus petites'

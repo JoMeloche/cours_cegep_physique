@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Électrons gagnés par un ballon}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $|q| = \qty{\v{q}}{nC} = \qty{\vsi{q}}{C}$, $e = \qty{1.602e-19}{C}$ ; variable recherchée : $N$
+    \item \textbf{Équations pertinentes :}
+    \[ |q| = N e \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ N = \frac{|q|}{e} \]
+    \item \textbf{Résolution numérique :}
+    \[ N = \frac{\num{\vsi{q}}}{\num{1.602e-19}} = \ValSci{\vsi{q}/1.602e-19} \]
+    \item \textbf{Réponse :} chaque ballon a gagné \textbf{\ValSci{\vsi{q}/1.602e-19} électrons}, arrachés à la laine par frottement (la laine devient chargée positivement).
+\end{enumerate}
+
+\subsubsection*{Question b) Force électrique entre les ballons}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $q_1 = q_2 = -\qty{\vsi{q}}{C}$, $r = \qty{\vsi{r}}{m}$ ; variable recherchée : $F$
+    \item \textbf{Équations pertinentes :}
+    \[ F = \frac{k |q_1| |q_2|}{r^2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F = \frac{\num{8.99e9} \times (\num{\vsi{q}})^2}{(\num{\vsi{r}})^2} = \ResSci{8.99e9*\vsi{q}^2/\vsi{r}^2}{N} \]
+    \item \textbf{Réponse :} la force est de \textbf{\ResSci{8.99e9*\vsi{q}^2/\vsi{r}^2}{N}} ; les deux charges sont de même signe, la force est donc \textbf{répulsive}.
+\end{enumerate}
+
+\subsubsection*{Question c) Rapport force électrique sur poids}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F = \ResSci{8.99e9*\vsi{q}^2/\vsi{r}^2}{N}$, $m = \qty{\vsi{m}}{kg}$ ; variable recherchée : $F / F_g$
+    \item \textbf{Équations pertinentes :}
+    \[ F_g = m g \qquad \text{rapport} = \frac{F}{F_g} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F_g = \num{\vsi{m}} \times \num{9.8} = \ResSci{\vsi{m}*9.8}{N} \qquad \frac{F}{F_g} = \Val{8.99e9*\vsi{q}^2/\vsi{r}^2/(\vsi{m}*9.8)} \]
+    \item \textbf{Réponse :} le rapport vaut \textbf{\Res{8.99e9*\vsi{q}^2/\vsi{r}^2/(\vsi{m}*9.8)}{}} : une charge de quelques centaines de nanocoulombs suffit à produire une force comparable au poids d'un ballon léger.
+\end{enumerate}

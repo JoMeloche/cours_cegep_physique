@@ -1,0 +1,38 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Profondeur}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_e = \qty{\v{ve}}{m/s}$, $\Delta t = \qty{\v{dt}}{s}$ (aller-retour) ; variable recherchée : $d$
+    \item \textbf{Équations pertinentes :} l'impulsion parcourt deux fois la profondeur :
+    \[ 2d = v_e\,\Delta t \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ d = \frac{v_e\,\Delta t}{2} \]
+    \item \textbf{Résolution numérique :}
+    \[ d = \frac{\num{\v{ve}} \cdot \num{\v{dt}}}{2} = \Res{\v{ve}*\v{dt}/2}{m} \]
+    \item \textbf{Réponse :} le lac a une profondeur de \textbf{\Res{\v{ve}*\v{dt}/2}{m}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Longueur d'onde dans l'eau}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_e = \qty{\v{ve}}{m/s}$, $f = \qty{\vsi{f}}{Hz}$ ; variable recherchée : $\lambda_e$
+    \item \textbf{Équations pertinentes :}
+    \[ v = \lambda f \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \lambda_e = \frac{v_e}{f} \]
+    \item \textbf{Résolution numérique :}
+    \[ \lambda_e = \frac{\num{\v{ve}}}{\num{\vsi{f}}} = \ResSci{\v{ve}/\vsi{f}}{m} \]
+    \item \textbf{Réponse :} $\lambda_e = \mathbf{\Res{1000*\v{ve}/\vsi{f}}{mm}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Longueur d'onde dans l'air}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_a = \qty{\v{va}}{m/s}$, même $f = \qty{\vsi{f}}{Hz}$ ; variable recherchée : $\lambda_a$
+    \item \textbf{Équations pertinentes :}
+    \[ v = \lambda f \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \lambda_a = \frac{v_a}{f} \]
+    \item \textbf{Résolution numérique :}
+    \[ \lambda_a = \frac{\num{\v{va}}}{\num{\vsi{f}}} = \ResSci{\v{va}/\vsi{f}}{m} \]
+    \item \textbf{Réponse :} $\lambda_a = \mathbf{\Res{1000*\v{va}/\vsi{f}}{mm}}$. La \textbf{fréquence} est la même dans les deux milieux, car elle est fixée par la source ; c'est la vitesse, et donc la longueur d'onde, qui change.
+\end{enumerate}

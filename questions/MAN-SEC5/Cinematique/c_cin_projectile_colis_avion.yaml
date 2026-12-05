@@ -1,0 +1,17 @@
+title: 'Position d''un colis largué d''un avion'
+subtopic: Projectiles
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+tags: [projectile]
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Sans résistance de l''air, le colis garde la vitesse horizontale de l''avion pendant toute sa chute. Il avance donc toujours au même rythme que l''avion et reste directement sous lui.'
+choices:
+  - 'Directement sous l''avion'
+  - 'Derrière l''avion, car il a perdu sa vitesse horizontale'
+  - 'Devant l''avion, car il accélère en tombant'
+  - 'À la verticale du point où il a été largué'

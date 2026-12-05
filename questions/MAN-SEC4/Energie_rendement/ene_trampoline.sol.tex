@@ -1,0 +1,38 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Énergie cinétique en quittant la toile}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{kg}$, $v = \qty{\v{v}}{m/s}$ ; variable recherchée : $E_k$
+    \item \textbf{Équations pertinentes :}
+    \[ E_k = \tfrac{1}{2} m v^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E_k = \tfrac{1}{2} \times \num{\v{m}} \times (\num{\v{v}})^2 = \Res{0.5*\v{m}*\v{v}^2}{J} \]
+    \item \textbf{Réponse :} en quittant la toile, $E_k = $ \textbf{\Res{0.5*\v{m}*\v{v}^2}{J}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Hauteur maximale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $E_k = \Res{0.5*\v{m}*\v{v}^2}{J}$ ; au sommet, $v = 0$ ; variable recherchée : $h_{\max}$
+    \item \textbf{Équations pertinentes :}
+    \[ \tfrac{1}{2} m v^2 = m g h_{\max} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ h_{\max} = \frac{v^2}{2g} \]
+    \item \textbf{Résolution numérique :}
+    \[ h_{\max} = \frac{(\num{\v{v}})^2}{2 \times \num{9.8}} = \Res{\v{v}^2/(2*9.8)}{m} \]
+    \item \textbf{Réponse :} elle monte jusqu'à \textbf{\Res{\v{v}^2/(2*9.8)}{m}} au-dessus de la toile : toute son énergie cinétique est devenue de l'énergie potentielle.
+\end{enumerate}
+
+\subsubsection*{Question c) Hauteur où la vitesse est la moitié}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v = \qty{\v{v}}{m/s}$, vitesse cherchée $v/2$ ; variable recherchée : $h$
+    \item \textbf{Équations pertinentes :}
+    \[ \tfrac{1}{2} m v^2 = \tfrac{1}{2} m \left(\tfrac{v}{2}\right)^2 + m g h \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ h = \frac{v^2 - (v/2)^2}{2g} = \frac{3}{4} \cdot \frac{v^2}{2g} \]
+    \item \textbf{Résolution numérique :}
+    \[ h = \frac{3}{4} \times \Val{\v{v}^2/(2*9.8)} = \Res{0.75*\v{v}^2/(2*9.8)}{m} \]
+    \item \textbf{Réponse :} sa vitesse est réduite de moitié à \textbf{\Res{0.75*\v{v}^2/(2*9.8)}{m}} : à ce moment, il ne lui reste que le quart de son énergie cinétique de départ.
+\end{enumerate}

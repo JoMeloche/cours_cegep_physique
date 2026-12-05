@@ -1,0 +1,18 @@
+title: Roues d'une voiture qui démarre
+subtopic: Cinématique de rotation
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  a: {type: decimal, min: 1.5, max: 4.0, step: 0.5, unit: m/s^2, label: Accélération de la voiture}
+  R: {type: decimal, min: 0.28, max: 0.36, step: 0.01, unit: m, label: Rayon des roues}
+  t: {type: integer, min: 4, max: 10, step: 1, unit: s, label: Durée}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: a/R, unit: rad/s^2, label: Accélération angulaire des roues}
+    b: {expr: a*t/R, unit: rad/s, label: Vitesse angulaire après t}
+    c: {expr: a*t**2/(2*R)/(2*pi), unit: tr, label: Nombre de tours}

@@ -1,0 +1,28 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Facteur de Lorentz}
+\[ \gamma = \frac{1}{\sqrt{1 - (\num{\v{beta}})^2}} = \mathbf{\Res{1/sqrt(1 - \v{beta}^2)}{}} \]
+
+\subsubsection*{Question b) Longueur du vaisseau selon la station}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L_0 = \qty{\v{L0}}{m}$, $\gamma = \Res{1/sqrt(1 - \v{beta}^2)}{}$ ; variable recherchée : $L$
+    \item \textbf{Équations pertinentes :}
+    \[ L = \frac{L_0}{\gamma} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ L = \num{\v{L0}}\sqrt{1 - (\num{\v{beta}})^2} = \Res{\v{L0}*sqrt(1 - \v{beta}^2)}{m} \]
+    \item \textbf{Réponse :} $L = \mathbf{\Res{\v{L0}*sqrt(1 - \v{beta}^2)}{m}}$.
+\end{enumerate}
+\subsubsection*{Question c) Écart entre les lectures}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} dans le référentiel $S$ de la station, les deux lectures sont simultanées ($\Delta t = 0$) et séparées de $\Delta x = L = \Res{\v{L0}*sqrt(1 - \v{beta}^2)}{m}$ (de l'arrière vers l'avant) ; variable recherchée : $\Delta t'$ dans le référentiel du vaisseau
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta t' = \gamma\left(\Delta t - \frac{v\,\Delta x}{c^2}\right) \]
+    \item \textbf{Isolation de la variable recherchée :} avec $\Delta t = 0$ et $\Delta x = L_0/\gamma$ :
+    \[ \Delta t' = -\gamma\,\frac{v}{c^2}\,\frac{L_0}{\gamma} = -\frac{v L_0}{c^2} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta t' = -\frac{\num{\v{beta}} \cdot \num{\v{L0}}}{\num{3e8}} = -\ResSci{\v{beta}*\v{L0}/3e8}{s} = -\Res{\v{beta}*\v{L0}/3e8*1e9}{ns} \]
+    \item \textbf{Réponse :} les lectures diffèrent de $\mathbf{\Res{\v{beta}*\v{L0}/3e8*1e9}{ns}}$. Comme $\Delta t' = t'_{\text{avant}} - t'_{\text{arrière}} < 0$, c'est l'\textbf{horloge arrière} qui indique le temps le plus avancé : pour la station, les horloges du vaisseau ne sont pas synchronisées.
+\end{enumerate}

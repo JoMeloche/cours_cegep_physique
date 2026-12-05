@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Temps avant la rencontre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $D = \qty{\v{D}}{km}$, $v_A = \qty{\v{vA}}{km/h}$, $v_B = \qty{\v{vB}}{km/h}$ ; variable recherchée : $\Delta t$
+    \item \textbf{Équations pertinentes :}
+    \[ d = v\,\Delta t \qquad d_A + d_B = D \Rightarrow v_A \Delta t + v_B \Delta t = D \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ \Delta t = \frac{D}{v_A + v_B} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta t = \frac{\num{\v{D}}}{\num{\v{vA}} + \num{\v{vB}}} = \Res{\v{D}/(\v{vA}+\v{vB})}{h} = \Res{60*\v{D}/(\v{vA}+\v{vB})}{min} \]
+    \item \textbf{Réponse :} les automobiles se croisent après \textbf{\Res{60*\v{D}/(\v{vA}+\v{vB})}{min}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Distance parcourue par A}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_A = \qty{\v{vA}}{km/h}$, $\Delta t = \Res{\v{D}/(\v{vA}+\v{vB})}{h}$ ; variable recherchée : $d_A$
+    \item \textbf{Équations pertinentes :}
+    \[ d_A = v_A \Delta t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ d_A = \num{\v{vA}} \times \Val{\v{D}/(\v{vA}+\v{vB})} = \Res{\v{vA}*\v{D}/(\v{vA}+\v{vB})}{km} \]
+    \item \textbf{Réponse :} elles se croisent à \textbf{\Res{\v{vA}*\v{D}/(\v{vA}+\v{vB})}{km}} de la première ville.
+\end{enumerate}
+
+\subsubsection*{Question c) Distance parcourue par B}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_B = \qty{\v{vB}}{km/h}$, $\Delta t = \Res{\v{D}/(\v{vA}+\v{vB})}{h}$ ; variable recherchée : $d_B$
+    \item \textbf{Équations pertinentes :}
+    \[ d_B = v_B \Delta t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ d_B = \num{\v{vB}} \times \Val{\v{D}/(\v{vA}+\v{vB})} = \Res{\v{vB}*\v{D}/(\v{vA}+\v{vB})}{km} \]
+    \item \textbf{Réponse :} B a parcouru \textbf{\Res{\v{vB}*\v{D}/(\v{vA}+\v{vB})}{km}} ; vérification : $\Val{\v{vA}*\v{D}/(\v{vA}+\v{vB})} + \Val{\v{vB}*\v{D}/(\v{vA}+\v{vB})} = \qty{\v{D}}{km}$.
+\end{enumerate}

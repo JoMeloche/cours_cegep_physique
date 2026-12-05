@@ -1,0 +1,16 @@
+title: 'Vitesse de dérive quand la tension double'
+subtopic: Courant et vitesse de dérive
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Le courant $I = V/R$ double ; comme $I = nqAv_d$ avec $n$, $q$ et $A$ inchangés, la vitesse de dérive double aussi.'
+choices:
+  - 'Elle ne change pas, car elle ne dépend que du matériau'
+  - 'Elle est multipliée par 4'
+  - 'Elle est divisée par 2'
+  - 'Elle double'

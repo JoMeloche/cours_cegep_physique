@@ -1,0 +1,20 @@
+title: Champ résultant de deux charges placées sur deux axes
+subtopic: Charges ponctuelles et dipôles
+type: developpement
+points: 20
+time_min: 15
+difficulty: 4
+figures: []
+variables:
+  q1: {type: decimal, min: 1.0, max: 9.0, step: 0.5, unit: nC, si: 1e-9, label: Charge positive (à l'origine)}
+  q2: {type: decimal, min: 1.0, max: 9.0, step: 0.5, unit: nC, si: 1e-9, label: Module de la charge négative}
+  a:  {type: integer, min: 2, max: 10, step: 1, unit: cm, si: 0.01, label: Abscisse du point P}
+  b:  {type: integer, min: 2, max: 10, step: 1, unit: cm, si: 0.01, label: Ordonnée de la charge négative}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "8.99e9*q1/a**2", unit: N/C, label: Champ de la charge positive}
+    b: {expr: "8.99e9*q2/(a**2 + b**2)", unit: N/C, label: Champ de la charge négative}
+    c: {expr: "sqrt((8.99e9*q1/a**2 - 8.99e9*q2*a/(a**2 + b**2)**1.5)**2 + (8.99e9*q2*b/(a**2 + b**2)**1.5)**2)", unit: N/C, label: Module du champ résultant}
+    d: {expr: "deg(acos((8.99e9*q1/a**2 - 8.99e9*q2*a/(a**2 + b**2)**1.5)/sqrt((8.99e9*q1/a**2 - 8.99e9*q2*a/(a**2 + b**2)**1.5)**2 + (8.99e9*q2*b/(a**2 + b**2)**1.5)**2)))", unit: °, label: Orientation par rapport à l'axe des x positifs}

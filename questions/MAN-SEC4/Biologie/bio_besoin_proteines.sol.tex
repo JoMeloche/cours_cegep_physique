@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Besoin quotidien en protéines}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{kg}$, besoin de \qty{\v{b}}{g/kg} ; variable recherchée : $m_p$
+    \item \textbf{Équations pertinentes :}
+    \[ m_p = \text{besoin par kg} \times m \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ m_p = \num{\v{b}} \times \num{\v{m}} = \Res{\v{b}*\v{m}}{g} \]
+    \item \textbf{Réponse :} elle doit consommer \textbf{\Res{\v{b}*\v{m}}{g}} de protéines par jour.
+\end{enumerate}
+
+\subsubsection*{Question b) Masse de poulet}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m_p = \Res{\v{b}*\v{m}}{g}$, teneur de \qty{\v{p}}{\percent} ; variable recherchée : $m_{\text{poulet}}$
+    \item \textbf{Équations pertinentes :}
+    \[ m_p = \frac{\%}{100} \times m_{\text{poulet}} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ m_{\text{poulet}} = \frac{m_p}{\% / 100} \]
+    \item \textbf{Résolution numérique :}
+    \[ m_{\text{poulet}} = \frac{\Val{\v{b}*\v{m}}}{\num{\fpeval{\v{p}/100}}} = \Res{\v{b}*\v{m}/(\v{p}/100)}{g} \]
+    \item \textbf{Réponse :} il faudrait environ \textbf{\Res{\v{b}*\v{m}/(\v{p}/100)}{g}} de poulet.
+\end{enumerate}
+
+\subsubsection*{Question c) Énergie fournie par les protéines}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m_p = \Res{\v{b}*\v{m}}{g}$, valeur énergétique \qty{17}{kJ/g} ; variable recherchée : $E$
+    \item \textbf{Équations pertinentes :}
+    \[ E = m_p \times \qty{17}{kJ/g} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E = \Val{\v{b}*\v{m}} \times \num{17} = \Res{\v{b}*\v{m}*17}{kJ} \]
+    \item \textbf{Réponse :} ces protéines fournissent \textbf{\Res{\v{b}*\v{m}*17}{kJ}}. Leur digestion chimique commence dans l'\textbf{estomac} (suc gastrique) et se termine dans l'intestin grêle ; on obtient des \textbf{acides aminés}, qui sont absorbés dans le sang.
+\end{enumerate}

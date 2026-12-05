@@ -1,0 +1,44 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Distance focale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d_o = \qty{\v{do}}{cm}$, $d_i = \qty{\v{di}}{cm}$ (image réelle, donc positive) ; variable recherchée : $f$
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{1}{d_o} + \frac{1}{d_i} = \frac{1}{f} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ f = \left(\frac{1}{d_o} + \frac{1}{d_i}\right)^{-1} \]
+    \item \textbf{Résolution numérique :}
+    \[ f = \left(\frac{1}{\num{\v{do}}} + \frac{1}{\num{\v{di}}}\right)^{-1} = \Res{1/(1/\v{do} + 1/\v{di})}{cm} \]
+    \item \textbf{Réponse :} $f = \mathbf{\Res{1/(1/\v{do} + 1/\v{di})}{cm}}$.
+\end{enumerate}
+\subsubsection*{Question b) Rayon de courbure}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $f$ ; variable recherchée : $R$
+    \item \textbf{Équations pertinentes :}
+    \[ f = \frac{R}{2} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ R = 2f \]
+    \item \textbf{Résolution numérique :}
+    \[ R = 2 \cdot \Val{1/(1/\v{do} + 1/\v{di})} = \Res{2/(1/\v{do} + 1/\v{di})}{cm} \]
+    \item \textbf{Réponse :} $R = \mathbf{\Res{2/(1/\v{do} + 1/\v{di})}{cm}}$.
+\end{enumerate}
+\subsubsection*{Question c) Grandissement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d_o$, $d_i$ ; variable recherchée : $m$
+    \item \textbf{Équations pertinentes :}
+    \[ m = -\frac{d_i}{d_o} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ m = -\frac{\num{\v{di}}}{\num{\v{do}}} = \Val{-\v{di}/\v{do}} \]
+    \item \textbf{Réponse :} $m = \mathbf{\num[round-mode=figures,round-precision=3]{\fpeval{-\v{di}/\v{do}}}}$ : image réelle, inversée et \ifthenelse{\v{di} > \v{do}}{\textbf{agrandie}}{\textbf{réduite}}.
+\end{enumerate}
+\subsubsection*{Question d) Hauteur de l'image}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $h_o = \qty{\v{h}}{cm}$, $m$ ; variable recherchée : $h_i$
+    \item \textbf{Équations pertinentes :}
+    \[ h_i = m\,h_o \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ h_i = \Val{-\v{di}/\v{do}} \cdot \num{\v{h}} = -\Res{\v{h}*\v{di}/\v{do}}{cm} \]
+    \item \textbf{Réponse :} l'image de la flamme mesure $\mathbf{\Res{\v{h}*\v{di}/\v{do}}{cm}}$ et elle est renversée.
+\end{enumerate}

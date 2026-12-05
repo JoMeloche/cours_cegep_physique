@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Volume de sueur}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} débit $r = \qty{\v{r}}{L/h}$, $\Delta t = \qty{\v{t}}{min} = \Res{\v{t}/60}{h}$ ; variable recherchée : $V$
+    \item \textbf{Équations pertinentes :}
+    \[ V = r \times \Delta t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ V = \num{\v{r}} \times \Val{\v{t}/60} = \Res{\v{r}*\v{t}/60}{L} \]
+    \item \textbf{Réponse :} il produit \textbf{\Res{\v{r}*\v{t}/60}{L}} de sueur.
+\end{enumerate}
+
+\subsubsection*{Question b) Pourcentage de la masse perdue}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m_{\text{sueur}} = \Res{\v{r}*\v{t}/60}{kg}$, $m = \qty{\v{m}}{kg}$ ; variable recherchée : pourcentage
+    \item \textbf{Équations pertinentes :}
+    \[ \% = \frac{m_{\text{sueur}}}{m} \times 100 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \% = \frac{\Val{\v{r}*\v{t}/60}}{\num{\v{m}}} \times 100 = \Res{100*\v{r}*\v{t}/60/\v{m}}{\percent} \]
+    \item \textbf{Réponse :} il perd \textbf{\Res{100*\v{r}*\v{t}/60/\v{m}}{\percent}} de sa masse corporelle (au-delà d'environ \qty{2}{\percent}, la performance diminue : il faut boire pendant l'effort).
+\end{enumerate}
+
+\subsubsection*{Question c) Masse de sodium perdue}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $C = \qty{\v{Na}}{g/L}$, $V = \Res{\v{r}*\v{t}/60}{L}$ ; variable recherchée : $m_{\text{Na}}$
+    \item \textbf{Équations pertinentes :}
+    \[ C = \frac{m}{V} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ m_{\text{Na}} = C \times V \]
+    \item \textbf{Résolution numérique :}
+    \[ m_{\text{Na}} = \num{\v{Na}} \times \Val{\v{r}*\v{t}/60} = \Res{\v{Na}*\v{r}*\v{t}/60}{g} \]
+    \item \textbf{Réponse :} il perd \textbf{\Res{\v{Na}*\v{r}*\v{t}/60}{g}} de sodium. La sueur est produite par les \textbf{glandes sudoripares} de la peau ; en s'évaporant, elle refroidit le corps (\textbf{régulation de la température}), tout en éliminant de l'eau, des sels minéraux et un peu d'urée.
+\end{enumerate}

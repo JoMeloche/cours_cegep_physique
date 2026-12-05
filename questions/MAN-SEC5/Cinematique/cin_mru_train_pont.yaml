@@ -1,0 +1,21 @@
+title: Train qui franchit un pont (MRU)
+subtopic: MRU
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+tags: [MRU]
+variables:
+  v:  {type: integer, min: 72, max: 144, step: 9, unit: km/h, si: 0.277777777778, label: Vitesse du train}
+  Lt: {type: integer, min: 150, max: 400, step: 10, unit: m, label: Longueur du train}
+  L:  {type: integer, min: 300, max: 1200, step: 50, unit: m, label: Longueur du pont}
+  t:  {type: integer, min: 5, max: 20, step: 5, unit: min, si: 60, label: Durée du trajet}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "v", unit: m/s, label: Vitesse en mètres par seconde}
+    b: {expr: "L/v", unit: s, label: Durée pour que l'avant traverse le pont}
+    c: {expr: "(L + Lt)/v", unit: s, label: Durée pendant laquelle le train est sur le pont}
+    d: {expr: "v*t/1000", unit: km, label: Distance parcourue}

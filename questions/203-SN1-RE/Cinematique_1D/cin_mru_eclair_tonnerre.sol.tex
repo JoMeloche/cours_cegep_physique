@@ -1,0 +1,51 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Distance du premier éclair}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item Délai : $\Delta t_1 = \qty{\v{dt1}}{s}$
+        \item Vitesse du son : $v_s = \qty{\v{vs}}{m/s}$
+        \item Variable recherchée : $d_1$ (m)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ d = v_s \Delta t \quad \text{(le son se déplace à vitesse constante)} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ d_1 = \num{\v{vs}} \cdot \num{\v{dt1}} = \Res{\vsi{vs}*\vsi{dt1}}{m} \]
+    \item \textbf{Réponse :} le premier éclair s'est produit à \textbf{\Res{\vsi{vs}*\vsi{dt1}}{m}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Vitesse de l'orage}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $d_1 = \Res{\vsi{vs}*\vsi{dt1}}{m}$, $d_2 = v_s \Delta t_2 = \Res{\vsi{vs}*\vsi{dt2}}{m}$
+        \item Temps entre les éclairs : $T = \qty{\v{T}}{min} = \qty{\fpeval{\vsi{T}}}{s}$
+        \item Variable recherchée : $v_o$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ v_o = \frac{d_1 - d_2}{T} \quad \text{(MRU de l'orage)} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v_o = \frac{v_s (\Delta t_1 - \Delta t_2)}{T} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_o = \frac{\Val{\vsi{vs}*\vsi{dt1}} - \Val{\vsi{vs}*\vsi{dt2}}}{\num{\fpeval{\vsi{T}}}} = \Res{(\vsi{vs}*(\vsi{dt1}-\vsi{dt2})/\vsi{T})}{m/s} \]
+    \item \textbf{Réponse :} l'orage s'approche à \textbf{\Res{(\vsi{vs}*(\vsi{dt1}-\vsi{dt2})/\vsi{T})}{m/s}} (\Res{(\vsi{vs}*(\vsi{dt1}-\vsi{dt2})/\vsi{T})*3.6}{km/h}).
+\end{enumerate}
+
+\subsubsection*{Question c) Arrivée de l'orage}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $d_2 = \Res{\vsi{vs}*\vsi{dt2}}{m}$, $v_o = \Res{(\vsi{vs}*(\vsi{dt1}-\vsi{dt2})/\vsi{T})}{m/s}$
+        \item Variable recherchée : $t$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ d_2 = v_o t \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ t = \frac{d_2}{v_o} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{\Val{\vsi{vs}*\vsi{dt2}}}{\Val{(\vsi{vs}*(\vsi{dt1}-\vsi{dt2})/\vsi{T})}} = \Res{\vsi{dt2}*\vsi{T}/(\vsi{dt1}-\vsi{dt2})}{s} \]
+    \item \textbf{Réponse :} l'orage sera au-dessus de Léa \textbf{\Res{\vsi{dt2}*\vsi{T}/(\vsi{dt1}-\vsi{dt2})}{s}} après le deuxième éclair.
+\end{enumerate}

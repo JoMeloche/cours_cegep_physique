@@ -1,0 +1,16 @@
+title: 'Accélération à la montée et à la descente'
+subtopic: Plan incliné
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'À la montée, la gravité et le frottement pointent tous deux vers le bas du plan : $a = g\sin\theta + \mu_c g\cos\theta$. À la descente, le frottement s''oppose à la gravité : $a = g\sin\theta - \mu_c g\cos\theta$.'
+choices:
+  - 'Il est le même, car les forces sont les mêmes'
+  - 'Il est plus grand pendant la montée'
+  - 'Il est plus grand pendant la descente'
+  - 'Il est nul pendant la descente, car le frottement compense la gravité'

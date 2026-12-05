@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Intensité due à la machine A}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P_A = \qty{\v{PA}}{W}$, $r_A = \qty{\v{rA}}{m}$ ; variable recherchée : $I_A$
+    \item \textbf{Équations pertinentes :}
+    \[ I = \frac{P}{4\pi r^2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ I_A = \frac{\num{\v{PA}}}{4\pi \cdot \num{\v{rA}}^2} = \ResSci{\v{PA}/(4*pi*\v{rA}^2)}{W/m^2} \]
+    \item \textbf{Réponse :} $I_A = \mathbf{\ResSci{\v{PA}/(4*pi*\v{rA}^2)}{W/m^2}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Intensité due à la machine B}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P_B = \qty{\v{PB}}{W}$, $r_B = \qty{\v{rB}}{m}$ ; variable recherchée : $I_B$
+    \item \textbf{Équations pertinentes :}
+    \[ I = \frac{P}{4\pi r^2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ I_B = \frac{\num{\v{PB}}}{4\pi \cdot \num{\v{rB}}^2} = \ResSci{\v{PB}/(4*pi*\v{rB}^2)}{W/m^2} \]
+    \item \textbf{Réponse :} $I_B = \mathbf{\ResSci{\v{PB}/(4*pi*\v{rB}^2)}{W/m^2}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Niveau sonore total}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I_A$ et $I_B$ trouvées en a) et b), $I_0 = \qty{e-12}{W/m^2}$ ; variable recherchée : $\beta$
+    \item \textbf{Équations pertinentes :} les sons sont incohérents, donc les intensités s'additionnent :
+    \[ I = I_A + I_B \qquad \beta = 10\log\left(\frac{I}{I_0}\right) \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \beta = 10\log\left(\frac{I_A + I_B}{I_0}\right) \]
+    \item \textbf{Résolution numérique :}
+    \[ I = \ResSci{\v{PA}/(4*pi*\v{rA}^2)}{} + \ResSci{\v{PB}/(4*pi*\v{rB}^2)}{} = \ResSci{\v{PA}/(4*pi*\v{rA}^2) + \v{PB}/(4*pi*\v{rB}^2)}{W/m^2} \]
+    \[ \beta = 10\log\left(\frac{\ResSci{\v{PA}/(4*pi*\v{rA}^2) + \v{PB}/(4*pi*\v{rB}^2)}{}}{10^{-12}}\right) = \Res{10*ln((\v{PA}/(4*pi*\v{rA}^2) + \v{PB}/(4*pi*\v{rB}^2))/1e-12)/ln(10)}{dB} \]
+    \item \textbf{Réponse :} l'ouvrière perçoit un niveau sonore de \textbf{\Res{10*ln((\v{PA}/(4*pi*\v{rA}^2) + \v{PB}/(4*pi*\v{rB}^2))/1e-12)/ln(10)}{dB}}. On n'additionne pas les décibels : on additionne les intensités.
+\end{enumerate}

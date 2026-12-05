@@ -1,0 +1,21 @@
+title: Contacts successifs entre trois sphères identiques
+subtopic: Électrisation et contact
+type: developpement
+points: 20
+time_min: 13
+difficulty: 3
+figures: []
+variables:
+  qA: {type: decimal, min: 2.0, max: 10.0, step: 0.5, unit: \micro\coulomb, si: 1e-6, label: Charge initiale de A}
+  qB: {type: decimal, min: -8.0, max: -1.0, step: 0.5, unit: \micro\coulomb, si: 1e-6, label: Charge initiale de B}
+  qC: {type: decimal, min: -5.0, max: 5.0, step: 0.5, unit: \micro\coulomb, si: 1e-6, label: Charge initiale de C}
+  r:  {type: integer, min: 10, max: 50, step: 1, unit: cm, si: 0.01, label: Distance finale entre A et C}
+constraints:
+  - abs(qA + qB) > 0.4e-6
+  - abs((qA + qB)/2 + qC) > 0.4e-6
+solution:
+  mode: manual
+  parts:
+    a: {expr: "(qA + qB)/2", unit: C, label: Charge de A et de B après le premier contact}
+    b: {expr: "((qA + qB)/2 + qC)/2", unit: C, label: Charge de A et de C après le second contact}
+    c: {expr: "8.99e9*(((qA + qB)/2 + qC)/2)**2/r**2", unit: N, label: Force entre A et C}

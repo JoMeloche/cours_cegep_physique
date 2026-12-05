@@ -1,0 +1,19 @@
+Une rondelle de hockey de \qty{\v{m}}{kg} glisse sur une glace sans frottement à \qty{\v{v0}}{m/s} selon l'axe des $x$ positifs. Un bâton la frappe dans le sens de son mouvement. La force exercée par le bâton varie selon le graphique ci-dessous : elle augmente linéairement de 0 à \qty{\v{F}}{N}, puis redescend linéairement à 0, le contact durant \qty{\v{T}}{ms} au total.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[-{Stealth[length=2.5mm]}] (0,0) -- (5.6,0) node[right] {\small$t$ (ms)};
+    \draw[-{Stealth[length=2.5mm]}] (0,0) -- (0,2.6) node[above] {\small$F_x$ (N)};
+    \draw[very thick] (0,0) -- (2.5,2) -- (5,0);
+    \draw[thin,dashed] (0,2) -- (2.5,2) -- (2.5,0);
+    \node[left] at (0,2) {\small\num{\v{F}}};
+    \node[below] at (2.5,0) {\small\num{\fpeval{\v{T}/2}}};
+    \node[below] at (5,0) {\small\num{\v{T}}};
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Quelle impulsion le bâton donne-t-il à la rondelle ?
+    \item Quelle est la vitesse de la rondelle après le coup ?
+    \item Quelle est la force moyenne exercée par le bâton pendant le contact ?
+\end{enumerate}

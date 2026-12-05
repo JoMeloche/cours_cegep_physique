@@ -1,0 +1,19 @@
+Dans un salon de coiffure, deux grands miroirs plans A et B sont fixés sur des murs parallèles, face à face, à \qty{\v{D}}{m} l'un de l'autre. Une cliente est assise entre les deux, à \qty{\v{x}}{m} du miroir A. Elle voit une série d'images d'elle-même de plus en plus éloignées.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-0.25,0) rectangle (0,1.8);
+    \draw[very thick] (0,0) -- (0,1.8) node[above] {\small A};
+    \fill[pattern=north east lines] (7,0) rectangle (7.25,1.8);
+    \draw[very thick] (7,0) -- (7,1.8) node[above] {\small B};
+    \fill ({7*\v{x}/\v{D}},0.9) circle (0.15);
+    \draw[thin,|-|] (0,-0.4) -- node[below] {\small\qty{\v{x}}{m}} ({7*\v{x}/\v{D}},-0.4);
+    \draw[thin,|-|] (0,-1.2) -- node[below] {\small\qty{\v{D}}{m}} (7,-1.2);
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item À quelle distance de la cliente se trouve son image dans le miroir A ?
+    \item À quelle distance d'elle se trouve son image dans le miroir B ?
+    \item L'image formée par le miroir B se comporte comme un objet pour le miroir A. À quelle distance de la cliente se trouve l'image de cette image, vue dans le miroir A ?
+\end{enumerate}

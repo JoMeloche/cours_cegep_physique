@@ -1,0 +1,19 @@
+title: Niveau sonore d'une machine malgré le bruit de fond
+subtopic: Plusieurs sources
+type: developpement
+points: 20
+time_min: 15
+difficulty: 4
+figures: []
+variables:
+  btot: {type: integer, min: 70, max: 90, step: 1, unit: dB, label: Niveau sonore mesuré avec la machine}
+  bb:   {type: integer, min: 55, max: 80, step: 1, unit: dB, label: Niveau sonore du bruit de fond seul}
+constraints:
+  - 2 <= btot - bb <= 15
+solution:
+  mode: manual
+  parts:
+    a: {expr: "1e-12*10**(btot/10)", unit: W/m^2, label: Intensité totale}
+    b: {expr: "1e-12*10**(btot/10) - 1e-12*10**(bb/10)", unit: W/m^2, label: Intensité due à la machine}
+    c: {expr: "10*log10(10**(btot/10) - 10**(bb/10))", unit: dB, label: Niveau sonore de la machine seule}
+    d: {expr: "10*log10(2*(10**(btot/10) - 10**(bb/10)) + 10**(bb/10))", unit: dB, label: Niveau avec deux machines}

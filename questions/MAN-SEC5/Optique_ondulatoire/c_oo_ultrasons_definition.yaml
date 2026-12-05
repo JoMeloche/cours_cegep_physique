@@ -1,0 +1,17 @@
+title: 'Qu''est-ce qu''un ultrason ?'
+subtopic: Son et ultrasons
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+tags: [ultrasons]
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'L''oreille humaine perçoit les sons d''environ \qty{20}{Hz} à \qty{20000}{Hz}. Les ultrasons sont des ondes sonores (mécaniques, longitudinales) de fréquence supérieure à \qty{20000}{Hz} : ils sont inaudibles pour nous, mais pas pour les chauves-souris ou les dauphins.'
+choices:
+  - 'Un son très fort, d''intensité supérieure à \qty{120}{dB}'
+  - 'Une onde électromagnétique de très haute fréquence'
+  - 'Un son qui voyage plus vite que \qty{340}{m/s}'
+  - 'Une onde sonore de fréquence supérieure à \qty{20000}{Hz}, que l''oreille humaine n''entend pas'

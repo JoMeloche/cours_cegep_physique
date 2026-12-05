@@ -1,0 +1,19 @@
+title: Deux automobiles qui roulent l'une vers l'autre
+subtopic: Mouvement (vitesse et graphiques)
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  D:  {type: integer, min: 40, max: 200, step: 5, unit: km, label: Distance entre les deux villes}
+  vA: {type: integer, min: 60, max: 100, step: 5, unit: km/h, label: Vitesse de l'automobile A}
+  vB: {type: integer, min: 50, max: 110, step: 5, unit: km/h, label: Vitesse de l'automobile B}
+constraints:
+  - abs(vA - vB) >= 10
+solution:
+  mode: manual
+  parts:
+    a: {expr: "60*D/(vA + vB)", unit: min, label: Temps avant la rencontre}
+    b: {expr: "vA*D/(vA + vB)", unit: km, label: Distance parcourue par A}
+    c: {expr: "vB*D/(vA + vB)", unit: km, label: Distance parcourue par B}

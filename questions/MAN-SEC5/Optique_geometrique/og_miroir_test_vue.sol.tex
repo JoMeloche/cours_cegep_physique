@@ -1,0 +1,32 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Position de l'image du tableau}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} distance tableau–miroir : $d_o = d_1 + d_2 = \qty{\v{d1}}{m} + \qty{\v{d2}}{m}$ ; variable recherchée : $d_i$
+    \item \textbf{Équations pertinentes :} dans un miroir plan, l'image est aussi loin derrière le miroir que l'objet est devant : \[ d_i = d_o \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ d_i = \qty{\v{d1}}{m} + \qty{\v{d2}}{m} = \Res{\v{d1} + \v{d2}}{m} \]
+    \item \textbf{Réponse :} l'image du tableau est \textbf{\Res{\v{d1} + \v{d2}}{m}} derrière le miroir.
+\end{enumerate}
+
+\subsubsection*{Question b) Distance entre le patient et l'image}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} patient à $d_1 = \qty{\v{d1}}{m}$ devant le miroir, image à $\Res{\v{d1} + \v{d2}}{m}$ derrière ; variable recherchée : $D$
+    \item \textbf{Équations pertinentes :} \[ D = d_1 + d_i \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ D = \qty{\v{d1}}{m} + \Val{\v{d1} + \v{d2}}\,\unit{m} = \Res{2*\v{d1} + \v{d2}}{m} \]
+    \item \textbf{Réponse :} l'image est à \textbf{\Res{2*\v{d1} + \v{d2}}{m}} des yeux du patient.
+\end{enumerate}
+
+\subsubsection*{Question c) Position du patient}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $D = \qty{6.0}{m}$, $d_2 = \qty{\v{d2}}{m}$ ; variable recherchée : $d_1'$
+    \item \textbf{Équations pertinentes :} \[ D = d_1' + (d_1' + d_2) = 2d_1' + d_2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ d_1' = \frac{D - d_2}{2} \]
+    \item \textbf{Résolution numérique :}
+    \[ d_1' = \frac{\qty{6.0}{m} - \qty{\v{d2}}{m}}{2} = \Res{(6 - \v{d2})/2}{m} \]
+    \item \textbf{Réponse :} il faut asseoir le patient à \textbf{\Res{(6 - \v{d2})/2}{m}} du miroir.
+\end{enumerate}

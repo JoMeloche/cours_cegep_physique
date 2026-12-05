@@ -1,0 +1,16 @@
+title: 'Orientation de la force sur un fil horizontal'
+subtopic: Fils et cadres
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Avec $\vec{F} = I\vec{L}\times\vec{B}$, le produit vectoriel (est) $\times$ (nord) donne une force vers le haut (règle de la main droite).'
+choices:
+  - 'Vers le bas'
+  - 'Vers le sud'
+  - 'Vers le haut'
+  - 'Vers l''ouest'

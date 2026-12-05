@@ -1,0 +1,18 @@
+title: Cristaux formés en refroidissant une solution saturée
+subtopic: Propriétés caractéristiques et solubilité
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  S1: {type: integer, min: 80, max: 130, step: 5, unit: g/100 mL, label: Solubilité à 60 °C}
+  S2: {type: integer, min: 20, max: 40, step: 2, unit: g/100 mL, label: Solubilité à 20 °C}
+  V:  {type: integer, min: 50, max: 250, step: 25, unit: mL, label: Volume d'eau}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "S1*V/100", unit: g, label: Masse dissoute à 60 °C}
+    b: {expr: "S2*V/100", unit: g, label: Masse dissoute à 20 °C}
+    c: {expr: "(S1 - S2)*V/100", unit: g, label: Masse de cristaux formés}

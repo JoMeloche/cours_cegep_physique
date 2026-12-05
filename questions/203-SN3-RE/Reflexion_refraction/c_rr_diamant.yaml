@@ -1,0 +1,16 @@
+title: 'Éclat du diamant'
+subtopic: Réflexion totale interne
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: '$\theta_c = \arcsin(1/2{,}42) \approx \ang{24}$ contre environ \ang{42} pour le verre : la lumière entrée dans le diamant est piégée par réflexions totales et ressort surtout par les facettes du dessus.'
+choices:
+- 'Son angle critique est plus grand, donc la lumière en sort plus facilement'
+- 'Il absorbe moins la lumière que le verre'
+- 'Son angle critique est petit, donc la lumière y subit de nombreuses réflexions totales'
+- 'Sa surface réfléchit toute la lumière qui la frappe, comme un miroir'

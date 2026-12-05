@@ -1,0 +1,49 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Énergie cinétique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $m = \qty{\v{m}}{kg}$, $v = \qty{\v{v}}{m/s}$
+        \item Variable recherchée : $K$ (J)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ K = \tfrac{1}{2} m v^2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ K = \tfrac{1}{2}\cdot\num{\v{m}}\cdot(\num{\v{v}})^2 = \Res{(\vsi{m}*\vsi{v}^2/2)}{J} \]
+    \item \textbf{Réponse :} le marteau a une énergie cinétique de \textbf{\Res{(\vsi{m}*\vsi{v}^2/2)}{J}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Force moyenne du bois}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $K_i = \Res{(\vsi{m}*\vsi{v}^2/2)}{J}$, $K_f = 0$, $d = \qty{\v{d}}{mm} = \qty{\fpeval{\vsi{d}}}{m}$
+        \item Variable recherchée : $F$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ W_{\text{net}} = \Delta K \qquad W_F = -F d \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ -F d = 0 - K_i \implies F = \frac{K_i}{d} \]
+    \item \textbf{Résolution numérique :}
+    \[ F = \frac{\Val{(\vsi{m}*\vsi{v}^2/2)}}{\num{\fpeval{\vsi{d}}}} = \Res{(\vsi{m}*\vsi{v}^2/2)/\vsi{d}}{N} \]
+    \item \textbf{Réponse :} le bois exerce une force moyenne de \textbf{\Res{(\vsi{m}*\vsi{v}^2/2)/\vsi{d}}{N}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Durée de l'enfoncement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_i = \qty{\v{v}}{m/s}$, $v_f = 0$, $d = \qty{\fpeval{\vsi{d}}}{m}$ (force constante, donc accélération constante)
+        \item Variable recherchée : $t$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ d = \frac{v_i + v_f}{2}\,t \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ t = \frac{2d}{v_i} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{2\cdot\num{\fpeval{\vsi{d}}}}{\num{\v{v}}} = \Res{2*\vsi{d}/\vsi{v}}{s} \]
+    \item \textbf{Réponse :} l'enfoncement dure \textbf{\Res{2*\vsi{d}/\vsi{v}}{s}} (\Res{2000*\vsi{d}/\vsi{v}}{ms}).
+\end{enumerate}

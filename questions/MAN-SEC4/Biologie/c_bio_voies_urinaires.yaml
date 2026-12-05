@@ -1,0 +1,16 @@
+title: 'Trajet de l''urine'
+subtopic: 'Système excréteur'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'L''urine est produite dans les reins, descend par les uretères jusqu''à la vessie, où elle est stockée, puis sort par l''urètre.'
+choices:
+  - 'Rein, urètre, vessie, uretère'
+  - 'Rein, uretère, vessie, urètre'
+  - 'Vessie, rein, uretère, urètre'
+  - 'Rein, vessie, uretère, urètre'

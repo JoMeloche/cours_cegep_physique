@@ -1,0 +1,16 @@
+title: 'Signification des coefficients d''une équation'
+subtopic: 'Mole et stœchiométrie'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Les coefficients donnent les proportions en nombre de particules, donc en moles. Les masses ne sont pas dans ce rapport, puisque les masses molaires diffèrent ; la masse totale, elle, est conservée.'
+choices:
+  - 'Qu''il faut \qty{1}{g} de N$_2$ et \qty{3}{g} de H$_2$ pour produire \qty{2}{g} de NH$_3$'
+  - 'Que le nombre total de molécules est conservé pendant la réaction'
+  - 'Que la masse des produits est plus petite que celle des réactifs'
+  - 'Qu''une molécule (ou une mole) de N$_2$ réagit avec 3 de H$_2$ pour en former 2 de NH$_3$'

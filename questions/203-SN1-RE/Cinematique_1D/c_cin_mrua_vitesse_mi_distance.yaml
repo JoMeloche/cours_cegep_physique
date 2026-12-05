@@ -1,0 +1,16 @@
+title: 'Vitesse à mi-distance de freinage'
+subtopic: MRUA
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$v''^2 = v^2 - 2a\tfrac{d}{2}$ avec $d = v^2/2a$ donne $v''^2 = v^2/2$, donc $v'' = v/\sqrt{2} \approx 0{,}71\,v$ : la voiture perd moins de vitesse au début du freinage qu''à la fin.'
+choices:
+  - '$v/2$'
+  - '$v/\sqrt{2}$'
+  - '$v/4$'
+  - '$v/3$'

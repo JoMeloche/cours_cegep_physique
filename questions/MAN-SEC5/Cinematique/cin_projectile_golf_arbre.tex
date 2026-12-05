@@ -1,0 +1,23 @@
+Une golfeuse frappe une balle posée sur un terrain horizontal. La balle part à \qty{\v{v0}}{m/s} avec un angle de \ang{\v{th}} au-dessus de l'horizontale. Un arbre se trouve à \qty{\v{x}}{m} devant elle. On néglige la résistance de l'air et on prend $g = \qty{9.81}{m/s^2}$.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-0.3,-0.2) rectangle (8.3,0);
+    \draw (-0.3,0) -- (8.3,0);
+    \fill (0,0.08) circle (0.08);
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0.08) -- ++(\v{th}:1.4) node[above] {\small\qty{\v{v0}}{m/s}};
+    \draw[thin,dashed] (0,0.08) -- (1.8,0.08);
+    \draw[thin] (1.0,0.08) arc (0:\v{th}:1.0);
+    \path (0,0.08) ++({\v{th}/2}:1.15) node[right] {\small\ang{\v{th}}};
+    \draw[very thick] (4,0) -- (4,1.0);
+    \fill[gray!50] (4,1.6) circle (0.6);
+    \draw[thin,|-|] (0,-0.5) -- node[below] {\small\qty{\v{x}}{m}} (4,-0.5);
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Déterminez la composante horizontale de la vitesse initiale.
+    \item Combien de temps après la frappe la balle passe-t-elle à la verticale de l'arbre ?
+    \item À quelle hauteur au-dessus du sol se trouve-t-elle à cet instant ? Si l'arbre mesure \qty{3}{m}, la balle passe-t-elle par-dessus ?
+    \item À quelle distance de la golfeuse la balle retombe-t-elle au sol ?
+\end{enumerate}

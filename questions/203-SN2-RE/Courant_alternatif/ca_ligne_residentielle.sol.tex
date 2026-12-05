@@ -1,0 +1,48 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\def\CAlI{(\vsi{P}/240)}
+\subsubsection*{Question a) Courant efficace}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P = \qty{\vsi{P}}{W}$, $V_{\text{eff}} = \qty{240}{V}$ ; variable recherchée : $I_{\text{eff}}$
+    \item \textbf{Équations pertinentes :}
+    \[ P = V_{\text{eff}}I_{\text{eff}} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ I_{\text{eff}} = \frac{P}{V_{\text{eff}}} \]
+    \item \textbf{Résolution numérique :}
+    \[ I_{\text{eff}} = \frac{\num{\vsi{P}}}{\num{240}} = \Res{\CAlI}{A} \]
+    \item \textbf{Réponse :} $I_{\text{eff}} = \mathbf{\Res{\CAlI}{A}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Puissance perdue}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I_{\text{eff}}$, $R = \qty{\v{R}}{\ohm}$ ; variable recherchée : $P_{\text{ligne}}$
+    \item \textbf{Équations pertinentes :}
+    \[ P_{\text{ligne}} = RI_{\text{eff}}^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ P_{\text{ligne}} = \num{\v{R}} \cdot (\Val{\CAlI})^2 = \Res{\v{R}*\CAlI^2}{W} \]
+    \item \textbf{Réponse :} $P_{\text{ligne}} = \mathbf{\Res{\v{R}*\CAlI^2}{W}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Tension au départ de la ligne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $V_{\text{maison}} = \qty{240}{V}$, $R$, $I_{\text{eff}}$ ; variable recherchée : $V_{\text{départ}}$
+    \item \textbf{Équations pertinentes :} la ligne et la maison sont en série (charges résistives) :
+    \[ V_{\text{départ}} = V_{\text{maison}} + RI_{\text{eff}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ V_{\text{départ}} = \num{240} + \num{\v{R}} \cdot \Val{\CAlI} = \Res{240 + \v{R}*\CAlI}{V} \]
+    \item \textbf{Réponse :} $V_{\text{départ}} = \mathbf{\Res{240 + \v{R}*\CAlI}{V}}$ (chute de \Res{\v{R}*\CAlI}{V} dans la ligne).
+\end{enumerate}
+
+\subsubsection*{Question d) Pourcentage perdu}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P$, $P_{\text{ligne}}$ ; variable recherchée : le pourcentage perdu
+    \item \textbf{Équations pertinentes :} le transformateur fournit $P_{\text{tot}} = P + P_{\text{ligne}}$ :
+    \[ \% = \frac{P_{\text{ligne}}}{P + P_{\text{ligne}}} \times 100 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \% = \frac{\Val{\v{R}*\CAlI^2}}{\num{\vsi{P}} + \Val{\v{R}*\CAlI^2}} \times 100 = \Res{100*\v{R}*\CAlI^2/(\vsi{P} + \v{R}*\CAlI^2)}{\percent} \]
+    \item \textbf{Réponse :} $\mathbf{\Res{100*\v{R}*\CAlI^2/(\vsi{P} + \v{R}*\CAlI^2)}{\percent}}$ de la puissance est perdue dans la ligne.
+\end{enumerate}

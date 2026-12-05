@@ -1,0 +1,44 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+On place un axe perpendiculaire aux miroirs, avec M1 en $x = 0$, M2 en $x = \qty{\v{D}}{m}$ et le client en $x_C = \qty{\v{x}}{m}$. Pour un miroir plan, l'image est symétrique de l'objet par rapport au miroir.
+
+\subsubsection*{Question a) Image dans M1}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d_o = \qty{\v{x}}{m}$ ; variable recherchée : distance client-I1
+    \item \textbf{Équations pertinentes :}
+    \[ d_i = d_o \qquad \text{distance} = d_o + d_i \]
+    \item \textbf{Isolation de la variable recherchée :} distance $= 2d_o$ ; I1 est en $x = -\qty{\v{x}}{m}$.
+    \item \textbf{Résolution numérique :}
+    \[ 2 \cdot \num{\v{x}} = \qty{\fpeval{2*\v{x}}}{m} \]
+    \item \textbf{Réponse :} \textbf{\qty{\fpeval{2*\v{x}}}{m}}.
+\end{enumerate}
+\subsubsection*{Question b) Image dans M2}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} le client est à $D - x = \qty{\fpeval{\v{D}-\v{x}}}{m}$ de M2 ; variable recherchée : distance client-I2
+    \item \textbf{Équations pertinentes :}
+    \[ \text{distance} = 2\,(D - x) \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée ; I2 est en $x = 2D - x_C = \qty{\fpeval{2*\v{D}-\v{x}}}{m}$.
+    \item \textbf{Résolution numérique :}
+    \[ 2\,(\num{\v{D}} - \num{\v{x}}) = \qty{\fpeval{2*(\v{D}-\v{x})}}{m} \]
+    \item \textbf{Réponse :} \textbf{\qty{\fpeval{2*(\v{D}-\v{x})}}{m}}.
+\end{enumerate}
+\subsubsection*{Question c) Image de I1 par M2}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} I1 est en $x = -\qty{\v{x}}{m}$, donc à $D + x = \qty{\fpeval{\v{D}+\v{x}}}{m}$ de M2 ; variable recherchée : distance client-I12
+    \item \textbf{Équations pertinentes :} l'image I12 est à $D + x$ derrière M2, en $x_{12} = D + (D + x) = 2D + x$.
+    \item \textbf{Isolation de la variable recherchée :} \[ \text{distance} = x_{12} - x_C = 2D \]
+    \item \textbf{Résolution numérique :}
+    \[ 2 \cdot \num{\v{D}} = \qty{\fpeval{2*\v{D}}}{m} \]
+    \item \textbf{Réponse :} \textbf{\qty{\fpeval{2*\v{D}}}{m}}, indépendamment de la position du client.
+\end{enumerate}
+\subsubsection*{Question d) Image suivante dans M1}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} I12 est en $x = 2D + x_C$, donc à $2D + x$ de M1 ; variable recherchée : distance client-I121
+    \item \textbf{Équations pertinentes :} l'image I121 est symétrique de I12 par rapport à M1 : $x_{121} = -(2D + x_C)$.
+    \item \textbf{Isolation de la variable recherchée :} \[ \text{distance} = x_C - x_{121} = 2D + 2x_C \]
+    \item \textbf{Résolution numérique :}
+    \[ 2 \cdot \num{\v{D}} + 2 \cdot \num{\v{x}} = \qty{\fpeval{2*\v{D}+2*\v{x}}}{m} \]
+    \item \textbf{Réponse :} \textbf{\qty{\fpeval{2*\v{D}+2*\v{x}}}{m}}. Les images forment deux séries qui s'éloignent de $2D$ à chaque double réflexion.
+\end{enumerate}

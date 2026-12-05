@@ -1,0 +1,17 @@
+title: 'Plus difficile de démarrer que de garder en mouvement'
+subtopic: Frottement
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+tags: [frottement]
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Pour mettre l''objet en mouvement, il faut vaincre le frottement statique maximal $\mu_s N$. Une fois qu''il glisse, c''est le frottement cinétique $\mu_c N$ qui agit, et $\mu_c < \mu_s$ pour la plupart des surfaces.'
+choices:
+  - 'Le coefficient de frottement statique est plus grand que le coefficient de frottement cinétique'
+  - 'La force normale diminue quand le réfrigérateur se met à glisser'
+  - 'Le poids du réfrigérateur diminue quand il est en mouvement'
+  - 'Il n''y a plus aucun frottement une fois le réfrigérateur en mouvement'

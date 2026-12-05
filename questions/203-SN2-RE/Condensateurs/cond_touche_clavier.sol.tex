@@ -1,0 +1,36 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Capacité au repos}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $A = \qty{\v{A}e-6}{m^2}$, $d_1 = \qty{\vsi{d1}}{m}$, $\varepsilon_0 = \qty{8.85e-12}{C^2/(N.m^2)}$ ; variable recherchée : $C_1$
+    \item \textbf{Équations pertinentes :}
+    \[ C = \frac{\varepsilon_0 A}{d} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ C_1 = \frac{\num{8.85e-12} \cdot \num{\v{A}e-6}}{\num{\vsi{d1}}} = \ResSci{8.85e-12*\vsi{A}/\vsi{d1}}{F} \]
+    \item \textbf{Réponse :} $C_1 = \mathbf{\Res{1e12*8.85e-12*\vsi{A}/\vsi{d1}}{pF}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Capacité touche enfoncée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $A$, $d_2 = \qty{\vsi{d2}}{m}$ ; variable recherchée : $C_2$
+    \item \textbf{Équations pertinentes :}
+    \[ C = \frac{\varepsilon_0 A}{d} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ C_2 = \frac{\num{8.85e-12} \cdot \num{\v{A}e-6}}{\num{\vsi{d2}}} = \ResSci{8.85e-12*\vsi{A}/\vsi{d2}}{F} \]
+    \item \textbf{Réponse :} $C_2 = \mathbf{\Res{1e12*8.85e-12*\vsi{A}/\vsi{d2}}{pF}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Charge supplémentaire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $C_1$, $C_2$, $V = \qty{\v{V}}{V}$ (constante) ; variable recherchée : $\Delta Q$
+    \item \textbf{Équations pertinentes :}
+    \[ Q = CV \qquad \Delta Q = Q_2 - Q_1 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \Delta Q = (C_2 - C_1)V \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta Q = (\ResSci{8.85e-12*\vsi{A}/\vsi{d2}}{} - \ResSci{8.85e-12*\vsi{A}/\vsi{d1}}{}) \cdot \num{\v{V}} = \ResSci{\v{V}*8.85e-12*\vsi{A}*(1/\vsi{d2} - 1/\vsi{d1})}{C} \]
+    \item \textbf{Réponse :} $\Delta Q = \mathbf{\ResSci{\v{V}*8.85e-12*\vsi{A}*(1/\vsi{d2} - 1/\vsi{d1})}{C}}$.
+\end{enumerate}

@@ -1,0 +1,17 @@
+title: 'Même force sur deux chariots de masses différentes'
+subtopic: Deuxième loi
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+tags: [deuxième loi]
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Selon la deuxième loi, $a = F_{\text{nette}}/m$. Pour une même force, l''accélération est inversement proportionnelle à la masse : le chariot de \qty{2}{kg}, trois fois moins massif, a une accélération trois fois plus grande (\qty{6}{m/s^2} contre \qty{2}{m/s^2}).'
+choices:
+  - 'Les deux chariots ont la même accélération, puisque la force est la même'
+  - 'Le chariot de \qty{6}{kg} a une accélération trois fois plus grande'
+  - 'Le chariot de \qty{2}{kg} a une accélération trois fois plus grande'
+  - 'Le chariot de \qty{2}{kg} a une accélération neuf fois plus grande'

@@ -1,0 +1,18 @@
+Un prisme de verre d'indice $n = \num{\v{n}}$ a pour section un triangle rectangle isocèle (angles de \ang{45}, \ang{45} et \ang{90}). Un rayon entre perpendiculairement à l'un des petits côtés, sans être dévié, puis frappe l'hypoténuse avec un angle d'incidence de \ang{45}.
+
+\begin{center}
+\begin{tikzpicture}[thick,scale=0.9]
+    \draw[fill=cyan!10] (0,0) -- (3,0) -- (0,3) -- cycle;
+    \draw[red,-{Stealth[length=2.5mm]}] (1.2,-1.2) -- (1.2,1.8);
+    \draw[thin,dashed] (1.2,1.8) -- ++(0.9,0.9);
+    \node[font=\small] at (2.25,2.55) {normale};
+    \draw[thin] (0,0.3) -- (0.3,0.3) -- (0.3,0);
+    \node[font=\small] at (1.2,-1.45) {rayon incident};
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Le prisme est dans l'air. Déterminez l'angle critique à l'hypoténuse. Le rayon y subit-il une réflexion totale ? Sinon, sous quel angle sort-il ?
+    \item On plonge le prisme dans l'eau ($n = \num{1.33}$). Déterminez le nouvel angle critique. Y a-t-il encore réflexion totale ? Sinon, sous quel angle le rayon sort-il dans l'eau ?
+    \item Quel indice minimal devrait avoir le prisme pour qu'il y ait réflexion totale à l'hypoténuse même dans l'eau ?
+\end{enumerate}

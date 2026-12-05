@@ -1,0 +1,16 @@
+title: "Réflexion d'une impulsion à une extrémité libre"
+subtopic: Réflexion et transmission
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'À une extrémité libre, l''anneau monte avec la corde et ne tire pas vers le bas : l''impulsion est réfléchie à l''endroit, sans inversion.'
+choices:
+  - 'revient vers la gauche, inversée (vers le bas)'
+  - 'revient vers la gauche, à l''endroit (vers le haut)'
+  - 'disparaît, car l''anneau absorbe toute son énergie'
+  - 'revient vers la gauche, inversée et deux fois plus haute'

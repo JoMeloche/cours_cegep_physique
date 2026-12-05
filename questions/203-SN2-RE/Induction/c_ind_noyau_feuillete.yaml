@@ -1,0 +1,16 @@
+title: 'Noyau feuilleté d''un transformateur'
+subtopic: Générateurs et transformateurs
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Le flux variable induit des courants de Foucault dans le noyau ; les feuilles isolées coupent leur trajet, ce qui réduit les pertes par effet Joule.'
+choices:
+  - 'Pour augmenter la résistance des enroulements'
+  - 'Pour réduire les courants de Foucault et les pertes thermiques dans le noyau'
+  - 'Pour empêcher le flux magnétique de passer du primaire au secondaire'
+  - 'Uniquement pour alléger le transformateur'

@@ -1,0 +1,16 @@
+title: 'Écart entre deux coureurs à vitesse constante'
+subtopic: MRU
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'La position relative vaut $\Delta x = (6 - 4)t = 2t$ : l''écart augmente de \qty{2}{m} chaque seconde, de façon uniforme.'
+choices:
+  - 'Elle augmente de \qty{2}{m} chaque seconde'
+  - 'Elle reste constante, car les deux vitesses sont constantes'
+  - 'Elle augmente de \qty{10}{m} chaque seconde'
+  - 'Elle augmente de plus en plus vite'

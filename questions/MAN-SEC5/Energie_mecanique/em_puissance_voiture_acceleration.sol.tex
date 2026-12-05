@@ -1,0 +1,57 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Énergie cinétique finale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $m = \qty{\v{m}}{kg}$, $v = \qty{\v{v}}{km/h} = \Res{\v{v}/3.6}{m/s}$
+        \item Variable recherchée : $E_c$ (J)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ E_c = \tfrac{1}{2} m v^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E_c = \tfrac{1}{2} \cdot \num{\v{m}} \cdot (\Val{\v{v}/3.6})^2 = \Res{\v{m}*(\v{v}/3.6)^2/2}{J} \]
+    \item \textbf{Réponse :} à la fin de l'accélération, l'énergie cinétique est de \textbf{\Res{\v{m}*(\v{v}/3.6)^2/2}{J}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Travail net}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $E_{c,i} = \qty{0}{J}$, $E_{c,f} = \Res{\v{m}*(\v{v}/3.6)^2/2}{J}$
+        \item Variable recherchée : $W_{\text{net}}$ (J)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} théorème de l'énergie cinétique : \[ W_{\text{net}} = \Delta E_c = E_{c,f} - E_{c,i} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ W_{\text{net}} = \Val{\v{m}*(\v{v}/3.6)^2/2} - 0 = \Res{\v{m}*(\v{v}/3.6)^2/2}{J} \]
+    \item \textbf{Réponse :} le travail net est de \textbf{\Res{\v{m}*(\v{v}/3.6)^2/2}{J}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Puissance moyenne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $W = \Res{\v{m}*(\v{v}/3.6)^2/2}{J}$, $\Delta t = \qty{\v{t}}{s}$
+        \item Variable recherchée : $P$ (kW)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ P = \frac{W}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ P = \frac{\Val{\v{m}*(\v{v}/3.6)^2/2}}{\num{\v{t}}} = \Res{\v{m}*(\v{v}/3.6)^2/2/\v{t}}{W} = \Res{\v{m}*(\v{v}/3.6)^2/2/\v{t}/1000}{kW} \]
+    \item \textbf{Réponse :} le moteur fournit en moyenne \textbf{\Res{\v{m}*(\v{v}/3.6)^2/2/\v{t}/1000}{kW}}.
+\end{enumerate}
+
+\subsubsection*{Question d) Vitesse à mi-temps}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $P = \Res{\v{m}*(\v{v}/3.6)^2/2/\v{t}}{W}$ constante, $t' = \qty{\fpeval{\v{t}/2}}{s}$
+        \item Variable recherchée : $v'$ (km/h)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} à puissance constante, l'énergie reçue est proportionnelle au temps : \[ E_c' = P\,t' \qquad E_c' = \tfrac{1}{2} m v'^2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v' = \sqrt{\frac{2 P t'}{m}} \]
+    \item \textbf{Résolution numérique :}
+    \[ v' = \sqrt{\frac{2 \cdot \Val{\v{m}*(\v{v}/3.6)^2/2/\v{t}} \cdot \num{\fpeval{\v{t}/2}}}{\num{\v{m}}}} = \Res{\v{v}/3.6/sqrt(2)}{m/s} = \Res{\v{v}/sqrt(2)}{km/h} \]
+    \item \textbf{Réponse :} à mi-temps, la voiture roule à \textbf{\Res{\v{v}/sqrt(2)}{km/h}} : elle a reçu la moitié de l'énergie, mais sa vitesse est plus grande que la moitié de \qty{\v{v}}{km/h}.
+\end{enumerate}

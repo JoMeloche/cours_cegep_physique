@@ -1,0 +1,38 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse de lancement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} vitesse du vaisseau $v = \num{\v{v}}\,c$, vitesse visée de la sonde (Terre) $u = \num{\v{u}}\,c$ ; variable recherchée : $u'$ (sonde par rapport au vaisseau)
+    \item \textbf{Équations pertinentes :}
+    \[ u = \frac{u' + v}{1 + \dfrac{u'v}{c^2}} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ u' = \frac{u - v}{1 - \dfrac{uv}{c^2}} \]
+    \item \textbf{Résolution numérique :}
+    \[ u' = \frac{\num{\v{u}} - \num{\v{v}}}{1 - \num{\v{u}} \cdot \num{\v{v}}}\,c = \Res{(\v{u}-\v{v})/(1-\v{u}*\v{v})}{}\,c \]
+    \item \textbf{Réponse :} $u' = \mathbf{\Res{(\v{u}-\v{v})/(1-\v{u}*\v{v})}{}\,c}$.
+\end{enumerate}
+\subsubsection*{Question b) Prédiction galiléenne}
+\[ u'_{\text{gal}} = u - v = (\num{\v{u}} - \num{\v{v}})\,c = \mathbf{\num{\fpeval{\v{u}-\v{v}}}\,c} \]
+La relativité galiléenne sous-estime la vitesse de lancement nécessaire (\Res{(\v{u}-\v{v})/(1-\v{u}*\v{v})}{}\,c en réalité).
+
+\subsubsection*{Question c) Autonomie selon la Terre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} temps propre $\Delta t_0 = \qty{\v{tau0}}{h}$, vitesse de la sonde par rapport à la Terre $u = \num{\v{u}}\,c$ ; variable recherchée : $\Delta t_T$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta t = \gamma\,\Delta t_0 = \frac{\Delta t_0}{\sqrt{1 - u^2/c^2}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta t_T = \frac{\num{\v{tau0}}}{\sqrt{1 - (\num{\v{u}})^2}} = \Res{\v{tau0}/sqrt(1-\v{u}^2)}{h} \]
+    \item \textbf{Réponse :} $\Delta t_T = \mathbf{\Res{\v{tau0}/sqrt(1-\v{u}^2)}{h}}$.
+\end{enumerate}
+\subsubsection*{Question d) Autonomie selon le vaisseau}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta t_0 = \qty{\v{tau0}}{h}$, vitesse de la sonde par rapport au vaisseau $u' = \Val{(\v{u}-\v{v})/(1-\v{u}*\v{v})}\,c$ ; variable recherchée : $\Delta t_V$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta t_V = \frac{\Delta t_0}{\sqrt{1 - u'^2/c^2}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta t_V = \frac{\num{\v{tau0}}}{\sqrt{1 - (\Val{(\v{u}-\v{v})/(1-\v{u}*\v{v})})^2}} = \Res{\v{tau0}/sqrt(1-((\v{u}-\v{v})/(1-\v{u}*\v{v}))^2)}{h} \]
+    \item \textbf{Réponse :} $\Delta t_V = \mathbf{\Res{\v{tau0}/sqrt(1-((\v{u}-\v{v})/(1-\v{u}*\v{v}))^2)}{h}}$ : la durée dépend du référentiel, car la vitesse de la sonde n'est pas la même dans chacun.
+\end{enumerate}

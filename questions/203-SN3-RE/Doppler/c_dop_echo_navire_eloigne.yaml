@@ -1,0 +1,16 @@
+title: "Écho d'un sonar sur un navire qui s'éloigne"
+subtopic: Écho (réflexion sur un obstacle)
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Le navire reçoit une fréquence plus basse (observateur qui s''éloigne), puis la réémet en s''éloignant (source qui s''éloigne) : l''effet Doppler abaisse la fréquence deux fois.'
+choices:
+  - 'Elle est plus basse que $f$'
+  - 'Elle est égale à $f$, car le sous-marin est immobile'
+  - 'Elle est plus élevée que $f$'
+  - 'Elle dépend seulement de la distance entre le sous-marin et le navire'

@@ -1,0 +1,51 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Force gravitationnelle}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $M = \qty{\v{M}}{kg}$, $m = \qty{\v{m}}{kg}$, $r = \qty{\v{r}}{cm} = \qty{\fpeval{\vsi{r}}}{m}$
+        \item Variable recherchée : $F_g$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ F_g = \frac{GMm}{r^2} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F_g = \frac{\num{6.67e-11}\cdot\num{\v{M}}\cdot\num{\v{m}}}{(\num{\fpeval{\vsi{r}}})^2} = \ResSci{6.67e-11*\vsi{M}*\vsi{m}/\vsi{r}^2}{N} \]
+    \item \textbf{Réponse :} la force vaut \textbf{\ResSci{6.67e-11*\vsi{M}*\vsi{m}/\vsi{r}^2}{N}}, une force minuscule.
+\end{enumerate}
+
+\subsubsection*{Question b) Accélération de la petite sphère}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F_g = \ResSci{6.67e-11*\vsi{M}*\vsi{m}/\vsi{r}^2}{N}$, $m = \qty{\v{m}}{kg}$
+        \item Variable recherchée : $a$ (m/s$^2$)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \sum F = ma \qquad F_g = ma \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ a = \frac{F_g}{m} = \frac{GM}{r^2} \]
+    \item \textbf{Résolution numérique :}
+    \[ a = \frac{\ValSci{6.67e-11*\vsi{M}*\vsi{m}/\vsi{r}^2}}{\num{\v{m}}} = \ResSci{(6.67e-11*\vsi{M}/\vsi{r}^2)}{m/s^2} \]
+    \item \textbf{Réponse :} l'accélération serait de \textbf{\ResSci{(6.67e-11*\vsi{M}/\vsi{r}^2)}{m/s^2}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Temps pour parcourir 1 cm}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $a = \ResSci{(6.67e-11*\vsi{M}/\vsi{r}^2)}{m/s^2}$, $v_0 = 0$, $d = \qty{0.01}{m}$
+        \item Variable recherchée : $t$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ d = v_0 t + \tfrac{1}{2} a t^2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ t = \sqrt{\frac{2d}{a}} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \sqrt{\frac{2\cdot\num{0.01}}{\ValSci{(6.67e-11*\vsi{M}/\vsi{r}^2)}}} = \Res{sqrt(2*0.01/(6.67e-11*\vsi{M}/\vsi{r}^2))}{s} \]
+    \item \textbf{Réponse :} il faudrait \textbf{\Res{sqrt(2*0.01/(6.67e-11*\vsi{M}/\vsi{r}^2))}{s}} (\Res{sqrt(2*0.01/(6.67e-11*\vsi{M}/\vsi{r}^2))/60}{min}) : c'est pourquoi l'attraction entre objets ordinaires passe inaperçue.
+\end{enumerate}

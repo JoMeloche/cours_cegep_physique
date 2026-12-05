@@ -1,0 +1,16 @@
+title: 'Énergie cinétique d''un anneau et d''un disque qui roulent'
+subtopic: Énergie de rotation et roulement
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: '$K = \tfrac{1}{2}mv^2(1 + I/mR^2)$ : l''anneau ($I = mR^2$) a $K = mv^2$, le disque ($I = \tfrac{1}{2}mR^2$) a $K = \tfrac{3}{4}mv^2$.'
+choices:
+  - 'L''anneau'
+  - 'Le disque'
+  - 'Ils ont la même énergie, car ils ont la même masse et la même vitesse'
+  - 'Cela dépend de la vitesse'

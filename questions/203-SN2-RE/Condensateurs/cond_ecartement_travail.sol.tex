@@ -1,0 +1,51 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\def\CONDeC{(8.85e-12*\vsi{A}/\vsi{d1})}
+\def\CONDeU{(0.5*\CONDeC*\v{V0}^2)}
+\subsubsection*{Question a) Énergie initiale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $A = \qty{\vsi{A}}{m^2}$, $d_1 = \qty{\vsi{d1}}{m}$, $V_0 = \qty{\v{V0}}{V}$ ; variable recherchée : $U_1$
+    \item \textbf{Équations pertinentes :}
+    \[ C = \frac{\varepsilon_0 A}{d} \qquad U = \frac{1}{2}CV^2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ U_1 = \frac{1}{2}\frac{\varepsilon_0 A}{d_1}V_0^2 \]
+    \item \textbf{Résolution numérique :}
+    \[ C_1 = \frac{\num{8.85e-12} \cdot \num{\vsi{A}}}{\num{\vsi{d1}}} = \ResSci{\CONDeC}{F} \qquad U_1 = \frac{1}{2} \cdot \ResSci{\CONDeC}{} \cdot (\num{\v{V0}})^2 = \ResSci{\CONDeU}{J} \]
+    \item \textbf{Réponse :} $U_1 = \mathbf{\Res{1e6*\CONDeU}{\micro\joule}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Énergie finale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} la charge $Q = C_1V_0$ est conservée (condensateur isolé), $d_2 = \qty{\vsi{d2}}{m}$ ; variable recherchée : $U_2$
+    \item \textbf{Équations pertinentes :}
+    \[ U = \frac{Q^2}{2C} \qquad C_2 = \frac{\varepsilon_0 A}{d_2} = C_1\frac{d_1}{d_2} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ U_2 = \frac{Q^2}{2C_2} = U_1\frac{d_2}{d_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ U_2 = \ResSci{\CONDeU}{} \cdot \frac{\num{\v{d2}}}{\num{\v{d1}}} = \ResSci{\CONDeU*\v{d2}/\v{d1}}{J} \]
+    \item \textbf{Réponse :} $U_2 = \mathbf{\Res{1e6*\CONDeU*\v{d2}/\v{d1}}{\micro\joule}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Travail fourni}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $U_1$, $U_2$ ; variable recherchée : $W$
+    \item \textbf{Équations pertinentes :} l'écartement est lent et le condensateur isolé ; le travail de l'opérateur devient de l'énergie emmagasinée :
+    \[ W = \Delta U = U_2 - U_1 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ W = \ResSci{\CONDeU*\v{d2}/\v{d1}}{} - \ResSci{\CONDeU}{} = \ResSci{\CONDeU*(\v{d2}/\v{d1} - 1)}{J} \]
+    \item \textbf{Réponse :} $W = \mathbf{\Res{1e6*\CONDeU*(\v{d2}/\v{d1} - 1)}{\micro\joule}}$ (travail positif : les armatures s'attirent).
+\end{enumerate}
+
+\subsubsection*{Question d) Tension finale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $Q$ constante, $C_2 = C_1 d_1/d_2$ ; variable recherchée : $V_2$
+    \item \textbf{Équations pertinentes :}
+    \[ Q = C_1V_0 = C_2V_2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ V_2 = V_0\frac{C_1}{C_2} = V_0\frac{d_2}{d_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ V_2 = \num{\v{V0}} \cdot \frac{\num{\v{d2}}}{\num{\v{d1}}} = \Res{\v{V0}*\v{d2}/\v{d1}}{V} \]
+    \item \textbf{Réponse :} $V_2 = \mathbf{\Res{\v{V0}*\v{d2}/\v{d1}}{V}}$.
+\end{enumerate}

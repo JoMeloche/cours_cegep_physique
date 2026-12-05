@@ -1,0 +1,16 @@
+title: "Deux sources de niveaux différents"
+subtopic: Plusieurs sources
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Les intensités s''additionnent : $I = 10^{-5} + 10^{-6} = \qty{1.1e-5}{W/m^2}$, donc $\beta = 10\log(1{,}1\times10^{7}) \approx \qty{70.4}{dB}$. La source la plus forte domine.'
+choices:
+  - '\qty{130}{dB}'
+  - '\qty{65}{dB}'
+  - 'Environ \qty{70}{dB}'
+  - '\qty{80}{dB}'

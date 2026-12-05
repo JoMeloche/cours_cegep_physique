@@ -1,0 +1,49 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Moment de force}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F = \qty{\v{F}}{N}$, $r = L = \qty{\v{L}}{m}$, $\phi = \ang{\v{ph}}$ (angle entre $\vec{r}$ et $\vec{F}$)
+        \item Variable recherchée : $\tau$ (N$\cdot$m)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \tau = r F \sin\phi \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \tau = \num{\v{L}}\cdot\num{\v{F}}\cdot\sin\ang{\v{ph}} = \Res{(\vsi{F}*\vsi{L}*sin(\v{ph}*pi/180))}{N.m} \]
+    \item \textbf{Réponse :} le moment de force est de \textbf{\Res{(\vsi{F}*\vsi{L}*sin(\v{ph}*pi/180))}{N.m}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Accélération angulaire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $\tau = \Res{(\vsi{F}*\vsi{L}*sin(\v{ph}*pi/180))}{N.m}$, $I = \tfrac{1}{3}ML^2 = \tfrac{1}{3}\cdot\num{\v{M}}\cdot(\num{\v{L}})^2 = \Res{(\vsi{M}*\vsi{L}^2/3)}{kg.m^2}$
+        \item Variable recherchée : $\alpha$ (rad/s$^2$)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \sum\tau = I\alpha \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \alpha = \frac{\tau}{I} \]
+    \item \textbf{Résolution numérique :}
+    \[ \alpha = \frac{\Val{(\vsi{F}*\vsi{L}*sin(\v{ph}*pi/180))}}{\Val{(\vsi{M}*\vsi{L}^2/3)}} = \Res{(\vsi{F}*\vsi{L}*sin(\v{ph}*pi/180))/(\vsi{M}*\vsi{L}^2/3)}{rad/s^2} \]
+    \item \textbf{Réponse :} $\alpha = $ \textbf{\Res{(\vsi{F}*\vsi{L}*sin(\v{ph}*pi/180))/(\vsi{M}*\vsi{L}^2/3)}{rad/s^2}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Temps pour ouvrir de 90°}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $\alpha = \Res{(\vsi{F}*\vsi{L}*sin(\v{ph}*pi/180))/(\vsi{M}*\vsi{L}^2/3)}{rad/s^2}$ (constante), $\omega_0 = 0$, $\Delta\theta = \pi/2$ rad
+        \item Variable recherchée : $t$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta\theta = \omega_0 t + \tfrac{1}{2}\alpha t^2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ t = \sqrt{\frac{2\,\Delta\theta}{\alpha}} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \sqrt{\frac{2\cdot\Val{pi/2}}{\Val{(\vsi{F}*\vsi{L}*sin(\v{ph}*pi/180))/(\vsi{M}*\vsi{L}^2/3)}}} = \Res{sqrt(pi/((\vsi{F}*\vsi{L}*sin(\v{ph}*pi/180))/(\vsi{M}*\vsi{L}^2/3)))}{s} \]
+    \item \textbf{Réponse :} la porte s'ouvre de \ang{90} en \textbf{\Res{sqrt(pi/((\vsi{F}*\vsi{L}*sin(\v{ph}*pi/180))/(\vsi{M}*\vsi{L}^2/3)))}{s}}.
+\end{enumerate}

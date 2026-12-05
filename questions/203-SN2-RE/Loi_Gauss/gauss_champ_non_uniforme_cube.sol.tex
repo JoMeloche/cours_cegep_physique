@@ -1,0 +1,47 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Face gauche}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $E(x_1) = cx_1$, $x_1 = \qty{\vsi{x1}}{m}$, $A = a^2 = \Res{\vsi{a}^2}{m^2}$ ; la normale extérieure pointe vers $-x$ ; variable recherchée : $\Phi_g$
+    \item \textbf{Équations pertinentes :} le champ est uniforme sur la face :
+    \[ \Phi = EA\cos\theta \]
+    \item \textbf{Isolation de la variable recherchée :} avec $\theta = \ang{180}$ : $\Phi_g = -cx_1a^2$
+    \item \textbf{Résolution numérique :}
+    \[ \Phi_g = -\num{\v{c}} \cdot \num{\vsi{x1}} \cdot \Val{\vsi{a}^2} = \Res{-\v{c}*\vsi{x1}*\vsi{a}^2}{N.m^2/C} \]
+    \item \textbf{Réponse :} $\Phi_g = \mathbf{\Res{-\v{c}*\vsi{x1}*\vsi{a}^2}{N.m^2/C}}$ (flux entrant).
+\end{enumerate}
+
+\subsubsection*{Question b) Face droite}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $E(x_1 + a) = c(x_1 + a)$, normale vers $+x$ ; variable recherchée : $\Phi_d$
+    \item \textbf{Équations pertinentes :}
+    \[ \Phi = EA\cos\theta \]
+    \item \textbf{Isolation de la variable recherchée :} avec $\theta = \ang{0}$ : $\Phi_d = c(x_1 + a)a^2$
+    \item \textbf{Résolution numérique :}
+    \[ \Phi_d = \num{\v{c}} \cdot \num{\fpeval{\vsi{x1} + \vsi{a}}} \cdot \Val{\vsi{a}^2} = \Res{\v{c}*(\vsi{x1} + \vsi{a})*\vsi{a}^2}{N.m^2/C} \]
+    \item \textbf{Réponse :} $\Phi_d = \mathbf{\Res{\v{c}*(\vsi{x1} + \vsi{a})*\vsi{a}^2}{N.m^2/C}}$ (flux sortant).
+\end{enumerate}
+
+\subsubsection*{Question c) Flux total}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Phi_g$, $\Phi_d$ ; sur les quatre autres faces, $\vec{E}$ est parallèle à la surface ; variable recherchée : $\Phi_{\text{tot}}$
+    \item \textbf{Équations pertinentes :}
+    \[ \Phi_{\text{tot}} = \Phi_g + \Phi_d + 4 \cdot 0 \]
+    \item \textbf{Isolation de la variable recherchée :} $\Phi_{\text{tot}} = ca^3$
+    \item \textbf{Résolution numérique :}
+    \[ \Phi_{\text{tot}} = \Val{-\v{c}*\vsi{x1}*\vsi{a}^2} + \Val{\v{c}*(\vsi{x1} + \vsi{a})*\vsi{a}^2} = \Res{\v{c}*\vsi{a}^3}{N.m^2/C} \]
+    \item \textbf{Réponse :} $\Phi_{\text{tot}} = \mathbf{\Res{\v{c}*\vsi{a}^3}{N.m^2/C}}$, indépendant de la position du cube.
+\end{enumerate}
+
+\subsubsection*{Question d) Charge intérieure}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Phi_{\text{tot}}$, $\varepsilon_0$ ; variable recherchée : $Q_{\text{int}}$
+    \item \textbf{Équations pertinentes :} loi de Gauss :
+    \[ \Phi_{\text{tot}} = \frac{Q_{\text{int}}}{\varepsilon_0} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ Q_{\text{int}} = \varepsilon_0\Phi_{\text{tot}} \]
+    \item \textbf{Résolution numérique :}
+    \[ Q_{\text{int}} = \num{8.85e-12} \cdot \Val{\v{c}*\vsi{a}^3} = \ResSci{8.85e-12*\v{c}*\vsi{a}^3}{C} \]
+    \item \textbf{Réponse :} $Q_{\text{int}} = \mathbf{\ResSci{8.85e-12*\v{c}*\vsi{a}^3}{C}}$.
+\end{enumerate}

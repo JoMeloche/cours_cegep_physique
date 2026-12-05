@@ -1,0 +1,42 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Coefficient de frottement statique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\theta_c = \qty{\v{thc}}{\degree}$, à la limite $f_s = f_{s,\max} = \mu_s N$ ; variable recherchée : $\mu_s$
+    \item \textbf{Équations pertinentes :} équilibre le long du plan et perpendiculairement au plan : \[ mg\sin\theta_c - \mu_s N = 0 \qquad N - mg\cos\theta_c = 0 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \mu_s = \frac{mg\sin\theta_c}{mg\cos\theta_c} = \tan\theta_c \]
+    \item \textbf{Résolution numérique :}
+    \[ \mu_s = \tan(\qty{\v{thc}}{\degree}) = \Res{tand(\v{thc})}{} \]
+    \item \textbf{Réponse :} $\mu_s = $ \textbf{\Res{tand(\v{thc})}{}} ; ce coefficient ne dépend pas de la masse de la boîte.
+\end{enumerate}
+
+\subsubsection*{Question b) Force normale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{kg}$, $\theta = \qty{\v{th}}{\degree}$ ; variable recherchée : $N$
+    \item \textbf{Équations pertinentes :} équilibre perpendiculairement au plan : \[ N - mg\cos\theta = 0 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ N = mg\cos\theta \]
+    \item \textbf{Résolution numérique :}
+    \[ N = \qty{\v{m}}{kg} \cdot \qty{9.81}{N/kg} \cdot \cos(\qty{\v{th}}{\degree}) = \Res{\v{m}*9.81*cosd(\v{th})}{N} \]
+    \item \textbf{Réponse :} $N = $ \textbf{\Res{\v{m}*9.81*cosd(\v{th})}{N}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Force de frottement statique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{kg}$, $\theta = \qty{\v{th}}{\degree}$, boîte immobile ; variable recherchée : $f_s$
+    \item \textbf{Équations pertinentes :} équilibre le long du plan : \[ f_s - mg\sin\theta = 0 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ f_s = mg\sin\theta \]
+    \item \textbf{Résolution numérique :}
+    \[ f_s = \qty{\v{m}}{kg} \cdot \qty{9.81}{N/kg} \cdot \sin(\qty{\v{th}}{\degree}) = \Res{\v{m}*9.81*sind(\v{th})}{N} \]
+    \item \textbf{Réponse :} le frottement statique vaut \textbf{\Res{\v{m}*9.81*sind(\v{th})}{N}}, dirigé vers le haut de la pente.
+\end{enumerate}
+
+\subsubsection*{Question d) Frottement statique maximal}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\mu_s = \Val{tand(\v{thc})}$, $N = \Res{\v{m}*9.81*cosd(\v{th})}{N}$ ; variable recherchée : $f_{s,\max}$
+    \item \textbf{Équations pertinentes :} \[ f_{s,\max} = \mu_s N \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ f_{s,\max} = \Val{tand(\v{thc})} \cdot \Val{\v{m}*9.81*cosd(\v{th})}\,\unit{N} = \Res{tand(\v{thc})*\v{m}*9.81*cosd(\v{th})}{N} \]
+    \item \textbf{Réponse :} $f_{s,\max} = $ \textbf{\Res{tand(\v{thc})*\v{m}*9.81*cosd(\v{th})}{N}}. Comme le frottement nécessaire (\Res{\v{m}*9.81*sind(\v{th})}{N}) est plus petit, la boîte reste immobile.
+\end{enumerate}

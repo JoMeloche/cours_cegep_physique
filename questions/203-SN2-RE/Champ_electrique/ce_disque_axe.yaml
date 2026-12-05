@@ -1,0 +1,18 @@
+title: Champ sur l'axe d'un disque chargé
+subtopic: Distributions continues et conducteurs
+type: developpement
+points: 20
+time_min: 13
+difficulty: 3
+figures: []
+variables:
+  Q: {type: integer, min: 5, max: 50, step: 5, unit: nC, si: 1e-9, label: Charge du disque}
+  R: {type: integer, min: 5, max: 20, step: 1, unit: cm, si: 0.01, label: Rayon du disque}
+  z: {type: integer, min: 1, max: 30, step: 1, unit: cm, si: 0.01, label: Distance au centre sur l'axe}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "Q/(pi*R**2)", unit: C/m^2, label: Densité surfacique de charge}
+    b: {expr: "Q/(pi*R**2)/(2*8.85e-12)*(1 - z/sqrt(z**2 + R**2))", unit: N/C, label: Champ sur l'axe}
+    c: {expr: "1.602e-19*Q/(pi*R**2)/(2*8.85e-12)*(1 - z/sqrt(z**2 + R**2))", unit: N, label: Force sur un électron}

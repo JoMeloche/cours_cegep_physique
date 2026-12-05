@@ -1,0 +1,19 @@
+Une tige conductrice horizontale de \qty{\v{m}}{g} et de \qty{\v{L}}{cm} de longueur glisse sans frottement le long de deux rails verticaux reliés à leur sommet par une résistance de \qty{\v{R}}{\ohm}. Un champ magnétique uniforme horizontal de \qty{\v{B}}{T} est perpendiculaire au plan des rails. La tige est lâchée du repos ; on néglige la résistance de la tige et des rails.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw (0,0) -- (0,3) -- (0.6,3); \draw (1.4,3) -- (2,3) -- (2,0);
+    \draw[decorate,decoration={zigzag,amplitude=1.5mm,segment length=2mm}] (0.6,3) -- (1.4,3);
+    \node[above] at (1,3.1) {\small$R$};
+    \draw[line width=2pt] (-0.2,1.6) -- (2.2,1.6);
+    \draw[-{Stealth[length=2.5mm]}] (1,1.5) -- (1,0.8) node[below] {\small$\vec{v}$};
+    \foreach \x in {2.8,3.5} \foreach \y in {0.6,1.6,2.6} \draw[thin] (\x,\y) node {$\times$};
+    \node[right] at (3.7,1.6) {\small$\vec{B}$};
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Lorsque la tige atteint sa vitesse limite, quel courant circule dans le circuit ?
+    \item Déterminez la vitesse limite de la tige.
+    \item Quelle puissance est alors dissipée dans la résistance ?
+\end{enumerate}

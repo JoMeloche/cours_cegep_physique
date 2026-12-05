@@ -1,0 +1,16 @@
+title: 'Énergie d''un pendule au point le plus bas'
+subtopic: 'Énergie cinétique et potentielle'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'En descendant, l''énergie potentielle se transforme en énergie cinétique ; au point le plus bas, l''énergie cinétique est maximale. Sans frottement, l''énergie mécanique reste constante tout au long du mouvement.'
+choices:
+  - 'Son énergie cinétique est nulle et son énergie potentielle est maximale'
+  - 'Son énergie mécanique est maximale à cet endroit'
+  - 'Son énergie cinétique et son énergie potentielle sont égales'
+  - 'Son énergie cinétique est maximale et son énergie mécanique est la même qu''au départ'

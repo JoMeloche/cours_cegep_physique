@@ -1,0 +1,20 @@
+title: Amplitudes réfléchie et transmise à une jonction de cordes
+subtopic: Réflexion et transmission
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  F:   {type: integer, min: 40, max: 200, step: 10, unit: N, label: Tension}
+  mu1: {type: integer, min: 8, max: 25, step: 1, unit: g/m, si: 0.001, label: Masse linéique de la corde lourde}
+  mu2: {type: decimal, min: 1.0, max: 5.0, step: 0.5, unit: g/m, si: 0.001, label: Masse linéique de la corde légère}
+  Ai:  {type: decimal, min: 1.0, max: 6.0, step: 0.5, unit: cm, si: 0.01, label: Amplitude de l'impulsion incidente}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a1: {expr: "sqrt(F/mu1)", unit: m/s, label: Vitesse dans la corde lourde}
+    a2: {expr: "sqrt(F/mu2)", unit: m/s, label: Vitesse dans la corde légère}
+    b: {expr: "100*Ai*(sqrt(F/mu2) - sqrt(F/mu1))/(sqrt(F/mu1) + sqrt(F/mu2))", unit: cm, label: Amplitude réfléchie}
+    c: {expr: "100*Ai*2*sqrt(F/mu2)/(sqrt(F/mu1) + sqrt(F/mu2))", unit: cm, label: Amplitude transmise}

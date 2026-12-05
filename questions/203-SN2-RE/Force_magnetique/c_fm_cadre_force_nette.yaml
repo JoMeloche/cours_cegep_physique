@@ -1,0 +1,16 @@
+title: 'Force résultante sur un cadre dans un champ uniforme'
+subtopic: Fils et cadres
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Les forces sur deux côtés opposés sont égales et opposées : leur somme est nulle dans un champ uniforme. Elles peuvent toutefois ne pas être alignées et produire un moment de force.'
+choices:
+  - 'Elle vaut $4ILB$, où $L$ est la longueur d''un côté'
+  - 'Elle est maximale quand le plan du cadre est parallèle au champ'
+  - 'Elle est nulle, et le moment de force sur le cadre est toujours nul'
+  - 'Elle est nulle, mais le cadre peut subir un moment de force'

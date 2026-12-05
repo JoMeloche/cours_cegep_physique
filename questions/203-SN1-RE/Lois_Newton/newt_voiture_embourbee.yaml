@@ -1,0 +1,18 @@
+title: Voiture embourbée tirée avec une corde attachée à un arbre
+subtopic: Première et troisième lois
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+variables:
+  L: {type: integer, min: 10, max: 20, step: 1, unit: m, label: Distance entre la voiture et l'arbre}
+  y: {type: decimal, min: 0.3, max: 1.0, step: 0.1, unit: m, label: Déplacement latéral du milieu de la corde}
+  F: {type: integer, min: 200, max: 500, step: 10, unit: N, label: Force exercée au milieu de la corde}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: deg(atan(2*y/L)), unit: \degree, label: Angle de chaque moitié de corde}
+    b: {expr: F/(2*sin(atan(2*y/L))), unit: N, label: Tension dans la corde}
+    c: {expr: F/(2*sin(atan(2*y/L)))*cos(atan(2*y/L)), unit: N, label: Composante de la force sur la voiture vers l'arbre}

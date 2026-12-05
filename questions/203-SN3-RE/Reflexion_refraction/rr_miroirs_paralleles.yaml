@@ -1,0 +1,19 @@
+title: Images multiples entre deux miroirs parallèles
+subtopic: Réflexion et miroirs plans
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  D: {type: decimal, min: 2.0, max: 5.0, step: 0.1, unit: m, label: Distance entre les miroirs}
+  x: {type: decimal, min: 0.5, max: 2.0, step: 0.1, unit: m, label: Distance entre le client et le miroir M1}
+constraints:
+  - x < D - 0.5
+solution:
+  mode: manual
+  parts:
+    a: {expr: 2*x, unit: m, label: Distance client-image dans M1}
+    b: {expr: 2*(D - x), unit: m, label: Distance client-image dans M2}
+    c: {expr: 2*D, unit: m, label: Distance client-image de I1 par M2}
+    d: {expr: 2*D + 2*x, unit: m, label: Distance client-image suivante dans M1}

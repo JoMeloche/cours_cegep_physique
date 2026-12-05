@@ -1,0 +1,51 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Position du train A au départ de B}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item Vitesse du train A : $v_A = \qty{\v{vA}}{km/h} = \Res{\vsi{vA}}{m/s}$
+        \item Retard : $\Delta t = \qty{\v{dt}}{min} = \qty{\fpeval{\vsi{dt}}}{s}$
+        \item Variable recherchée : $x_A$ (m)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ x = x_0 + v t \quad \text{(MRU)} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ x_A = v_A \Delta t \]
+    \item \textbf{Résolution numérique :}
+    \[ x_A = \Val{\vsi{vA}} \cdot \num{\fpeval{\vsi{dt}}} = \Res{\vsi{vA}*\vsi{dt}}{m} \]
+    \item \textbf{Réponse :} le train A est à \textbf{\Res{\vsi{vA}*\vsi{dt}}{m}} (\Res{\vsi{vA}*\vsi{dt}/1000}{km}) de la gare A.
+\end{enumerate}
+
+\subsubsection*{Question b) Instant de la rencontre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item Origine à la gare A, axe vers B ; $t = 0$ au départ du train A
+        \item $D = \qty{\v{D}}{km} = \qty{\fpeval{\vsi{D}}}{m}$, $v_A = \Res{\vsi{vA}}{m/s}$, $v_B = \qty{\v{vB}}{km/h} = \Res{\vsi{vB}}{m/s}$, $\Delta t = \qty{\fpeval{\vsi{dt}}}{s}$
+        \item Variable recherchée : $t$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ x_A(t) = v_A t \qquad x_B(t) = D - v_B (t - \Delta t) \qquad x_A = x_B \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v_A t = D - v_B t + v_B \Delta t \implies t = \frac{D + v_B \Delta t}{v_A + v_B} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{\num{\fpeval{\vsi{D}}} + \Val{\vsi{vB}}\cdot\num{\fpeval{\vsi{dt}}}}{\Val{\vsi{vA}} + \Val{\vsi{vB}}} = \Res{((\vsi{D}+\vsi{vB}*\vsi{dt})/(\vsi{vA}+\vsi{vB}))}{s} \]
+    \item \textbf{Réponse :} les trains se croisent \textbf{\Res{((\vsi{D}+\vsi{vB}*\vsi{dt})/(\vsi{vA}+\vsi{vB}))}{s}} (\Res{((\vsi{D}+\vsi{vB}*\vsi{dt})/(\vsi{vA}+\vsi{vB}))/3600}{h}) après le départ du train A.
+\end{enumerate}
+
+\subsubsection*{Question c) Lieu de la rencontre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $t = \Res{((\vsi{D}+\vsi{vB}*\vsi{dt})/(\vsi{vA}+\vsi{vB}))}{s}$, $v_A = \Res{\vsi{vA}}{m/s}$
+        \item Variable recherchée : $x$ (m)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ x_A(t) = v_A t \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ x = \Val{\vsi{vA}} \cdot \Val{((\vsi{D}+\vsi{vB}*\vsi{dt})/(\vsi{vA}+\vsi{vB}))} = \Res{\vsi{vA}*((\vsi{D}+\vsi{vB}*\vsi{dt})/(\vsi{vA}+\vsi{vB}))}{m} \]
+    \item \textbf{Réponse :} les trains se croisent à \textbf{\Res{\vsi{vA}*((\vsi{D}+\vsi{vB}*\vsi{dt})/(\vsi{vA}+\vsi{vB}))}{m}} (\Res{\vsi{vA}*((\vsi{D}+\vsi{vB}*\vsi{dt})/(\vsi{vA}+\vsi{vB}))/1000}{km}) de la gare A.
+\end{enumerate}

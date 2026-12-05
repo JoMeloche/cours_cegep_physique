@@ -1,0 +1,66 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse à $t_1$}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $x(t) = \num{\v{x0}} + \num{\v{B}}\,t^2 - \num{\v{C}}\,t^3$
+        \item Instant : $t_1 = \qty{\v{t1}}{s}$
+        \item Variable recherchée : $v_x(t_1)$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ v_x = \frac{\mathrm{d}x}{\mathrm{d}t} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v_x(t) = 2(\num{\v{B}})\,t - 3(\num{\v{C}})\,t^2 \]
+    \item \textbf{Résolution numérique :}
+    \[ v_x(t_1) = 2\cdot\num{\v{B}}\cdot\num{\v{t1}} - 3\cdot\num{\v{C}}\cdot(\num{\v{t1}})^2 = \Res{(2*\vsi{B}*\vsi{t1} - 3*\vsi{C}*\vsi{t1}^2)}{m/s} \]
+    \item \textbf{Réponse :} la vitesse à $t_1$ est de \textbf{\Res{(2*\vsi{B}*\vsi{t1} - 3*\vsi{C}*\vsi{t1}^2)}{m/s}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Accélération à $t_1$}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_x(t) = 2(\num{\v{B}})\,t - 3(\num{\v{C}})\,t^2$, $t_1 = \qty{\v{t1}}{s}$
+        \item Variable recherchée : $a_x(t_1)$ (m/s$^2$)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ a_x = \frac{\mathrm{d}v_x}{\mathrm{d}t} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ a_x(t) = 2(\num{\v{B}}) - 6(\num{\v{C}})\,t \]
+    \item \textbf{Résolution numérique :}
+    \[ a_x(t_1) = 2\cdot\num{\v{B}} - 6\cdot\num{\v{C}}\cdot\num{\v{t1}} = \Res{2*\vsi{B} - 6*\vsi{C}*\vsi{t1}}{m/s^2} \]
+    \item \textbf{Réponse :} l'accélération à $t_1$ est de \textbf{\Res{2*\vsi{B} - 6*\vsi{C}*\vsi{t1}}{m/s^2}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Instant de vitesse maximale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $a_x(t) = 2(\num{\v{B}}) - 6(\num{\v{C}})\,t$
+        \item Variable recherchée : $t_{\max}$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{\mathrm{d}v_x}{\mathrm{d}t} = a_x = 0 \quad \text{(extremum de } v_x\text{ ; } a_x \text{ passe de positive à négative, c'est un maximum)} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ 2B - 6C\,t_{\max} = 0 \implies t_{\max} = \frac{B}{3C} \]
+    \item \textbf{Résolution numérique :}
+    \[ t_{\max} = \frac{\num{\v{B}}}{3\cdot\num{\v{C}}} = \Res{\vsi{B}/(3*\vsi{C})}{s} \]
+    \item \textbf{Réponse :} la vitesse est maximale à \textbf{\Res{\vsi{B}/(3*\vsi{C})}{s}}.
+\end{enumerate}
+
+\subsubsection*{Question d) Vitesse moyenne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $x(0) = \qty{\v{x0}}{m}$, $t_1 = \qty{\v{t1}}{s}$
+        \item Variable recherchée : $v_{\text{moy}}$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ v_{\text{moy}} = \frac{x(t_1) - x(0)}{t_1} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v_{\text{moy}} = \frac{B t_1^2 - C t_1^3}{t_1} = B t_1 - C t_1^2 \]
+    \item \textbf{Résolution numérique :}
+    \[ v_{\text{moy}} = \num{\v{B}}\cdot\num{\v{t1}} - \num{\v{C}}\cdot(\num{\v{t1}})^2 = \Res{\vsi{B}*\vsi{t1} - \vsi{C}*\vsi{t1}^2}{m/s} \]
+    \item \textbf{Réponse :} la vitesse moyenne est de \textbf{\Res{\vsi{B}*\vsi{t1} - \vsi{C}*\vsi{t1}^2}{m/s}}.
+\end{enumerate}

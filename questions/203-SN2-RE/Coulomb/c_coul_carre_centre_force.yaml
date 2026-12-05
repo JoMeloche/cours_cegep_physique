@@ -1,0 +1,16 @@
+title: 'Charge au centre d''un carré de charges identiques'
+subtopic: Force résultante (plusieurs charges)
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Les forces exercées par deux charges diagonalement opposées ont le même module et des sens opposés : elles s''annulent deux à deux.'
+choices:
+  - 'Elle est dirigée vers l''un des coins'
+  - 'Elle est nulle'
+  - 'Elle vaut $4kQq/r^2$, où $r$ est la distance d''un coin au centre'
+  - 'Elle est perpendiculaire au plan du carré'

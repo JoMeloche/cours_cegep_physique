@@ -1,0 +1,19 @@
+title: Avion qui accélère sur la piste pour décoller (MRUA)
+subtopic: MRUA
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+tags: [MRUA]
+variables:
+  v: {type: integer, min: 220, max: 300, step: 10, unit: km/h, si: 0.277777777778, label: Vitesse de décollage}
+  L: {type: integer, min: 1200, max: 2400, step: 100, unit: m, label: Longueur de piste utilisée}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "v**2/(2*L)", unit: m/s^2, label: Accélération}
+    b: {expr: "2*L/v", unit: s, label: Durée de la course au décollage}
+    c: {expr: "L/4", unit: m, label: Distance parcourue à la moitié de la vitesse}
+    d: {expr: "3.6*v/sqrt(2)", unit: km/h, label: Vitesse au milieu de la piste}

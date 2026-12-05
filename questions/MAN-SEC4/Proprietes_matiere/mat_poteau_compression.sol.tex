@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Aire de la section}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} côté $a = \qty{\v{a}}{cm} = \qty{\vsi{a}}{m}$ ; variable recherchée : $A$
+    \item \textbf{Équations pertinentes :}
+    \[ A = a^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ A = (\num{\v{a}})^2 = \qty{\fpeval{\v{a}^2}}{cm^2} = \ResSci{\vsi{a}^2}{m^2} \]
+    \item \textbf{Réponse :} l'aire de la section est de \textbf{\qty{\fpeval{\v{a}^2}}{cm^2}}, soit \ResSci{\vsi{a}^2}{m^2}.
+\end{enumerate}
+
+\subsubsection*{Question b) Contrainte dans le poteau}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F = \qty{\vsi{F}}{N}$, $A = \ResSci{\vsi{a}^2}{m^2}$ ; variable recherchée : $\sigma$
+    \item \textbf{Équations pertinentes :}
+    \[ \sigma = \frac{F}{A} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \sigma = \frac{\num{\vsi{F}}}{\ValSci{\vsi{a}^2}} = \ResSci{\vsi{F}/\vsi{a}^2}{Pa} = \Res{\vsi{F}/\vsi{a}^2/1e6}{MPa} \]
+    \item \textbf{Réponse :} le poteau subit une contrainte de \textbf{compression} de \textbf{\Res{\vsi{F}/\vsi{a}^2/1e6}{MPa}}. Il est assez solide seulement si cette valeur est inférieure à la contrainte admissible de \qty{\v{sa}}{MPa} : \ifdim\fpeval{\vsi{F}/\vsi{a}^2/1e6}pt<\v{sa}pt c'est le cas ici\else ce n'est \textbf{pas} le cas ici\fi.
+\end{enumerate}
+
+\subsubsection*{Question c) Côté minimal}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F = \qty{\vsi{F}}{N}$, $\sigma_{\text{adm}} = \qty{\vsi{sa}}{Pa}$ ; variable recherchée : $a_{\min}$
+    \item \textbf{Équations pertinentes :}
+    \[ \sigma_{\text{adm}} = \frac{F}{a_{\min}^2} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ a_{\min} = \sqrt{\frac{F}{\sigma_{\text{adm}}}} \]
+    \item \textbf{Résolution numérique :}
+    \[ a_{\min} = \sqrt{\frac{\num{\vsi{F}}}{\num{\vsi{sa}}}} = \Res{sqrt(\vsi{F}/\vsi{sa})}{m} = \Res{sqrt(\vsi{F}/\vsi{sa})*100}{cm} \]
+    \item \textbf{Réponse :} la section doit avoir au moins \textbf{\Res{sqrt(\vsi{F}/\vsi{sa})*100}{cm}} de côté.
+\end{enumerate}

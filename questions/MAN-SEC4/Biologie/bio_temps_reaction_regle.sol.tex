@@ -1,0 +1,29 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Temps de réaction}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d = \qty{\v{d}}{cm} = \qty{\vsi{d}}{m}$, $g = \qty{9.8}{m/s^2}$ ; variable recherchée : $t$
+    \item \textbf{Équations pertinentes :}
+    \[ t = \sqrt{\frac{2d}{g}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ t = \sqrt{\frac{2 \times \num{\vsi{d}}}{\num{9.8}}} = \Res{sqrt(2*\vsi{d}/9.8)}{s} \]
+    \item \textbf{Réponse :} le temps de réaction est de \textbf{\Res{sqrt(2*\vsi{d}/9.8)}{s}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Distance parcourue pendant la réaction}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v = \qty{\v{v}}{km/h} = \Res{\v{v}/3.6}{m/s}$, $t = \Res{sqrt(2*\vsi{d}/9.8)}{s}$ ; variable recherchée : $d_{\text{auto}}$
+    \item \textbf{Équations pertinentes :}
+    \[ v = \frac{d}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ d_{\text{auto}} = v\,t \]
+    \item \textbf{Résolution numérique :}
+    \[ d_{\text{auto}} = \Val{\v{v}/3.6} \times \Val{sqrt(2*\vsi{d}/9.8)} = \Res{\v{v}/3.6*sqrt(2*\vsi{d}/9.8)}{m} \]
+    \item \textbf{Réponse :} l'automobile parcourrait \textbf{\Res{\v{v}/3.6*sqrt(2*\vsi{d}/9.8)}{m}} avant que le freinage commence.
+\end{enumerate}
+
+\subsubsection*{Question c) Trajet du message nerveux}
+L'œil (récepteur) capte le mouvement de la règle ; le message voyage par le nerf optique (neurones sensitifs) jusqu'à l'\textbf{encéphale}, qui analyse l'information et décide d'agir ; la commande redescend par la moelle épinière et les \textbf{neurones moteurs} jusqu'aux muscles des doigts. Le geste est volontaire et passe par le cerveau, alors qu'un réflexe est traité directement par la \textbf{moelle épinière} : le trajet est plus court et compte moins de synapses, d'où une réaction plus rapide.

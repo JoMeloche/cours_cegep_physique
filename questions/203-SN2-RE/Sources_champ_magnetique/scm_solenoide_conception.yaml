@@ -1,0 +1,20 @@
+title: Solénoïde bobiné avec une longueur de fil donnée
+subtopic: Spires et solénoïdes
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+variables:
+  Lf: {type: integer, min: 10, max: 60, step: 5, unit: m, label: Longueur de fil}
+  D:  {type: decimal, min: 1.0, max: 5.0, step: 0.5, unit: cm, si: 0.01, label: Diamètre du tube}
+  df: {type: decimal, min: 0.3, max: 1.2, step: 0.1, unit: mm, si: 0.001, label: Diamètre du fil}
+  I:  {type: decimal, min: 0.5, max: 5.0, step: 0.5, unit: A, label: Courant}
+constraints:
+  - Lf/(pi*D)*df > 5*D
+solution:
+  mode: manual
+  parts:
+    a: {expr: "Lf/(pi*D)", unit: '', label: Nombre de spires}
+    b: {expr: "Lf/(pi*D)*df", unit: m, label: Longueur du solénoïde}
+    c: {expr: "4*pi*1e-7*I/df", unit: T, label: Champ à l'intérieur}

@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\def\INDaN{(\v{eps0}/(\v{B}*\vsi{a}^2*2*pi*\v{f}))}
+\subsubsection*{Question a) Nombre de spires}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\mathcal{E}_{\max} = \qty{\v{eps0}}{V}$, $A = a^2 = \Res{\vsi{a}^2}{m^2}$, $B = \qty{\v{B}}{T}$, $\omega = 2\pi f = \Res{2*pi*\v{f}}{rad/s}$ ; variable recherchée : $N$
+    \item \textbf{Équations pertinentes :} pour une bobine qui tourne dans un champ uniforme :
+    \[ \mathcal{E}(t) = NBA\omega\sin(\omega t) \quad\Rightarrow\quad \mathcal{E}_{\max} = NBA\omega \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ N = \frac{\mathcal{E}_{\max}}{BA\omega} \]
+    \item \textbf{Résolution numérique :}
+    \[ N = \frac{\num{\v{eps0}}}{\num{\v{B}} \cdot \Val{\vsi{a}^2} \cdot \Val{2*pi*\v{f}}} = \Val{\INDaN} \]
+    \item \textbf{Réponse :} $N \approx \mathbf{\Val{\INDaN}}$, soit \textbf{\num{\fpeval{ceil(\INDaN)}} spires} (on arrondit vers le haut).
+\end{enumerate}
+
+\subsubsection*{Question b) F.é.m. efficace}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\mathcal{E}_{\max}$ ; variable recherchée : $\mathcal{E}_{\text{eff}}$
+    \item \textbf{Équations pertinentes :}
+    \[ \mathcal{E}_{\text{eff}} = \frac{\mathcal{E}_{\max}}{\sqrt{2}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \mathcal{E}_{\text{eff}} = \frac{\num{\v{eps0}}}{\sqrt{2}} = \Res{\v{eps0}/sqrt(2)}{V} \]
+    \item \textbf{Réponse :} $\mathcal{E}_{\text{eff}} = \mathbf{\Res{\v{eps0}/sqrt(2)}{V}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Puissance moyenne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\mathcal{E}_{\text{eff}}$, $R = \qty{\v{R}}{\ohm}$ ; variable recherchée : $P_{\text{moy}}$
+    \item \textbf{Équations pertinentes :}
+    \[ P_{\text{moy}} = \frac{\mathcal{E}_{\text{eff}}^2}{R} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ P_{\text{moy}} = \frac{(\Val{\v{eps0}/sqrt(2)})^2}{\num{\v{R}}} = \Res{\v{eps0}^2/(2*\v{R})}{W} \]
+    \item \textbf{Réponse :} $P_{\text{moy}} = \mathbf{\Res{\v{eps0}^2/(2*\v{R})}{W}}$.
+\end{enumerate}

@@ -1,0 +1,16 @@
+title: 'Charge placée au milieu de deux charges opposées'
+subtopic: Force résultante (plusieurs charges)
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: '$+Q$ repousse $q$ vers $-Q$ et $-Q$ l''attire aussi vers elle : les deux forces, chacune de module $kQq/(d/2)^2 = 4kQq/d^2$, s''additionnent, pour $8kQq/d^2$ vers $-Q$.'
+choices:
+  - 'Elle est nulle, car les deux charges ont le même module'
+  - 'Elle vaut $8kQq/d^2$ et est dirigée vers $+Q$'
+  - 'Elle vaut $8kQq/d^2$ et est dirigée vers $-Q$'
+  - 'Elle est perpendiculaire au segment'

@@ -1,0 +1,18 @@
+title: Puissance moyenne et instantanée d'une voiture qui accélère
+subtopic: Puissance
+type: developpement
+points: 20
+time_min: 13
+difficulty: 3
+figures: []
+variables:
+  m: {type: integer, min: 1000, max: 2000, step: 50, unit: kg, label: Masse de la voiture}
+  v: {type: integer, min: 60, max: 100, step: 5, unit: km/h, si: 0.2777777778, label: Vitesse finale}
+  t: {type: decimal, min: 6.0, max: 12.0, step: 0.5, unit: s, label: Durée de l'accélération}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: m*v**2/2, unit: J, label: Travail net sur la voiture}
+    b: {expr: m*v**2/(2*t), unit: W, label: Puissance moyenne}
+    c: {expr: m*v**2/t, unit: W, label: Puissance instantanée à la fin}

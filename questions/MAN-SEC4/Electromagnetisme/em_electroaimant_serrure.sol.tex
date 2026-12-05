@@ -1,0 +1,38 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Courant dans la bobine}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $U = \qty{\v{U}}{V}$, $R = \qty{\v{R}}{\ohm}$ ; variable recherchée : $I$
+    \item \textbf{Équations pertinentes :}
+    \[ U = RI \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ I = \frac{U}{R} \]
+    \item \textbf{Résolution numérique :}
+    \[ I = \frac{\num{\v{U}}}{\num{\v{R}}} = \Res{\v{U}/\v{R}}{A} \]
+    \item \textbf{Réponse :} le courant est de \textbf{\Res{\v{U}/\v{R}}{A}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Nombre de spires}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $B = \qty{\v{B}}{mT} = \qty{\vsi{B}}{T}$, $L = \qty{\vsi{L}}{m}$, $I = \Res{\v{U}/\v{R}}{A}$ ; variable recherchée : $N$
+    \item \textbf{Équations pertinentes :}
+    \[ B = \frac{\mu_0 N I}{L} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ N = \frac{B L}{\mu_0 I} \]
+    \item \textbf{Résolution numérique :}
+    \[ N = \frac{\num{\vsi{B}} \times \num{\vsi{L}}}{\num{1.257e-6} \times \Val{\v{U}/\v{R}}} = \Val{\vsi{B}*\vsi{L}/(1.257e-6*\v{U}/\v{R})} \]
+    \item \textbf{Réponse :} la bobine doit compter environ \textbf{\Res{\vsi{B}*\vsi{L}/(1.257e-6*\v{U}/\v{R})}{} spires}.
+\end{enumerate}
+
+\subsubsection*{Question c) Puissance consommée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $U = \qty{\v{U}}{V}$, $I = \Res{\v{U}/\v{R}}{A}$ ; variable recherchée : $P$
+    \item \textbf{Équations pertinentes :}
+    \[ P = UI \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ P = \num{\v{U}} \times \Val{\v{U}/\v{R}} = \Res{\v{U}^2/\v{R}}{W} \]
+    \item \textbf{Réponse :} l'électroaimant consomme \textbf{\Res{\v{U}^2/\v{R}}{W}}. Sans courant, la bobine ne produit plus de champ magnétique : l'électroaimant n'attire plus la plaque de fer et la porte \textbf{se déverrouille} (contrairement à un aimant permanent).
+\end{enumerate}

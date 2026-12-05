@@ -1,0 +1,16 @@
+title: Satellite en orbite basse autour de Mars
+subtopic: Orbites et satellites
+type: developpement
+points: 20
+time_min: 13
+difficulty: 2
+figures: []
+variables:
+  h: {type: integer, min: 200, max: 2000, step: 50, unit: km, si: 1000, label: Altitude au-dessus de Mars}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: sqrt(6.67e-11*6.42e23/(3.39e6 + h)), unit: m/s, label: Vitesse orbitale}
+    b: {expr: 2*pi*(3.39e6 + h)/sqrt(6.67e-11*6.42e23/(3.39e6 + h)), unit: s, label: Période}
+    c: {expr: 88620/(2*pi*(3.39e6 + h)/sqrt(6.67e-11*6.42e23/(3.39e6 + h))), unit: '', label: Nombre de révolutions par jour martien}

@@ -1,0 +1,16 @@
+title: 'Force de la Terre sur la Lune et de la Lune sur la Terre'
+subtopic: Force et champ gravitationnels
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Ces deux forces forment une paire action-réaction (troisième loi de Newton) et valent toutes deux $GM_TM_L/r^2$.'
+choices:
+  - 'La force de la Terre sur la Lune est 81 fois plus grande'
+  - 'La force de la Lune sur la Terre est plus grande, car la Lune est plus petite'
+  - 'Les deux forces ont le même module'
+  - 'La Lune n''exerce aucune force sur la Terre'

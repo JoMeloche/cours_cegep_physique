@@ -1,0 +1,16 @@
+title: 'Conversion de tours par minute en radians par seconde'
+subtopic: Cinématique de rotation
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: '\qty{60}{tr/min} = \qty{1}{tr/s} et un tour vaut $2\pi$ rad : $\omega = 2\pi \approx \qty{6.28}{rad/s}$.'
+choices:
+  - '\qty{60}{rad/s}'
+  - '\qty{1}{rad/s}'
+  - '$2\pi \approx \qty{6.28}{rad/s}$'
+  - '$120\pi \approx \qty{377}{rad/s}$'

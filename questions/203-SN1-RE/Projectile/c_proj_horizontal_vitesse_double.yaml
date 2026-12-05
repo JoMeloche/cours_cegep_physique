@@ -1,0 +1,16 @@
+title: 'Lancer horizontal à vitesse doublée'
+subtopic: Lancer horizontal
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Le temps de chute dépend seulement de la hauteur ($t = \sqrt{2h/g}$) ; la portée $x = v_0t$ double donc.'
+choices:
+  - 'Le temps double et la distance double'
+  - 'Le temps reste le même et la distance double'
+  - 'Le temps diminue de moitié et la distance reste la même'
+  - 'Le temps reste le même et la distance quadruple'

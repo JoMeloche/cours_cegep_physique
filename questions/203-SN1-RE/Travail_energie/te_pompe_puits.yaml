@@ -1,0 +1,19 @@
+title: Pompe qui remonte l'eau d'un puits
+subtopic: Puissance
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  Q: {type: integer, min: 40, max: 200, step: 10, unit: L/min, si: 0.0166666666667, label: Débit d'eau (1 L d'eau = 1 kg)}
+  h: {type: integer, min: 10, max: 60, step: 2, unit: m, label: Hauteur de pompage}
+  eta: {type: integer, min: 40, max: 80, step: 5, unit: '\percent', si: 0.01, label: Rendement de la pompe}
+  tj: {type: decimal, min: 1.0, max: 4.0, step: 0.5, unit: h, si: 3600, label: Durée de fonctionnement par jour}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: Q*g*h, unit: W, label: Puissance utile}
+    b: {expr: Q*g*h/eta, unit: W, label: Puissance électrique consommée}
+    c: {expr: Q*g*h/eta*tj, unit: J, label: Énergie électrique par jour}

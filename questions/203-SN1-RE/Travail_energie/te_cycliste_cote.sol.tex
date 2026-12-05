@@ -1,0 +1,50 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Puissance contre la gravité}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $m = \qty{\v{m}}{kg}$, $\theta = \ang{\v{th}}$, $v = \qty{\v{v}}{m/s}$
+        \item Variable recherchée : $P_g$ (W)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ P = F v \quad\text{(force parallèle à la vitesse)} \qquad F_g = mg\sin\theta \text{ (composante du poids le long de la pente)} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ P_g = mg\sin\theta\, v \]
+    \item \textbf{Résolution numérique :}
+    \[ P_g = \num{\v{m}}\cdot\num{9.81}\cdot\sin\ang{\v{th}}\cdot\num{\v{v}} = \Res{(\vsi{m}*9.81*sin(\v{th}*pi/180))*\vsi{v}}{W} \]
+    \item \textbf{Réponse :} il faut \textbf{\Res{(\vsi{m}*9.81*sin(\v{th}*pi/180))*\vsi{v}}{W}} pour vaincre la gravité.
+\end{enumerate}
+
+\subsubsection*{Question b) Puissance totale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $mg\sin\theta = \Res{(\vsi{m}*9.81*sin(\v{th}*pi/180))}{N}$, $F_r = \qty{\v{Fr}}{N}$, $v = \qty{\v{v}}{m/s}$
+        \item Vitesse constante : la force motrice $F$ équilibre $mg\sin\theta + F_r$
+        \item Variable recherchée : $P$ (W)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \sum F_x = F - mg\sin\theta - F_r = 0 \qquad P = F v \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ P = (mg\sin\theta + F_r)\,v \]
+    \item \textbf{Résolution numérique :}
+    \[ P = (\Val{(\vsi{m}*9.81*sin(\v{th}*pi/180))} + \num{\v{Fr}})\cdot\num{\v{v}} = \Res{((\vsi{m}*9.81*sin(\v{th}*pi/180))+\vsi{Fr})*\vsi{v}}{W} \]
+    \item \textbf{Réponse :} la cycliste fournit \textbf{\Res{((\vsi{m}*9.81*sin(\v{th}*pi/180))+\vsi{Fr})*\vsi{v}}{W}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Énergie pour toute la côte}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F = \Res{(\vsi{m}*9.81*sin(\v{th}*pi/180))+\vsi{Fr}}{N}$, $D = \qty{\v{D}}{km} = \qty{\fpeval{\vsi{D}}}{m}$
+        \item Variable recherchée : $W$ (J)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ W = F D \quad\text{(ou } W = P\,\Delta t \text{ avec } \Delta t = D/v\text{)} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ W = \Val{(\vsi{m}*9.81*sin(\v{th}*pi/180))+\vsi{Fr}}\cdot\num{\fpeval{\vsi{D}}} = \Res{((\vsi{m}*9.81*sin(\v{th}*pi/180))+\vsi{Fr})*\vsi{D}}{J} \]
+    \item \textbf{Réponse :} elle fournit \textbf{\Res{((\vsi{m}*9.81*sin(\v{th}*pi/180))+\vsi{Fr})*\vsi{D}}{J}} (\Res{((\vsi{m}*9.81*sin(\v{th}*pi/180))+\vsi{Fr})*\vsi{D}/1000}{kJ}) en \Res{\vsi{D}/\vsi{v}/60}{min}.
+\end{enumerate}

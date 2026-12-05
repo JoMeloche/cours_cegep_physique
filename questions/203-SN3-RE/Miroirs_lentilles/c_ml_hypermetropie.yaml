@@ -1,0 +1,16 @@
+title: 'Correction de l''hypermétropie'
+subtopic: Instruments d'optique et vision
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'L''œil hypermétrope n''est pas assez convergent : une lentille convergente donne d''un texte placé à \qty{25}{cm} une image virtuelle située au punctum proximum de la personne.'
+choices:
+- 'Une lentille divergente, qui éloigne l''image du texte'
+- 'Une lentille convergente, qui forme une image virtuelle du texte plus loin de l''œil'
+- 'Aucune lentille : il suffit de rapprocher le texte de l''œil'
+- 'Une lentille divergente de très courte distance focale'

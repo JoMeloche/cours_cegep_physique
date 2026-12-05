@@ -1,0 +1,16 @@
+title: "Son qui passe de l'air à l'eau"
+subtopic: Généralités et ondes sonores
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'La fréquence est imposée par la source et ne change pas d''un milieu à l''autre ; comme $v = \lambda f$, la longueur d''onde augmente dans le même rapport que la vitesse.'
+choices:
+  - 'sa fréquence augmente et sa longueur d''onde reste la même'
+  - 'sa fréquence et sa longueur d''onde augmentent toutes les deux'
+  - 'sa fréquence reste la même et sa longueur d''onde augmente'
+  - 'sa fréquence reste la même et sa longueur d''onde diminue'

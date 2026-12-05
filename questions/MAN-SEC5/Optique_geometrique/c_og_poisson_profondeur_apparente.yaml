@@ -1,0 +1,17 @@
+title: 'Où vise-t-on pour atteindre un poisson ?'
+subtopic: Réfraction
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+tags: [réfraction]
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'La lumière venant du poisson s''éloigne de la normale en sortant de l''eau. L''œil prolonge les rayons en ligne droite : le poisson paraît plus près de la surface qu''il ne l''est vraiment. Il faut donc viser sous l''image.'
+choices:
+  - 'Directement sur l''image du poisson, car la lumière voyage en ligne droite'
+  - 'Au-dessus de l''image du poisson, car il est plus près de la surface qu''il ne le paraît'
+  - 'Sous l''image du poisson, car il est plus profond qu''il ne le paraît'
+  - 'Cela ne change rien, car l''eau ne dévie pas la lumière'

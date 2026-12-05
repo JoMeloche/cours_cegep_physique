@@ -1,0 +1,16 @@
+title: 'Point de champ nul entre la Terre et la Lune'
+subtopic: Force et champ gravitationnels
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Il faut $GM_T/r_T^2 = GM_L/r_L^2$, donc $r_T/r_L = \sqrt{M_T/M_L} \approx 9$ : le point est beaucoup plus près de la Lune, la masse la plus petite.'
+choices:
+  - 'Exactement à mi-chemin entre les deux'
+  - 'Plus près de la Terre'
+  - 'Un tel point n''existe pas, le champ de la Terre domine partout'
+  - 'Plus près de la Lune'

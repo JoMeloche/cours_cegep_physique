@@ -1,0 +1,16 @@
+title: 'Énergie potentielle de deux charges opposées qu''on éloigne'
+subtopic: Charges ponctuelles et énergie potentielle
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$U = kq_1q_2/r$ est négative et se rapproche de zéro quand $r$ augmente : elle augmente. L''agent doit fournir un travail positif pour vaincre l''attraction.'
+choices:
+  - 'Elle diminue ; le travail est négatif'
+  - 'Elle augmente ; le travail est positif'
+  - 'Elle augmente ; le travail est négatif'
+  - 'Elle ne change pas ; le travail est nul'

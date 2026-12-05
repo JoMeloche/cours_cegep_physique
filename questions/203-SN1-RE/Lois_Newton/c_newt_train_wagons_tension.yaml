@@ -1,0 +1,16 @@
+title: 'Attelage le plus tendu d''un train'
+subtopic: Systèmes de plusieurs blocs
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Chaque attelage doit accélérer tous les wagons situés derrière lui : $T = n m a$. Celui entre la locomotive et le premier wagon tire les trois wagons.'
+choices:
+  - 'Celui entre la locomotive et le premier wagon'
+  - 'Celui entre le deuxième et le troisième wagon'
+  - 'Celui entre le premier et le deuxième wagon'
+  - 'Ils subissent tous la même tension'

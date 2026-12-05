@@ -1,0 +1,50 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Force de frottement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $T = \qty{\v{T}}{N}$, $\theta = \ang{\v{th}}$
+        \item Vitesse constante : $\vec{a} = 0$ (première loi de Newton)
+        \item Variable recherchée : $f_c$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \sum F_x = T\cos\theta - f_c = 0 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ f_c = T\cos\theta \]
+    \item \textbf{Résolution numérique :}
+    \[ f_c = \num{\v{T}}\cos\ang{\v{th}} = \Res{(\vsi{T}*cos(\v{th}*pi/180))}{N} \]
+    \item \textbf{Réponse :} la force de frottement vaut \textbf{\Res{(\vsi{T}*cos(\v{th}*pi/180))}{N}}, opposée au mouvement.
+\end{enumerate}
+
+\subsubsection*{Question b) Force normale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $m = \qty{\v{m}}{kg}$, $T = \qty{\v{T}}{N}$, $\theta = \ang{\v{th}}$
+        \item Variable recherchée : $n$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \sum F_y = n + T\sin\theta - mg = 0 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ n = mg - T\sin\theta \]
+    \item \textbf{Résolution numérique :}
+    \[ n = \num{\v{m}}\cdot\num{9.81} - \num{\v{T}}\sin\ang{\v{th}} = \Res{(\vsi{m}*9.81-\vsi{T}*sin(\v{th}*pi/180))}{N} \]
+    \item \textbf{Réponse :} la force normale vaut \textbf{\Res{(\vsi{m}*9.81-\vsi{T}*sin(\v{th}*pi/180))}{N}} (moins que le poids, car la corde soulève en partie la caisse).
+\end{enumerate}
+
+\subsubsection*{Question c) Coefficient de frottement cinétique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $f_c = \Res{(\vsi{T}*cos(\v{th}*pi/180))}{N}$, $n = \Res{(\vsi{m}*9.81-\vsi{T}*sin(\v{th}*pi/180))}{N}$
+        \item Variable recherchée : $\mu_c$
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ f_c = \mu_c n \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \mu_c = \frac{f_c}{n} \]
+    \item \textbf{Résolution numérique :}
+    \[ \mu_c = \frac{\Val{(\vsi{T}*cos(\v{th}*pi/180))}}{\Val{(\vsi{m}*9.81-\vsi{T}*sin(\v{th}*pi/180))}} = \Val{(\vsi{T}*cos(\v{th}*pi/180))/(\vsi{m}*9.81-\vsi{T}*sin(\v{th}*pi/180))} \]
+    \item \textbf{Réponse :} $\mu_c = $ \textbf{\num[round-mode=figures,round-precision=3]{\fpeval{(\vsi{T}*cos(\v{th}*pi/180))/(\vsi{m}*9.81-\vsi{T}*sin(\v{th}*pi/180))}}}.
+\end{enumerate}

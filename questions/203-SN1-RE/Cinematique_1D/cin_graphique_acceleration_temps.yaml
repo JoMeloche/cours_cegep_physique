@@ -1,0 +1,22 @@
+title: Graphique accélération-temps d'un chariot
+subtopic: Graphiques et concepts
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+variables:
+  v0: {type: integer, min: 0, max: 6, step: 1, unit: m/s, label: Vitesse initiale}
+  a1: {type: decimal, min: 1.0, max: 3.0, step: 0.5, unit: m/s^2, label: Accélération de la première phase}
+  t1: {type: integer, min: 3, max: 8, step: 1, unit: s, label: Durée de la première phase}
+  a2: {type: decimal, min: 0.5, max: 2.5, step: 0.5, unit: m/s^2, label: Module de l'accélération de la deuxième phase}
+  t2: {type: integer, min: 3, max: 8, step: 1, unit: s, label: Durée de la deuxième phase}
+constraints:
+  - v0 + a1*t1 - a2*t2 >= 0
+solution:
+  mode: manual
+  parts:
+    a: {expr: v0 + a1*t1, unit: m/s, label: Vitesse à la fin de la première phase}
+    b: {expr: v0 + a1*t1 - a2*t2, unit: m/s, label: Vitesse finale}
+    c: {expr: v0*t1 + a1*t1**2/2 + (v0 + a1*t1)*t2 - a2*t2**2/2, unit: m, label: Déplacement total}
+    d: {expr: (v0*t1 + a1*t1**2/2 + (v0 + a1*t1)*t2 - a2*t2**2/2)/(t1 + t2), unit: m/s, label: Vitesse moyenne}

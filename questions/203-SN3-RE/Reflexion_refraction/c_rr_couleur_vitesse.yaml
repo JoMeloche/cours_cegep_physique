@@ -1,0 +1,16 @@
+title: 'Vitesse des couleurs dans le verre'
+subtopic: Réfraction et dispersion
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Dans le verre, l''indice est plus grand pour les courtes longueurs d''onde ; comme $v = c/n$, le violet est le plus lent (et le plus dévié).'
+choices:
+- 'Le rouge'
+- 'Le vert'
+- 'Toutes les couleurs, qui vont à la même vitesse $c/n$'
+- 'Le violet'

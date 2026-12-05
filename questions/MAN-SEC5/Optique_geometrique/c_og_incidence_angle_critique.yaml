@@ -1,0 +1,17 @@
+title: 'Rayon qui arrive exactement à l''angle critique'
+subtopic: Réflexion totale interne
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+tags: [réflexion totale, angle critique]
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Par définition, à l''angle critique l''angle de réfraction vaut \ang{90} : le rayon réfracté rase la surface de séparation. Pour un angle un peu plus grand, il y a réflexion totale.'
+choices:
+  - 'Il n''est pas dévié'
+  - 'Il est entièrement réfléchi vers l''eau'
+  - 'Il ressort dans l''air en se rapprochant de la normale'
+  - 'Il ressort en rasant la surface de l''eau (angle de réfraction de \ang{90})'

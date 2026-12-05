@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\def\SCMsN{(\v{Lf}/(pi*\vsi{D}))}
+\subsubsection*{Question a) Nombre de spires}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L_f = \qty{\v{Lf}}{m}$, $D = \qty{\vsi{D}}{m}$ ; variable recherchée : $N$
+    \item \textbf{Équations pertinentes :} chaque spire utilise une longueur de fil égale à la circonférence du tube :
+    \[ L_f = N\pi D \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ N = \frac{L_f}{\pi D} \]
+    \item \textbf{Résolution numérique :}
+    \[ N = \frac{\num{\v{Lf}}}{\pi \cdot \num{\vsi{D}}} = \Val{\SCMsN} \]
+    \item \textbf{Réponse :} $N \approx \mathbf{\Val{\SCMsN}}$ spires.
+\end{enumerate}
+
+\subsubsection*{Question b) Longueur du solénoïde}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $N$, $d_f = \qty{\vsi{df}}{m}$ ; variable recherchée : $\ell$
+    \item \textbf{Équations pertinentes :} les spires sont jointives :
+    \[ \ell = Nd_f \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \ell = \Val{\SCMsN} \cdot \num{\vsi{df}} = \Res{\SCMsN*\vsi{df}}{m} \]
+    \item \textbf{Réponse :} $\ell = \mathbf{\Res{100*\SCMsN*\vsi{df}}{cm}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Champ à l'intérieur}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $N$, $\ell$, $I = \qty{\v{I}}{A}$ ; variable recherchée : $B$
+    \item \textbf{Équations pertinentes :} long solénoïde :
+    \[ B = \mu_0\frac{N}{\ell}I \]
+    \item \textbf{Isolation de la variable recherchée :} comme $N/\ell = 1/d_f$ : $B = \dfrac{\mu_0 I}{d_f}$
+    \item \textbf{Résolution numérique :}
+    \[ B = \frac{4\pi\times10^{-7} \cdot \num{\v{I}}}{\num{\vsi{df}}} = \ResSci{4*pi*1e-7*\v{I}/\vsi{df}}{T} \]
+    \item \textbf{Réponse :} $B = \mathbf{\Res{1000*4*pi*1e-7*\v{I}/\vsi{df}}{mT}}$ ; il ne dépend pas de la longueur de fil utilisée.
+\end{enumerate}

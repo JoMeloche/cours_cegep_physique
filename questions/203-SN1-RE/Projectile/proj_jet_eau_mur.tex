@@ -1,0 +1,21 @@
+Un jardinier tient le bout d'un tuyau d'arrosage à \qty{\v{h}}{m} au-dessus du sol et dirige le jet horizontalement vers le mur de sa maison, situé à \qty{\v{d}}{m}. L'eau sort de la buse à \qty{\v{v0}}{m/s}. On néglige la résistance de l'air.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-0.5,-0.25) rectangle (6.4,0);
+    \draw (-0.5,0) -- (6,0);
+    \fill[pattern=north east lines] (6,0) rectangle (6.4,3.2);
+    \draw (6,0) -- (6,3.2);
+    \fill (0,2.4) circle (2pt);
+    \draw[-{Stealth[length=3mm]}] (0,2.4) -- node[above] {\small\qty{\v{v0}}{m/s}} (1.4,2.4);
+    \draw[thin,dashed] (0,2.4) parabola[bend at start] (6,1.2);
+    \draw[thin,|-|] (-0.4,0) -- node[left] {\small\qty{\v{h}}{m}} (-0.4,2.4);
+    \draw[thin,|-|] (0,-0.6) -- node[below] {\small\qty{\v{d}}{m}} (6,-0.6);
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Combien de temps l'eau met-elle pour atteindre le mur ?
+    \item À quelle hauteur au-dessus du sol l'eau frappe-t-elle le mur ?
+    \item Quel angle sous l'horizontale la vitesse de l'eau fait-elle lorsqu'elle frappe le mur ?
+\end{enumerate}

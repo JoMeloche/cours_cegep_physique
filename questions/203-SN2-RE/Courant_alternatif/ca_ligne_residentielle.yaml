@@ -1,0 +1,18 @@
+title: Chute de tension dans la ligne d'une maison
+subtopic: Valeurs efficaces et transport
+type: developpement
+points: 20
+time_min: 13
+difficulty: 3
+figures: []
+variables:
+  P: {type: decimal, min: 2.0, max: 20.0, step: 0.5, unit: kW, si: 1000, label: Puissance consommée}
+  R: {type: decimal, min: 0.05, max: 0.50, step: 0.05, unit: \ohm, label: Résistance totale de la ligne}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "P/240", unit: A, label: Courant efficace}
+    b: {expr: "R*(P/240)**2", unit: W, label: Puissance perdue dans la ligne}
+    c: {expr: "240 + R*P/240", unit: V, label: Tension efficace au départ de la ligne}
+    d: {expr: "100*R*(P/240)**2/(P + R*(P/240)**2)", unit: \percent, label: Fraction de la puissance perdue}

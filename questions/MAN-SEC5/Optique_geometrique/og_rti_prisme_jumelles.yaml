@@ -1,0 +1,16 @@
+title: Prisme à réflexion totale dans des jumelles
+subtopic: Réflexion totale interne
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  n: {type: choice, values: [1.50, 1.52, 1.58, 1.65], label: Indice de réfraction du verre}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "deg(asin(1/n))", unit: \degree, label: Angle critique verre-air}
+    b: {expr: "deg(asin(1.33/n))", unit: \degree, label: Angle critique verre-eau}
+    c: {expr: "deg(asin(n*sin(rad(45))/1.33))", unit: \degree, label: Angle de réfraction dans l'eau}

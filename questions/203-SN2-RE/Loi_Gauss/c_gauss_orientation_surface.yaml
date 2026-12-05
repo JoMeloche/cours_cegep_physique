@@ -1,0 +1,16 @@
+title: 'Orientation d''une surface et flux maximal'
+subtopic: Flux électrique
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$\Phi_E = EA\cos\theta$, où $\theta$ est l''angle entre le champ et la normale : $|\Phi_E|$ est maximal quand la normale est parallèle au champ, c''est-à-dire quand la surface est perpendiculaire aux lignes de champ.'
+choices:
+  - 'Quand la surface est parallèle aux lignes de champ'
+  - 'Quand la surface est perpendiculaire aux lignes de champ'
+  - 'Quand la surface fait \ang{45} avec les lignes de champ'
+  - 'Le flux est le même pour toutes les orientations'

@@ -1,0 +1,19 @@
+title: Fléchette lancée horizontalement vers une cible
+subtopic: Lancer horizontal
+type: developpement
+points: 20
+time_min: 13
+difficulty: 2
+figures: []
+variables:
+  v0: {type: decimal, min: 8.0, max: 16.0, step: 0.5, unit: m/s, label: Vitesse de lancement}
+  d: {type: decimal, min: 2.0, max: 3.5, step: 0.1, unit: m, label: Distance horizontale jusqu'à la cible}
+  r: {type: integer, min: 1, max: 3, step: 1, unit: cm, si: 0.01, label: Rayon du centre de la cible}
+constraints:
+  - 9.81*(d/v0)**2/2 > 1.3*r
+solution:
+  mode: manual
+  parts:
+    a: {expr: d/v0, unit: s, label: Durée du vol}
+    b: {expr: g*(d/v0)**2/2, unit: m, label: Distance sous le centre de la cible}
+    c: {expr: d*sqrt(g/(2*r)), unit: m/s, label: Vitesse minimale pour atteindre le centre}

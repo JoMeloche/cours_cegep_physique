@@ -1,0 +1,20 @@
+title: Puissance d'un cycliste qui monte une côte
+subtopic: Puissance
+type: developpement
+points: 20
+time_min: 13
+difficulty: 3
+figures: []
+variables:
+  m: {type: integer, min: 70, max: 100, step: 1, unit: kg, label: Masse du cycliste et du vélo}
+  th: {type: decimal, min: 3.0, max: 8.0, step: 0.5, unit: \degree, label: Inclinaison de la côte}
+  v: {type: decimal, min: 3.0, max: 7.0, step: 0.5, unit: m/s, label: Vitesse constante}
+  Fr: {type: integer, min: 10, max: 30, step: 1, unit: N, label: Force de résistance (air et roulement)}
+  D: {type: decimal, min: 1.0, max: 4.0, step: 0.5, unit: km, si: 1000, label: Longueur de la côte}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: m*g*sin(rad(th))*v, unit: W, label: Puissance pour vaincre la gravité}
+    b: {expr: (m*g*sin(rad(th)) + Fr)*v, unit: W, label: Puissance totale fournie}
+    c: {expr: (m*g*sin(rad(th)) + Fr)*D, unit: J, label: Énergie fournie pour toute la côte}

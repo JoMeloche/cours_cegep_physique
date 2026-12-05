@@ -1,0 +1,17 @@
+title: 'Longueur d''un ressort quand on double la masse suspendue'
+subtopic: Poids et force élastique
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+tags: [loi de Hooke]
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Selon la loi de Hooke, c''est l''\emph{allongement} qui est proportionnel à la force, pas la longueur. Avec \qty{200}{g}, l''allongement est de $14 - 10 = \qty{4}{cm}$ ; avec \qty{400}{g}, il double à \qty{8}{cm}, et le ressort mesure $10 + 8 = \qty{18}{cm}$.'
+choices:
+  - '\qty{28}{cm}'
+  - '\qty{18}{cm}'
+  - '\qty{24}{cm}'
+  - '\qty{16}{cm}'

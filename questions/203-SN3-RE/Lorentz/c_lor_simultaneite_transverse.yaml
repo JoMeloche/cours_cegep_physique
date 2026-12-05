@@ -1,0 +1,16 @@
+title: 'Simultanéité dans la direction perpendiculaire au mouvement'
+subtopic: Simultanéité et transformation de Lorentz
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Les deux événements ont la même coordonnée $x$ (direction du mouvement) : $\Delta t'' = \gamma(\Delta t - v\Delta x/c^2) = 0$. La simultanéité n''est relative que le long de la direction du mouvement.'
+choices:
+- 'Les lampes s''allument simultanément'
+- 'La lampe du plancher s''allume en premier'
+- 'La lampe du plafond s''allume en premier'
+- 'L''ordre dépend de la hauteur du laboratoire'

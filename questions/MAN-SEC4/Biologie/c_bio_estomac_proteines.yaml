@@ -1,0 +1,16 @@
+title: 'Début de la digestion chimique des protéines'
+subtopic: 'Système digestif'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Dans l''estomac, le suc gastrique (acide, contenant la pepsine) commence à couper les protéines. Leur digestion se termine dans l''intestin grêle, où les acides aminés sont absorbés.'
+choices:
+  - 'Dans la bouche, grâce à la salive'
+  - 'Dans l''estomac, grâce au suc gastrique'
+  - 'Dans le gros intestin, grâce aux bactéries'
+  - 'Dans le foie, grâce à la bile'

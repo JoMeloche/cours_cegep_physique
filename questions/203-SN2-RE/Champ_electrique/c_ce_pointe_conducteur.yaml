@@ -1,0 +1,16 @@
+title: 'Effet de pointe sur un conducteur chargé'
+subtopic: Distributions continues et conducteurs
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'La densité de charge surfacique est plus grande là où le rayon de courbure est petit ; comme $E = \sigma/\varepsilon_0$ près de la surface, le champ y est plus intense (effet de pointe).'
+choices:
+  - 'Près de la partie la plus large et arrondie'
+  - 'Il a la même valeur partout, car la surface est une équipotentielle'
+  - 'Près de la partie la plus pointue (petit rayon de courbure)'
+  - 'Il est nul partout à l''extérieur, comme à l''intérieur'

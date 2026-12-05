@@ -1,0 +1,52 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Durée totale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $d_1 = \qty{\fpeval{\vsi{d1}}}{m}$, $v_1 = \qty{\v{v1}}{km/h} = \Res{\vsi{v1}}{m/s}$
+        \item $t_p = \qty{\v{tp}}{min} = \qty{\fpeval{\vsi{tp}}}{s}$
+        \item $d_2 = \qty{\fpeval{\vsi{d2}}}{m}$, $v_2 = \qty{\v{v2}}{km/h} = \Res{\vsi{v2}}{m/s}$
+        \item Variable recherchée : $t_{\text{tot}}$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ t = \frac{d}{v} \quad \text{(MRU sur chaque étape)} \qquad t_{\text{tot}} = t_1 + t_p + t_2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ t_{\text{tot}} = \frac{d_1}{v_1} + t_p + \frac{d_2}{v_2} \]
+    \item \textbf{Résolution numérique :}
+    \[ t_{\text{tot}} = \Res{\vsi{d1}/\vsi{v1}}{s} + \qty{\fpeval{\vsi{tp}}}{s} + \Res{\vsi{d2}/\vsi{v2}}{s} = \Res{(\vsi{d1}/\vsi{v1}+\vsi{tp}+\vsi{d2}/\vsi{v2})}{s} \]
+    \item \textbf{Réponse :} le voyage dure \textbf{\Res{(\vsi{d1}/\vsi{v1}+\vsi{tp}+\vsi{d2}/\vsi{v2})}{s}} (\Res{(\vsi{d1}/\vsi{v1}+\vsi{tp}+\vsi{d2}/\vsi{v2})/3600}{h}).
+\end{enumerate}
+
+\subsubsection*{Question b) Vitesse moyenne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item Déplacement : $d_1 + d_2 = \qty{\fpeval{\vsi{d1}+\vsi{d2}}}{m}$, $t_{\text{tot}} = \Res{(\vsi{d1}/\vsi{v1}+\vsi{tp}+\vsi{d2}/\vsi{v2})}{s}$
+        \item Variable recherchée : $v_{\text{moy}}$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ v_{\text{moy}} = \frac{\Delta x}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v_{\text{moy}} = \frac{d_1 + d_2}{t_{\text{tot}}} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_{\text{moy}} = \frac{\num{\fpeval{\vsi{d1}+\vsi{d2}}}}{\Val{(\vsi{d1}/\vsi{v1}+\vsi{tp}+\vsi{d2}/\vsi{v2})}} = \Res{(\vsi{d1}+\vsi{d2})/(\vsi{d1}/\vsi{v1}+\vsi{tp}+\vsi{d2}/\vsi{v2})}{m/s} \]
+    \item \textbf{Réponse :} la vitesse moyenne est de \textbf{\Res{(\vsi{d1}+\vsi{d2})/(\vsi{d1}/\vsi{v1}+\vsi{tp}+\vsi{d2}/\vsi{v2})}{m/s}} (\Res{3.6*(\vsi{d1}+\vsi{d2})/(\vsi{d1}/\vsi{v1}+\vsi{tp}+\vsi{d2}/\vsi{v2})}{km/h}).
+\end{enumerate}
+
+\subsubsection*{Question c) Vitesse requise à la deuxième étape}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item Vitesse moyenne visée : $v_c = \qty{\v{vc}}{km/h} = \Res{\vsi{vc}}{m/s}$
+        \item $d_1$, $v_1$, $t_p$, $d_2$ (voir a)
+        \item Variable recherchée : $v_2'$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ t_{\text{tot}}' = \frac{d_1 + d_2}{v_c} \qquad t_{\text{tot}}' = \frac{d_1}{v_1} + t_p + \frac{d_2}{v_2'} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ t_2' = \frac{d_1 + d_2}{v_c} - \frac{d_1}{v_1} - t_p \implies v_2' = \frac{d_2}{t_2'} \]
+    \item \textbf{Résolution numérique :}
+    \[ t_2' = \Res{(\vsi{d1}+\vsi{d2})/\vsi{vc}}{s} - \Res{\vsi{d1}/\vsi{v1}}{s} - \qty{\fpeval{\vsi{tp}}}{s} = \Res{((\vsi{d1}+\vsi{d2})/\vsi{vc}-\vsi{d1}/\vsi{v1}-\vsi{tp})}{s} \implies v_2' = \frac{\num{\fpeval{\vsi{d2}}}}{\Val{((\vsi{d1}+\vsi{d2})/\vsi{vc}-\vsi{d1}/\vsi{v1}-\vsi{tp})}} = \Res{\vsi{d2}/((\vsi{d1}+\vsi{d2})/\vsi{vc}-\vsi{d1}/\vsi{v1}-\vsi{tp})}{m/s} \]
+    \item \textbf{Réponse :} il aurait dû rouler à \textbf{\Res{\vsi{d2}/((\vsi{d1}+\vsi{d2})/\vsi{vc}-\vsi{d1}/\vsi{v1}-\vsi{tp})}{m/s}} (\Res{3.6*\vsi{d2}/((\vsi{d1}+\vsi{d2})/\vsi{vc}-\vsi{d1}/\vsi{v1}-\vsi{tp})}{km/h}) pendant la deuxième étape.
+\end{enumerate}

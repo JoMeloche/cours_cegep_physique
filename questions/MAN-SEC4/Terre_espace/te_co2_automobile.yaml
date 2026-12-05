@@ -1,0 +1,17 @@
+title: Émissions de CO2 d'une automobile
+subtopic: Atmosphère et énergies renouvelables
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  c: {type: decimal, min: 6.0, max: 12.0, step: 0.5, unit: L/100 km, label: Consommation d'essence}
+  D: {type: integer, min: 10000, max: 25000, step: 1000, unit: km, label: Distance parcourue par année}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "c*D/100", unit: L, label: Essence consommée par année}
+    b: {expr: "2.3*c*D/100/1000", unit: t, label: Masse de CO2 émise par année}
+    c: {expr: "2.3*c*D/100/25", unit: arbres, label: Nombre d'arbres nécessaires}

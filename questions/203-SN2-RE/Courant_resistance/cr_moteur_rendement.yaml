@@ -1,0 +1,23 @@
+title: Rendement du moteur d'un treuil
+subtopic: Puissance électrique
+type: developpement
+points: 20
+time_min: 13
+difficulty: 3
+figures: []
+variables:
+  V: {type: integer, min: 12, max: 48, step: 6, unit: V, label: Tension d'alimentation}
+  I: {type: decimal, min: 2.0, max: 20.0, step: 0.5, unit: A, label: Courant}
+  m: {type: integer, min: 5, max: 50, step: 5, unit: kg, label: Masse soulevée}
+  v: {type: decimal, min: 0.10, max: 1.00, step: 0.05, unit: m/s, label: Vitesse de montée}
+  t: {type: integer, min: 10, max: 60, step: 5, unit: s, label: Durée de fonctionnement}
+constraints:
+  - m*9.81*v < 0.9*V*I
+  - m*9.81*v > 0.4*V*I
+solution:
+  mode: manual
+  parts:
+    a: {expr: "V*I", unit: W, label: Puissance électrique consommée}
+    b: {expr: "m*9.81*v", unit: W, label: Puissance mécanique utile}
+    c: {expr: "100*m*9.81*v/(V*I)", unit: \percent, label: Rendement}
+    d: {expr: "(V*I - m*9.81*v)*t", unit: J, label: Énergie dissipée en chaleur}

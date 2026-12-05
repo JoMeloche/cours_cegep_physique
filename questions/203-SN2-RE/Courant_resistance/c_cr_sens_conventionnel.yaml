@@ -1,0 +1,16 @@
+title: 'Sens du courant et sens des électrons'
+subtopic: Courant et vitesse de dérive
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Le sens conventionnel est celui du déplacement de charges positives ; les électrons, négatifs, dérivent en sens inverse, de B vers A.'
+choices:
+  - 'De A vers B'
+  - 'De B vers A'
+  - 'Ils oscillent sans se déplacer en moyenne'
+  - 'Dans les deux sens, en nombres égaux'

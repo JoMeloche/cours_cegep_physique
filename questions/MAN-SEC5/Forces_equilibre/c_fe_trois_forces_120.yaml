@@ -1,0 +1,17 @@
+title: 'Résultante de trois forces égales à 120°'
+subtopic: Vecteurs et force résultante
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+tags: [vecteurs]
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Placées bout à bout, les trois forces de même grandeur séparées de \ang{120} forment un triangle équilatéral fermé : la somme vectorielle est nulle. L''anneau est en équilibre.'
+choices:
+  - '\qty{0}{N}'
+  - '\qty{150}{N}'
+  - '\qty{50}{N}'
+  - '\qty{100}{N}'

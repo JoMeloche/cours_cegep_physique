@@ -1,0 +1,20 @@
+title: Conception d'un élément chauffant en nichrome
+subtopic: Résistance et résistivité
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  P: {type: integer, min: 500, max: 2000, step: 100, unit: W, label: Puissance voulue}
+  V: {type: choice, values: [120, 240], unit: V, label: Tension d'alimentation}
+  d: {type: decimal, min: 0.3, max: 1.0, step: 0.1, unit: mm, si: 0.001, label: Diamètre du fil}
+constraints:
+  - V**2/P*pi*(d/2)**2/1.10e-6 > 0.3
+  - V**2/P*pi*(d/2)**2/1.10e-6 < 30
+solution:
+  mode: manual
+  parts:
+    a: {expr: "V**2/P", unit: ohm, label: Résistance de l'élément}
+    b: {expr: "V**2/P*pi*(d/2)**2/1.10e-6", unit: m, label: Longueur de fil}
+    c: {expr: "P/V", unit: A, label: Courant}

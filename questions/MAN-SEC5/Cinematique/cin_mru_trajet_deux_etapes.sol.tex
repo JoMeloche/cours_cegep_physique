@@ -1,0 +1,43 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Durée sur l'autoroute}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $d_1 = \qty{\v{d1}}{km}$, $v_1 = \qty{\v{v1}}{km/h}$
+        \item Variable recherchée : $t_1$ (min)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} MRU : \[ v = \frac{d}{t} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ t_1 = \frac{d_1}{v_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ t_1 = \frac{\qty{\v{d1}}{km}}{\qty{\v{v1}}{km/h}} = \Res{\v{d1}/\v{v1}}{h} = \Res{60*\v{d1}/\v{v1}}{min} \]
+    \item \textbf{Réponse :} le trajet sur l'autoroute dure \textbf{\Res{60*\v{d1}/\v{v1}}{min}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Durée en ville}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $d_2 = \qty{\v{d2}}{km}$, $v_2 = \qty{\v{v2}}{km/h}$
+        \item Variable recherchée : $t_2$ (min)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v = \frac{d}{t} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ t_2 = \frac{d_2}{v_2} \]
+    \item \textbf{Résolution numérique :}
+    \[ t_2 = \frac{\qty{\v{d2}}{km}}{\qty{\v{v2}}{km/h}} = \Res{\v{d2}/\v{v2}}{h} = \Res{60*\v{d2}/\v{v2}}{min} \]
+    \item \textbf{Réponse :} le trajet en ville dure \textbf{\Res{60*\v{d2}/\v{v2}}{min}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Vitesse moyenne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $d = \qty{\fpeval{\v{d1}+\v{d2}}}{km}$, $t = t_1 + t_2 = \Res{\v{d1}/\v{v1} + \v{d2}/\v{v2}}{h}$
+        \item Variable recherchée : $v_{\text{moy}}$ (km/h)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v_{\text{moy}} = \frac{d_{\text{totale}}}{t_{\text{total}}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v_{\text{moy}} = \frac{\qty{\fpeval{\v{d1}+\v{d2}}}{km}}{\Val{\v{d1}/\v{v1} + \v{d2}/\v{v2}}\,\unit{h}} = \Res{(\v{d1}+\v{d2})/(\v{d1}/\v{v1} + \v{d2}/\v{v2})}{km/h} \]
+    \item \textbf{Réponse :} la vitesse moyenne est de \textbf{\Res{(\v{d1}+\v{d2})/(\v{d1}/\v{v1} + \v{d2}/\v{v2})}{km/h}}. Elle diffère de la moyenne des vitesses (\Res{(\v{v1}+\v{v2})/2}{km/h}) parce que l'autobus ne roule pas pendant la même durée à chaque vitesse : il faut diviser la distance totale par la durée totale.
+\end{enumerate}

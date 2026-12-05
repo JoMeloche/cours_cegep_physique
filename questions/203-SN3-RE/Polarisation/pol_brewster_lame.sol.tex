@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Angle de Brewster sur la première face}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n_1 = \num{1.00}$, $n_2 = \num{\v{n}}$ ; variable recherchée : $\theta_B$
+    \item \textbf{Équations pertinentes :}
+    \[ \tan\theta_B = \frac{n_2}{n_1} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \theta_B = \arctan\frac{n_2}{n_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta_B = \arctan(\num{\v{n}}) = \ang{\fpeval{round(atand(\v{n}),1)}} \]
+    \item \textbf{Réponse :} $\theta_B = \mathbf{\ang{\fpeval{round(atand(\v{n}),1)}}}$.
+\end{enumerate}
+\subsubsection*{Question b) Angle de réfraction dans la lame}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\theta_B$ ; variable recherchée : $\theta_r$
+    \item \textbf{Équations pertinentes :} à l'angle de Brewster, les rayons réfléchi et réfracté sont perpendiculaires :
+    \[ \theta_B + \theta_r = \ang{90} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \theta_r = \ang{90} - \theta_B \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta_r = \ang{90} - \ang{\fpeval{round(atand(\v{n}),1)}} = \ang{\fpeval{round(90 - atand(\v{n}),1)}} \]
+    \item \textbf{Réponse :} $\theta_r = \mathbf{\ang{\fpeval{round(90 - atand(\v{n}),1)}}}$. Les faces étant parallèles, le faisceau frappe la seconde face avec ce même angle d'incidence.
+\end{enumerate}
+\subsubsection*{Question c) Angle de Brewster du verre vers l'air}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n_1 = \num{\v{n}}$, $n_2 = \num{1.00}$ ; variable recherchée : $\theta_B'$
+    \item \textbf{Équations pertinentes :}
+    \[ \tan\theta_B' = \frac{n_2}{n_1} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \theta_B' = \arctan\frac{1}{n} \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta_B' = \arctan\frac{1}{\num{\v{n}}} = \ang{\fpeval{round(atand(1/\v{n}),1)}} \]
+    \item \textbf{Réponse :} $\theta_B' = \mathbf{\ang{\fpeval{round(atand(1/\v{n}),1)}}}$, égal à l'angle trouvé en b). Le faisceau frappe donc aussi la seconde face à l'angle de Brewster : la lumière qu'elle réfléchit est elle aussi totalement polarisée (c'est le principe des piles de lames polarisantes).
+\end{enumerate}

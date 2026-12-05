@@ -1,0 +1,57 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Force de frottement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $m = \qty{\v{m}}{kg}$, $\mu_c = \num{\v{mu}}$, $g = \qty{9.81}{m/s^2}$ ; forces : poids, normale, poussée $F$, frottement $f_c$
+        \item Variable recherchée : $f_c$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} verticalement, il n'y a pas d'accélération : \[ N = mg \qquad f_c = \mu_c N \]
+    \item \textbf{Isolation de la variable recherchée :} \[ f_c = \mu_c\, m g \]
+    \item \textbf{Résolution numérique :}
+    \[ f_c = \num{\v{mu}} \cdot \num{\v{m}} \cdot \num{9.81} = \Res{\v{mu}*\v{m}*9.81}{N} \]
+    \item \textbf{Réponse :} la force de frottement vaut \textbf{\Res{\v{mu}*\v{m}*9.81}{N}}, opposée au mouvement.
+\end{enumerate}
+
+\subsubsection*{Question b) Accélération pendant la poussée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F = \qty{\v{F}}{N}$, $f_c = \Res{\v{mu}*\v{m}*9.81}{N}$, $m = \qty{\v{m}}{kg}$
+        \item Variable recherchée : $a$ (m/s²)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} deuxième loi de Newton à l'horizontale : \[ F - f_c = m a \]
+    \item \textbf{Isolation de la variable recherchée :} \[ a = \frac{F - f_c}{m} \]
+    \item \textbf{Résolution numérique :}
+    \[ a = \frac{\num{\v{F}} - \Val{\v{mu}*\v{m}*9.81}}{\num{\v{m}}} = \Res{(\v{F} - \v{mu}*\v{m}*9.81)/\v{m}}{m/s^2} \]
+    \item \textbf{Réponse :} pendant la poussée, la caisse accélère à \textbf{\Res{(\v{F} - \v{mu}*\v{m}*9.81)/\v{m}}{m/s^2}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Vitesse au moment où on lâche}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \qty{0}{m/s}$, $a = \Res{(\v{F} - \v{mu}*\v{m}*9.81)/\v{m}}{m/s^2}$, $t = \qty{\v{t}}{s}$
+        \item Variable recherchée : $v$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v = v_0 + a t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v = 0 + \Val{(\v{F} - \v{mu}*\v{m}*9.81)/\v{m}} \cdot \num{\v{t}} = \Res{(\v{F} - \v{mu}*\v{m}*9.81)/\v{m}*\v{t}}{m/s} \]
+    \item \textbf{Réponse :} la caisse va à \textbf{\Res{(\v{F} - \v{mu}*\v{m}*9.81)/\v{m}*\v{t}}{m/s}} lorsque le déménageur la lâche.
+\end{enumerate}
+
+\subsubsection*{Question d) Distance de glissement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \Res{(\v{F} - \v{mu}*\v{m}*9.81)/\v{m}*\v{t}}{m/s}$, $v = \qty{0}{m/s}$ ; seule force horizontale : $f_c$
+        \item Variable recherchée : $d$ (m)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ -f_c = m a' \qquad v^2 = v_0^2 + 2 a' d \]
+    \item \textbf{Isolation de la variable recherchée :} \[ a' = -\frac{\mu_c m g}{m} = -\mu_c g \qquad d = \frac{v_0^2}{2 \mu_c g} \]
+    \item \textbf{Résolution numérique :}
+    \[ a' = -\num{\v{mu}} \cdot \num{9.81} = \Res{-\v{mu}*9.81}{m/s^2} \qquad d = \frac{(\Val{(\v{F} - \v{mu}*\v{m}*9.81)/\v{m}*\v{t}})^2}{2 \cdot \Val{\v{mu}*9.81}} = \Res{((\v{F} - \v{mu}*\v{m}*9.81)/\v{m}*\v{t})^2/(2*\v{mu}*9.81)}{m} \]
+    \item \textbf{Réponse :} la caisse glisse encore sur \textbf{\Res{((\v{F} - \v{mu}*\v{m}*9.81)/\v{m}*\v{t})^2/(2*\v{mu}*9.81)}{m}} avant de s'arrêter.
+\end{enumerate}

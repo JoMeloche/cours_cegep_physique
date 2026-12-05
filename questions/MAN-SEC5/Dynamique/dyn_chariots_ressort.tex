@@ -1,0 +1,18 @@
+Deux chariots de laboratoire sont immobiles sur un rail horizontal, collés l'un contre l'autre. Le chariot A (\qty{\v{m1}}{kg}) possède un ressort comprimé qui s'appuie sur le chariot B (\qty{\v{m2}}{kg}). On libère le ressort : pendant \qty{\v{t}}{s}, il pousse le chariot A avec une force moyenne de \qty{\v{F}}{N} et les deux chariots se séparent. On néglige le frottement.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw (-0.3,0) -- (7.3,0);
+    \draw[fill=gray!25] (0.5,0.15) rectangle (3,0.95); \node at (1.75,0.55) {\small A};
+    \draw[fill=gray!25] (3.5,0.15) rectangle (6.5,0.95); \node at (5,0.55) {\small B};
+    \draw[decorate,decoration={zigzag,amplitude=1.5mm,segment length=2mm}] (3,0.55) -- (3.5,0.55);
+    \foreach \x in {0.9,2.6,3.9,6.1} \draw[fill=white] (\x,0.1) circle (0.1);
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Quelle force le ressort exerce-t-il sur le chariot B ? Justifiez à l'aide d'une loi de Newton. Déterminez ensuite l'accélération du chariot A.
+    \item Déterminez l'accélération du chariot B.
+    \item Quelle est la vitesse du chariot A à la fin de la poussée ?
+    \item Quelle est la vitesse du chariot B à la fin de la poussée ? Lequel s'éloigne le plus vite ?
+\end{enumerate}

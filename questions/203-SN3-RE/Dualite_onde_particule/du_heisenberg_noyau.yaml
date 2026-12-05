@@ -1,0 +1,15 @@
+title: Énergie minimale d'une particule confinée dans un noyau
+subtopic: Principe d'incertitude
+type: developpement
+points: 15
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  D: {type: decimal, min: 2.0, max: 15.0, step: 0.5, unit: fm, si: 1.0e-15, label: Diamètre du noyau}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 6.626e-34/(4*pi*D), unit: kg*m/s, label: Incertitude minimale sur p}
+    b: {expr: (6.626e-34/(4*pi*D))**2/(2*1.673e-27)/1.602e-13, unit: MeV, label: Énergie cinétique minimale d'un proton}
+    c: {expr: 6.626e-34/(4*pi*D)*3e8/1.602e-13, unit: MeV, label: Énergie d'un électron confiné}

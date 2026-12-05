@@ -1,0 +1,18 @@
+title: Dose d'insuline d'une personne diabétique
+subtopic: Systèmes nerveux et endocrinien
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  G: {type: integer, min: 40, max: 120, step: 5, unit: g, label: Glucides du repas}
+  k: {type: integer, min: 8, max: 15, step: 1, unit: g/unité, label: Glucides couverts par une unité}
+  B: {type: integer, min: 10, max: 24, step: 2, unit: unités, label: Insuline de base par jour}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "G/k", unit: unités, label: Dose pour le repas}
+    b: {expr: "G/k/100", unit: mL, label: Volume injecté}
+    c: {expr: "300/(3*G/k + B)", unit: jours, label: Durée d'une cartouche}

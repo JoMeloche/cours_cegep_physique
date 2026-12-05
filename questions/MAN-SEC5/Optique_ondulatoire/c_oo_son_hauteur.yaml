@@ -1,0 +1,17 @@
+title: 'Ce qui détermine la hauteur d''un son'
+subtopic: Son et ultrasons
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+tags: [son]
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'La hauteur d''un son (grave ou aigu) dépend de sa fréquence : plus la fréquence est grande, plus le son est aigu. L''amplitude détermine plutôt l''intensité (le volume), et la vitesse dépend du milieu.'
+choices:
+  - 'Son amplitude'
+  - 'Sa fréquence'
+  - 'Sa vitesse de propagation'
+  - 'La distance entre la source et l''oreille'

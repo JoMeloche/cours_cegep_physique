@@ -1,0 +1,57 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse à l'impact}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \qty{-\v{v0}}{m/s}$ (vers le bas), $a = \qty{-9.81}{m/s^2}$, $\Delta y = \qty{-\v{h}}{m}$
+        \item Variable recherchée : $v$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v^2 = v_0^2 + 2 a \Delta y \]
+    \item \textbf{Isolation de la variable recherchée :} \[ |v| = \sqrt{v_0^2 + 2 a \Delta y} \]
+    \item \textbf{Résolution numérique :}
+    \[ |v| = \sqrt{(\num{-\v{v0}})^2 + 2 \cdot (\num{-9.81}) \cdot (\num{-\v{h}})} = \Res{sqrt(\v{v0}^2 + 2*9.81*\v{h})}{m/s} \]
+    \item \textbf{Réponse :} la balle touche le sol à \textbf{\Res{sqrt(\v{v0}^2 + 2*9.81*\v{h})}{m/s}}, vers le bas.
+\end{enumerate}
+
+\subsubsection*{Question b) Durée de la chute}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \qty{-\v{v0}}{m/s}$, $v = \Res{-sqrt(\v{v0}^2 + 2*9.81*\v{h})}{m/s}$, $a = \qty{-9.81}{m/s^2}$
+        \item Variable recherchée : $t$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v = v_0 + a t \]
+    \item \textbf{Isolation de la variable recherchée :} \[ t = \frac{v - v_0}{a} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{\Val{-sqrt(\v{v0}^2 + 2*9.81*\v{h})} - (\num{-\v{v0}})}{\num{-9.81}} = \Res{(sqrt(\v{v0}^2 + 2*9.81*\v{h}) - \v{v0})/9.81}{s} \]
+    \item \textbf{Réponse :} la balle atteint le sol après \textbf{\Res{(sqrt(\v{v0}^2 + 2*9.81*\v{h}) - \v{v0})/9.81}{s}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Durée si la balle est lâchée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \qty{0}{m/s}$, $a = \qty{-9.81}{m/s^2}$, $\Delta y = \qty{-\v{h}}{m}$
+        \item Variable recherchée : $t'$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ \Delta y = v_0 t + \tfrac{1}{2} a t^2 \]
+    \item \textbf{Isolation de la variable recherchée :} avec $v_0 = 0$ : \[ t' = \sqrt{\frac{2\,\Delta y}{a}} \]
+    \item \textbf{Résolution numérique :}
+    \[ t' = \sqrt{\frac{2 \cdot (\num{-\v{h}})}{\num{-9.81}}} = \Res{sqrt(2*\v{h}/9.81)}{s} \]
+    \item \textbf{Réponse :} lâchée, la balle aurait mis \textbf{\Res{sqrt(2*\v{h}/9.81)}{s}}, soit plus longtemps qu'en b).
+\end{enumerate}
+
+\subsubsection*{Question d) Balle lancée vers le haut}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \qty{+\v{v0}}{m/s}$ (vers le haut), $a = \qty{-9.81}{m/s^2}$, $\Delta y = \qty{-\v{h}}{m}$
+        \item Variable recherchée : $v$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v^2 = v_0^2 + 2 a \Delta y \]
+    \item \textbf{Isolation de la variable recherchée :} \[ |v| = \sqrt{v_0^2 + 2 a \Delta y} \]
+    \item \textbf{Résolution numérique :}
+    \[ |v| = \sqrt{(\num{\v{v0}})^2 + 2 \cdot (\num{-9.81}) \cdot (\num{-\v{h}})} = \Res{sqrt(\v{v0}^2 + 2*9.81*\v{h})}{m/s} \]
+    \item \textbf{Réponse :} la balle toucherait le sol à la même vitesse, \textbf{\Res{sqrt(\v{v0}^2 + 2*9.81*\v{h})}{m/s}} : $v_0$ n'intervient que par son carré. En montant puis en redescendant, la balle repasse à la hauteur du toit avec \qty{\v{v0}}{m/s} vers le bas, comme dans la situation a).
+\end{enumerate}

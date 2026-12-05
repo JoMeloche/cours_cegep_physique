@@ -1,0 +1,19 @@
+Au moment où un feu passe au vert ($t = \qty{0}{s}$), une voiture démarre du repos avec une accélération constante de \qty{\v{a}}{m/s^2}. Au même instant, un camion qui roule à vitesse constante de \qty{\v{vA}}{m/s} passe à côté d'elle. Le graphique (non à l'échelle) représente la vitesse des deux véhicules en fonction du temps.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[-{Stealth[length=2mm]}] (0,0) -- (7.5,0) node[right] {\small $t$ (s)};
+    \draw[-{Stealth[length=2mm]}] (0,0) -- (0,3.6) node[above] {\small $v$ (m/s)};
+    \draw[very thick] (0,1.6) -- (7,1.6) node[above left] {\small camion};
+    \draw[very thick,dashed] (0,0) -- (6.4,3.4) node[left] {\small voiture};
+    \node[left] at (0,1.6) {\small \v{vA}};
+    \node[below] at (0,0) {\small 0};
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item À quel instant les deux véhicules ont-ils la même vitesse ?
+    \item À cet instant, quelle distance sépare le camion de la voiture ? Interprétez cette distance sur le graphique.
+    \item À quel instant la voiture rejoint-elle le camion ?
+    \item Quelle distance chaque véhicule a-t-il parcourue depuis le feu à cet instant ?
+\end{enumerate}

@@ -1,0 +1,36 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Vitesse de l'impulsion}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L = \qty{\v{L}}{m}$, $\Delta t = \qty{\v{dt}}{s}$ (aller-retour) ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :} l'impulsion parcourt deux fois la longueur du câble :
+    \[ v = \frac{2L}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v = \frac{2 \cdot \num{\v{L}}}{\num{\v{dt}}} = \Res{2*\v{L}/\v{dt}}{m/s} \]
+    \item \textbf{Réponse :} l'impulsion se déplace à \textbf{\Res{2*\v{L}/\v{dt}}{m/s}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Masse linéique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $M = \qty{\v{M}}{kg}$, $L = \qty{\v{L}}{m}$ ; variable recherchée : $\mu$
+    \item \textbf{Équations pertinentes :}
+    \[ \mu = \frac{M}{L} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \mu = \frac{\num{\v{M}}}{\num{\v{L}}} = \Res{\v{M}/\v{L}}{kg/m} \]
+    \item \textbf{Réponse :} $\mu = \mathbf{\Res{\v{M}/\v{L}}{kg/m}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Tension}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v = \Res{2*\v{L}/\v{dt}}{m/s}$, $\mu = \Res{\v{M}/\v{L}}{kg/m}$ ; variable recherchée : $F$
+    \item \textbf{Équations pertinentes :}
+    \[ v = \sqrt{\frac{F}{\mu}} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ F = \mu v^2 \]
+    \item \textbf{Résolution numérique :}
+    \[ F = \Val{\v{M}/\v{L}} \cdot (\Val{2*\v{L}/\v{dt}})^2 = \Res{(\v{M}/\v{L})*(2*\v{L}/\v{dt})^2}{N} \]
+    \item \textbf{Réponse :} la tension du hauban est de \textbf{\Res{(\v{M}/\v{L})*(2*\v{L}/\v{dt})^2}{N}}. Une tension plus grande augmente la vitesse ($v = \sqrt{F/\mu}$) : l'aller-retour durerait \textbf{moins longtemps}.
+\end{enumerate}

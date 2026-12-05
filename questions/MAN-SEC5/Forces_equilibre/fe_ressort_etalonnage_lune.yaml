@@ -1,0 +1,20 @@
+title: Peser une roche avec un ressort étalonné, sur la Terre et sur la Lune
+subtopic: Poids et force élastique
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  m1: {type: integer, min: 200, max: 500, step: 50, unit: g, si: 0.001, label: Masse étalon}
+  x1: {type: decimal, min: 4.0, max: 12.0, step: 0.5, unit: cm, si: 0.01, label: Allongement avec la masse étalon}
+  x2: {type: decimal, min: 3.0, max: 15.0, step: 0.5, unit: cm, si: 0.01, label: Allongement avec la roche}
+constraints:
+  - 'abs(x2 - x1) >= 0.015'
+solution:
+  mode: manual
+  parts:
+    a: {expr: "m1*g/x1", unit: N/m, label: Constante de rappel}
+    b: {expr: "m1*g*x2/x1", unit: N, label: Poids de la roche sur la Terre}
+    c: {expr: "1000*m1*x2/x1", unit: g, label: Masse de la roche}
+    d: {expr: "100*x2*1.62/g", unit: cm, label: Allongement sur la Lune}
