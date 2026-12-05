@@ -1,0 +1,16 @@
+title: 'Que conclure d''une attraction électrique'
+subtopic: Force entre deux charges
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Une sphère négative serait attirée, mais une sphère conductrice neutre l''est aussi, par induction (ses charges se redistribuent). On ne peut donc pas conclure qu''elle est négative.'
+choices:
+  - 'B est nécessairement chargée négativement'
+  - 'B est nécessairement chargée positivement'
+  - 'B est chargée négativement ou elle est neutre'
+  - 'B est nécessairement neutre'

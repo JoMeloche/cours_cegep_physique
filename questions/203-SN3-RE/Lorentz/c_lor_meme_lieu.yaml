@@ -1,0 +1,16 @@
+title: 'Deux événements au même endroit et au même instant'
+subtopic: Simultanéité et transformation de Lorentz
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Avec $\Delta x = 0$ et $\Delta t = 0$, les transformations de Lorentz donnent $\Delta x'' = 0$ et $\Delta t'' = 0$ : une coïncidence est la même pour tous les observateurs.'
+choices:
+- 'Les explosions ne sont pas simultanées'
+- 'Les explosions sont simultanées, mais à des endroits différents'
+- 'L''ordre des explosions dépend du sens de son mouvement'
+- 'Les explosions sont simultanées et au même endroit'

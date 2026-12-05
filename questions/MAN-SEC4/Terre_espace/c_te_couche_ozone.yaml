@@ -1,0 +1,16 @@
+title: 'Rôle de la couche d''ozone'
+subtopic: 'Atmosphère et énergies renouvelables'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'L''ozone (O$_3$) de la stratosphère absorbe la plus grande partie des rayons ultraviolets du Soleil, nocifs pour les êtres vivants. Il ne faut pas la confondre avec l''effet de serre, causé surtout par la vapeur d''eau, le CO$_2$ et le méthane.'
+choices:
+  - 'Absorber une grande partie des rayons ultraviolets du Soleil'
+  - 'Retenir la chaleur près de la surface de la Terre (effet de serre)'
+  - 'Produire le dioxygène que nous respirons'
+  - 'Empêcher les météorites d''atteindre le sol'

@@ -1,0 +1,16 @@
+Le graphique ci-dessous représente la position d'un chariot en fonction du temps. Que peut-on conclure sur le mouvement du chariot ?
+
+\begin{center}
+\begin{tikzpicture}[thick,scale=0.8]
+    \draw[-{Stealth[length=2mm]}] (0,0) -- (4.5,0) node[right] {\small $t$};
+    \draw[-{Stealth[length=2mm]}] (0,0) -- (0,3.3) node[above] {\small $x$};
+    \draw[very thick,domain=0:4,samples=30] plot (\x,{0.18*\x*\x});
+\end{tikzpicture}
+\end{center}
+
+\choices
+
+\noindent\textbf{Justification :} \hrulefill \\[2.5ex]
+\rule{\linewidth}{0.4pt} \\[2.5ex]
+\rule{\linewidth}{0.4pt}
+\vfill

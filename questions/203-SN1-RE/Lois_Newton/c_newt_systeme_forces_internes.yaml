@@ -1,0 +1,16 @@
+title: 'Forces internes d''un système de blocs'
+subtopic: Systèmes de plusieurs blocs
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'La corde tire sur chaque bloc avec des forces internes au système, de même module et de sens opposés : elles s''annulent dans la somme des forces.'
+choices:
+  - 'Parce que la tension est nulle quand le système accélère'
+  - 'Parce que c''est une force interne : ses effets sur les deux blocs s''annulent'
+  - 'Parce que la tension est négligeable devant les poids des blocs'
+  - 'Parce qu''une corde sans masse ne peut pas exercer de force'

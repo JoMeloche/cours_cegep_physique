@@ -1,0 +1,16 @@
+title: 'Deux vaisseaux qui se rapprochent'
+subtopic: Addition des vitesses
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: '$u = (0{,}8 + 0{,}8)c/(1 + 0{,}8 \times 0{,}8) \approx 0{,}976c$ : la vitesse relative reste inférieure à $c$.'
+choices:
+- '$1{,}6c$'
+- '$c$ exactement'
+- '$0{,}8c$'
+- 'Environ $0{,}98c$'

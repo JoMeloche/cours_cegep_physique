@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Durée du trajet du signal}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d = \qty{\v{d}e6}{km}$, $c = \qty{300000}{km/s}$ ; variable recherchée : $\Delta t$
+    \item \textbf{Équations pertinentes :}
+    \[ v = \frac{d}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ \Delta t = \frac{d}{c} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta t = \frac{\num{\v{d}e6}}{\num{300000}} = \Res{\v{d}*1e6/3e5}{s} = \Res{\v{d}*1e6/3e5/60}{min} \]
+    \item \textbf{Réponse :} le signal met \textbf{\Res{\v{d}*1e6/3e5/60}{min}} pour atteindre Mars.
+\end{enumerate}
+
+\subsubsection*{Question b) Durée de l'aller-retour}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta t = \Res{\v{d}*1e6/3e5/60}{min}$ pour un trajet ; variable recherchée : $\Delta t_{\text{AR}}$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta t_{\text{AR}} = 2\,\Delta t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta t_{\text{AR}} = 2 \times \Val{\v{d}*1e6/3e5/60} = \Res{2*\v{d}*1e6/3e5/60}{min} \]
+    \item \textbf{Réponse :} l'ingénieure reçoit la réponse après \textbf{\Res{2*\v{d}*1e6/3e5/60}{min}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Distance parcourue par le robot}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v = \qty{\v{v}}{cm/s} = \qty{\fpeval{\v{v}/100}}{m/s}$, $\Delta t_{\text{AR}} = \Res{2*\v{d}*1e6/3e5}{s}$ ; variable recherchée : $d_{\text{robot}}$
+    \item \textbf{Équations pertinentes :}
+    \[ d = v\,\Delta t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ d_{\text{robot}} = \num{\fpeval{\v{v}/100}} \times \Val{2*\v{d}*1e6/3e5} = \Res{\v{v}/100*2*\v{d}*1e6/3e5}{m} \]
+    \item \textbf{Réponse :} le robot parcourt \textbf{\Res{\v{v}/100*2*\v{d}*1e6/3e5}{m}} avant que l'ingénieure voie le résultat de son ordre. Ce délai empêche de réagir à temps à un obstacle : on envoie plutôt des séquences d'ordres et le robot évite seul les obstacles.
+\end{enumerate}

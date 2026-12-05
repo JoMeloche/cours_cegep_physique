@@ -1,0 +1,28 @@
+Le graphique suivant représente la vitesse d'une rame de métro en fonction du temps, entre deux stations. La rame part du repos, accélère uniformément jusqu'à \qty{\v{vm}}{m/s}, roule à vitesse constante, puis freine uniformément jusqu'à l'arrêt.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \pgfmathsetmacro{\sx}{9/(\v{t1}+\v{t2}+\v{t3})}
+    \pgfmathsetmacro{\xa}{\v{t1}*\sx}
+    \pgfmathsetmacro{\xb}{(\v{t1}+\v{t2})*\sx}
+    \pgfmathsetmacro{\xc}{(\v{t1}+\v{t2}+\v{t3})*\sx}
+    \draw[-{Stealth[length=2mm]}] (0,0) -- (9.8,0) node[right] {\small $t$ (s)};
+    \draw[-{Stealth[length=2mm]}] (0,0) -- (0,3.6) node[above] {\small $v$ (m/s)};
+    \draw[very thick] (0,0) -- (\xa,2.8) -- (\xb,2.8) -- (\xc,0);
+    \draw[thin,dashed] (0,2.8) -- (\xa,2.8);
+    \draw[thin,dashed] (\xa,0) -- (\xa,2.8);
+    \draw[thin,dashed] (\xb,0) -- (\xb,2.8);
+    \node[left] at (0,2.8) {\small \v{vm}};
+    \node[below] at (0,0) {\small 0};
+    \node[below] at (\xa,0) {\small \v{t1}};
+    \node[below] at (\xb,0) {\small \fpeval{\v{t1}+\v{t2}}};
+    \node[below] at (\xc,0) {\small \fpeval{\v{t1}+\v{t2}+\v{t3}}};
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Quelle est l'accélération de la rame pendant les \qty{\v{t1}}{s} du départ ?
+    \item Quelle est son accélération pendant le freinage ?
+    \item Quelle distance sépare les deux stations ?
+    \item Quelle est la vitesse moyenne de la rame entre les deux stations ?
+\end{enumerate}

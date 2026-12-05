@@ -1,0 +1,16 @@
+title: 'Miroir grossissant de maquillage'
+subtopic: Miroirs courbes
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Pour $d_o < f$, le miroir concave donne une image virtuelle, droite et agrandie.'
+choices:
+- 'Entre le miroir et le foyer'
+- 'Entre le foyer et le centre de courbure'
+- 'Exactement au centre de courbure'
+- 'Au-delà du centre de courbure'

@@ -1,0 +1,19 @@
+title: Puissance d'une centrale hydroélectrique
+subtopic: Atmosphère et énergies renouvelables
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  Q:   {type: integer, min: 100, max: 1000, step: 50, unit: m^3/s, label: Débit d'eau dans les turbines}
+  h:   {type: integer, min: 20, max: 150, step: 5, unit: m, label: Hauteur de chute}
+  eta: {type: integer, min: 85, max: 92, step: 1, unit: '%', label: Rendement de la centrale}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "1000*9.8*Q*h/1e6", unit: MW, label: Puissance de l'eau}
+    b: {expr: "eta/100*1000*9.8*Q*h/1e6", unit: MW, label: Puissance électrique}
+    c: {expr: "eta/100*1000*9.8*Q*h/1e6*24", unit: MWh, label: Énergie produite par jour}
+    d: {expr: "eta/100*1000*9.8*Q*h/1e6*24*1000/60", unit: maisons, label: Nombre de maisons alimentées}

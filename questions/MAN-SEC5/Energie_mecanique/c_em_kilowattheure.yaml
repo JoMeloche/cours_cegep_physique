@@ -1,0 +1,17 @@
+title: 'Ce que mesure le kilowattheure'
+subtopic: Travail et puissance
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+tags: [puissance, énergie]
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Le kilowattheure est le produit d''une puissance (kW) et d''une durée (h) : $E = P\,\Delta t$. C''est donc une unité d''énergie : $\qty{1}{kWh} = \qty{1000}{W} \times \qty{3600}{s} = \qty{3.6e6}{J}$.'
+choices:
+  - 'Une puissance'
+  - 'Une durée'
+  - 'Une force'
+  - 'Une énergie'

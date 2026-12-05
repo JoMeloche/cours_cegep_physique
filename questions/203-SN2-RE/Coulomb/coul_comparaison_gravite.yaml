@@ -1,0 +1,19 @@
+title: Force électrique et force gravitationnelle entre deux sphères
+subtopic: Force entre deux charges
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  m: {type: decimal, min: 1.0, max: 10.0, step: 0.5, unit: g, si: 0.001, label: Masse de chaque sphère}
+  q: {type: integer, min: 1, max: 50, step: 1, unit: nC, si: 1e-9, label: Charge de chaque sphère}
+  r: {type: integer, min: 5, max: 50, step: 1, unit: cm, si: 0.01, label: Distance entre les centres}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "8.99e9*q**2/r**2", unit: N, label: Force électrique}
+    b: {expr: "6.674e-11*m**2/r**2", unit: N, label: Force gravitationnelle}
+    c: {expr: "8.99e9*q**2/(6.674e-11*m**2)", unit: '', label: Rapport des deux forces}
+    d: {expr: "m*sqrt(6.674e-11/8.99e9)", unit: C, label: Charge qui équilibrerait l'attraction gravitationnelle}

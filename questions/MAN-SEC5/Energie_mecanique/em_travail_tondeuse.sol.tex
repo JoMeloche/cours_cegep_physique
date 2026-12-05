@@ -1,0 +1,57 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Travail de la force}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F = \qty{\v{F}}{N}$, $d = \qty{\v{d}}{m}$, $\theta = \ang{\v{th}}$ (angle entre la force et le déplacement)
+        \item Variable recherchée : $W$ (J)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ W = F\,d\cos\theta \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ W = \num{\v{F}} \cdot \num{\v{d}} \cdot \cos(\ang{\v{th}}) = \Res{\v{F}*\v{d}*cosd(\v{th})}{J} \]
+    \item \textbf{Réponse :} le jardinier effectue un travail de \textbf{\Res{\v{F}*\v{d}*cosd(\v{th})}{J}} ; seule la composante horizontale de sa force travaille.
+\end{enumerate}
+
+\subsubsection*{Question b) Puissance moyenne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $W = \Res{\v{F}*\v{d}*cosd(\v{th})}{J}$, $\Delta t = \qty{\v{t}}{s}$
+        \item Variable recherchée : $P$ (W)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ P = \frac{W}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ P = \frac{\Val{\v{F}*\v{d}*cosd(\v{th})}}{\num{\v{t}}} = \Res{\v{F}*\v{d}*cosd(\v{th})/\v{t}}{W} \]
+    \item \textbf{Réponse :} il développe une puissance moyenne de \textbf{\Res{\v{F}*\v{d}*cosd(\v{th})/\v{t}}{W}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Travail du poids}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item le poids est vertical, le déplacement est horizontal : $\theta = \ang{90}$
+        \item Variable recherchée : $W_g$ (J)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ W_g = m g\, d \cos(\ang{90}) \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ W_g = m g\, d \cdot 0 = \Res{0}{J} \]
+    \item \textbf{Réponse :} le poids effectue un travail \textbf{\Res{0}{J}} : il est perpendiculaire au déplacement (c'est aussi le cas de la force normale).
+\end{enumerate}
+
+\subsubsection*{Question d) Force de frottement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item vitesse constante, composante horizontale de la poussée $F_x = F\cos\theta$
+        \item Variable recherchée : $f$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} première loi : à vitesse constante, la force résultante horizontale est nulle : \[ F\cos\theta - f = 0 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ f = F\cos\theta \]
+    \item \textbf{Résolution numérique :}
+    \[ f = \num{\v{F}} \cdot \cos(\ang{\v{th}}) = \Res{\v{F}*cosd(\v{th})}{N} \]
+    \item \textbf{Réponse :} le frottement vaut \textbf{\Res{\v{F}*cosd(\v{th})}{N}}, opposé au mouvement.
+\end{enumerate}

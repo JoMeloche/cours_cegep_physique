@@ -1,0 +1,16 @@
+title: 'Sens de la f.é.m. auto-induite quand le courant diminue'
+subtopic: Inductance et énergie
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Selon la loi de Lenz, la f.é.m. induite s''oppose à la variation du flux : quand le courant diminue, elle tend à le maintenir, donc elle agit dans le sens du courant.'
+choices:
+  - 'Elle s''oppose au courant, ce qui le fait diminuer plus vite'
+  - 'Elle agit dans le sens du courant, ce qui s''oppose à sa diminution'
+  - 'Elle est nulle, car seule une augmentation du courant induit une f.é.m.'
+  - 'Elle agit perpendiculairement au courant'

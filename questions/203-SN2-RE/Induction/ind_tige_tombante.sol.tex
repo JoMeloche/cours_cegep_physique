@@ -1,0 +1,38 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\def\INDtV{(\vsi{m}*9.81*\v{R}/(\v{B}^2*\vsi{L}^2))}
+\subsubsection*{Question a) Courant à la vitesse limite}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\vsi{m}}{kg}$, $L = \qty{\vsi{L}}{m}$, $B = \qty{\v{B}}{T}$ ; à la vitesse limite, $a = 0$ ; variable recherchée : $I$
+    \item \textbf{Équations pertinentes :} la force magnétique sur le courant induit (vers le haut, loi de Lenz) équilibre le poids :
+    \[ ILB = mg \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ I = \frac{mg}{LB} \]
+    \item \textbf{Résolution numérique :}
+    \[ I = \frac{\num{\vsi{m}} \cdot \num{9.81}}{\num{\vsi{L}} \cdot \num{\v{B}}} = \Res{\vsi{m}*9.81/(\v{B}*\vsi{L})}{A} \]
+    \item \textbf{Réponse :} $I = \mathbf{\Res{\vsi{m}*9.81/(\v{B}*\vsi{L})}{A}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Vitesse limite}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I$, $R = \qty{\v{R}}{\ohm}$, $B$, $L$ ; variable recherchée : $v_{\text{lim}}$
+    \item \textbf{Équations pertinentes :}
+    \[ \mathcal{E} = vBL \qquad I = \frac{\mathcal{E}}{R} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v_{\text{lim}} = \frac{IR}{BL} = \frac{mgR}{B^2L^2} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_{\text{lim}} = \frac{\Val{\vsi{m}*9.81/(\v{B}*\vsi{L})} \cdot \num{\v{R}}}{\num{\v{B}} \cdot \num{\vsi{L}}} = \Res{\INDtV}{m/s} \]
+    \item \textbf{Réponse :} $v_{\text{lim}} = \mathbf{\Res{\INDtV}{m/s}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Puissance dissipée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I$, $R$ ; variable recherchée : $P$
+    \item \textbf{Équations pertinentes :}
+    \[ P = RI^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ P = \num{\v{R}} \cdot (\Val{\vsi{m}*9.81/(\v{B}*\vsi{L})})^2 = \Res{\v{R}*(\vsi{m}*9.81/(\v{B}*\vsi{L}))^2}{W} \]
+    \item \textbf{Réponse :} $P = \mathbf{\Res{\v{R}*(\vsi{m}*9.81/(\v{B}*\vsi{L}))^2}{W}}$, égale à la puissance du poids $mgv_{\text{lim}}$.
+\end{enumerate}

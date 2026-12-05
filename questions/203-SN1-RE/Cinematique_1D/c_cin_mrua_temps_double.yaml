@@ -1,0 +1,16 @@
+title: 'Distance parcourue en deux fois plus de temps'
+subtopic: MRUA
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Départ du repos : $x = \tfrac{1}{2}at^2$, donc doubler le temps multiplie la distance par $2^2 = 4$.'
+choices:
+  - '$2d$'
+  - '$\sqrt{2}\,d$'
+  - '$4d$'
+  - '$8d$'

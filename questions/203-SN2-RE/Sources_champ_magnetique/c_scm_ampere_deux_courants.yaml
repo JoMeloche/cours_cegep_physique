@@ -1,0 +1,16 @@
+title: 'Circulation autour de deux courants opposés'
+subtopic: Théorème d'Ampère
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'La circulation vaut $\mu_0$ fois le courant net enlacé : $\qty{5}{A} - \qty{3}{A} = \qty{2}{A}$.'
+choices:
+  - '$\mu_0 \times \qty{8}{A}$'
+  - '$\mu_0 \times \qty{2}{A}$'
+  - 'Zéro, car les courants sont de sens opposés'
+  - '$\mu_0 \times \qty{15}{A}$'

@@ -1,0 +1,16 @@
+title: 'Tige sur des rails qu''on cesse de pousser'
+subtopic: F.é.m. de mouvement
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Loi de Lenz : la force magnétique $ILB$ sur le courant induit s''oppose au mouvement. Comme elle diminue avec la vitesse, la tige ralentit progressivement.'
+choices:
+  - 'Elle ralentit progressivement, car le courant induit subit une force qui s''oppose au mouvement'
+  - 'Elle continue à vitesse constante (première loi de Newton)'
+  - 'Elle accélère, car le courant induit la propulse'
+  - 'Elle s''arrête immédiatement'

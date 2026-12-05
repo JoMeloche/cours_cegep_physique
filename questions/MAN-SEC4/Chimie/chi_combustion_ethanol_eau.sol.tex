@@ -1,0 +1,36 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Énergie libérée par la combustion}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta m = \qty{\v{dm}}{g}$, chaleur de combustion \qty{29.7}{kJ/g} ; variable recherchée : $E$
+    \item \textbf{Équations pertinentes :}
+    \[ E = \Delta m \times \qty{29.7}{kJ/g} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E = \num{\v{dm}} \times \num{29.7} = \Res{\v{dm}*29.7}{kJ} \]
+    \item \textbf{Réponse :} la combustion libère \textbf{\Res{\v{dm}*29.7}{kJ}} ; elle libère de l'énergie, elle est donc \textbf{exothermique}.
+\end{enumerate}
+
+\subsubsection*{Question b) Énergie absorbée par l'eau}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{me}}{g}$, $c = \qty{4.19}{J/(g.\degreeCelsius)}$, $\Delta T = \num{\v{Tf}} - \num{\v{Ti}} = \qty{\fpeval{\v{Tf}-\v{Ti}}}{\degreeCelsius}$ ; variable recherchée : $Q$
+    \item \textbf{Équations pertinentes :}
+    \[ Q = m c \Delta T \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ Q = \num{\v{me}} \times \num{4.19} \times \num{\fpeval{\v{Tf}-\v{Ti}}} = \Res{\v{me}*4.19*(\v{Tf}-\v{Ti})}{J} = \Res{\v{me}*4.19*(\v{Tf}-\v{Ti})/1000}{kJ} \]
+    \item \textbf{Réponse :} l'eau a absorbé \textbf{\Res{\v{me}*4.19*(\v{Tf}-\v{Ti})/1000}{kJ}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Rendement du chauffage}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $Q = \Res{\v{me}*4.19*(\v{Tf}-\v{Ti})/1000}{kJ}$, $E = \Res{\v{dm}*29.7}{kJ}$ ; variable recherchée : rendement
+    \item \textbf{Équations pertinentes :}
+    \[ \text{rendement} = \frac{Q}{E} \times 100 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \text{rendement} = \frac{\Val{\v{me}*4.19*(\v{Tf}-\v{Ti})/1000}}{\Val{\v{dm}*29.7}} \times 100 = \Res{100*\v{me}*4.19*(\v{Tf}-\v{Ti})/1000/(\v{dm}*29.7)}{\percent} \]
+    \item \textbf{Réponse :} seulement \textbf{\Res{100*\v{me}*4.19*(\v{Tf}-\v{Ti})/1000/(\v{dm}*29.7)}{\percent}} de l'énergie a chauffé l'eau ; le reste a chauffé l'air ambiant, le contenant et le support (pertes de chaleur).
+\end{enumerate}

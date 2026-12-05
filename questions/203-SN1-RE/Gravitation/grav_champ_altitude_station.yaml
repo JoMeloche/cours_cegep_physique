@@ -1,0 +1,17 @@
+title: Champ gravitationnel à l'altitude d'une station spatiale
+subtopic: Force et champ gravitationnels
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  h: {type: integer, min: 300, max: 1000, step: 10, unit: km, si: 1000, label: Altitude de la station}
+  m: {type: integer, min: 55, max: 100, step: 1, unit: kg, label: Masse de l'astronaute}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: 6.67e-11*5.97e24/(6.37e6 + h)**2, unit: N/kg, label: Champ gravitationnel à l'altitude h}
+    b: {expr: m*6.67e-11*5.97e24/(6.37e6 + h)**2, unit: N, label: Force gravitationnelle sur l'astronaute}
+    c: {expr: 100*6.37e6**2/(6.37e6 + h)**2, unit: '\percent', label: Pourcentage du champ en surface}

@@ -1,0 +1,49 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Accélération angulaire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $a = \qty{\v{a}}{m/s^2}$, $R = \qty{\v{R}}{m}$ (roulement sans glissement)
+        \item Variable recherchée : $\alpha$ (rad/s$^2$)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ a = R\alpha \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \alpha = \frac{a}{R} \]
+    \item \textbf{Résolution numérique :}
+    \[ \alpha = \frac{\num{\v{a}}}{\num{\v{R}}} = \Res{(\vsi{a}/\vsi{R})}{rad/s^2} \]
+    \item \textbf{Réponse :} $\alpha = $ \textbf{\Res{(\vsi{a}/\vsi{R})}{rad/s^2}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Vitesse angulaire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $\alpha = \Res{(\vsi{a}/\vsi{R})}{rad/s^2}$, $\omega_0 = 0$, $t = \qty{\v{t}}{s}$
+        \item Variable recherchée : $\omega$ (rad/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \omega = \omega_0 + \alpha t \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \omega = \alpha t \]
+    \item \textbf{Résolution numérique :}
+    \[ \omega = \Val{(\vsi{a}/\vsi{R})}\cdot\num{\v{t}} = \Res{(\vsi{a}/\vsi{R})*\vsi{t}}{rad/s} \]
+    \item \textbf{Réponse :} $\omega = $ \textbf{\Res{(\vsi{a}/\vsi{R})*\vsi{t}}{rad/s}} (\Res{(\vsi{a}/\vsi{R})*\vsi{t}*60/(2*pi)}{tr/min}).
+\end{enumerate}
+
+\subsubsection*{Question c) Nombre de tours}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $\alpha = \Res{(\vsi{a}/\vsi{R})}{rad/s^2}$, $\omega_0 = 0$, $t = \qty{\v{t}}{s}$
+        \item Variable recherchée : $N$ (tours)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta\theta = \omega_0 t + \tfrac{1}{2}\alpha t^2 \qquad N = \frac{\Delta\theta}{2\pi} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ N = \frac{\alpha t^2}{4\pi} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta\theta = \tfrac{1}{2}\cdot\Val{(\vsi{a}/\vsi{R})}\cdot(\num{\v{t}})^2 = \Res{(\vsi{a}/\vsi{R})*\vsi{t}^2/2}{rad} \implies N = \frac{\Val{(\vsi{a}/\vsi{R})*\vsi{t}^2/2}}{2\pi} = \Res{(\vsi{a}/\vsi{R})*\vsi{t}^2/(4*pi)}{tr} \]
+    \item \textbf{Réponse :} chaque roue fait \textbf{\Res{(\vsi{a}/\vsi{R})*\vsi{t}^2/(4*pi)}{tr}}.
+\end{enumerate}

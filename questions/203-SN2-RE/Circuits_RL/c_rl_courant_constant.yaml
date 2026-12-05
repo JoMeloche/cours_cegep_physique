@@ -1,0 +1,16 @@
+title: 'F.é.m. auto-induite avec un courant constant'
+subtopic: Inductance et énergie
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'La f.é.m. auto-induite vaut $-L\,dI/dt$ : un courant constant, même intense, n''induit aucune f.é.m.'
+choices:
+  - '\qty{20}{V}'
+  - '\qty{5}{V}'
+  - 'Zéro'
+  - '\qty{100}{V}'

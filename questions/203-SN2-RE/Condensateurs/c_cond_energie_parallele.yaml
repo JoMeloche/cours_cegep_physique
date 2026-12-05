@@ -1,0 +1,16 @@
+title: 'Énergie de deux condensateurs en parallèle'
+subtopic: Énergie emmagasinée
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'En parallèle, les deux condensateurs ont la même tension ; $U = \frac{1}{2}CV^2$ est alors proportionnelle à $C$ : le condensateur de \qty{8}{\micro\farad} emmagasine 4 fois plus d''énergie.'
+choices:
+  - '4 fois plus'
+  - '4 fois moins'
+  - 'La même énergie'
+  - '16 fois plus'

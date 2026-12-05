@@ -1,0 +1,20 @@
+title: Angle à partir duquel une boîte se met à glisser
+subtopic: Frottement et plan incliné
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  thc: {type: integer, min: 18, max: 35, step: 1, unit: \degree, label: Angle où la boîte commence à glisser}
+  m:   {type: decimal, min: 2.0, max: 10.0, step: 0.5, unit: kg, label: Masse de la boîte}
+  th:  {type: integer, min: 8, max: 30, step: 1, unit: \degree, label: Angle de la planche}
+constraints:
+  - 'th <= thc - 4'
+solution:
+  mode: manual
+  parts:
+    a: {expr: "tan(rad(thc))", unit: '', label: Coefficient de frottement statique}
+    b: {expr: "m*g*cos(rad(th))", unit: N, label: Force normale}
+    c: {expr: "m*g*sin(rad(th))", unit: N, label: Force de frottement statique}
+    d: {expr: "tan(rad(thc))*m*g*cos(rad(th))", unit: N, label: Frottement statique maximal}

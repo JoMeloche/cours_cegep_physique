@@ -1,0 +1,16 @@
+title: 'Vitesse moyenne sur un aller-retour'
+subtopic: MRU
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Pour une distance $d$ : $t = d/30 + d/20 = d/12$, donc $v_{\text{moy}} = 2d/(d/12) = \qty{24}{km/h}$. Le cycliste passe plus de temps à la vitesse la plus faible.'
+choices:
+  - '\qty{25}{km/h}'
+  - '\qty{24}{km/h}'
+  - '\qty{26}{km/h}'
+  - '\qty{50}{km/h}'

@@ -1,0 +1,49 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Travail total}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F_{\max} = \qty{\v{F}}{N}$, $x_1 = \qty{\v{x1}}{m}$, $x_2 = \qty{\v{x2}}{m}$
+        \item Variable recherchée : $W$ (J)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ W = \text{aire sous la courbe } F_x(x) = \underbrace{\tfrac{1}{2}F_{\max}x_1}_{\text{triangle}} + \underbrace{F_{\max}(x_2 - x_1)}_{\text{rectangle}} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ W = \tfrac{1}{2}\cdot\num{\v{F}}\cdot\num{\v{x1}} + \num{\v{F}}\cdot(\num{\v{x2}} - \num{\v{x1}}) = \Res{(\vsi{F}*\vsi{x1}/2+\vsi{F}*(\vsi{x2}-\vsi{x1}))}{J} \]
+    \item \textbf{Réponse :} la force effectue un travail de \textbf{\Res{(\vsi{F}*\vsi{x1}/2+\vsi{F}*(\vsi{x2}-\vsi{x1}))}{J}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Vitesse à $x_2$}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $W = \Res{(\vsi{F}*\vsi{x1}/2+\vsi{F}*(\vsi{x2}-\vsi{x1}))}{J}$, $m = \qty{\v{m}}{kg}$, $v_0 = 0$ ; seule $F_x$ fait un travail (normale et poids perpendiculaires au déplacement)
+        \item Variable recherchée : $v_2$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ W_{\text{net}} = \Delta K = \tfrac{1}{2}mv_2^2 - 0 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v_2 = \sqrt{\frac{2W}{m}} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_2 = \sqrt{\frac{2\cdot\Val{(\vsi{F}*\vsi{x1}/2+\vsi{F}*(\vsi{x2}-\vsi{x1}))}}{\num{\v{m}}}} = \Res{sqrt(2*(\vsi{F}*\vsi{x1}/2+\vsi{F}*(\vsi{x2}-\vsi{x1}))/\vsi{m})}{m/s} \]
+    \item \textbf{Réponse :} à $x_2$, le bloc se déplace à \textbf{\Res{sqrt(2*(\vsi{F}*\vsi{x1}/2+\vsi{F}*(\vsi{x2}-\vsi{x1}))/\vsi{m})}{m/s}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Vitesse à $x_1$}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item Travail entre 0 et $x_1$ : $W_1 = \tfrac{1}{2}F_{\max}x_1 = \Res{\vsi{F}*\vsi{x1}/2}{J}$, $m = \qty{\v{m}}{kg}$
+        \item Variable recherchée : $v_1$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ W_1 = \tfrac{1}{2}mv_1^2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v_1 = \sqrt{\frac{2W_1}{m}} = \sqrt{\frac{F_{\max}x_1}{m}} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_1 = \sqrt{\frac{\num{\v{F}}\cdot\num{\v{x1}}}{\num{\v{m}}}} = \Res{sqrt(\vsi{F}*\vsi{x1}/\vsi{m})}{m/s} \]
+    \item \textbf{Réponse :} à $x_1$, le bloc se déplace à \textbf{\Res{sqrt(\vsi{F}*\vsi{x1}/\vsi{m})}{m/s}}.
+\end{enumerate}

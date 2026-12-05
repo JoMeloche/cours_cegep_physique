@@ -1,0 +1,17 @@
+title: Saut sur un trampoline
+subtopic: Énergie cinétique et potentielle
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  m: {type: integer, min: 30, max: 70, step: 1, unit: kg, label: Masse de la gymnaste}
+  v: {type: decimal, min: 5.0, max: 9.0, step: 0.2, unit: m/s, label: Vitesse en quittant la toile}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "0.5*m*v**2", unit: J, label: Énergie cinétique en quittant la toile}
+    b: {expr: "v**2/(2*9.8)", unit: m, label: Hauteur maximale}
+    c: {expr: "0.75*v**2/(2*9.8)", unit: m, label: Hauteur où la vitesse est la moitié}

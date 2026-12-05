@@ -1,0 +1,32 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Première image dans A}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} distance cliente–miroir A : $x = \qty{\v{x}}{m}$ ; variable recherchée : $D_A$
+    \item \textbf{Équations pertinentes :} l'image est aussi loin derrière le miroir que l'objet est devant : \[ D_A = x + x = 2x \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ D_A = 2 \cdot \qty{\v{x}}{m} = \Res{2*\v{x}}{m} \]
+    \item \textbf{Réponse :} la première image dans A est à \textbf{\Res{2*\v{x}}{m}} de la cliente.
+\end{enumerate}
+
+\subsubsection*{Question b) Première image dans B}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} distance cliente–miroir B : $D - x = \Res{\v{D} - \v{x}}{m}$ ; variable recherchée : $D_B$
+    \item \textbf{Équations pertinentes :} \[ D_B = 2(D - x) \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ D_B = 2 \cdot \Val{\v{D} - \v{x}}\,\unit{m} = \Res{2*(\v{D} - \v{x})}{m} \]
+    \item \textbf{Réponse :} la première image dans B est à \textbf{\Res{2*(\v{D} - \v{x})}{m}} de la cliente.
+\end{enumerate}
+
+\subsubsection*{Question c) Image de l'image}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} l'image dans B est derrière B, à $(D - x)$ de B, donc à $D + (D - x) = \Res{2*\v{D} - \v{x}}{m}$ devant le miroir A ; variable recherchée : $D_{AB}$
+    \item \textbf{Équations pertinentes :} l'image de cette image dans A est à la même distance derrière A : $\Res{2*\v{D} - \v{x}}{m}$. Distance à la cliente : \[ D_{AB} = x + (2D - x) = 2D \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ D_{AB} = 2 \cdot \qty{\v{D}}{m} = \Res{2*\v{D}}{m} \]
+    \item \textbf{Réponse :} cette deuxième image est à \textbf{\Res{2*\v{D}}{m}} de la cliente, peu importe où elle est assise.
+\end{enumerate}

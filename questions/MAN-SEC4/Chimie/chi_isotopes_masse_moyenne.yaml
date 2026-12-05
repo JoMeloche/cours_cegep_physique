@@ -1,0 +1,22 @@
+title: Isotopes et masse atomique moyenne
+subtopic: Atomes, ions et liaisons
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+tags: [STE]
+variables:
+  Z:  {type: integer, min: 15, max: 35, step: 1, unit: '', label: Numéro atomique}
+  A1: {type: integer, min: 30, max: 80, step: 1, unit: '', label: Nombre de masse de l'isotope léger}
+  p:  {type: integer, min: 55, max: 90, step: 1, unit: '%', label: Abondance de l'isotope léger}
+constraints:
+  - A1 >= 2*Z
+  - A1 <= 2.3*Z
+solution:
+  mode: manual
+  parts:
+    a1: {expr: "A1 - Z", unit: neutrons, label: Neutrons de l'isotope léger}
+    a2: {expr: "A1 + 2 - Z", unit: neutrons, label: Neutrons de l'isotope lourd}
+    b: {expr: "(p*A1 + (100 - p)*(A1 + 2))/100", unit: u, label: Masse atomique moyenne}
+    c: {expr: "2000*(100 - p)/100", unit: atomes, label: Atomes de l'isotope lourd}

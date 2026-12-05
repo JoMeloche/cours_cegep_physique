@@ -1,0 +1,21 @@
+title: Tension sinusoïdale appliquée à une résistance
+subtopic: Valeurs efficaces et transport
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  Vm: {type: integer, min: 10, max: 340, step: 10, unit: V, label: Tension maximale}
+  f:  {type: choice, values: [50, 60], unit: Hz, label: Fréquence}
+  R:  {type: integer, min: 10, max: 500, step: 10, unit: \ohm, label: Résistance}
+  t:  {type: decimal, min: 1.0, max: 7.5, step: 0.5, unit: ms, si: 0.001, label: Instant considéré}
+constraints:
+  - abs(sin(2*pi*f*t)) > 0.05
+solution:
+  mode: manual
+  parts:
+    a: {expr: "Vm/sqrt(2)", unit: V, label: Tension efficace}
+    b: {expr: "Vm**2/(2*R)", unit: W, label: Puissance moyenne}
+    c: {expr: "Vm**2/R", unit: W, label: Puissance maximale}
+    d: {expr: "Vm/R*sin(2*pi*f*t)", unit: A, label: Courant à l'instant t}

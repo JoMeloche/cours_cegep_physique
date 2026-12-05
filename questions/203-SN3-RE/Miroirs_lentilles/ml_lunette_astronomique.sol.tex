@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Grossissement angulaire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $f_{\text{obj}} = \qty{\v{fobj}}{cm}$, $f_{\text{oc}} = \qty{\v{foc}}{cm}$ ; variable recherchée : $G$
+    \item \textbf{Équations pertinentes :}
+    \[ G = \frac{f_{\text{obj}}}{f_{\text{oc}}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ G = \frac{\num{\v{fobj}}}{\num{\v{foc}}} = \Res{\v{fobj}/\v{foc}}{} \]
+    \item \textbf{Réponse :} $G = \mathbf{\Res{\v{fobj}/\v{foc}}{}}$ (l'image est inversée).
+\end{enumerate}
+\subsubsection*{Question b) Longueur de la lunette}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $f_{\text{obj}}$, $f_{\text{oc}}$ ; variable recherchée : $L$
+    \item \textbf{Équations pertinentes :} l'image donnée par l'objectif d'un objet à l'infini se forme dans son plan focal ; pour une image finale à l'infini, cette image doit être au foyer de l'oculaire :
+    \[ L = f_{\text{obj}} + f_{\text{oc}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ L = \num{\v{fobj}} + \num{\v{foc}} = \qty{\fpeval{\v{fobj}+\v{foc}}}{cm} \]
+    \item \textbf{Réponse :} $L = \mathbf{\qty{\fpeval{\v{fobj}+\v{foc}}}{cm}}$.
+\end{enumerate}
+\subsubsection*{Question c) Diamètre angulaire apparent de Jupiter}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\theta = \ang{0.0125}$, $G$ ; variable recherchée : $\theta'$
+    \item \textbf{Équations pertinentes :}
+    \[ G = \frac{\theta'}{\theta} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \theta' = G\,\theta \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta' = \Val{\v{fobj}/\v{foc}} \cdot \ang{0.0125} = \ang{\fpeval{round(0.0125*\v{fobj}/\v{foc},3)}} \]
+    \item \textbf{Réponse :} $\theta' = \mathbf{\ang{\fpeval{round(0.0125*\v{fobj}/\v{foc},3)}}}$, \ifthenelse{\lengthtest{\fpeval{0.0125*\v{fobj}/\v{foc}}pt > 0.52pt}}{plus grand}{plus petit} que la Lune vue à l'œil nu.
+\end{enumerate}

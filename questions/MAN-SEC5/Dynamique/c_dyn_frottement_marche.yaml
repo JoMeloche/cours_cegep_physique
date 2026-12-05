@@ -1,0 +1,17 @@
+title: 'Sens du frottement quand on marche'
+subtopic: Frottement
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 4
+figures: []
+tags: [frottement, troisième loi]
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'En marchant, le pied pousse le sol vers l''arrière ; le frottement statique empêche la chaussure de glisser vers l''arrière et agit donc vers l''avant. C''est cette force du sol qui nous fait avancer (sur la glace, sans frottement, on ne peut pas avancer).'
+choices:
+  - 'Vers l''arrière, car le frottement s''oppose toujours au mouvement de la personne'
+  - 'Vers le haut'
+  - 'Vers l''avant'
+  - 'Il n''y a aucune force de frottement quand on marche'

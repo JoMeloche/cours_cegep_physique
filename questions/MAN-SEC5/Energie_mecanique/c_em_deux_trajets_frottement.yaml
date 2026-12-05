@@ -1,0 +1,17 @@
+title: 'Vitesse au bas de deux trajets de longueurs différentes'
+subtopic: Énergie et frottement
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+tags: [énergie, frottement]
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Les deux traîneaux perdent la même énergie potentielle $mgh$. L''énergie dissipée par le frottement vaut $f\,d$ : elle est deux fois plus grande sur la piste B, deux fois plus longue. Il reste donc moins d''énergie cinétique au bas de la piste B.'
+choices:
+  - 'Le traîneau de la piste A arrive plus vite'
+  - 'Le traîneau de la piste B arrive plus vite, car il a eu plus de temps pour accélérer'
+  - 'Les deux arrivent à la même vitesse, car ils descendent de la même hauteur'
+  - 'On ne peut pas le savoir sans connaître leurs masses'

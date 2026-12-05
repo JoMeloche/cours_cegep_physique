@@ -1,0 +1,18 @@
+title: Centrifugeuse qui s'arrête après un nombre de tours donné
+subtopic: Cinématique de rotation
+type: developpement
+points: 20
+time_min: 13
+difficulty: 3
+figures: []
+variables:
+  w0: {type: integer, min: 3000, max: 12000, step: 500, unit: tr/min, si: 0.10471975512, label: Vitesse angulaire initiale}
+  n: {type: integer, min: 200, max: 1500, step: 50, unit: tr, si: 1, label: Nombre de tours avant l'arrêt}
+  r: {type: integer, min: 5, max: 15, step: 1, unit: cm, si: 0.01, label: Distance de l'échantillon à l'axe}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: -w0**2/(2*2*pi*n), unit: rad/s^2, label: Accélération angulaire}
+    b: {expr: 2*2*pi*n/w0, unit: s, label: Durée de l'arrêt}
+    c: {expr: w0*r, unit: m/s, label: Vitesse initiale de l'échantillon}

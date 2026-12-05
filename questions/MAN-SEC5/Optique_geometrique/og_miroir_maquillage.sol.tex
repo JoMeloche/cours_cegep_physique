@@ -1,0 +1,32 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Position de l'image}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $f = \qty{\v{f}}{cm}$ (miroir concave, $f > 0$), $d_o = \qty{\v{dob}}{cm}$ ; variable recherchée : $d_i$
+    \item \textbf{Équations pertinentes :} équation des miroirs : \[ \frac{1}{f} = \frac{1}{d_o} + \frac{1}{d_i} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ d_i = \frac{1}{\frac{1}{f} - \frac{1}{d_o}} \]
+    \item \textbf{Résolution numérique :}
+    \[ d_i = \frac{1}{\frac{1}{\qty{\v{f}}{cm}} - \frac{1}{\qty{\v{dob}}{cm}}} = \Res{1/(1/\v{f} - 1/\v{dob})}{cm} \]
+    \item \textbf{Réponse :} $d_i = $ \textbf{\Res{1/(1/\v{f} - 1/\v{dob})}{cm}} : la distance est négative, l'image est \textbf{virtuelle}, derrière le miroir (le visage est entre le foyer et le miroir).
+\end{enumerate}
+
+\subsubsection*{Question b) Grandissement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d_i = \Res{1/(1/\v{f} - 1/\v{dob})}{cm}$, $d_o = \qty{\v{dob}}{cm}$ ; variable recherchée : $G$
+    \item \textbf{Équations pertinentes :} \[ G = -\frac{d_i}{d_o} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ G = -\frac{\Val{1/(1/\v{f} - 1/\v{dob})}\,\unit{cm}}{\qty{\v{dob}}{cm}} = \Res{-(1/(1/\v{f} - 1/\v{dob}))/\v{dob}}{} \]
+    \item \textbf{Réponse :} $G = $ \textbf{\Res{-(1/(1/\v{f} - 1/\v{dob}))/\v{dob}}{}} : positif et plus grand que 1, l'image est \textbf{droite et agrandie}.
+\end{enumerate}
+
+\subsubsection*{Question c) Taille de l'image}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $G = \Val{-(1/(1/\v{f} - 1/\v{dob}))/\v{dob}}$, $h_o = \qty{\v{ho}}{cm}$ ; variable recherchée : $h_i$
+    \item \textbf{Équations pertinentes :} \[ G = \frac{h_i}{h_o} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ h_i = G\,h_o \]
+    \item \textbf{Résolution numérique :}
+    \[ h_i = \Val{-(1/(1/\v{f} - 1/\v{dob}))/\v{dob}} \cdot \qty{\v{ho}}{cm} = \Res{-\v{ho}*(1/(1/\v{f} - 1/\v{dob}))/\v{dob}}{cm} \]
+    \item \textbf{Réponse :} le grain de beauté paraît mesurer \textbf{\Res{-\v{ho}*(1/(1/\v{f} - 1/\v{dob}))/\v{dob}}{cm}}.
+\end{enumerate}

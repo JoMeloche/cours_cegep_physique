@@ -1,0 +1,35 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Position de l'image}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $f = \qty{\v{f}}{cm}$, $d_o = \qty{\v{do}}{cm}$ ; variable recherchée : $d_i$
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{1}{d_o} + \frac{1}{d_i} = \frac{1}{f} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ d_i = \left(\frac{1}{f} - \frac{1}{d_o}\right)^{-1} \]
+    \item \textbf{Résolution numérique :}
+    \[ d_i = \left(\frac{1}{\num{\v{f}}} - \frac{1}{\num{\v{do}}}\right)^{-1} = \Res{1/(1/\v{f} - 1/\v{do})}{cm} \]
+    \item \textbf{Réponse :} $d_i = \mathbf{\Res{1/(1/\v{f} - 1/\v{do})}{cm}}$ ; $d_i < 0$ : l'image est \textbf{virtuelle}, derrière le miroir.
+\end{enumerate}
+\subsubsection*{Question b) Grandissement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d_i$, $d_o$ ; variable recherchée : $m$
+    \item \textbf{Équations pertinentes :}
+    \[ m = -\frac{d_i}{d_o} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ m = -\frac{\Val{1/(1/\v{f} - 1/\v{do})}}{\num{\v{do}}} = \Val{\v{f}/(\v{f} - \v{do})} \]
+    \item \textbf{Réponse :} $m = \mathbf{\num[round-mode=figures,round-precision=3]{\fpeval{\v{f}/(\v{f} - \v{do})}}}$ : image virtuelle, \textbf{droite et agrandie}.
+\end{enumerate}
+\subsubsection*{Question c) Distance focale pour le grandissement souhaité}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d_o = \qty{\v{do}}{cm}$, $m = \num{\v{M}}$ ; variable recherchée : $f'$
+    \item \textbf{Équations pertinentes :}
+    \[ m = -\frac{d_i}{d_o} \qquad \frac{1}{d_o} + \frac{1}{d_i} = \frac{1}{f'} \]
+    \item \textbf{Isolation de la variable recherchée :} avec $d_i = -m\,d_o$ :
+    \[ \frac{1}{f'} = \frac{1}{d_o} - \frac{1}{m\,d_o} = \frac{m - 1}{m\,d_o} \quad\Rightarrow\quad f' = \frac{m\,d_o}{m - 1} \]
+    \item \textbf{Résolution numérique :}
+    \[ f' = \frac{\num{\v{M}} \cdot \num{\v{do}}}{\num{\v{M}} - 1} = \Res{\v{M}*\v{do}/(\v{M} - 1)}{cm} \]
+    \item \textbf{Réponse :} $f' = \mathbf{\Res{\v{M}*\v{do}/(\v{M} - 1)}{cm}}$ (rayon de courbure $R = 2f' = \Res{2*\v{M}*\v{do}/(\v{M} - 1)}{cm}$).
+\end{enumerate}

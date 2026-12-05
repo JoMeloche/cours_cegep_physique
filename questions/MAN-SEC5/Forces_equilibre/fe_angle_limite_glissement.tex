@@ -1,0 +1,20 @@
+Une boîte de \qty{\v{m}}{kg} est posée sur une planche. On soulève lentement une extrémité de la planche : la boîte commence à glisser lorsque la planche fait un angle de \qty{\v{thc}}{\degree} avec l'horizontale. Utilisez $g = \qty{9.81}{N/kg}$.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw (0,0) -- (6,0);
+    \draw (0,0) -- (\v{thc}:6);
+    \draw[thin] (1.2,0) arc (0:\v{thc}:1.2);
+    \path (0,0) ++({\v{thc}/2}:1.6) node {\small$\theta$};
+    \begin{scope}[rotate=\v{thc}]
+        \draw[fill=gray!25] (3,0) rectangle (4.1,0.7);
+    \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Montrez qu'à l'angle limite $\mu_s = \tan\theta$ et déterminez le coefficient de frottement statique entre la boîte et la planche.
+    \item On redescend la planche à \qty{\v{th}}{\degree}. Quelle est la force normale exercée sur la boîte ?
+    \item La boîte est immobile à \qty{\v{th}}{\degree}. Quelle est la force de frottement statique exercée sur elle ?
+    \item Quelle est la force de frottement statique maximale à cet angle ? Vérifiez que la boîte reste bien immobile.
+\end{enumerate}

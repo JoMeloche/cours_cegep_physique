@@ -1,0 +1,17 @@
+title: 'Pèse-personne dans un ascenseur qui ralentit en descendant'
+subtopic: Poids et poids apparent
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 4
+figures: []
+tags: [poids apparent]
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'L''ascenseur descend en ralentissant : son accélération est dirigée vers le haut. La force nette sur la personne doit donc être vers le haut, ce qui exige $N > mg$. Le pèse-personne indique plus que le poids.'
+choices:
+  - 'Moins que son poids, car l''ascenseur descend'
+  - 'Exactement son poids'
+  - 'Plus que son poids'
+  - 'Zéro'

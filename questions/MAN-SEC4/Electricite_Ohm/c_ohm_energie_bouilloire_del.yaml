@@ -1,0 +1,16 @@
+title: 'Bouilloire ou ampoule DEL'
+subtopic: 'Puissance, énergie et charge'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: '$E = P\,\Delta t$ : bouilloire $\qty{1.5}{kW} \times \qty{0.0833}{h} = \qty{0.125}{kWh}$ ; ampoule $\qty{0.010}{kW} \times \qty{10}{h} = \qty{0.10}{kWh}$. L''énergie dépend à la fois de la puissance et de la durée d''utilisation.'
+choices:
+  - 'La bouilloire, qui consomme environ \qty{0.125}{kWh} contre \qty{0.10}{kWh}'
+  - 'L''ampoule, parce qu''elle fonctionne beaucoup plus longtemps'
+  - 'Les deux consomment la même énergie'
+  - 'La bouilloire, qui consomme 150 fois plus d''énergie que l''ampoule'

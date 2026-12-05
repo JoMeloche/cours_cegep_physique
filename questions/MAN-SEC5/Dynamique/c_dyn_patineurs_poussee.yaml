@@ -1,0 +1,17 @@
+title: 'Deux patineurs qui se poussent'
+subtopic: Première et troisième lois
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+tags: [troisième loi]
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Selon la troisième loi, les deux forces de la paire action-réaction ont la même grandeur. Selon la deuxième loi, $a = F/m$ : la patineuse, moins massive, a la plus grande accélération.'
+choices:
+  - 'Le patineur exerce une plus grande force, car il est plus massif'
+  - 'La patineuse exerce une plus grande force, car elle s''éloigne plus vite'
+  - 'Les forces sont égales et les deux accélérations sont égales'
+  - 'Les forces sont égales, mais la patineuse a une plus grande accélération'

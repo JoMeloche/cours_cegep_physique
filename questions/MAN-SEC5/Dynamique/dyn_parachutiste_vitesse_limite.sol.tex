@@ -1,0 +1,43 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Résistance de l'air à vitesse constante}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $m = \qty{\v{m}}{kg}$, $g = \qty{9.81}{m/s^2}$, vitesse constante
+        \item Variable recherchée : $R_0$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} première loi : à vitesse constante, la force résultante est nulle : \[ R_0 - m g = 0 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ R_0 = m g \]
+    \item \textbf{Résolution numérique :}
+    \[ R_0 = \num{\v{m}} \cdot \num{9.81} = \Res{\v{m}*9.81}{N} \]
+    \item \textbf{Réponse :} la résistance de l'air vaut \textbf{\Res{\v{m}*9.81}{N}}, vers le haut : elle équilibre exactement le poids.
+\end{enumerate}
+
+\subsubsection*{Question b) Force résultante à l'ouverture}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $R = \qty{\v{R}}{N}$ (vers le haut), $mg = \Res{\v{m}*9.81}{N}$ (vers le bas)
+        \item Variable recherchée : $F_{\text{rés}}$ (N), positive vers le haut
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ F_{\text{rés}} = R - m g \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F_{\text{rés}} = \num{\v{R}} - \Val{\v{m}*9.81} = \Res{\v{R} - \v{m}*9.81}{N} \]
+    \item \textbf{Réponse :} la force résultante est de \textbf{\Res{\v{R} - \v{m}*9.81}{N}}, dirigée vers le haut.
+\end{enumerate}
+
+\subsubsection*{Question c) Accélération à l'ouverture}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F_{\text{rés}} = \Res{\v{R} - \v{m}*9.81}{N}$, $m = \qty{\v{m}}{kg}$
+        \item Variable recherchée : $a$ (m/s²)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} deuxième loi : \[ F_{\text{rés}} = m a \]
+    \item \textbf{Isolation de la variable recherchée :} \[ a = \frac{F_{\text{rés}}}{m} \]
+    \item \textbf{Résolution numérique :}
+    \[ a = \frac{\Val{\v{R} - \v{m}*9.81}}{\num{\v{m}}} = \Res{(\v{R} - \v{m}*9.81)/\v{m}}{m/s^2} \]
+    \item \textbf{Réponse :} l'accélération est de \textbf{\Res{(\v{R} - \v{m}*9.81)/\v{m}}{m/s^2}} vers le haut. Le parachutiste ne monte pas : il descend toujours, mais il ralentit, jusqu'à ce que la résistance de l'air redevienne égale au poids (nouvelle vitesse limite, plus petite).
+\end{enumerate}

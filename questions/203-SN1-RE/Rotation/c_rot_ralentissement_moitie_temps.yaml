@@ -1,0 +1,16 @@
+title: 'Tours effectués pendant la première moitié d''un ralentissement'
+subtopic: Cinématique de rotation
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 4
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: '$\theta_{\text{tot}} = \tfrac{1}{2}\omega_0 t$ ; pendant $t/2$ la vitesse moyenne est $\tfrac{3}{4}\omega_0$, donc $\theta = \tfrac{3}{8}\omega_0t$, soit les trois quarts.'
+choices:
+  - 'Le quart'
+  - 'La moitié'
+  - 'Les deux tiers'
+  - 'Les trois quarts'

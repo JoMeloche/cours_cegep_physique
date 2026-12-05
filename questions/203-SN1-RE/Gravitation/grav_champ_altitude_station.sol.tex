@@ -1,0 +1,52 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Champ à l'altitude $h$}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $G = \qty{6.67e-11}{N.m^2/kg^2}$, $M_T = \qty{5.97e24}{kg}$
+        \item $r = R_T + h = \num{6.37e6} + \num{\fpeval{\vsi{h}}} = \ResSci{6.37e6+\vsi{h}}{m}$
+        \item Variable recherchée : $g_h$ (N/kg)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ g = \frac{GM_T}{r^2} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ g_h = \frac{\num{6.67e-11}\cdot\num{5.97e24}}{(\ValSci{6.37e6+\vsi{h}})^2} = \Res{(6.67e-11*5.97e24/(6.37e6+\vsi{h})^2)}{N/kg} \]
+    \item \textbf{Réponse :} le champ à l'altitude de la station est de \textbf{\Res{(6.67e-11*5.97e24/(6.37e6+\vsi{h})^2)}{N/kg}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Force sur l'astronaute}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $m = \qty{\v{m}}{kg}$, $g_h = \Res{(6.67e-11*5.97e24/(6.37e6+\vsi{h})^2)}{N/kg}$
+        \item Variable recherchée : $F_g$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ F_g = m g_h \quad \left(= \frac{GM_Tm}{r^2}\right) \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F_g = \num{\v{m}} \cdot \Val{(6.67e-11*5.97e24/(6.37e6+\vsi{h})^2)} = \Res{\vsi{m}*(6.67e-11*5.97e24/(6.37e6+\vsi{h})^2)}{N} \]
+    \item \textbf{Réponse :} la Terre attire l'astronaute avec une force de \textbf{\Res{\vsi{m}*(6.67e-11*5.97e24/(6.37e6+\vsi{h})^2)}{N}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Pourcentage du champ en surface}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $g_h = \Res{(6.67e-11*5.97e24/(6.37e6+\vsi{h})^2)}{N/kg}$, $g_0 = GM_T/R_T^2 = \Res{6.67e-11*5.97e24/6.37e6^2}{N/kg}$
+        \item Variable recherchée : $g_h/g_0$ (\%)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{g_h}{g_0} = \frac{GM_T/(R_T+h)^2}{GM_T/R_T^2} = \left(\frac{R_T}{R_T+h}\right)^2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \frac{g_h}{g_0} = \left(\frac{\num{6.37e6}}{\ValSci{6.37e6+\vsi{h}}}\right)^2 \times 100\,\% = \Res{100*6.37e6^2/(6.37e6+\vsi{h})^2}{\percent} \]
+    \item \textbf{Réponse :} le champ vaut encore \textbf{\Res{100*6.37e6^2/(6.37e6+\vsi{h})^2}{\percent}} du champ en surface. L'astronaute flotte parce qu'elle et la station sont en chute libre ensemble autour de la Terre (même accélération $g_h$) : la station n'exerce aucune force normale sur elle.
+\end{enumerate}

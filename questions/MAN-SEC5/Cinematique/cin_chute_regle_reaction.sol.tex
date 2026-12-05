@@ -1,0 +1,43 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Temps de réaction}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $\Delta y = \qty{-\v{d}}{cm} = \qty{-\vsi{d}}{m}$ (vers le bas), $v_0 = \qty{0}{m/s}$, $a = -g = \qty{-9.81}{m/s^2}$
+        \item Variable recherchée : $t$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ \Delta y = v_0 t + \tfrac{1}{2} a t^2 \]
+    \item \textbf{Isolation de la variable recherchée :} avec $v_0 = 0$ : \[ t = \sqrt{\frac{2\,\Delta y}{a}} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \sqrt{\frac{2 \cdot (\num{-\vsi{d}})}{\num{-9.81}}} = \Res{sqrt(2*\vsi{d}/9.81)}{s} \]
+    \item \textbf{Réponse :} le temps de réaction de l'élève est de \textbf{\Res{sqrt(2*\vsi{d}/9.81)}{s}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Vitesse de la règle}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \qty{0}{m/s}$, $a = \qty{-9.81}{m/s^2}$, $\Delta y = \qty{-\vsi{d}}{m}$
+        \item Variable recherchée : $v$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v^2 = v_0^2 + 2 a \Delta y \]
+    \item \textbf{Isolation de la variable recherchée :} \[ |v| = \sqrt{2 g d} \]
+    \item \textbf{Résolution numérique :}
+    \[ |v| = \sqrt{2 \cdot \num{9.81} \cdot \num{\vsi{d}}} = \Res{sqrt(2*9.81*\vsi{d})}{m/s} \]
+    \item \textbf{Réponse :} la règle tombe à \textbf{\Res{sqrt(2*9.81*\vsi{d})}{m/s}} lorsqu'elle est attrapée.
+\end{enumerate}
+
+\subsubsection*{Question c) Distance de chute pour la deuxième élève}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $t = \qty{\v{t2}}{s}$, $v_0 = \qty{0}{m/s}$, $a = \qty{-9.81}{m/s^2}$
+        \item Variable recherchée : $d_2$ (cm)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ \Delta y = v_0 t + \tfrac{1}{2} a t^2 \]
+    \item \textbf{Isolation de la variable recherchée :} avec $v_0 = 0$ : \[ d_2 = |\Delta y| = \tfrac{1}{2} g t^2 \]
+    \item \textbf{Résolution numérique :}
+    \[ d_2 = \tfrac{1}{2} \cdot \num{9.81} \cdot (\num{\v{t2}})^2 = \Res{0.5*9.81*\v{t2}^2}{m} = \Res{100*0.5*9.81*\v{t2}^2}{cm} \]
+    \item \textbf{Réponse :} la règle glissera de \textbf{\Res{100*0.5*9.81*\v{t2}^2}{cm}} entre ses doigts.
+\end{enumerate}

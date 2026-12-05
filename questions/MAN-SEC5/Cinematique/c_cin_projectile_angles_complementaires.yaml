@@ -1,0 +1,17 @@
+title: 'Portée de deux tirs à 30° et à 60°'
+subtopic: Projectiles
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+tags: [projectile]
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Sur un sol horizontal et sans air, la portée est $\dfrac{v_0^2 \sin(2\theta)}{g}$. Comme $\sin(\ang{60}) = \sin(\ang{120})$, les tirs à \ang{30} et à \ang{60} ont la même portée ; le tir à \ang{60} monte plus haut et reste plus longtemps dans les airs.'
+choices:
+  - 'Celle lancée à \ang{60} va deux fois plus loin'
+  - 'Celle lancée à \ang{30} va plus loin, car sa vitesse horizontale est plus grande'
+  - 'Les deux balles retombent à la même distance'
+  - 'On ne peut pas le savoir sans connaître la masse des balles'

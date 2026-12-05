@@ -1,0 +1,16 @@
+title: "Constante de phase d'un bloc qui passe à l'équilibre"
+subtopic: Équation du mouvement
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: '$x(0) = A\sin\phi = 0$ donne $\phi = 0$ ou $\pi$ ; $v(0) = A\omega\cos\phi < 0$ impose $\cos\phi = -1$, donc $\phi = \pi$.'
+choices:
+  - '$\phi = 0$'
+  - '$\phi = \pi/2$'
+  - '$\phi = \pi$'
+  - '$\phi = -\pi/2$'

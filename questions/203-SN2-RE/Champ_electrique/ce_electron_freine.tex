@@ -1,0 +1,16 @@
+Un électron est lancé avec une vitesse de \qty{\v{v0}e6}{m/s} dans une région où règne un champ électrique uniforme de \qty{\v{E}}{N/C}. Sa vitesse initiale est orientée dans le \textbf{même sens} que le champ ($m_e = \qty{9.109e-31}{kg}$, $e = \qty{1.602e-19}{C}$). On néglige la gravité.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \foreach \y in {-0.6,0,0.6} \draw[thin,-{Stealth[length=2mm]}] (0,\y+0.3) -- (5,\y+0.3);
+    \node[right] at (5.1,0.3) {\small$\vec{E}$};
+    \fill (0.8,-0.6) circle (2pt) node[below] {\small$e^-$};
+    \draw[-{Stealth[length=3mm]}] (0.8,-0.6) -- node[below] {\small$\vec{v}_0$} (2.2,-0.6);
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Déterminez le module et l'orientation de l'accélération de l'électron.
+    \item Quelle distance l'électron parcourt-il avant de s'arrêter momentanément ?
+    \item Combien de temps après son lancement l'électron repasse-t-il par son point de départ ?
+\end{enumerate}

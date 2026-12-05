@@ -1,0 +1,16 @@
+title: 'Transformateur branché sur une pile'
+subtopic: Générateurs et transformateurs
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Un courant constant produit un flux constant dans le noyau : sans variation de flux, aucune f.é.m. n''est induite au secondaire.'
+choices:
+  - 'Une tension constante proportionnelle au rapport des nombres de spires'
+  - 'Une tension alternative'
+  - 'Aucune tension'
+  - 'La même tension, \qty{12}{V}'

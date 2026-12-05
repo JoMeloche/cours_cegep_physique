@@ -1,0 +1,16 @@
+title: 'Champ à l''extérieur d''un tore'
+subtopic: Théorème d'Ampère
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Un parcours d''Ampère circulaire extérieur au tore enlace soit aucun courant, soit $NI$ dans un sens et $NI$ dans l''autre : le courant net est nul et, par symétrie, le champ est nul.'
+choices:
+  - '$\mu_0 NI/(2\pi r)$, où $r$ est la distance au centre du tore'
+  - '$\mu_0 NI/L$, comme dans un solénoïde'
+  - '$\mu_0 I/(2\pi r)$, comme pour un fil'
+  - 'Il est nul'

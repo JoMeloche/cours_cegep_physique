@@ -1,0 +1,19 @@
+Pour sortir sa voiture d'un banc de neige, Samuel attache une corde bien tendue entre le pare-chocs et un arbre situé à \qty{\v{L}}{m}. Il pousse ensuite perpendiculairement sur le milieu de la corde avec une force de \qty{\v{F}}{N}, ce qui déplace le milieu de la corde de \qty{\v{y}}{m} sur le côté. Le milieu de la corde est alors en équilibre et on néglige la masse de la corde.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[fill=gray!30] (-1.4,-0.5) rectangle (0,0.5) node[midway] {\small auto};
+    \fill[brown!60] (7,0) circle (0.3);
+    \draw (0,0) -- (3.5,-0.8) -- (6.7,0);
+    \draw[-{Stealth[length=3mm]}] (3.5,0.6) -- node[right] {\small$\vec{F}$} (3.5,-0.75);
+    \draw[thin,dashed] (0,0) -- (6.7,0);
+    \draw[thin,|-|] (3.8,0) -- node[right] {\small\qty{\v{y}}{m}} (3.8,-0.8);
+    \draw[thin,|-|] (0,0.9) -- node[above] {\small\qty{\v{L}}{m}} (7,0.9);
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Quel angle chaque moitié de la corde fait-elle avec la ligne droite qui relie la voiture à l'arbre ?
+    \item Faites le diagramme des forces du milieu de la corde et déterminez la tension dans la corde.
+    \item Selon la troisième loi de Newton, quelle force la corde exerce-t-elle sur la voiture ? Donnez la composante de cette force dirigée vers l'arbre.
+\end{enumerate}

@@ -1,0 +1,38 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Accélération}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $E = \qty{\v{E}}{N/C}$, $e = \qty{1.602e-19}{C}$, $m_e = \qty{9.109e-31}{kg}$ ; variable recherchée : $a$
+    \item \textbf{Équations pertinentes :}
+    \[ \vec{F} = -e\vec{E} = m_e\vec{a} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ a = \frac{eE}{m_e} \]
+    \item \textbf{Résolution numérique :}
+    \[ a = \frac{\num{1.602e-19} \cdot \num{\v{E}}}{\num{9.109e-31}} = \ResSci{1.602e-19*\v{E}/9.109e-31}{m/s^2} \]
+    \item \textbf{Réponse :} $a = \mathbf{\ResSci{1.602e-19*\v{E}/9.109e-31}{m/s^2}}$, orientée dans le sens \textbf{opposé} au champ, donc opposée à la vitesse : l'électron ralentit.
+\end{enumerate}
+
+\subsubsection*{Question b) Distance avant l'arrêt}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_0 = \qty{\v{v0}e6}{m/s}$, $v = 0$, $a$ (décélération) ; variable recherchée : $d$
+    \item \textbf{Équations pertinentes :}
+    \[ v^2 = v_0^2 - 2ad \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ d = \frac{v_0^2}{2a} = \frac{m_e v_0^2}{2eE} \]
+    \item \textbf{Résolution numérique :}
+    \[ d = \frac{(\num{\v{v0}e6})^2}{2 \cdot \ResSci{1.602e-19*\v{E}/9.109e-31}{}} = \Res{9.109e-31*(\v{v0}*1e6)^2/(2*1.602e-19*\v{E})}{m} \]
+    \item \textbf{Réponse :} $d = \mathbf{\Res{100*9.109e-31*(\v{v0}*1e6)^2/(2*1.602e-19*\v{E})}{cm}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Temps de retour}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_0$, $a$ ; au retour, la vitesse vaut $-v_0$ ; variable recherchée : $t$
+    \item \textbf{Équations pertinentes :} le mouvement est uniformément accéléré :
+    \[ v = v_0 - at \]
+    \item \textbf{Isolation de la variable recherchée :} avec $v = -v_0$ :
+    \[ t = \frac{2v_0}{a} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{2 \cdot \num{\v{v0}e6}}{\ResSci{1.602e-19*\v{E}/9.109e-31}{}} = \ResSci{2*\v{v0}*1e6*9.109e-31/(1.602e-19*\v{E})}{s} \]
+    \item \textbf{Réponse :} $t = \mathbf{\ResSci{2*\v{v0}*1e6*9.109e-31/(1.602e-19*\v{E})}{s}}$.
+\end{enumerate}

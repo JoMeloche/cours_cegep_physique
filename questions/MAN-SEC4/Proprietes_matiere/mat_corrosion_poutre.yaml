@@ -1,0 +1,20 @@
+title: Corrosion d'une poutre d'acier
+subtopic: Propriétés mécaniques et matériaux
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  A: {type: decimal, min: 2.0, max: 20.0, step: 0.5, unit: m^2, label: Surface d'acier non protégée}
+  r: {type: integer, min: 20, max: 80, step: 5, unit: µm/an, label: Vitesse de corrosion}
+  N: {type: integer, min: 5, max: 30, step: 1, unit: ans, label: Durée}
+  e: {type: decimal, min: 2.0, max: 6.0, step: 0.5, unit: mm, label: Épaisseur tolérée de perte}
+constraints:
+  - e*1000/r > N
+solution:
+  mode: manual
+  parts:
+    a: {expr: "r*N/1000", unit: mm, label: Épaisseur perdue}
+    b: {expr: "7870*A*r*N*1e-6", unit: kg, label: Masse d'acier perdue}
+    c: {expr: "e*1000/r", unit: ans, label: Durée avant d'atteindre la perte tolérée}

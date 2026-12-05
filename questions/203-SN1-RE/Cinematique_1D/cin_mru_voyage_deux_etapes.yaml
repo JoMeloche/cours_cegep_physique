@@ -1,0 +1,24 @@
+title: Voyage en deux étapes avec une pause
+subtopic: MRU
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  d1: {type: integer, min: 60, max: 150, step: 5, unit: km, si: 1000, label: Distance de la première étape}
+  v1: {type: integer, min: 70, max: 100, step: 5, unit: km/h, si: 0.2777777778, label: Vitesse de la première étape}
+  tp: {type: integer, min: 10, max: 40, step: 5, unit: min, si: 60, label: Durée de la pause}
+  d2: {type: integer, min: 40, max: 120, step: 5, unit: km, si: 1000, label: Distance de la deuxième étape}
+  v2: {type: integer, min: 80, max: 110, step: 5, unit: km/h, si: 0.2777777778, label: Vitesse de la deuxième étape}
+  vc: {type: integer, min: 70, max: 95, step: 5, unit: km/h, si: 0.2777777778, label: Vitesse moyenne visée}
+constraints:
+  - (d1 + d2)/vc - d1/v1 - tp > 0
+  - (d1 + d2)/(d1/v1 + tp + d2/v2) < vc - 1
+  - d2/((d1 + d2)/vc - d1/v1 - tp) < 125/3.6
+solution:
+  mode: manual
+  parts:
+    a: {expr: d1/v1 + tp + d2/v2, unit: s, label: Durée totale}
+    b: {expr: (d1 + d2)/(d1/v1 + tp + d2/v2), unit: m/s, label: Vitesse moyenne}
+    c: {expr: d2/((d1 + d2)/vc - d1/v1 - tp), unit: m/s, label: Vitesse requise à la deuxième étape}

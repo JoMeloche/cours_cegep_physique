@@ -40,7 +40,6 @@ def exam_sort_key(v: int | str) -> tuple[int, int]:
 # one version, a short heading, no page break, no answer space, no points.
 MATERIALS: dict[str, tuple[str, str]] = {   # key -> (label, file prefix)
     "examen": ("Examen", "examen"),
-    "simulation": ("Simulation d'examen", "simulation"),   # a practice exam: the exam's layout, one version
     "devoir": ("Devoir", "devoir"),
     "exercices": ("Exercices supplémentaires", "exercices"),
 }
@@ -558,10 +557,6 @@ class Library:
             if sp.exists():
                 d = yaml.safe_load(sp.read_text(encoding="utf-8"))
                 return ExamDef.from_dict({**d, "course": course, "number": number, "material": material})
-        if material == "simulation":   # a practice exam follows the real exam's structure
-            ed = self.exam_def(course, number, date)
-            ed.material = material
-            return ed
         from .topic_status import suggested_topics
         topics, _ = suggested_topics(self, course, number, date)
         ed = self.default_structure(course, number, topics)

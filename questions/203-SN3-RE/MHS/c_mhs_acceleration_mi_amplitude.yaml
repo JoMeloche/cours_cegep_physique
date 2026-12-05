@@ -1,0 +1,16 @@
+title: "Accélération à la moitié de l'amplitude"
+subtopic: Équation du mouvement
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$a = -\omega^2 x$ est proportionnelle à la position et de signe opposé : à $x = +A/2$, $a = -\omega^2 A/2 = -a_{\max}/2$.'
+choices:
+  - '$+a_{\max}/2$'
+  - '$-a_{\max}/2$'
+  - '$-a_{\max}/4$'
+  - '$0$, car le bloc n''est pas à une position extrême'

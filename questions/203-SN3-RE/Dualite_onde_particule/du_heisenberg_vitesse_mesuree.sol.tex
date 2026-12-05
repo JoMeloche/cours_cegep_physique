@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Quantité de mouvement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m_e = \qty{9.109e-31}{kg}$, $v = \qty{\vsi{v}}{m/s}$ ; variable recherchée : $p$
+    \item \textbf{Équations pertinentes :}
+    \[ p = m v \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ p = \num{9.109e-31} \cdot \num{\vsi{v}} = \ResSci{9.109e-31*\vsi{v}}{kg.m/s} \]
+    \item \textbf{Réponse :} $p = \mathbf{\ResSci{9.109e-31*\vsi{v}}{kg.m/s}}$.
+\end{enumerate}
+\subsubsection*{Question b) Incertitude sur la quantité de mouvement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $p$, incertitude relative \qty{\v{pct}}{\percent} ; variable recherchée : $\Delta p$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta p = m\,\Delta v = \frac{\Delta v}{v}\,p \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta p = \num{\vsi{pct}} \cdot \ValSci{9.109e-31*\vsi{v}} = \ResSci{\vsi{pct}*9.109e-31*\vsi{v}}{kg.m/s} \]
+    \item \textbf{Réponse :} $\Delta p = \mathbf{\ResSci{\vsi{pct}*9.109e-31*\vsi{v}}{kg.m/s}}$.
+\end{enumerate}
+\subsubsection*{Question c) Incertitude sur la position}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta p$, $h = \qty{6.626e-34}{J.s}$ ; variable recherchée : $\Delta x_{\min}$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta x\,\Delta p \geq \frac{h}{4\pi} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \Delta x_{\min} = \frac{h}{4\pi\,\Delta p} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta x_{\min} = \frac{\num{6.626e-34}}{4\pi \cdot \ValSci{\vsi{pct}*9.109e-31*\vsi{v}}} = \ResSci{6.626e-34/(4*pi*\vsi{pct}*9.109e-31*\vsi{v})}{m} \]
+    \item \textbf{Réponse :} $\Delta x_{\min} = \mathbf{\ResSci{6.626e-34/(4*pi*\vsi{pct}*9.109e-31*\vsi{v})}{m}}$, soit environ \num[round-mode=figures,round-precision=2]{\fpeval{6.626e-34/(4*pi*\vsi{pct}*9.109e-31*\vsi{v})/1e-10}} fois la taille d'un atome : plus on connaît la vitesse avec précision, moins on peut localiser l'électron.
+\end{enumerate}

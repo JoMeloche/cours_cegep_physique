@@ -1,0 +1,38 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Durée dans la fibre myélinisée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d = \qty{\v{d}}{m}$, $v_1 = \qty{\v{v1}}{m/s}$ ; variable recherchée : $\Delta t_1$
+    \item \textbf{Équations pertinentes :}
+    \[ v = \frac{d}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ \Delta t_1 = \frac{d}{v_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta t_1 = \frac{\num{\v{d}}}{\num{\v{v1}}} = \Res{\v{d}/\v{v1}}{s} = \Res{1000*\v{d}/\v{v1}}{ms} \]
+    \item \textbf{Réponse :} le message arrive en \textbf{\Res{1000*\v{d}/\v{v1}}{ms}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Durée dans la fibre sans myéline}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d = \qty{\v{d}}{m}$, $v_2 = \qty{\v{v2}}{m/s}$ ; variable recherchée : $\Delta t_2$
+    \item \textbf{Équations pertinentes :}
+    \[ v = \frac{d}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ \Delta t_2 = \frac{d}{v_2} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta t_2 = \frac{\num{\v{d}}}{\num{\v{v2}}} = \Res{\v{d}/\v{v2}}{s} \]
+    \item \textbf{Réponse :} sans myéline, il faudrait \textbf{\Res{\v{d}/\v{v2}}{s}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Rapport des durées}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta t_1$ et $\Delta t_2$ ; variable recherchée : $\Delta t_2 / \Delta t_1$
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{\Delta t_2}{\Delta t_1} = \frac{d/v_2}{d/v_1} = \frac{v_1}{v_2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \frac{\Delta t_2}{\Delta t_1} = \frac{\num{\v{v1}}}{\num{\v{v2}}} = \Val{\v{v1}/\v{v2}} \]
+    \item \textbf{Réponse :} le trajet est environ \textbf{\Res{\v{v1}/\v{v2}}{}} fois plus long sans myéline. Un réflexe de retrait doit éloigner le pied de la source de douleur le plus vite possible pour limiter les blessures : la gaine de myéline accélère l'influx.
+\end{enumerate}

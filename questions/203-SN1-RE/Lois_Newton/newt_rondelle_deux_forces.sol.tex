@@ -1,0 +1,49 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Force résultante}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F_1 = \qty{\v{F1}}{N}$ à \ang{0}, $F_2 = \qty{\v{F2}}{N}$ à $\theta = \ang{\v{th}}$
+        \item Variable recherchée : $F_R$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ F_{Rx} = F_1 + F_2\cos\theta \qquad F_{Ry} = F_2\sin\theta \qquad F_R = \sqrt{F_{Rx}^2 + F_{Ry}^2} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    les équations sont déjà isolées.
+    \item \textbf{Résolution numérique :}
+    \[ F_{Rx} = \num{\v{F1}} + \num{\v{F2}}\cos\ang{\v{th}} = \Res{(\vsi{F1}+\vsi{F2}*cos(\v{th}*pi/180))}{N} \qquad F_{Ry} = \num{\v{F2}}\sin\ang{\v{th}} = \Res{(\vsi{F2}*sin(\v{th}*pi/180))}{N} \] \[ F_R = \sqrt{(\Val{(\vsi{F1}+\vsi{F2}*cos(\v{th}*pi/180))})^2 + (\Val{(\vsi{F2}*sin(\v{th}*pi/180))})^2} = \Res{sqrt((\vsi{F1}+\vsi{F2}*cos(\v{th}*pi/180))^2+(\vsi{F2}*sin(\v{th}*pi/180))^2)}{N} \]
+    \item \textbf{Réponse :} la force résultante a un module de \textbf{\Res{sqrt((\vsi{F1}+\vsi{F2}*cos(\v{th}*pi/180))^2+(\vsi{F2}*sin(\v{th}*pi/180))^2)}{N}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Accélération}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F_R = \Res{sqrt((\vsi{F1}+\vsi{F2}*cos(\v{th}*pi/180))^2+(\vsi{F2}*sin(\v{th}*pi/180))^2)}{N}$, $m = \qty{\v{m}}{kg}$
+        \item Variable recherchée : $a$ (m/s$^2$)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \sum \vec{F} = m\vec{a} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ a = \frac{F_R}{m} \]
+    \item \textbf{Résolution numérique :}
+    \[ a = \frac{\Val{sqrt((\vsi{F1}+\vsi{F2}*cos(\v{th}*pi/180))^2+(\vsi{F2}*sin(\v{th}*pi/180))^2)}}{\num{\v{m}}} = \Res{sqrt((\vsi{F1}+\vsi{F2}*cos(\v{th}*pi/180))^2+(\vsi{F2}*sin(\v{th}*pi/180))^2)/\vsi{m}}{m/s^2} \]
+    \item \textbf{Réponse :} l'accélération a un module de \textbf{\Res{sqrt((\vsi{F1}+\vsi{F2}*cos(\v{th}*pi/180))^2+(\vsi{F2}*sin(\v{th}*pi/180))^2)/\vsi{m}}{m/s^2}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Direction de l'accélération}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F_{Rx} = \Res{(\vsi{F1}+\vsi{F2}*cos(\v{th}*pi/180))}{N}$, $F_{Ry} = \Res{(\vsi{F2}*sin(\v{th}*pi/180))}{N}$ (positive)
+        \item Variable recherchée : $\phi$ (degrés)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \vec{a} \text{ a la direction de } \sum\vec{F} \qquad \cos\phi = \frac{F_{Rx}}{F_R} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \phi = \arccos\left(\frac{F_{Rx}}{F_R}\right) \quad \text{(}F_{Ry} > 0\text{, donc } 0 < \phi < \ang{180}\text{)} \]
+    \item \textbf{Résolution numérique :}
+    \[ \phi = \arccos\left(\frac{\Val{(\vsi{F1}+\vsi{F2}*cos(\v{th}*pi/180))}}{\Val{sqrt((\vsi{F1}+\vsi{F2}*cos(\v{th}*pi/180))^2+(\vsi{F2}*sin(\v{th}*pi/180))^2)}}\right) = \Res{acos((\vsi{F1}+\vsi{F2}*cos(\v{th}*pi/180))/sqrt((\vsi{F1}+\vsi{F2}*cos(\v{th}*pi/180))^2+(\vsi{F2}*sin(\v{th}*pi/180))^2))*180/pi}{\degree} \]
+    \item \textbf{Réponse :} l'accélération est orientée à \textbf{\Res{acos((\vsi{F1}+\vsi{F2}*cos(\v{th}*pi/180))/sqrt((\vsi{F1}+\vsi{F2}*cos(\v{th}*pi/180))^2+(\vsi{F2}*sin(\v{th}*pi/180))^2))*180/pi}{\degree}} de l'axe des $x$ positifs.
+\end{enumerate}

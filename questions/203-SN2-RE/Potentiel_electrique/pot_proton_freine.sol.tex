@@ -1,0 +1,38 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\def\POTpK{(0.5*1.673e-27*(\v{v0}*1e5)^2)}
+\subsubsection*{Question a) Énergie cinétique initiale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m_p = \qty{1.673e-27}{kg}$, $v_0 = \qty{\v{v0}e5}{m/s}$ ; variable recherchée : $K_0$
+    \item \textbf{Équations pertinentes :}
+    \[ K_0 = \frac{1}{2}m_pv_0^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ K_0 = \frac{1}{2} \cdot \num{1.673e-27} \cdot (\num{\v{v0}e5})^2 = \ResSci{\POTpK}{J} \]
+    \item \textbf{Réponse :} $K_0 = \mathbf{\ResSci{\POTpK}{J}}$ (soit \Res{\POTpK/1.602e-19}{eV}).
+\end{enumerate}
+
+\subsubsection*{Question b) Différence de potentiel franchie}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $K_0$, $q = e$, $K_f = 0$ ; variable recherchée : $\Delta V$
+    \item \textbf{Équations pertinentes :} conservation de l'énergie :
+    \[ \Delta K + q\Delta V = 0 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \Delta V = \frac{K_0}{e} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta V = \frac{\ResSci{\POTpK}{}}{\num{1.602e-19}} = \Res{\POTpK/1.602e-19}{V} \]
+    \item \textbf{Réponse :} le proton remonte $\Delta V = \mathbf{\Res{\POTpK/1.602e-19}{V}}$, moins que les \qty{\v{V}}{V} entre les plaques : il \textbf{n'atteint pas} la plaque positive.
+\end{enumerate}
+
+\subsubsection*{Question c) Distance d'arrêt}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta V$, $E = V/d = \Res{\v{V}/\vsi{d}}{V/m}$ ; variable recherchée : $x$
+    \item \textbf{Équations pertinentes :} champ uniforme :
+    \[ \Delta V = Ex \qquad E = \frac{V}{d} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ x = \frac{\Delta V}{E} = \frac{K_0\,d}{eV} \]
+    \item \textbf{Résolution numérique :}
+    \[ x = \frac{\Val{\POTpK/1.602e-19}}{\Val{\v{V}/\vsi{d}}} = \Res{\POTpK*\vsi{d}/(1.602e-19*\v{V})}{m} \]
+    \item \textbf{Réponse :} $x = \mathbf{\Res{100*\POTpK*\vsi{d}/(1.602e-19*\v{V})}{cm}}$ de la plaque négative.
+\end{enumerate}

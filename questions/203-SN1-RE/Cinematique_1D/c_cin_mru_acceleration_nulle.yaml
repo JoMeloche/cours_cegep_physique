@@ -1,0 +1,16 @@
+title: 'Accélération d''une voiture à vitesse constante'
+subtopic: MRU
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Dans un MRU, la vitesse (module et direction) ne change pas : $a = \Delta v / \Delta t = 0$.'
+choices:
+  - 'Elle vaut \qty{25}{m/s^2} vers l''avant'
+  - 'Elle est non nulle et dirigée vers l''avant, puisque la voiture avance'
+  - 'Elle est nulle'
+  - 'On ne peut pas la déterminer sans connaître la distance parcourue'

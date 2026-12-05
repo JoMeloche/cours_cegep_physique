@@ -1,0 +1,49 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Durée du vol}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_{0x} = \qty{\v{v0}}{m/s}$, $\Delta x = \qty{\v{d}}{m}$
+        \item Variable recherchée : $t$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta x = v_{0x} t \quad \text{(vitesse horizontale constante)} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ t = \frac{\Delta x}{v_{0x}} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{\num{\v{d}}}{\num{\v{v0}}} = \Res{(\vsi{d}/\vsi{v0})}{s} \]
+    \item \textbf{Réponse :} la fléchette atteint la cible après \textbf{\Res{(\vsi{d}/\vsi{v0})}{s}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Chute sous le centre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $t = \Res{(\vsi{d}/\vsi{v0})}{s}$, $v_{0y} = 0$, $a_y = -g$
+        \item Variable recherchée : $h$ (m)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta y = v_{0y} t - \tfrac{1}{2} g t^2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ h = |\Delta y| = \tfrac{1}{2} g t^2 \]
+    \item \textbf{Résolution numérique :}
+    \[ h = \tfrac{1}{2}\cdot\num{9.81}\cdot(\Val{(\vsi{d}/\vsi{v0})})^2 = \Res{(9.81*(\vsi{d}/\vsi{v0})^2/2)}{m} \]
+    \item \textbf{Réponse :} la fléchette se plante \textbf{\Res{(9.81*(\vsi{d}/\vsi{v0})^2/2)}{m}} (\Res{100*(9.81*(\vsi{d}/\vsi{v0})^2/2)}{cm}) sous le centre.
+\end{enumerate}
+
+\subsubsection*{Question c) Vitesse minimale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item Chute maximale permise : $r = \qty{\v{r}}{cm} = \qty{\fpeval{\vsi{r}}}{m}$, $\Delta x = \qty{\v{d}}{m}$
+        \item Variable recherchée : $v_{\min}$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ r = \tfrac{1}{2} g t^2 \qquad \Delta x = v_{\min} t \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ t = \sqrt{\frac{2r}{g}} \implies v_{\min} = \frac{\Delta x}{t} = \Delta x\sqrt{\frac{g}{2r}} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_{\min} = \num{\v{d}}\sqrt{\frac{\num{9.81}}{2\cdot\num{\fpeval{\vsi{r}}}}} = \Res{\vsi{d}*sqrt(9.81/(2*\vsi{r}))}{m/s} \]
+    \item \textbf{Réponse :} il faut lancer la fléchette à au moins \textbf{\Res{\vsi{d}*sqrt(9.81/(2*\vsi{r}))}{m/s}}.
+\end{enumerate}

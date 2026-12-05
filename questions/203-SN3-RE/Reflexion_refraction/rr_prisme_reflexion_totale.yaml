@@ -1,0 +1,18 @@
+title: Prisme à réflexion totale dans l'air et dans l'eau
+subtopic: Réflexion totale interne
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  n: {type: decimal, min: 1.36, max: 1.90, step: 0.02, unit: '', label: Indice du prisme}
+constraints:
+  - abs(n - 1.414) > 0.01
+  - abs(n - 1.881) > 0.01
+solution:
+  mode: manual
+  parts:
+    a: {expr: deg(asin(1/n)), unit: °, label: Angle critique dans l'air}
+    b: {expr: deg(asin(1.33/n)), unit: °, label: Angle critique dans l'eau}
+    c: {expr: 1.33/sin(rad(45)), unit: '', label: Indice minimal pour la réflexion totale dans l'eau}

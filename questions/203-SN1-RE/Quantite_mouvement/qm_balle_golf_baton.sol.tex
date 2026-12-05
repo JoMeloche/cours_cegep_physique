@@ -1,0 +1,49 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Impulsion}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $m = \qty{\v{m}}{g} = \qty{\fpeval{\vsi{m}}}{kg}$, $v_i = 0$, $v_f = \qty{\v{v}}{m/s}$
+        \item Variable recherchée : $J$ (kg$\cdot$m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ J = \Delta p = m v_f - m v_i \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ J = m v_f \]
+    \item \textbf{Résolution numérique :}
+    \[ J = \num{\fpeval{\vsi{m}}}\cdot\num{\v{v}} = \Res{\vsi{m}*\vsi{v}}{kg.m/s} \]
+    \item \textbf{Réponse :} la balle reçoit une impulsion de \textbf{\Res{\vsi{m}*\vsi{v}}{kg.m/s}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Force moyenne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $J = \Res{\vsi{m}*\vsi{v}}{kg.m/s}$, $\Delta t = \qty{\v{dt}}{ms} = \qty{\fpeval{\vsi{dt}}}{s}$
+        \item Variable recherchée : $F_{\text{moy}}$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ J = F_{\text{moy}}\,\Delta t \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ F_{\text{moy}} = \frac{J}{\Delta t} \]
+    \item \textbf{Résolution numérique :}
+    \[ F_{\text{moy}} = \frac{\Val{\vsi{m}*\vsi{v}}}{\num{\fpeval{\vsi{dt}}}} = \Res{\vsi{m}*\vsi{v}/\vsi{dt}}{N} \]
+    \item \textbf{Réponse :} la force moyenne est de \textbf{\Res{\vsi{m}*\vsi{v}/\vsi{dt}}{N}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Comparaison avec le poids}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F_{\text{moy}} = \Res{\vsi{m}*\vsi{v}/\vsi{dt}}{N}$, $mg = \Res{\vsi{m}*9.81}{N}$
+        \item Variable recherchée : $F_{\text{moy}}/mg$
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{F_{\text{moy}}}{mg} = \frac{m v / \Delta t}{mg} = \frac{v}{g\,\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \frac{F_{\text{moy}}}{mg} = \frac{\num{\v{v}}}{\num{9.81}\cdot\num{\fpeval{\vsi{dt}}}} = \Val{\vsi{v}/(9.81*\vsi{dt})} \]
+    \item \textbf{Réponse :} la force du bâton est environ \textbf{\num[round-mode=figures,round-precision=3]{\fpeval{\vsi{v}/(9.81*\vsi{dt})}}} fois plus grande que le poids : on peut négliger le poids pendant l'impact.
+\end{enumerate}

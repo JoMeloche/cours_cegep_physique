@@ -1,0 +1,17 @@
+title: 'Balance à plateaux et dynamomètre sur la Lune'
+subtopic: Poids et force élastique
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+tags: [poids, masse]
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Le dynamomètre mesure une force (le poids), qui est environ six fois plus petite sur la Lune. La balance à plateaux compare deux masses soumises à la même gravité : l''équilibre est atteint avec les mêmes masses étalons que sur Terre.'
+choices:
+  - 'Les deux indiquent environ six fois moins que sur la Terre'
+  - 'Les deux indiquent la même chose que sur la Terre'
+  - 'Le dynamomètre indique la même chose ; la balance, six fois moins'
+  - 'Le dynamomètre indique environ six fois moins ; la balance, la même chose'

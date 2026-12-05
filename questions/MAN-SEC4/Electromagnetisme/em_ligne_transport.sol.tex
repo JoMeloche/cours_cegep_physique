@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Courant dans la ligne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P = \qty{\v{P}}{MW} = \qty{\vsi{P}}{W}$, $U = \qty{\v{U}}{kV} = \qty{\vsi{U}}{V}$ ; variable recherchée : $I$
+    \item \textbf{Équations pertinentes :}
+    \[ P = UI \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ I = \frac{P}{U} \]
+    \item \textbf{Résolution numérique :}
+    \[ I = \frac{\num{\vsi{P}}}{\num{\vsi{U}}} = \Res{\vsi{P}/\vsi{U}}{A} \]
+    \item \textbf{Réponse :} le courant dans la ligne est de \textbf{\Res{\vsi{P}/\vsi{U}}{A}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Puissance perdue}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $R = \qty{\v{R}}{\ohm}$, $I = \Res{\vsi{P}/\vsi{U}}{A}$ ; variable recherchée : $P_{\text{perdue}}$
+    \item \textbf{Équations pertinentes :}
+    \[ P_{\text{perdue}} = R I^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ P_{\text{perdue}} = \num{\v{R}} \times \Val{\vsi{P}/\vsi{U}}^2 = \ResSci{\v{R}*(\vsi{P}/\vsi{U})^2}{W} = \Res{\v{R}*(\vsi{P}/\vsi{U})^2/1e6}{MW} \]
+    \item \textbf{Réponse :} la ligne perd \textbf{\Res{\v{R}*(\vsi{P}/\vsi{U})^2/1e6}{MW}} en chaleur.
+\end{enumerate}
+
+\subsubsection*{Question c) Pourcentage perdu}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P_{\text{perdue}} = \Res{\v{R}*(\vsi{P}/\vsi{U})^2/1e6}{MW}$, $P = \qty{\v{P}}{MW}$ ; variable recherchée : pourcentage
+    \item \textbf{Équations pertinentes :}
+    \[ \% = \frac{P_{\text{perdue}}}{P} \times 100 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \% = \frac{\Val{\v{R}*(\vsi{P}/\vsi{U})^2/1e6}}{\num{\v{P}}} \times 100 = \Res{100*\v{R}*(\vsi{P}/\vsi{U})^2/\vsi{P}}{\percent} \]
+    \item \textbf{Réponse :} seulement \textbf{\Res{100*\v{R}*(\vsi{P}/\vsi{U})^2/\vsi{P}}{\percent}} de la puissance est perdue. À \qty{240}{V}, le courant serait des milliers de fois plus grand et les pertes ($RI^2$) dépasseraient largement la puissance à transporter. On élève donc la tension à la centrale avec un transformateur élévateur, puis on l'abaisse près des maisons avec des transformateurs abaisseurs.
+\end{enumerate}

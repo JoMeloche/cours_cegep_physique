@@ -1,0 +1,16 @@
+title: Formation de la rouille sur un clou
+subtopic: Transformations chimiques
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  m: {type: decimal, min: 2.0, max: 12.0, step: 0.5, unit: g, label: Masse de fer oxydée}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "m/55.85", unit: mol, label: Quantité de fer}
+    b: {expr: "m/55.85/2*159.70", unit: g, label: Masse de rouille formée}
+    c: {expr: "m/55.85/2*159.70 - m", unit: g, label: Masse de dioxygène consommée}

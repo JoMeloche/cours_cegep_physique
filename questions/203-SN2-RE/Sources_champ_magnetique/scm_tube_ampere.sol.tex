@@ -1,0 +1,38 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Densité de courant}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I = \qty{\v{I}}{A}$, $a = \qty{\vsi{a}}{m}$, $b = \qty{\vsi{b}}{m}$ ; variable recherchée : $J$
+    \item \textbf{Équations pertinentes :}
+    \[ J = \frac{I}{A} \qquad A = \pi(b^2 - a^2) \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ J = \frac{I}{\pi(b^2 - a^2)} \]
+    \item \textbf{Résolution numérique :}
+    \[ J = \frac{\num{\v{I}}}{\pi\left((\num{\vsi{b}})^2 - (\num{\vsi{a}})^2\right)} = \ResSci{\v{I}/(pi*(\vsi{b}^2 - \vsi{a}^2))}{A/m^2} \]
+    \item \textbf{Réponse :} $J = \mathbf{\ResSci{\v{I}/(pi*(\vsi{b}^2 - \vsi{a}^2))}{A/m^2}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Champ dans le métal}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $J$, $r_1 = \qty{\vsi{r1}}{m}$ ($a < r_1 < b$) ; variable recherchée : $B(r_1)$
+    \item \textbf{Équations pertinentes :} théorème d'Ampère sur un cercle de rayon $r_1$ ; le courant enlacé traverse la couronne entre $a$ et $r_1$ :
+    \[ B(2\pi r_1) = \mu_0 I_{\text{enl}} \qquad I_{\text{enl}} = J\pi(r_1^2 - a^2) = I\frac{r_1^2 - a^2}{b^2 - a^2} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ B(r_1) = \frac{\mu_0 I}{2\pi r_1}\cdot\frac{r_1^2 - a^2}{b^2 - a^2} \]
+    \item \textbf{Résolution numérique :}
+    \[ B(r_1) = \frac{4\pi\times10^{-7} \cdot \num{\v{I}}}{2\pi \cdot \num{\vsi{r1}}}\cdot\frac{(\num{\vsi{r1}})^2 - (\num{\vsi{a}})^2}{(\num{\vsi{b}})^2 - (\num{\vsi{a}})^2} = \ResSci{2e-7*\v{I}*(\vsi{r1}^2 - \vsi{a}^2)/((\vsi{b}^2 - \vsi{a}^2)*\vsi{r1})}{T} \]
+    \item \textbf{Réponse :} $B(r_1) = \mathbf{\Res{1000*2e-7*\v{I}*(\vsi{r1}^2 - \vsi{a}^2)/((\vsi{b}^2 - \vsi{a}^2)*\vsi{r1})}{mT}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Champ à l'extérieur}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I$, $r_2 = \qty{\vsi{r2}}{m}$ ($r_2 > b$) ; variable recherchée : $B(r_2)$
+    \item \textbf{Équations pertinentes :} tout le courant est enlacé :
+    \[ B(2\pi r_2) = \mu_0 I \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ B(r_2) = \frac{\mu_0 I}{2\pi r_2} \]
+    \item \textbf{Résolution numérique :}
+    \[ B(r_2) = \frac{4\pi\times10^{-7} \cdot \num{\v{I}}}{2\pi \cdot \num{\vsi{r2}}} = \ResSci{2e-7*\v{I}/\vsi{r2}}{T} \]
+    \item \textbf{Réponse :} $B(r_2) = \mathbf{\Res{1000*2e-7*\v{I}/\vsi{r2}}{mT}}$ (comme si tout le courant circulait sur l'axe).
+\end{enumerate}

@@ -1,0 +1,16 @@
+title: 'Fraction de l''énergie de la pile emmagasinée'
+subtopic: Énergie emmagasinée
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Le condensateur emmagasine $\frac{1}{2}C\mathcal{E}^2$, soit la moitié de $C\mathcal{E}^2$ ; l''autre moitié est dissipée en chaleur dans la résistance, quelle que soit sa valeur.'
+choices:
+  - 'La totalité'
+  - 'La moitié'
+  - 'Le quart'
+  - 'Une fraction qui dépend de la valeur de la résistance'

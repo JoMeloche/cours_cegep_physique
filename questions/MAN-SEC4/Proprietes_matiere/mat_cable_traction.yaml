@@ -1,0 +1,18 @@
+title: Contrainte dans un câble d'acier
+subtopic: Propriétés mécaniques et matériaux
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  m: {type: integer, min: 300, max: 3000, step: 100, unit: kg, label: Masse suspendue}
+  D: {type: integer, min: 6, max: 16, step: 1, unit: mm, si: 0.001, label: Diamètre du câble}
+constraints:
+  - 20e6 < m*9.8/(pi*D**2/4) < 150e6
+solution:
+  mode: manual
+  parts:
+    a: {expr: "m*9.8", unit: N, label: Force dans le câble}
+    b: {expr: "m*9.8/(pi*D**2/4)/1e6", unit: MPa, label: Contrainte dans le câble}
+    c: {expr: "250/(m*9.8/(pi*D**2/4)/1e6)", unit: '', label: Coefficient de sécurité}

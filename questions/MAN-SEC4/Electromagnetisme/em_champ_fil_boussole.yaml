@@ -1,0 +1,16 @@
+title: Champ d'un fil et boussole
+subtopic: Magnétisme et électroaimants
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  I: {type: integer, min: 5, max: 40, step: 1, unit: A, label: Courant dans le fil}
+  r: {type: decimal, min: 1.0, max: 10.0, step: 0.5, unit: cm, si: 0.01, label: Distance au fil}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "1.257e-6*I/(2*pi*r)*1e6", unit: µT, label: Champ magnétique du fil}
+    b: {expr: "1.257e-6*I/(2*pi*50e-6)*100", unit: cm, label: Distance où le champ égale celui de la Terre}

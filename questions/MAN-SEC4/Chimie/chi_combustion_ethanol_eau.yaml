@@ -1,0 +1,20 @@
+title: Chauffer de l'eau avec un brûleur à éthanol
+subtopic: Transformations chimiques
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  dm: {type: decimal, min: 1.0, max: 4.0, step: 0.1, unit: g, label: Masse d'éthanol brûlée}
+  me: {type: integer, min: 150, max: 400, step: 10, unit: g, label: Masse d'eau}
+  Ti: {type: integer, min: 15, max: 22, step: 1, unit: \degreeCelsius, label: Température initiale}
+  Tf: {type: integer, min: 35, max: 70, step: 1, unit: \degreeCelsius, label: Température finale}
+constraints:
+  - 0.2 < me*4.19*(Tf - Ti)/(dm*29700) < 0.6
+solution:
+  mode: manual
+  parts:
+    a: {expr: "dm*29.7", unit: kJ, label: Énergie libérée par la combustion}
+    b: {expr: "me*4.19*(Tf - Ti)/1000", unit: kJ, label: Énergie absorbée par l'eau}
+    c: {expr: "100*me*4.19*(Tf - Ti)/1000/(dm*29.7)", unit: '%', label: Rendement du chauffage}

@@ -1,0 +1,17 @@
+title: 'Lequel de deux câbles inégaux est le plus tendu ?'
+subtopic: Équilibre et tensions
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 4
+figures: []
+tags: [équilibre, tension]
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Les composantes horizontales des deux tensions doivent s''annuler : $T_1\cos\theta_1 = T_2\cos\theta_2$. Le câble le plus incliné par rapport à l''horizontale a le plus petit cosinus ; sa tension doit donc être la plus grande. C''est aussi lui qui soutient la plus grande part du poids.'
+choices:
+  - 'Le câble à \ang{60}, le plus proche de la verticale'
+  - 'Le câble à \ang{30}, le plus proche de l''horizontale'
+  - 'Les deux câbles ont la même tension'
+  - 'Cela dépend de la masse de la lampe'

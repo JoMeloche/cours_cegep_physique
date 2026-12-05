@@ -1,0 +1,22 @@
+title: Nombre de spires d'un alternateur
+subtopic: Générateurs et transformateurs
+type: developpement
+points: 20
+time_min: 13
+difficulty: 3
+figures: []
+variables:
+  a:    {type: integer, min: 5, max: 20, step: 1, unit: cm, si: 0.01, label: Côté de la bobine carrée}
+  B:    {type: decimal, min: 0.10, max: 0.80, step: 0.05, unit: T, label: Champ magnétique}
+  f:    {type: choice, values: [50, 60], unit: Hz, label: Fréquence de rotation}
+  eps0: {type: integer, min: 50, max: 340, step: 10, unit: V, label: F.é.m. maximale voulue}
+  R:    {type: integer, min: 20, max: 200, step: 10, unit: \ohm, label: Résistance branchée}
+constraints:
+  - eps0/(B*a**2*2*pi*f) > 10
+  - eps0/(B*a**2*2*pi*f) < 3000
+solution:
+  mode: manual
+  parts:
+    a: {expr: "eps0/(B*a**2*2*pi*f)", unit: '', label: Nombre de spires}
+    b: {expr: "eps0/sqrt(2)", unit: V, label: F.é.m. efficace}
+    c: {expr: "eps0**2/(2*R)", unit: W, label: Puissance moyenne dans la résistance}

@@ -1,0 +1,16 @@
+title: "Hausse de 20 dB et amplitude de pression"
+subtopic: Amplitude et pression
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '\qty{20}{dB} de plus correspond à une intensité 100 fois plus grande ; comme $I \propto \Delta p_{\max}^2$, l''amplitude de pression est multipliée par $\sqrt{100} = 10$.'
+choices:
+  - '$2$'
+  - '$10$'
+  - '$20$'
+  - '$100$'

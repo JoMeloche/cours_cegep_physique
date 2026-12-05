@@ -1,0 +1,16 @@
+title: 'Sens de l''influx nerveux dans un neurone'
+subtopic: 'Systèmes nerveux et endocrinien'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Les dendrites captent le message, qui traverse le corps cellulaire puis voyage le long de l''axone jusqu''aux terminaisons, où il est transmis à la cellule suivante par la synapse.'
+choices:
+  - 'Axone, corps cellulaire, dendrites, terminaisons de l''axone'
+  - 'Corps cellulaire, dendrites, axone, terminaisons de l''axone'
+  - 'Dendrites, corps cellulaire, axone, terminaisons de l''axone'
+  - 'Terminaisons de l''axone, axone, corps cellulaire, dendrites'

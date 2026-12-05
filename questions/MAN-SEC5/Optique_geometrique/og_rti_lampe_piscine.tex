@@ -1,0 +1,20 @@
+Une petite lampe est placée au fond d'une piscine, à \qty{\v{h}}{m} sous la surface de l'eau ($n = \num{1.33}$). Vue d'en haut, la lumière ne sort de l'eau qu'à travers un disque lumineux centré au-dessus de la lampe ; ailleurs, la surface paraît sombre.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[gray!20] (-4,-2.4) rectangle (4,0);
+    \draw (-4,0) -- (4,0);
+    \fill (0,-2.2) circle (0.1);
+    \draw[thin,dashed] (0,-2.2) -- (0,0.6);
+    \draw (0,-2.2) -- (2.3,0); \draw (0,-2.2) -- (-2.3,0);
+    \draw[thin,|-|] (0.4,0.35) -- node[above] {\small $r$} (2.3,0.35);
+    \draw[thin,|-|] (-3.3,0) -- node[left] {\small\qty{\v{h}}{m}} (-3.3,-2.2);
+    \node[right] at (1.2,-1.6) {\small eau};
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Déterminez l'angle critique à la surface eau-air.
+    \item Expliquez pourquoi la lumière ne sort qu'à travers un disque, puis déterminez le rayon $r$ de ce disque.
+    \item Quelle est l'aire du disque lumineux ?
+\end{enumerate}

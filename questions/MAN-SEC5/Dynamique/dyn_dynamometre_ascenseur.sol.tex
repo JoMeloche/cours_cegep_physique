@@ -1,0 +1,43 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Poids réel}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $m = \qty{\v{m}}{kg}$, $g = \qty{9.81}{m/s^2}$, $a = 0$
+        \item Variable recherchée : $F_0$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} à l'équilibre, la force du dynamomètre compense le poids : \[ F_0 - m g = 0 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ F_0 = m g \]
+    \item \textbf{Résolution numérique :}
+    \[ F_0 = \num{\v{m}} \cdot \num{9.81} = \Res{\v{m}*9.81}{N} \]
+    \item \textbf{Réponse :} immobile, le dynamomètre indique \textbf{\Res{\v{m}*9.81}{N}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Accélération pendant le démarrage}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F = \qty{\v{F}}{N}$ (vers le haut), $mg = \Res{\v{m}*9.81}{N}$ (vers le bas), $m = \qty{\v{m}}{kg}$
+        \item Variable recherchée : $a$ (m/s²), positive vers le haut
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} deuxième loi, axe positif vers le haut : \[ F - m g = m a \]
+    \item \textbf{Isolation de la variable recherchée :} \[ a = \frac{F - m g}{m} \]
+    \item \textbf{Résolution numérique :}
+    \[ a = \frac{\num{\v{F}} - \Val{\v{m}*9.81}}{\num{\v{m}}} = \Res{\v{F}/\v{m} - 9.81}{m/s^2} \]
+    \item \textbf{Réponse :} $a = \mathbf{\Res{\v{F}/\v{m} - 9.81}{m/s^2}}$ : une valeur positive signifie une accélération vers le haut (lecture plus grande que le poids), une valeur négative, une accélération vers le bas (lecture plus petite que le poids).
+\end{enumerate}
+
+\subsubsection*{Question c) Sens du départ et vitesse atteinte}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \qty{0}{m/s}$, $|a| = \Res{abs(\v{F}/\v{m} - 9.81)}{m/s^2}$, $t = \qty{\v{t}}{s}$
+        \item Variable recherchée : $v$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} partant du repos, l'ascenseur se met en mouvement dans le sens de son accélération : \[ v = v_0 + a t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ |v| = 0 + \Val{abs(\v{F}/\v{m} - 9.81)} \cdot \num{\v{t}} = \Res{abs(\v{F}/\v{m} - 9.81)*\v{t}}{m/s} \]
+    \item \textbf{Réponse :} l'ascenseur démarre dans le sens de l'accélération trouvée en b) (vers le haut si le dynamomètre indique plus que \Res{\v{m}*9.81}{N}, vers le bas sinon) et atteint \textbf{\Res{abs(\v{F}/\v{m} - 9.81)*\v{t}}{m/s}}.
+\end{enumerate}

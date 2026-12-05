@@ -1,0 +1,21 @@
+Une tige métallique de \qty{\v{m}}{g} repose perpendiculairement sur deux rails horizontaux distants de \qty{\v{L}}{cm}. L'ensemble est plongé dans un champ magnétique uniforme vertical de \qty{\v{B}}{T}. Une source maintient dans la tige un courant constant de \qty{\v{I}}{A}. Le coefficient de frottement cinétique entre la tige et les rails vaut \v{mu}. On néglige les effets d'induction. La tige part du repos.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[very thick] (0,0) -- (5,0);
+    \draw[very thick] (0,1.6) -- (5,1.6);
+    \draw[line width=2pt] (1.5,-0.2) -- (1.5,1.8);
+    \draw (0,0) -- (0,0.55); \draw (0,1.05) -- (0,1.6);
+    \draw (-0.2,0.55) -- (0.2,0.55); \draw (-0.1,1.05) -- (0.1,1.05);
+    \node[left] at (-0.25,0.8) {\small source};
+    \foreach \x in {2.6,3.4,4.2} \foreach \y in {0.4,1.2} \draw[thin] (\x,\y) circle (0.12) (\x,\y) node {\tiny$\bullet$};
+    \node at (4.6,0.8) {\small$\vec{B}$};
+    \draw[thin,|-|] (5.4,0) -- node[right] {\small \qty{\v{L}}{cm}} (5.4,1.6);
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Déterminez le module de la force magnétique sur la tige.
+    \item Déterminez l'accélération de la tige.
+    \item Quelle est la vitesse de la tige après avoir parcouru \qty{\v{d}}{m} ?
+\end{enumerate}

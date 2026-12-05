@@ -1,0 +1,17 @@
+title: 'Énergies d''un skieur qui descend à vitesse constante'
+subtopic: Énergie et frottement
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+tags: [énergie, frottement]
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'La vitesse est constante, donc l''énergie cinétique ne change pas. Le skieur descend, donc son énergie potentielle diminue. L''énergie mécanique ($E_c + E_p$) diminue : elle est transformée en énergie thermique par le frottement et la résistance de l''air.'
+choices:
+  - '$E_c$ augmente, $E_p$ diminue et $E_m$ reste constante'
+  - '$E_c$ reste constante, $E_p$ diminue et $E_m$ reste constante'
+  - '$E_c$ reste constante, $E_p$ diminue et $E_m$ diminue'
+  - '$E_c$ diminue, $E_p$ diminue et $E_m$ diminue'

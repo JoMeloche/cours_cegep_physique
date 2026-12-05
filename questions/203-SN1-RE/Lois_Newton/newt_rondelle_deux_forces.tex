@@ -1,0 +1,19 @@
+Une rondelle de \qty{\v{m}}{kg} repose sur une patinoire horizontale sans frottement. Deux cordes horizontales la tirent : la première exerce une force de \qty{\v{F1}}{N} selon l'axe des $x$ positifs, la seconde une force de \qty{\v{F2}}{N} orientée à \ang{\v{th}} de l'axe des $x$ positifs (dans le sens antihoraire).
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[thin,-{Stealth[length=2mm]}] (-1.8,0) -- (2.8,0) node[right] {\small$x$};
+    \draw[thin,-{Stealth[length=2mm]}] (0,-0.6) -- (0,2.4) node[above] {\small$y$};
+    \fill[gray!60] (0,0) circle (0.25);
+    \draw[-{Stealth[length=3mm]},very thick] (0.25,0) -- (2.2,0) node[below] {\small$\vec{F}_1$};
+    \draw[-{Stealth[length=3mm]},very thick] (0,0) -- ({\v{th}}:2) node[above] {\small$\vec{F}_2$};
+    \draw[thin] (0.7,0) arc[start angle=0,end angle={\v{th}},radius=0.7];
+    \node at ({\v{th}/2}:1.05) {\small\ang{\v{th}}};
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Quel est le module de la force résultante sur la rondelle ?
+    \item Quel est le module de son accélération ?
+    \item Quel angle l'accélération fait-elle avec l'axe des $x$ positifs ?
+\end{enumerate}

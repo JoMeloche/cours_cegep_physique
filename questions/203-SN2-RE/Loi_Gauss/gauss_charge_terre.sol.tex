@@ -1,0 +1,49 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\def\GTa{(-\v{E}*4*pi*6.37e6^2)}
+\subsubsection*{Question a) Flux au ras du sol}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $E = \qty{\v{E}}{N/C}$ vers le bas (vers l'intérieur), $R_T = \qty{6.37e6}{m}$ ; variable recherchée : $\Phi_E$
+    \item \textbf{Équations pertinentes :} le champ est uniforme sur la sphère et opposé à la normale extérieure :
+    \[ \Phi_E = \oint \vec{E}\cdot d\vec{A} = -E \cdot 4\pi R_T^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Phi_E = -\num{\v{E}} \cdot 4\pi \cdot (\num{6.37e6})^2 = \ResSci{\GTa}{N.m^2/C} \]
+    \item \textbf{Réponse :} $\Phi_E = \mathbf{\ResSci{\GTa}{N.m^2/C}}$ (flux entrant).
+\end{enumerate}
+
+\subsubsection*{Question b) Charge de la Terre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Phi_E$, $\varepsilon_0$ ; variable recherchée : $Q_T$
+    \item \textbf{Équations pertinentes :} loi de Gauss :
+    \[ \Phi_E = \frac{Q_{\text{int}}}{\varepsilon_0} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ Q_T = \varepsilon_0\Phi_E \]
+    \item \textbf{Résolution numérique :}
+    \[ Q_T = \num{8.85e-12} \cdot \ResSci{\GTa}{} = \ResSci{8.85e-12*\GTa}{C} \]
+    \item \textbf{Réponse :} $Q_T = \mathbf{\ResSci{8.85e-12*\GTa}{C}}$ : la Terre est chargée négativement.
+\end{enumerate}
+
+\subsubsection*{Question c) Densité surfacique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $Q_T$, $A = 4\pi R_T^2$ ; variable recherchée : $\sigma$
+    \item \textbf{Équations pertinentes :}
+    \[ \sigma = \frac{Q_T}{4\pi R_T^2} \]
+    \item \textbf{Isolation de la variable recherchée :} en remplaçant $Q_T$ : $\sigma = -\varepsilon_0 E$.
+    \item \textbf{Résolution numérique :}
+    \[ \sigma = -\num{8.85e-12} \cdot \num{\v{E}} = \ResSci{-8.85e-12*\v{E}}{C/m^2} \]
+    \item \textbf{Réponse :} $\sigma = \mathbf{\ResSci{-8.85e-12*\v{E}}{C/m^2}}$.
+\end{enumerate}
+
+\subsubsection*{Question d) Charge de la couche d'air}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $E_2 = \qty{\v{E2}}{N/C}$ à $r_2 = R_T + h = \qty{\fpeval{6.37e6 + \v{h}}}{m}$ ; variable recherchée : $Q_{\text{air}}$
+    \item \textbf{Équations pertinentes :} loi de Gauss pour une sphère de rayon $r_2$, qui enferme la Terre et la couche d'air :
+    \[ -E_2 \cdot 4\pi r_2^2 = \frac{Q_T + Q_{\text{air}}}{\varepsilon_0} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ Q_{\text{air}} = -4\pi\varepsilon_0 E_2 r_2^2 - Q_T = 4\pi\varepsilon_0\left(ER_T^2 - E_2r_2^2\right) \]
+    \item \textbf{Résolution numérique :}
+    \[ Q_{\text{air}} = 4\pi \cdot \num{8.85e-12}\left(\num{\v{E}} \cdot (\num{6.37e6})^2 - \num{\v{E2}} \cdot (\num{\fpeval{6.37e6 + \v{h}}})^2\right) = \ResSci{4*pi*8.85e-12*(\v{E}*6.37e6^2 - \v{E2}*(6.37e6 + \v{h})^2)}{C} \]
+    \item \textbf{Réponse :} $Q_{\text{air}} = \mathbf{\ResSci{4*pi*8.85e-12*(\v{E}*6.37e6^2 - \v{E2}*(6.37e6 + \v{h})^2)}{C}}$ : l'air contient une charge positive.
+\end{enumerate}

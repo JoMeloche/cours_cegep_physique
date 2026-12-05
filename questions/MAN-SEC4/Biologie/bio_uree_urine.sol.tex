@@ -1,0 +1,38 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Masse d'urée éliminée par jour}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $C_u = \qty{\v{Cu}}{g/L}$, $V_u = \qty{\v{Vu}}{L}$ ; variable recherchée : $m$
+    \item \textbf{Équations pertinentes :}
+    \[ C = \frac{m}{V} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ m = C_u \times V_u \]
+    \item \textbf{Résolution numérique :}
+    \[ m = \num{\v{Cu}} \times \num{\v{Vu}} = \Res{\v{Cu}*\v{Vu}}{g} \]
+    \item \textbf{Réponse :} les reins éliminent \textbf{\Res{\v{Cu}*\v{Vu}}{g}} d'urée par jour.
+\end{enumerate}
+
+\subsubsection*{Question b) Facteur de concentration}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $C_u = \qty{\v{Cu}}{g/L}$, $C_p = \qty{\v{Cp}}{g/L}$ ; variable recherchée : facteur $f$
+    \item \textbf{Équations pertinentes :}
+    \[ f = \frac{C_u}{C_p} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ f = \frac{\num{\v{Cu}}}{\num{\v{Cp}}} = \Val{\v{Cu}/\v{Cp}} \]
+    \item \textbf{Réponse :} l'urée est environ \textbf{\Res{\v{Cu}/\v{Cp}}{}} fois plus concentrée dans l'urine. Le filtrat a la même concentration d'urée que le plasma, mais la \textbf{réabsorption} de la majeure partie de l'eau dans le tubule concentre l'urée, qui est peu réabsorbée.
+\end{enumerate}
+
+\subsubsection*{Question c) Volume de plasma épuré}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \Res{\v{Cu}*\v{Vu}}{g}$, $C_p = \qty{\v{Cp}}{g/L}$ ; variable recherchée : $V_p$
+    \item \textbf{Équations pertinentes :}
+    \[ C_p = \frac{m}{V_p} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ V_p = \frac{m}{C_p} \]
+    \item \textbf{Résolution numérique :}
+    \[ V_p = \frac{\Val{\v{Cu}*\v{Vu}}}{\num{\v{Cp}}} = \Res{\v{Cu}*\v{Vu}/\v{Cp}}{L} \]
+    \item \textbf{Réponse :} cette urée était contenue dans \textbf{\Res{\v{Cu}*\v{Vu}/\v{Cp}}{L}} de plasma : les reins « nettoient » chaque jour un volume de plasma bien plus grand que le volume total de sang du corps (environ \qty{5}{L}), car le sang passe dans les reins de nombreuses fois.
+\end{enumerate}

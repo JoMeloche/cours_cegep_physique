@@ -1,0 +1,36 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Essence consommée par année}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} consommation \qty{\v{c}}{L} par \qty{100}{km}, $D = \qty{\v{D}}{km}$ ; variable recherchée : $V$
+    \item \textbf{Équations pertinentes :}
+    \[ V = \text{consommation} \times \frac{D}{\qty{100}{km}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ V = \num{\v{c}} \times \frac{\num{\v{D}}}{100} = \Res{\v{c}*\v{D}/100}{L} \]
+    \item \textbf{Réponse :} l'automobile consomme \textbf{\Res{\v{c}*\v{D}/100}{L}} d'essence par année.
+\end{enumerate}
+
+\subsubsection*{Question b) Masse de CO2 émise par année}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $V = \Res{\v{c}*\v{D}/100}{L}$, \qty{2.3}{kg} de CO$_2$ par litre ; variable recherchée : $m$
+    \item \textbf{Équations pertinentes :}
+    \[ m = V \times \qty{2.3}{kg/L} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ m = \Val{\v{c}*\v{D}/100} \times \num{2.3} = \Res{2.3*\v{c}*\v{D}/100}{kg} = \Res{2.3*\v{c}*\v{D}/100/1000}{t} \]
+    \item \textbf{Réponse :} l'automobile rejette \textbf{\Res{2.3*\v{c}*\v{D}/100/1000}{t}} de CO$_2$ par année.
+\end{enumerate}
+
+\subsubsection*{Question c) Nombre d'arbres nécessaires}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \Res{2.3*\v{c}*\v{D}/100}{kg}$, \qty{25}{kg} par arbre par année ; variable recherchée : $n$
+    \item \textbf{Équations pertinentes :}
+    \[ n = \frac{m}{\qty{25}{kg}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ n = \frac{\Val{2.3*\v{c}*\v{D}/100}}{25} = \Val{2.3*\v{c}*\v{D}/100/25} \]
+    \item \textbf{Réponse :} il faudrait environ \textbf{\Res{2.3*\v{c}*\v{D}/100/25}{} arbres}. Le CO$_2$ est un gaz à effet de serre : il absorbe une partie du rayonnement infrarouge émis par la surface terrestre et le renvoie vers le sol. Plus il y en a, plus la chaleur est retenue dans l'atmosphère, ce qui augmente la température moyenne de la Terre.
+\end{enumerate}

@@ -1,0 +1,32 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Distance de l'épicentre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_P = \qty{\v{vP}}{km/s}$, $v_S = \qty{\v{vS}}{km/s}$, $\Delta t = t_S - t_P = \qty{\v{dt}}{s}$ ; variable recherchée : $d$
+    \item \textbf{Équations pertinentes :} chaque onde parcourt la même distance à vitesse constante : \[ t_P = \frac{d}{v_P} \qquad t_S = \frac{d}{v_S} \qquad \Delta t = t_S - t_P \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \Delta t = d\left(\frac{1}{v_S} - \frac{1}{v_P}\right) \quad\Rightarrow\quad d = \frac{\Delta t}{\frac{1}{v_S} - \frac{1}{v_P}} \]
+    \item \textbf{Résolution numérique :}
+    \[ d = \frac{\qty{\v{dt}}{s}}{\frac{1}{\qty{\v{vS}}{km/s}} - \frac{1}{\qty{\v{vP}}{km/s}}} = \Res{\v{dt}/(1/\v{vS} - 1/\v{vP})}{km} \]
+    \item \textbf{Réponse :} l'épicentre est à \textbf{\Res{\v{dt}/(1/\v{vS} - 1/\v{vP})}{km}} de la station.
+\end{enumerate}
+
+\subsubsection*{Question b) Durée du trajet des ondes P}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d = \Res{\v{dt}/(1/\v{vS} - 1/\v{vP})}{km}$, $v_P = \qty{\v{vP}}{km/s}$ ; variable recherchée : $t_P$
+    \item \textbf{Équations pertinentes :} \[ v_P = \frac{d}{t_P} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ t_P = \frac{d}{v_P} \]
+    \item \textbf{Résolution numérique :}
+    \[ t_P = \frac{\Val{\v{dt}/(1/\v{vS} - 1/\v{vP})}\,\unit{km}}{\qty{\v{vP}}{km/s}} = \Res{\v{dt}/(1/\v{vS} - 1/\v{vP})/\v{vP}}{s} \]
+    \item \textbf{Réponse :} les ondes P ont voyagé pendant \textbf{\Res{\v{dt}/(1/\v{vS} - 1/\v{vP})/\v{vP}}{s}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Longueur d'onde des ondes S}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v_S = \qty{\v{vS}}{km/s} = \qty{\vsi{vS}}{m/s}$, $f = \qty{\v{f}}{Hz}$ ; variable recherchée : $\lambda$
+    \item \textbf{Équations pertinentes :} \[ v = \lambda f \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \lambda = \frac{v_S}{f} \]
+    \item \textbf{Résolution numérique :}
+    \[ \lambda = \frac{\qty{\vsi{vS}}{m/s}}{\qty{\v{f}}{Hz}} = \Res{\vsi{vS}/\v{f}}{m} \]
+    \item \textbf{Réponse :} $\lambda = $ \textbf{\Res{\vsi{vS}/\v{f}}{m}}.
+\end{enumerate}

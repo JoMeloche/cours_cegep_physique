@@ -1,0 +1,57 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Force sur B et accélération de A}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F_{B \to A} = \qty{\v{F}}{N}$, $m_A = \qty{\v{m1}}{kg}$
+        \item Variable recherchée : $F_{A \to B}$ (N) et $a_A$ (m/s²)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} troisième loi : \[ F_{A \to B} = -F_{B \to A} \] deuxième loi : \[ F = m a \]
+    \item \textbf{Isolation de la variable recherchée :} \[ a_A = \frac{F}{m_A} \]
+    \item \textbf{Résolution numérique :}
+    \[ |F_{A \to B}| = \qty{\v{F}}{N} \qquad a_A = \frac{\num{\v{F}}}{\num{\v{m1}}} = \Res{\v{F}/\v{m1}}{m/s^2} \]
+    \item \textbf{Réponse :} le ressort pousse B avec la même force, \qty{\v{F}}{N}, en sens opposé (troisième loi) ; le chariot A accélère à \textbf{\Res{\v{F}/\v{m1}}{m/s^2}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Accélération du chariot B}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F = \qty{\v{F}}{N}$, $m_B = \qty{\v{m2}}{kg}$
+        \item Variable recherchée : $a_B$ (m/s²)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ F = m_B a_B \]
+    \item \textbf{Isolation de la variable recherchée :} \[ a_B = \frac{F}{m_B} \]
+    \item \textbf{Résolution numérique :}
+    \[ a_B = \frac{\num{\v{F}}}{\num{\v{m2}}} = \Res{\v{F}/\v{m2}}{m/s^2} \]
+    \item \textbf{Réponse :} le chariot B accélère à \textbf{\Res{\v{F}/\v{m2}}{m/s^2}}, en sens opposé à A.
+\end{enumerate}
+
+\subsubsection*{Question c) Vitesse du chariot A}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \qty{0}{m/s}$, $a_A = \Res{\v{F}/\v{m1}}{m/s^2}$, $t = \qty{\v{t}}{s}$
+        \item Variable recherchée : $v_A$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v = v_0 + a t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v_A = 0 + \Val{\v{F}/\v{m1}} \cdot \num{\v{t}} = \Res{\v{F}/\v{m1}*\v{t}}{m/s} \]
+    \item \textbf{Réponse :} le chariot A s'éloigne à \textbf{\Res{\v{F}/\v{m1}*\v{t}}{m/s}}.
+\end{enumerate}
+
+\subsubsection*{Question d) Vitesse du chariot B}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \qty{0}{m/s}$, $a_B = \Res{\v{F}/\v{m2}}{m/s^2}$, $t = \qty{\v{t}}{s}$
+        \item Variable recherchée : $v_B$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v = v_0 + a t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v_B = 0 + \Val{\v{F}/\v{m2}} \cdot \num{\v{t}} = \Res{\v{F}/\v{m2}*\v{t}}{m/s} \]
+    \item \textbf{Réponse :} le chariot B s'éloigne à \textbf{\Res{\v{F}/\v{m2}*\v{t}}{m/s}} dans l'autre sens. Les forces sont égales, donc le chariot le moins massif s'éloigne le plus vite.
+\end{enumerate}

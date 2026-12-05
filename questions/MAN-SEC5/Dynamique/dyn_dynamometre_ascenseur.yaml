@@ -1,0 +1,21 @@
+title: Masse suspendue à un dynamomètre dans un ascenseur
+subtopic: Poids et poids apparent
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+tags: [poids apparent, deuxième loi]
+variables:
+  m: {type: decimal, min: 2.0, max: 5.0, step: 0.5, unit: kg, label: Masse suspendue}
+  F: {type: integer, min: 15, max: 60, step: 1, unit: N, label: Lecture du dynamomètre}
+  t: {type: decimal, min: 1.5, max: 3.0, step: 0.5, unit: s, label: Durée de l'accélération}
+constraints:
+  - 'abs(F/m - g) > 0.6'
+  - 'abs(F/m - g) < 3'
+solution:
+  mode: manual
+  parts:
+    a: {expr: "m*g", unit: N, label: Poids réel}
+    b: {expr: "F/m - g", unit: m/s^2, label: Accélération (positive vers le haut)}
+    c: {expr: "abs(F/m - g)*t", unit: m/s, label: Vitesse atteinte}

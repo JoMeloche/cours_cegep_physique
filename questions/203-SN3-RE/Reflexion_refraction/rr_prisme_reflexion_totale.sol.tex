@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Prisme dans l'air}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n_1 = \num{\v{n}}$, $n_2 = \num{1.00}$, $\theta_1 = \ang{45}$ ; variable recherchée : $\theta_c$
+    \item \textbf{Équations pertinentes :}
+    \[ n_1\sin\theta_c = n_2\sin\ang{90} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \theta_c = \arcsin\frac{n_2}{n_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta_c = \arcsin\frac{1}{\num{\v{n}}} = \ang{\fpeval{round(asind(1/\v{n}),1)}} \]
+    \item \textbf{Réponse :} $\theta_c = \mathbf{\ang{\fpeval{round(asind(1/\v{n}),1)}}}$. \ifthenelse{\lengthtest{\fpeval{45 - asind(1/\v{n})}pt > 0pt}}{Comme $\ang{45} > \theta_c$, il y a \textbf{réflexion totale} : le rayon est dévié de \ang{90}.}{Comme $\ang{45} < \theta_c$, il n'y a pas de réflexion totale : le rayon sort dans l'air avec $\theta_2 = \arcsin(\num{\v{n}}\sin\ang{45}) = \mathbf{\ang{\fpeval{round(asind(min(1,\v{n}*sind(45))),1)}}}$.}
+\end{enumerate}
+\subsubsection*{Question b) Prisme dans l'eau}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n_1 = \num{\v{n}}$, $n_2 = \num{1.33}$ ; variable recherchée : $\theta_c'$
+    \item \textbf{Équations pertinentes :}
+    \[ \theta_c' = \arcsin\frac{n_2}{n_1} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \theta_c' = \arcsin\frac{\num{1.33}}{\num{\v{n}}} = \ang{\fpeval{round(asind(1.33/\v{n}),1)}} \]
+    \item \textbf{Réponse :} $\theta_c' = \mathbf{\ang{\fpeval{round(asind(1.33/\v{n}),1)}}}$. \ifthenelse{\lengthtest{\fpeval{45 - asind(1.33/\v{n})}pt > 0pt}}{Comme $\ang{45} > \theta_c'$, il y a encore \textbf{réflexion totale}.}{Comme $\ang{45} < \theta_c'$, il n'y a \textbf{plus de réflexion totale} : le rayon sort dans l'eau avec $\theta_2 = \arcsin(\num{\v{n}}\sin\ang{45}/\num{1.33}) = \mathbf{\ang{\fpeval{round(asind(min(1,\v{n}*sind(45)/1.33)),1)}}}$.}
+\end{enumerate}
+\subsubsection*{Question c) Indice minimal dans l'eau}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n_2 = \num{1.33}$, $\theta_1 = \ang{45}$ ; variable recherchée : $n_{\min}$
+    \item \textbf{Équations pertinentes :} il faut $\theta_c \leq \ang{45}$, soit à la limite
+    \[ n_{\min}\sin\ang{45} = n_2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ n_{\min} = \frac{n_2}{\sin\ang{45}} \]
+    \item \textbf{Résolution numérique :}
+    \[ n_{\min} = \frac{\num{1.33}}{\sin\ang{45}} = \Res{1.33/sind(45)}{} \]
+    \item \textbf{Réponse :} $n_{\min} = \mathbf{\Res{1.33/sind(45)}{}}$ ; \ifthenelse{\lengthtest{\fpeval{\v{n} - 1.33/sind(45)}pt > 0pt}}{le prisme étudié ($n = \num{\v{n}}$) satisfait cette condition.}{le prisme étudié ($n = \num{\v{n}}$) ne satisfait pas cette condition.}
+\end{enumerate}

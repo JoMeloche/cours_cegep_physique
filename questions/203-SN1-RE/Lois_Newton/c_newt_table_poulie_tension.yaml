@@ -1,0 +1,16 @@
+title: 'Tension dans la corde d''un bloc suspendu'
+subtopic: Systèmes de plusieurs blocs
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Le bloc suspendu accélère vers le bas : $mg - T = ma > 0$, donc $T < mg$.'
+choices:
+  - '$T = mg$'
+  - '$T > mg$'
+  - '$T < mg$'
+  - '$T = 0$, car la table est sans frottement'

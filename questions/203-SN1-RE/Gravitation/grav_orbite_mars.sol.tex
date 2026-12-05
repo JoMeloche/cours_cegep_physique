@@ -1,0 +1,51 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse orbitale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $r = R_{\text{Mars}} + h = \ResSci{(3.39e6+\vsi{h})}{m}$, $M_{\text{Mars}} = \qty{6.42e23}{kg}$
+        \item Variable recherchée : $v$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{GM_{\text{Mars}}m}{r^2} = \frac{mv^2}{r} \quad \text{(la gravité fournit la force centripète)} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v = \sqrt{\frac{GM_{\text{Mars}}}{r}} \]
+    \item \textbf{Résolution numérique :}
+    \[ v = \sqrt{\frac{\num{6.67e-11}\cdot\num{6.42e23}}{\ValSci{(3.39e6+\vsi{h})}}} = \Res{sqrt(6.67e-11*6.42e23/(3.39e6+\vsi{h}))}{m/s} \]
+    \item \textbf{Réponse :} la sonde se déplace à \textbf{\Res{sqrt(6.67e-11*6.42e23/(3.39e6+\vsi{h}))}{m/s}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Période}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $r = \ResSci{(3.39e6+\vsi{h})}{m}$, $v = \Res{sqrt(6.67e-11*6.42e23/(3.39e6+\vsi{h}))}{m/s}$
+        \item Variable recherchée : $T$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ v = \frac{2\pi r}{T} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ T = \frac{2\pi r}{v} \]
+    \item \textbf{Résolution numérique :}
+    \[ T = \frac{2\pi\cdot\ValSci{(3.39e6+\vsi{h})}}{\Val{sqrt(6.67e-11*6.42e23/(3.39e6+\vsi{h}))}} = \Res{(2*pi*(3.39e6+\vsi{h})/sqrt(6.67e-11*6.42e23/(3.39e6+\vsi{h})))}{s} \]
+    \item \textbf{Réponse :} la période est de \textbf{\Res{(2*pi*(3.39e6+\vsi{h})/sqrt(6.67e-11*6.42e23/(3.39e6+\vsi{h})))}{s}} (\Res{(2*pi*(3.39e6+\vsi{h})/sqrt(6.67e-11*6.42e23/(3.39e6+\vsi{h})))/3600}{h}).
+\end{enumerate}
+
+\subsubsection*{Question c) Révolutions par jour martien}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $T = \Res{(2*pi*(3.39e6+\vsi{h})/sqrt(6.67e-11*6.42e23/(3.39e6+\vsi{h})))}{s}$, $T_{\text{jour}} = \qty{88620}{s}$
+        \item Variable recherchée : $N$
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ N = \frac{T_{\text{jour}}}{T} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ N = \frac{\num{88620}}{\Val{(2*pi*(3.39e6+\vsi{h})/sqrt(6.67e-11*6.42e23/(3.39e6+\vsi{h})))}} = \Val{88620/(2*pi*(3.39e6+\vsi{h})/sqrt(6.67e-11*6.42e23/(3.39e6+\vsi{h})))} \]
+    \item \textbf{Réponse :} la sonde fait environ \textbf{\num[round-mode=figures,round-precision=3]{\fpeval{88620/(2*pi*(3.39e6+\vsi{h})/sqrt(6.67e-11*6.42e23/(3.39e6+\vsi{h})))}}} révolutions par jour martien.
+\end{enumerate}

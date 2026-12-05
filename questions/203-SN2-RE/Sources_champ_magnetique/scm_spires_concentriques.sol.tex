@@ -1,0 +1,49 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\def\SCMcA{(2*pi*1e-7*\v{I1}/\vsi{R1})}
+\def\SCMcB{(2*pi*1e-7*\v{I2}/\vsi{R2})}
+\subsubsection*{Question a) Champ de la petite spire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I_1 = \qty{\v{I1}}{A}$, $R_1 = \qty{\vsi{R1}}{m}$ ; variable recherchée : $B_1$
+    \item \textbf{Équations pertinentes :} champ au centre d'une spire :
+    \[ B = \frac{\mu_0 I}{2R} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ B_1 = \frac{4\pi\times10^{-7} \cdot \num{\v{I1}}}{2 \cdot \num{\vsi{R1}}} = \ResSci{\SCMcA}{T} \]
+    \item \textbf{Réponse :} $B_1 = \mathbf{\ResSci{\SCMcA}{T}}$, sortant du plan (sens antihoraire).
+\end{enumerate}
+
+\subsubsection*{Question b) Champ de la grande spire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I_2 = \qty{\v{I2}}{A}$, $R_2 = \qty{\vsi{R2}}{m}$ ; variable recherchée : $B_2$
+    \item \textbf{Équations pertinentes :}
+    \[ B = \frac{\mu_0 I}{2R} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ B_2 = \frac{4\pi\times10^{-7} \cdot \num{\v{I2}}}{2 \cdot \num{\vsi{R2}}} = \ResSci{\SCMcB}{T} \]
+    \item \textbf{Réponse :} $B_2 = \mathbf{\ResSci{\SCMcB}{T}}$, entrant dans le plan (sens horaire).
+\end{enumerate}
+
+\subsubsection*{Question c) Champ résultant}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $B_1$ (sortant), $B_2$ (entrant) ; variable recherchée : $B$
+    \item \textbf{Équations pertinentes :} les deux champs sont de sens opposés :
+    \[ B = |B_1 - B_2| \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ B = |\ResSci{\SCMcA}{} - \ResSci{\SCMcB}{}| = \ResSci{abs(\SCMcA - \SCMcB)}{T} \]
+    \item \textbf{Réponse :} $B = \mathbf{\ResSci{abs(\SCMcA - \SCMcB)}{T}}$, \ifnum\fpeval{\SCMcA > \SCMcB}=1 \textbf{sortant} du plan\else \textbf{entrant} dans le plan\fi.
+\end{enumerate}
+
+\subsubsection*{Question d) Courant pour un champ nul}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I_1$, $R_1$, $R_2$ ; variable recherchée : $I_2'$
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{\mu_0 I_1}{2R_1} = \frac{\mu_0 I_2'}{2R_2} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ I_2' = I_1\frac{R_2}{R_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ I_2' = \num{\v{I1}} \cdot \frac{\num{\v{R2}}}{\num{\v{R1}}} = \Res{\v{I1}*\v{R2}/\v{R1}}{A} \]
+    \item \textbf{Réponse :} $I_2' = \mathbf{\Res{\v{I1}*\v{R2}/\v{R1}}{A}}$.
+\end{enumerate}

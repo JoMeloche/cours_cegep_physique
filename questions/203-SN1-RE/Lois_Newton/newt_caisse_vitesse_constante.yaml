@@ -1,0 +1,20 @@
+title: Caisse tirée à vitesse constante par une corde inclinée
+subtopic: Première et troisième lois
+type: developpement
+points: 20
+time_min: 13
+difficulty: 2
+figures: []
+variables:
+  m: {type: integer, min: 20, max: 80, step: 1, unit: kg, label: Masse de la caisse}
+  T: {type: integer, min: 60, max: 300, step: 5, unit: N, label: Tension dans la corde}
+  th: {type: integer, min: 15, max: 40, step: 5, unit: \degree, label: Angle de la corde}
+constraints:
+  - m*g - T*sin(rad(th)) > 50
+  - 0.15 < T*cos(rad(th))/(m*g - T*sin(rad(th))) < 0.8
+solution:
+  mode: manual
+  parts:
+    a: {expr: T*cos(rad(th)), unit: N, label: Force de frottement cinétique}
+    b: {expr: m*g - T*sin(rad(th)), unit: N, label: Force normale}
+    c: {expr: T*cos(rad(th))/(m*g - T*sin(rad(th))), unit: '', label: Coefficient de frottement cinétique}

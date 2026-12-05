@@ -1,0 +1,57 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse en m/s}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v = \qty{\v{v}}{km/h}$, $\qty{1}{km} = \qty{1000}{m}$, $\qty{1}{h} = \qty{3600}{s}$
+        \item Variable recherchée : $v$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v\,(\unit{m/s}) = \frac{v\,(\unit{km/h})}{3.6} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v = \frac{\num{\v{v}}}{\num{3.6}} = \Res{\v{v}/3.6}{m/s} \]
+    \item \textbf{Réponse :} le train roule à \textbf{\Res{\v{v}/3.6}{m/s}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Traversée de la locomotive}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $d = L = \qty{\v{L}}{m}$, $v = \Res{\v{v}/3.6}{m/s}$
+        \item Variable recherchée : $t_1$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} MRU : \[ v = \frac{d}{t} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ t_1 = \frac{d}{v} \]
+    \item \textbf{Résolution numérique :}
+    \[ t_1 = \frac{\num{\v{L}}}{\Val{\v{v}/3.6}} = \Res{\v{L}*3.6/\v{v}}{s} \]
+    \item \textbf{Réponse :} la locomotive traverse le pont en \textbf{\Res{\v{L}*3.6/\v{v}}{s}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Durée sur le pont}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $L = \qty{\v{L}}{m}$, $L_t = \qty{\v{Lt}}{m}$, $v = \Res{\v{v}/3.6}{m/s}$
+        \item Variable recherchée : $t_2$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} pour que le dernier wagon sorte, l'avant du train doit parcourir la longueur du pont plus la longueur du train : \[ d = L + L_t \qquad t = \frac{d}{v} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ t_2 = \frac{L + L_t}{v} \]
+    \item \textbf{Résolution numérique :}
+    \[ t_2 = \frac{\num{\v{L}} + \num{\v{Lt}}}{\Val{\v{v}/3.6}} = \Res{(\v{L}+\v{Lt})*3.6/\v{v}}{s} \]
+    \item \textbf{Réponse :} une partie du train est sur le pont pendant \textbf{\Res{(\v{L}+\v{Lt})*3.6/\v{v}}{s}}.
+\end{enumerate}
+
+\subsubsection*{Question d) Distance parcourue}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v = \qty{\v{v}}{km/h}$, $t = \qty{\v{t}}{min} = \Res{\v{t}/60}{h}$
+        \item Variable recherchée : $d$ (km)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ d = v\,t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ d = \qty{\v{v}}{km/h} \cdot \Val{\v{t}/60}\,\unit{h} = \Res{\v{v}*\v{t}/60}{km} \]
+    \item \textbf{Réponse :} en \qty{\v{t}}{min}, le train parcourt \textbf{\Res{\v{v}*\v{t}/60}{km}}.
+\end{enumerate}

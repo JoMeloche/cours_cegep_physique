@@ -1,0 +1,16 @@
+title: 'Tige en mouvement sans circuit fermé'
+subtopic: F.é.m. de mouvement
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'La force magnétique sépare les charges jusqu''à ce que le champ électrique ainsi créé l''équilibre : une f.é.m. $vBL$ apparaît entre les extrémités, mais aucun courant ne circule.'
+choices:
+  - 'Rien : sans circuit fermé, il n''y a aucune f.é.m.'
+  - 'Un courant constant circule d''une extrémité à l''autre de la tige'
+  - 'Une différence de potentiel apparaît entre ses extrémités, mais aucun courant ne circule en régime permanent'
+  - 'La tige ralentit à cause de la force magnétique'

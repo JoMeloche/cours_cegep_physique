@@ -1,0 +1,43 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Avance d'Alice}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_A = \qty{\v{vA}}{km/h}$, $\Delta t = \qty{\v{dt}}{min} = \Res{\v{dt}/60}{h}$
+        \item Variable recherchée : $d_0$ (km)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} MRU : \[ d = v\,\Delta t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ d_0 = \qty{\v{vA}}{km/h} \cdot \Res{\v{dt}/60}{h} = \Res{\v{vA}*\v{dt}/60}{km} \]
+    \item \textbf{Réponse :} Alice a \textbf{\Res{\v{vA}*\v{dt}/60}{km}} d'avance.
+\end{enumerate}
+
+\subsubsection*{Question b) Durée de la poursuite}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $d_0 = \Res{\v{vA}*\v{dt}/60}{km}$, $v_A = \qty{\v{vA}}{km/h}$, $v_B = \qty{\v{vB}}{km/h}$
+        \item Variable recherchée : $t$ (min), mesuré à partir du départ de Béatrice
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} MRU pour chaque cycliste, origine au chalet : \[ x_A = d_0 + v_A t \qquad x_B = v_B t \]
+    \item \textbf{Isolation de la variable recherchée :} on pose $x_A = x_B$ : \[ d_0 + v_A t = v_B t \quad\Rightarrow\quad t = \frac{d_0}{v_B - v_A} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{\Val{\v{vA}*\v{dt}/60}\,\unit{km}}{\qty{\v{vB}}{km/h} - \qty{\v{vA}}{km/h}} = \Res{\v{vA}*\v{dt}/60/(\v{vB}-\v{vA})}{h} = \Res{\v{vA}*\v{dt}/(\v{vB}-\v{vA})}{min} \]
+    \item \textbf{Réponse :} Béatrice rejoint Alice \textbf{\Res{\v{vA}*\v{dt}/(\v{vB}-\v{vA})}{min}} après son départ.
+\end{enumerate}
+
+\subsubsection*{Question c) Lieu de la rencontre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_B = \qty{\v{vB}}{km/h}$, $t = \Res{\v{vA}*\v{dt}/60/(\v{vB}-\v{vA})}{h}$
+        \item Variable recherchée : $x$ (km)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ x_B = v_B t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ x_B = \qty{\v{vB}}{km/h} \cdot \Val{\v{vA}*\v{dt}/60/(\v{vB}-\v{vA})}\,\unit{h} = \Res{\v{vB}*\v{vA}*\v{dt}/60/(\v{vB}-\v{vA})}{km} \]
+    \item \textbf{Réponse :} elles se rejoignent à \textbf{\Res{\v{vB}*\v{vA}*\v{dt}/60/(\v{vB}-\v{vA})}{km}} du chalet.
+\end{enumerate}

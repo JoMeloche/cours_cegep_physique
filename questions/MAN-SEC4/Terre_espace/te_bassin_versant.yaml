@@ -1,0 +1,19 @@
+title: Pluie sur un bassin versant
+subtopic: Lithosphère et hydrosphère
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  A: {type: integer, min: 100, max: 2000, step: 50, unit: km^2, label: Superficie du bassin versant}
+  p: {type: integer, min: 20, max: 80, step: 5, unit: mm, label: Hauteur de pluie}
+  f: {type: integer, min: 20, max: 60, step: 5, unit: '%', label: Part de l'eau qui ruisselle vers la rivière}
+  t: {type: integer, min: 2, max: 5, step: 1, unit: jours, label: Durée de l'écoulement}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "A*1e6*p/1000", unit: m^3, label: Volume de pluie}
+    b: {expr: "f/100*A*1e6*p/1000", unit: m^3, label: Volume qui rejoint la rivière}
+    c: {expr: "f/100*A*1e6*p/1000/(t*86400)", unit: m^3/s, label: Débit supplémentaire de la rivière}

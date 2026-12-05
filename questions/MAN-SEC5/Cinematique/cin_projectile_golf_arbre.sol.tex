@@ -1,0 +1,57 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Composante horizontale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \qty{\v{v0}}{m/s}$, $\theta = \ang{\v{th}}$
+        \item Variable recherchée : $v_{0x}$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v_{0x} = v_0 \cos\theta \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v_{0x} = \num{\v{v0}} \cdot \cos(\ang{\v{th}}) = \Res{\v{v0}*cosd(\v{th})}{m/s} \]
+    \item \textbf{Réponse :} $v_{0x} = \mathbf{\Res{\v{v0}*cosd(\v{th})}{m/s}}$ ; elle reste constante pendant tout le vol.
+\end{enumerate}
+
+\subsubsection*{Question b) Instant au-dessus de l'arbre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $\Delta x = \qty{\v{x}}{m}$, $v_{0x} = \Res{\v{v0}*cosd(\v{th})}{m/s}$
+        \item Variable recherchée : $t$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} horizontalement, MRU : \[ \Delta x = v_{0x}\,t \]
+    \item \textbf{Isolation de la variable recherchée :} \[ t = \frac{\Delta x}{v_{0x}} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{\num{\v{x}}}{\Val{\v{v0}*cosd(\v{th})}} = \Res{\v{x}/(\v{v0}*cosd(\v{th}))}{s} \]
+    \item \textbf{Réponse :} la balle passe au-dessus de l'arbre \textbf{\Res{\v{x}/(\v{v0}*cosd(\v{th}))}{s}} après la frappe.
+\end{enumerate}
+
+\subsubsection*{Question c) Hauteur à la verticale de l'arbre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_{0y} = v_0 \sin\theta = \Res{\v{v0}*sind(\v{th})}{m/s}$, $a_y = \qty{-9.81}{m/s^2}$, $t = \Res{\v{x}/(\v{v0}*cosd(\v{th}))}{s}$
+        \item Variable recherchée : $y$ (m)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} verticalement, MRUA : \[ y = v_{0y} t + \tfrac{1}{2} a_y t^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ y = \Val{\v{v0}*sind(\v{th})} \cdot \Val{\v{x}/(\v{v0}*cosd(\v{th}))} - \tfrac{1}{2} \cdot \num{9.81} \cdot (\Val{\v{x}/(\v{v0}*cosd(\v{th}))})^2 = \Res{\v{x}*tand(\v{th}) - 9.81*\v{x}^2/(2*(\v{v0}*cosd(\v{th}))^2)}{m} \]
+    \item \textbf{Réponse :} la balle est à \textbf{\Res{\v{x}*tand(\v{th}) - 9.81*\v{x}^2/(2*(\v{v0}*cosd(\v{th}))^2)}{m}} du sol : c'est plus que \qty{3}{m}, elle passe donc par-dessus l'arbre.
+\end{enumerate}
+
+\subsubsection*{Question d) Portée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_{0x} = \Res{\v{v0}*cosd(\v{th})}{m/s}$, $v_{0y} = \Res{\v{v0}*sind(\v{th})}{m/s}$, $a_y = \qty{-9.81}{m/s^2}$
+        \item Variable recherchée : $R$ (m)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} la balle retombe quand $y = 0$ : \[ 0 = v_{0y} t + \tfrac{1}{2} a_y t^2 \qquad R = v_{0x}\,t_{\text{vol}} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ t_{\text{vol}} = \frac{2 v_{0y}}{g} \qquad R = v_{0x} \cdot \frac{2 v_{0y}}{g} \]
+    \item \textbf{Résolution numérique :}
+    \[ t_{\text{vol}} = \frac{2 \cdot \Val{\v{v0}*sind(\v{th})}}{\num{9.81}} = \Res{2*\v{v0}*sind(\v{th})/9.81}{s} \qquad R = \Val{\v{v0}*cosd(\v{th})} \cdot \Val{2*\v{v0}*sind(\v{th})/9.81} = \Res{\v{v0}^2*sind(2*\v{th})/9.81}{m} \]
+    \item \textbf{Réponse :} la balle retombe à \textbf{\Res{\v{v0}^2*sind(2*\v{th})/9.81}{m}} de la golfeuse.
+\end{enumerate}

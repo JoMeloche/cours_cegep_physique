@@ -1,0 +1,17 @@
+title: 'Milieu où le son voyage le plus vite'
+subtopic: Son et ultrasons
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+tags: [son]
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Le son est une onde mécanique qui se transmet d''une particule à l''autre. Il va plus vite dans les solides rigides (environ \qty{5000}{m/s} dans l''acier) que dans les liquides (environ \qty{1500}{m/s} dans l''eau) et dans les gaz (environ \qty{340}{m/s} dans l''air).'
+choices:
+  - 'Dans l''air'
+  - 'Dans l''eau'
+  - 'Dans l''acier'
+  - 'Il voyage à la même vitesse dans les trois milieux'

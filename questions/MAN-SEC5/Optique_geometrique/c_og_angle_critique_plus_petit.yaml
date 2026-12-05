@@ -1,0 +1,17 @@
+title: 'Matériau qui a le plus petit angle critique'
+subtopic: Réflexion totale interne
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+tags: [réflexion totale, angle critique]
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: '$\sin\theta_c = \dfrac{n_{\text{air}}}{n}$ : plus l''indice du matériau est grand, plus l''angle critique est petit. Le diamant ($n = \num{2.42}$) a donc le plus petit angle critique (environ \ang{24}, contre \ang{42} pour le verre et \ang{49} pour l''eau).'
+choices:
+  - 'L''eau ($n = \num{1.33}$)'
+  - 'Le verre ($n = \num{1.50}$)'
+  - 'Le diamant ($n = \num{2.42}$)'
+  - 'L''angle critique est le même pour les trois'

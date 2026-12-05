@@ -1,0 +1,17 @@
+title: 'Durée de chute quand la hauteur quadruple'
+subtopic: Chute libre
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+tags: [chute libre]
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'En chute libre à partir du repos, $h = \tfrac{1}{2} g t^2$ : la hauteur est proportionnelle au carré du temps. Pour une hauteur 4 fois plus grande, le temps est $\sqrt{4} = 2$ fois plus grand.'
+choices:
+  - '$4t$'
+  - '$2t$'
+  - '$16t$'
+  - '$\sqrt{2}\,t$'

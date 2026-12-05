@@ -1,0 +1,16 @@
+title: 'Tige chargée approchée d''un électroscope'
+subtopic: Électrisation et contact
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Les électrons libres sont repoussés du plateau vers les feuilles : celles-ci portent un excès d''électrons, de même signe, et se repoussent. L''électroscope reste globalement neutre.'
+choices:
+  - 'Les feuilles restent immobiles, car il n''y a pas de contact'
+  - 'Les feuilles s''écartent, car elles se chargent positivement'
+  - 'Les feuilles s''écartent, car elles se chargent négativement'
+  - 'Les feuilles se rapprochent l''une de l''autre'

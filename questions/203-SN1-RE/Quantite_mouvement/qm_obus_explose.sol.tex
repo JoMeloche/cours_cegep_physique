@@ -1,0 +1,52 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse du fragment avant}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $M = \qty{\v{M}}{kg}$, $v = \qty{\v{v}}{m/s}$ ; axe $x$ positif vers l'avant
+        \item $m_1 = \qty{\v{m1}}{kg}$, $v_{1x} = \qty{-\v{v1}}{m/s}$ ; $m_2 = M - m_1 = \qty{\fpeval{\v{M}-\v{m1}}}{kg}$
+        \item Variable recherchée : $v_{2x}$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ p_{x,i} = p_{x,f} \quad\text{(forces de l'explosion internes)} \qquad M v = m_1 v_{1x} + m_2 v_{2x} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v_{2x} = \frac{M v - m_1 v_{1x}}{m_2} = \frac{M v + m_1 v_1}{M - m_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_{2x} = \frac{\num{\v{M}}\cdot\num{\v{v}} + \num{\v{m1}}\cdot\num{\v{v1}}}{\num{\fpeval{\v{M}-\v{m1}}}} = \Res{((\vsi{M}*\vsi{v}+\vsi{m1}*\vsi{v1})/(\vsi{M}-\vsi{m1}))}{m/s} \]
+    \item \textbf{Réponse :} l'autre fragment file vers l'avant à \textbf{\Res{((\vsi{M}*\vsi{v}+\vsi{m1}*\vsi{v1})/(\vsi{M}-\vsi{m1}))}{m/s}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Énergie cinétique libérée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $m_1 = \qty{\v{m1}}{kg}$, $v_1 = \qty{\v{v1}}{m/s}$, $m_2 = \qty{\fpeval{\v{M}-\v{m1}}}{kg}$, $v_2 = \Res{((\vsi{M}*\vsi{v}+\vsi{m1}*\vsi{v1})/(\vsi{M}-\vsi{m1}))}{m/s}$
+        \item Variable recherchée : $\Delta K$ (J)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta K = \left(\tfrac{1}{2}m_1v_1^2 + \tfrac{1}{2}m_2v_2^2\right) - \tfrac{1}{2}Mv^2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta K = \Res{\vsi{m1}*\vsi{v1}^2/2}{J} + \Res{(\vsi{M}-\vsi{m1})*((\vsi{M}*\vsi{v}+\vsi{m1}*\vsi{v1})/(\vsi{M}-\vsi{m1}))^2/2}{J} - \Res{\vsi{M}*\vsi{v}^2/2}{J} = \ResSci{(\vsi{m1}*\vsi{v1}^2/2+(\vsi{M}-\vsi{m1})*((\vsi{M}*\vsi{v}+\vsi{m1}*\vsi{v1})/(\vsi{M}-\vsi{m1}))^2/2-\vsi{M}*\vsi{v}^2/2)}{J} \]
+    \item \textbf{Réponse :} l'explosion a ajouté \textbf{\ResSci{(\vsi{m1}*\vsi{v1}^2/2+(\vsi{M}-\vsi{m1})*((\vsi{M}*\vsi{v}+\vsi{m1}*\vsi{v1})/(\vsi{M}-\vsi{m1}))^2/2-\vsi{M}*\vsi{v}^2/2)}{J}} d'énergie cinétique (provenant de l'énergie chimique de l'explosif).
+\end{enumerate}
+
+\subsubsection*{Question c) Vitesse du centre de masse}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $p_{x,f} = p_{x,i} = M v$
+        \item Variable recherchée : $v_{\text{CM}}$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ v_{\text{CM}} = \frac{m_1 v_{1x} + m_2 v_{2x}}{m_1 + m_2} = \frac{p_{x,f}}{M} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v_{\text{CM}} = \frac{M v}{M} = v \]
+    \item \textbf{Résolution numérique :}
+    \[ v_{\text{CM}} = \frac{\num{\v{m1}}\cdot(\num{-\v{v1}}) + \num{\fpeval{\v{M}-\v{m1}}}\cdot\Val{((\vsi{M}*\vsi{v}+\vsi{m1}*\vsi{v1})/(\vsi{M}-\vsi{m1}))}}{\num{\v{M}}} = \Res{(-\vsi{m1}*\vsi{v1}+(\vsi{M}-\vsi{m1})*((\vsi{M}*\vsi{v}+\vsi{m1}*\vsi{v1})/(\vsi{M}-\vsi{m1})))/\vsi{M}}{m/s} \]
+    \item \textbf{Réponse :} le centre de masse continue à \textbf{\Res{(-\vsi{m1}*\vsi{v1}+(\vsi{M}-\vsi{m1})*((\vsi{M}*\vsi{v}+\vsi{m1}*\vsi{v1})/(\vsi{M}-\vsi{m1})))/\vsi{M}}{m/s}}, comme si l'explosion n'avait pas eu lieu.
+\end{enumerate}

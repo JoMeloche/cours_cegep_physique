@@ -1,0 +1,16 @@
+title: 'Concentration après évaporation'
+subtopic: 'Solutions : concentration et pH'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'La masse de soluté reste la même, mais le volume de solution diminue de moitié : $C = m/V$ double. C''est l''inverse d''une dilution.'
+choices:
+  - 'Elle double'
+  - 'Elle diminue de moitié'
+  - 'Elle ne change pas, car la masse de sel reste la même'
+  - 'Elle quadruple'

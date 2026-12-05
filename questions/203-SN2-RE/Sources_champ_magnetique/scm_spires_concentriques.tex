@@ -1,0 +1,20 @@
+Deux spires circulaires coplanaires et concentriques ont des rayons de \qty{\v{R1}}{cm} et de \qty{\v{R2}}{cm}. La petite spire est parcourue par un courant de \qty{\v{I1}}{A} dans le sens antihoraire, et la grande par un courant de \qty{\v{I2}}{A} dans le sens horaire ($\mu_0 = 4\pi\times10^{-7}$~T.m/A).
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw (0,0) circle (0.7);
+    \draw (0,0) circle (1.6);
+    \draw[-{Stealth[length=2.5mm]}] (0.7,0) arc (0:60:0.7);
+    \draw[-{Stealth[length=2.5mm]}] (0,1.6) arc (90:30:1.6);
+    \node at (0.95,0.75) {\small$I_1$};
+    \node at (1.65,1.15) {\small$I_2$};
+    \fill (0,0) circle (1.5pt) node[below] {\small$C$};
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Déterminez le module du champ magnétique produit au centre $C$ par la petite spire.
+    \item Déterminez le module du champ magnétique produit au centre $C$ par la grande spire.
+    \item Déterminez le module et l'orientation du champ magnétique résultant au centre.
+    \item Quel courant faudrait-il faire circuler dans la grande spire (toujours en sens horaire) pour que le champ au centre soit nul ?
+\end{enumerate}

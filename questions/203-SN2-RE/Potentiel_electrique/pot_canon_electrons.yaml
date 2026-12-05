@@ -1,0 +1,17 @@
+title: Canon à électrons
+subtopic: Champ uniforme et accélération
+type: developpement
+points: 20
+time_min: 13
+difficulty: 3
+figures: []
+variables:
+  V: {type: integer, min: 500, max: 5000, step: 100, unit: V, label: Différence de potentiel}
+  d: {type: decimal, min: 0.5, max: 3.0, step: 0.1, unit: cm, si: 0.01, label: Distance cathode-anode}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "V/d", unit: V/m, label: Champ électrique}
+    b: {expr: "sqrt(2*1.602e-19*V/9.109e-31)", unit: m/s, label: Vitesse à l'anode}
+    c: {expr: "2*d/sqrt(2*1.602e-19*V/9.109e-31)", unit: s, label: Durée du trajet}

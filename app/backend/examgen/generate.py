@@ -149,8 +149,8 @@ class ExamRequest:
 
     @property
     def is_exam(self) -> bool:
-        """Printed as an exam (cover page, answer space): a real exam or a practice one (simulation)."""
-        return self.material in {"examen", "simulation"}
+        """Printed as an exam (cover page, answer space)."""
+        return self.material == "examen"
 
     @property
     def material_label(self) -> str:
@@ -474,7 +474,7 @@ def new_seed() -> int:
 
 def material_word(req: ExamRequest) -> str:
     """Examen, Devoir, Exercices: the word in folder and file names."""
-    return {"examen": "Examen", "simulation": "Simulation", "devoir": "Devoir", "exercices": "Exercices"}[req.material]
+    return {"examen": "Examen", "devoir": "Devoir", "exercices": "Exercices"}[req.material]
 
 
 def usage_tag(lib: Library, req: ExamRequest, *, makeup: bool | None = None) -> str:
@@ -688,7 +688,7 @@ def version_basename(req: ExamRequest, number: int, cfg: dict | None = None) -> 
 
 
 def homework_basename(req: ExamRequest, cfg: dict | None = None) -> str:
-    """203-NYC-05_Devoir_2_A26, 203-NYC-05_Exercices_3_A26, 203-NYC-05_Simulation_1_A26."""
+    """203-NYC-05_Devoir_2_A26, 203-NYC-05_Exercices_3_A26."""
     base = f"{printed_code(req.course, cfg)}_{material_word(req)}_{req.exam_number}_{session_code(req.date, (cfg or {}).get('sessions'))}"
     return re.sub(r'[<>:"/\\|?*]+', "-", base)
 
@@ -723,8 +723,6 @@ def build_document(lib: Library, plan: ExamPlan, vp: VersionPlan, *, with_soluti
     version = str(vp.number)
     if req.makeup:
         version_label, version = "Reprise", (str(vp.number) if len(plan.versions) > 1 else "")
-    if req.material == "simulation":
-        version_label, version = "", ""
     fields = {
         "version": version,
         "school": cfg.get("school", ""),
@@ -736,9 +734,7 @@ def build_document(lib: Library, plan: ExamPlan, vp: VersionPlan, *, with_soluti
         "professor": join_names([rf"\mbox{{{latex_escape(n)}}}" for n in req.professors]),
         "duration": duration,
         "exam_number": str(req.exam_number),
-        "exam_heading": (exam_heading(req.exam_number, latex_escape(ed.title), naming.get("exam_label", "Examen"))
-                         if req.material == "examen" else latex_escape(ed.title) or
-                         ("Simulation de l'examen final" if req.exam_number == "final" else f"Simulation de l'examen {req.exam_number}")),
+        "exam_heading": exam_heading(req.exam_number, latex_escape(ed.title), naming.get("exam_label", "Examen")),
         "total": _fmt_points(total),
         "summary": _summary_text(ed, vp.placed, lib),
         "solution_banner": banner,
@@ -755,8 +751,6 @@ def build_document(lib: Library, plan: ExamPlan, vp: VersionPlan, *, with_soluti
     cover_tex = cover_tex.replace(r"<<exam_label>> \#<<exam_number>>", "<<exam_heading>>")
     if req.makeup and len(plan.versions) == 1:
         cover_tex = cover_tex.replace("<<version_label>> <<version>>", "<<version_label>>")
-    if req.material == "simulation":
-        cover_tex = cover_tex.replace(" --- <<version_label>> <<version>>", "").replace("<<version_label>> <<version>>", "")
     preamble = latex.fill(lib.template("preamble.tex", req.course), fields)
     preamble += "\n" + footer_tex(lib, plan, vp, adapted=bool(adapted), solution=with_solutions)
     if adapted:

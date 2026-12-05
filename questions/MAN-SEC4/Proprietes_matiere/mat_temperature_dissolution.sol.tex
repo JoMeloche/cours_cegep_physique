@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Solubilité à 20 °C}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $S_0 = \qty{\v{S0}}{g}$ par \qty{100}{mL}, augmentation de \qty{\v{k}}{g} par \qty{100}{mL} par \unit{\degreeCelsius} ; variable recherchée : $S_{20}$
+    \item \textbf{Équations pertinentes :}
+    \[ S(T) = S_0 + k\,T \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ S_{20} = \num{\v{S0}} + \num{\v{k}} \times 20 = \Val{\v{S0}+20*\v{k}} \]
+    \item \textbf{Réponse :} à \qty{20}{\degreeCelsius}, la solubilité est de \textbf{\Res{\v{S0}+20*\v{k}}{g}} par \qty{100}{mL} d'eau.
+\end{enumerate}
+
+\subsubsection*{Question b) Masse non dissoute à 20 °C}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $S_{20} = \Res{\v{S0}+20*\v{k}}{g}$ par \qty{100}{mL}, $V = \qty{\v{V}}{mL}$, $m = \qty{\v{m}}{g}$ ; variable recherchée : $m_{\text{reste}}$
+    \item \textbf{Équations pertinentes :}
+    \[ m_{\max} = S_{20} \times \frac{V}{100} \qquad m_{\text{reste}} = m - m_{\max} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ m_{\max} = \Val{\v{S0}+20*\v{k}} \times \frac{\num{\v{V}}}{100} = \Res{(\v{S0}+20*\v{k})*\v{V}/100}{g} \qquad m_{\text{reste}} = \num{\v{m}} - \Val{(\v{S0}+20*\v{k})*\v{V}/100} = \Res{\v{m}-(\v{S0}+20*\v{k})*\v{V}/100}{g} \]
+    \item \textbf{Réponse :} \textbf{\Res{\v{m}-(\v{S0}+20*\v{k})*\v{V}/100}{g}} de sel restent au fond : la solution est saturée.
+\end{enumerate}
+
+\subsubsection*{Question c) Température minimale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} il faut dissoudre \qty{\v{m}}{g} dans \qty{\v{V}}{mL}, soit $\Val{100*\v{m}/\v{V}}$ g par \qty{100}{mL} ; variable recherchée : $T$
+    \item \textbf{Équations pertinentes :}
+    \[ S(T) = S_0 + k\,T = \frac{100\,m}{V} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ T = \frac{\frac{100\,m}{V} - S_0}{k} \]
+    \item \textbf{Résolution numérique :}
+    \[ T = \frac{\Val{100*\v{m}/\v{V}} - \num{\v{S0}}}{\num{\v{k}}} = \Res{(100*\v{m}/\v{V}-\v{S0})/\v{k}}{\degreeCelsius} \]
+    \item \textbf{Réponse :} il faut chauffer à au moins \textbf{\Res{(100*\v{m}/\v{V}-\v{S0})/\v{k}}{\degreeCelsius}}. La solubilité est une \textbf{propriété caractéristique} : à une température donnée, elle a une valeur propre à chaque substance, ce qui permet de l'identifier.
+\end{enumerate}

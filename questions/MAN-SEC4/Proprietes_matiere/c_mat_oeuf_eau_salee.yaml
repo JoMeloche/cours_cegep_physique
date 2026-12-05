@@ -1,0 +1,16 @@
+title: 'Œuf dans l''eau salée'
+subtopic: 'Masse volumique et flottaison'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Le sel dissous augmente la masse de la solution sans augmenter beaucoup son volume : la masse volumique de l''eau salée devient plus grande que celle de l''œuf, qui flotte alors.'
+choices:
+  - 'Le sel diminue la masse de l''œuf'
+  - 'Le sel diminue la masse volumique de l''eau'
+  - 'Le sel fait entrer de l''air dans l''œuf'
+  - 'La masse volumique de l''eau salée devient plus grande que celle de l''œuf'

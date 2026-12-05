@@ -1,0 +1,20 @@
+title: Rencontre de deux trains à vitesse constante
+subtopic: MRU
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+variables:
+  D: {type: integer, min: 150, max: 400, step: 10, unit: km, si: 1000, label: Distance entre les deux gares}
+  vA: {type: integer, min: 80, max: 140, step: 5, unit: km/h, si: 0.2777777778, label: Vitesse du train A}
+  vB: {type: integer, min: 80, max: 160, step: 5, unit: km/h, si: 0.2777777778, label: Vitesse du train B}
+  dt: {type: integer, min: 15, max: 60, step: 5, unit: min, si: 60, label: Retard du départ du train B}
+constraints:
+  - vA*dt < 0.6*D
+solution:
+  mode: manual
+  parts:
+    a: {expr: vA*dt, unit: m, label: Position du train A au départ du train B}
+    b: {expr: (D + vB*dt)/(vA + vB), unit: s, label: Instant de la rencontre}
+    c: {expr: vA*(D + vB*dt)/(vA + vB), unit: m, label: Distance de la rencontre à la gare A}

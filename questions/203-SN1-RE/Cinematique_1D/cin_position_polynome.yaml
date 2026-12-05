@@ -1,0 +1,20 @@
+title: Position donnée par un polynôme du troisième degré
+subtopic: Graphiques et concepts
+type: developpement
+points: 20
+time_min: 13
+difficulty: 3
+figures: []
+variables:
+  x0: {type: integer, min: 2, max: 20, step: 1, unit: m, label: Position initiale}
+  B: {type: decimal, min: 1.0, max: 4.0, step: 0.5, unit: m/s^2, label: Coefficient de t au carré}
+  C: {type: decimal, min: 0.10, max: 0.50, step: 0.05, unit: m/s^3, label: Coefficient de t au cube}
+  t1: {type: decimal, min: 1.0, max: 4.0, step: 0.5, unit: s, label: Instant considéré}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: 2*B*t1 - 3*C*t1**2, unit: m/s, label: Vitesse à t1}
+    b: {expr: 2*B - 6*C*t1, unit: m/s^2, label: Accélération à t1}
+    c: {expr: B/(3*C), unit: s, label: Instant de vitesse maximale}
+    d: {expr: B*t1 - C*t1**2, unit: m/s, label: Vitesse moyenne entre 0 et t1}

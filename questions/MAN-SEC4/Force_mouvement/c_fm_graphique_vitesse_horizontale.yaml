@@ -1,0 +1,16 @@
+title: 'Droite horizontale sur un graphique vitesse-temps'
+subtopic: 'Mouvement (vitesse et graphiques)'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Une vitesse constante non nulle correspond à un mouvement rectiligne uniforme ; le chariot parcourt $\qty{2}{m/s} \times \qty{6}{s} = \qty{12}{m}$ (l''aire sous la courbe).'
+choices:
+  - 'Le chariot avance à vitesse constante et parcourt \qty{12}{m}'
+  - 'Le chariot est immobile à \qty{2}{m} de l''origine'
+  - 'Le chariot accélère de \qty{2}{m/s} chaque seconde'
+  - 'Le chariot ralentit jusqu''à l''arrêt'

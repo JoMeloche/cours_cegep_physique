@@ -1,0 +1,18 @@
+title: Ressorts de la suspension d'une voiture
+subtopic: Poids et force élastique
+type: developpement
+points: 20
+time_min: 13
+difficulty: 3
+figures: []
+variables:
+  m:  {type: integer, min: 1000, max: 1600, step: 50, unit: kg, label: Masse de la voiture}
+  dx: {type: decimal, min: 8.0, max: 15.0, step: 0.5, unit: cm, si: 0.01, label: Compression de chaque ressort}
+  mp: {type: integer, min: 150, max: 350, step: 10, unit: kg, label: Masse des passagers et des bagages}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "m*g/4", unit: N, label: Force sur chaque ressort}
+    b: {expr: "m*g/(4*dx)", unit: N/m, label: Constante de rappel}
+    c: {expr: "100*mp*dx/m", unit: cm, label: Compression supplémentaire}

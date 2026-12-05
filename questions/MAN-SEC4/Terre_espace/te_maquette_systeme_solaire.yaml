@@ -1,0 +1,16 @@
+title: Maquette du système solaire à l'échelle
+subtopic: Espace
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  Ds: {type: integer, min: 10, max: 60, step: 5, unit: cm, label: Diamètre du Soleil dans la maquette}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "12742/1.39e6*Ds*10", unit: mm, label: Diamètre de la Terre dans la maquette}
+    b: {expr: "1.496e8/1.39e6*Ds/100", unit: m, label: Distance Terre-Soleil dans la maquette}
+    c: {expr: "4.50e9/1.39e6*Ds/100", unit: m, label: Distance Neptune-Soleil dans la maquette}

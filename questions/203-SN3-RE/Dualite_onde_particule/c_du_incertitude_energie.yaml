@@ -1,0 +1,16 @@
+title: 'Durée de vie d''un état excité et largeur de raie'
+subtopic: Principe d'incertitude
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$\Delta E\,\Delta t \geq h/(4\pi)$ : une durée de vie plus courte entraîne une plus grande incertitude sur l''énergie du photon émis, donc une raie plus large.'
+choices:
+- 'Les deux raies ont exactement la même largeur'
+- 'La raie émise par A est plus large que celle émise par B'
+- 'La raie émise par B est plus large que celle émise par A'
+- 'La raie émise par A est décalée vers le rouge par rapport à celle de B'

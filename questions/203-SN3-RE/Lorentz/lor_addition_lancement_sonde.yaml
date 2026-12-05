@@ -1,0 +1,20 @@
+title: Vitesse de lancement d'une sonde depuis un vaisseau
+subtopic: Addition des vitesses
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  v: {type: decimal, min: 0.30, max: 0.80, step: 0.05, label: Vitesse du vaisseau (fraction de c)}
+  u: {type: decimal, min: 0.50, max: 0.95, step: 0.05, label: Vitesse visée de la sonde (fraction de c)}
+  tau0: {type: decimal, min: 2.0, max: 10.0, step: 0.5, unit: h, label: Autonomie propre de la sonde}
+constraints:
+  - u - v >= 0.1
+solution:
+  mode: manual
+  parts:
+    a: {expr: "(u - v)/(1 - u*v)", unit: c, label: Vitesse de lancement par rapport au vaisseau}
+    b: {expr: "u - v", unit: c, label: Prédiction galiléenne}
+    c: {expr: "tau0/sqrt(1 - u**2)", unit: h, label: Autonomie selon la Terre}
+    d: {expr: "tau0/sqrt(1 - ((u - v)/(1 - u*v))**2)", unit: h, label: Autonomie selon le vaisseau}

@@ -1,0 +1,16 @@
+title: Horloges synchronisées à bord d'un vaisseau
+subtopic: Simultanéité et transformation de Lorentz
+type: developpement
+points: 20
+time_min: 18
+difficulty: 4
+figures: []
+variables:
+  beta: {type: decimal, min: 0.40, max: 0.90, step: 0.05, label: Vitesse du vaisseau (fraction de c)}
+  L0: {type: integer, min: 200, max: 1500, step: 50, unit: m, label: Longueur propre du vaisseau}
+solution:
+  mode: manual
+  parts:
+    a: {expr: "1/sqrt(1 - beta**2)", unit: "", label: Facteur gamma}
+    b: {expr: "L0*sqrt(1 - beta**2)", unit: m, label: Longueur du vaisseau selon la station}
+    c: {expr: "beta*L0/3e8*1e9", unit: ns, label: Écart de lecture entre les horloges}

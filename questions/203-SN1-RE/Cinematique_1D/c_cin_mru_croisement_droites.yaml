@@ -1,0 +1,16 @@
+title: 'Croisement de deux droites position-temps'
+subtopic: MRU
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Le point d''intersection a la même ordonnée pour les deux droites : les deux autos ont la même position. Leurs vitesses (les pentes) sont différentes.'
+choices:
+  - 'Les deux autos ont la même vitesse'
+  - 'Les deux autos sont immobiles'
+  - 'L''auto la plus rapide change de sens'
+  - 'Les deux autos sont au même endroit'

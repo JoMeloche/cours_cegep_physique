@@ -1,0 +1,25 @@
+title: Cycliste qui monte une côte en roue libre (énergie dissipée)
+subtopic: Énergie et frottement
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+tags: [énergie, frottement, travail]
+variables:
+  m:  {type: integer, min: 60, max: 100, step: 5, unit: kg, label: Masse de la cycliste et du vélo}
+  v0: {type: decimal, min: 6.0, max: 12.0, step: 0.5, unit: m/s, label: Vitesse au bas de la côte}
+  h:  {type: decimal, min: 1.5, max: 6.0, step: 0.1, unit: m, label: Hauteur atteinte}
+  L:  {type: integer, min: 20, max: 80, step: 5, unit: m, label: Distance parcourue sur la côte}
+constraints:
+  - 'h < 0.85*v0**2/(2*g)'
+  - 'h > 0.5*v0**2/(2*g)'
+  - 'L > 5*h'
+solution:
+  mode: manual
+  parts:
+    a: {expr: "m*v0**2/2", unit: J, label: Énergie cinétique au bas}
+    b: {expr: "m*g*h", unit: J, label: Énergie potentielle au point d'arrêt}
+    c: {expr: "m*v0**2/2 - m*g*h", unit: J, label: Énergie dissipée}
+    d: {expr: "(m*v0**2/2 - m*g*h)/L", unit: N, label: Force de frottement moyenne}
+    e: {expr: "v0**2/(2*g)", unit: m, label: Hauteur atteinte sans frottement}

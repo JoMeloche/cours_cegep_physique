@@ -1,0 +1,20 @@
+title: Bilan quotidien de l'eau dans le corps
+subtopic: Système excréteur
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  Eb: {type: decimal, min: 1.2, max: 2.0, step: 0.1, unit: L, label: Eau bue}
+  Ea: {type: decimal, min: 0.6, max: 1.0, step: 0.1, unit: L, label: Eau contenue dans les aliments}
+  Ps: {type: decimal, min: 0.40, max: 0.80, step: 0.05, unit: L, label: Eau perdue par la transpiration}
+  Pr: {type: decimal, min: 0.30, max: 0.50, step: 0.05, unit: L, label: Eau perdue par la respiration}
+constraints:
+  - Eb + Ea + 0.3 - Ps - Pr - 0.1 > 0.8
+solution:
+  mode: manual
+  parts:
+    a: {expr: "Eb + Ea + 0.3", unit: L, label: Eau reçue par jour}
+    b: {expr: "Eb + Ea + 0.3 - Ps - Pr - 0.1", unit: L, label: Volume d'urine}
+    c: {expr: "100*(Eb + Ea + 0.3 - Ps - Pr - 0.1)/(Eb + Ea + 0.3)", unit: '%', label: Part de l'eau éliminée par l'urine}

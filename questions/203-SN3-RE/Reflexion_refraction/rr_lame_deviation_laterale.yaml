@@ -1,0 +1,17 @@
+title: Décalage d'un rayon par une lame à faces parallèles
+subtopic: Réfraction et dispersion
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  e: {type: decimal, min: 1.0, max: 5.0, step: 0.5, unit: cm, label: Épaisseur de la lame}
+  n: {type: decimal, min: 1.45, max: 1.70, step: 0.01, unit: '', label: Indice de la lame}
+  th: {type: integer, min: 20, max: 70, step: 5, unit: °, label: Angle d'incidence}
+solution:
+  mode: manual
+  parts:
+    a: {expr: deg(asin(sin(rad(th))/n)), unit: °, label: Angle de réfraction dans la lame}
+    b: {expr: th, unit: °, label: Angle de sortie}
+    c: {expr: e*sin(rad(th) - asin(sin(rad(th))/n))/cos(asin(sin(rad(th))/n)), unit: cm, label: Décalage latéral}

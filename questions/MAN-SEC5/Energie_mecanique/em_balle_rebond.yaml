@@ -1,0 +1,23 @@
+title: Énergie perdue lors du rebond d'une balle
+subtopic: Énergie et frottement
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+tags: [énergie, conservation]
+variables:
+  m:  {type: integer, min: 50, max: 200, step: 10, unit: g, si: 0.001, label: Masse de la balle}
+  h1: {type: decimal, min: 1.5, max: 3.0, step: 0.1, unit: m, label: Hauteur de départ}
+  h2: {type: decimal, min: 0.6, max: 2.4, step: 0.1, unit: m, label: Hauteur atteinte après le rebond}
+constraints:
+  - 'h2 < 0.85*h1'
+  - 'h2 > 0.4*h1'
+solution:
+  mode: manual
+  parts:
+    a: {expr: "m*g*h1", unit: J, label: Énergie mécanique au départ}
+    b: {expr: "m*g*(h1 - h2)", unit: J, label: Énergie perdue au rebond}
+    c: {expr: "100*(h1 - h2)/h1", unit: \percent, label: Pourcentage d'énergie perdue}
+    d: {expr: "sqrt(2*g*h1)", unit: m/s, label: Vitesse juste avant l'impact}
+    e: {expr: "sqrt(2*g*h2)", unit: m/s, label: Vitesse juste après le rebond}

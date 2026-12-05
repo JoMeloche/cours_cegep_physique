@@ -1,0 +1,20 @@
+title: Pertes par la transpiration pendant un effort
+subtopic: Système excréteur
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  m:  {type: integer, min: 50, max: 90, step: 1, unit: kg, label: Masse du coureur}
+  r:  {type: decimal, min: 0.8, max: 1.6, step: 0.1, unit: L/h, label: Débit de sueur}
+  t:  {type: integer, min: 60, max: 180, step: 15, unit: min, label: Durée de la course}
+  Na: {type: decimal, min: 0.7, max: 1.2, step: 0.1, unit: g/L, label: Concentration de sodium dans la sueur}
+constraints:
+  - r*t/60/m < 0.04
+solution:
+  mode: manual
+  parts:
+    a: {expr: "r*t/60", unit: L, label: Volume de sueur}
+    b: {expr: "100*r*t/60/m", unit: '%', label: Pourcentage de la masse perdue}
+    c: {expr: "Na*r*t/60", unit: g, label: Masse de sodium perdue}

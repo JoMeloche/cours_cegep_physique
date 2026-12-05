@@ -1,0 +1,50 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Intensité totale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\beta_{\text{tot}} = \qty{\v{btot}}{dB}$, $I_0 = \qty{e-12}{W/m^2}$ ; variable recherchée : $I_{\text{tot}}$
+    \item \textbf{Équations pertinentes :}
+    \[ \beta = 10\log\left(\frac{I}{I_0}\right) \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ I_{\text{tot}} = I_0\,10^{\beta_{\text{tot}}/10} \]
+    \item \textbf{Résolution numérique :}
+    \[ I_{\text{tot}} = 10^{-12} \cdot 10^{\v{btot}/10} = \ResSci{1e-12*10^(\v{btot}/10)}{W/m^2} \]
+    \item \textbf{Réponse :} $I_{\text{tot}} = \mathbf{\ResSci{1e-12*10^(\v{btot}/10)}{W/m^2}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Intensité de la génératrice}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I_{\text{tot}}$, $\beta_b = \qty{\v{bb}}{dB}$ ; variable recherchée : $I_g$
+    \item \textbf{Équations pertinentes :} les intensités s'additionnent :
+    \[ I_{\text{tot}} = I_g + I_b \qquad I_b = I_0\,10^{\beta_b/10} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ I_g = I_{\text{tot}} - I_b \]
+    \item \textbf{Résolution numérique :}
+    \[ I_b = 10^{-12} \cdot 10^{\v{bb}/10} = \ResSci{1e-12*10^(\v{bb}/10)}{W/m^2} \]
+    \[ I_g = \ResSci{1e-12*10^(\v{btot}/10)}{} - \ResSci{1e-12*10^(\v{bb}/10)}{} = \ResSci{1e-12*10^(\v{btot}/10) - 1e-12*10^(\v{bb}/10)}{W/m^2} \]
+    \item \textbf{Réponse :} la génératrice produit \textbf{\ResSci{1e-12*10^(\v{btot}/10) - 1e-12*10^(\v{bb}/10)}{W/m^2}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Niveau de la génératrice seule}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I_g$ trouvée en b) ; variable recherchée : $\beta_g$
+    \item \textbf{Équations pertinentes :}
+    \[ \beta_g = 10\log\left(\frac{I_g}{I_0}\right) \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \beta_g = 10\log\left(\frac{\ResSci{1e-12*10^(\v{btot}/10) - 1e-12*10^(\v{bb}/10)}{}}{10^{-12}}\right) = \Res{10*ln(10^(\v{btot}/10) - 10^(\v{bb}/10))/ln(10)}{dB} \]
+    \item \textbf{Réponse :} seule, la génératrice produirait \textbf{\Res{10*ln(10^(\v{btot}/10) - 10^(\v{bb}/10))/ln(10)}{dB}}.
+\end{enumerate}
+
+\subsubsection*{Question d) Deux génératrices et bruit de fond}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I_g$, $I_b$ ; variable recherchée : $\beta'$
+    \item \textbf{Équations pertinentes :}
+    \[ I' = 2I_g + I_b \qquad \beta' = 10\log\left(\frac{I'}{I_0}\right) \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ I' = 2 \cdot \ResSci{1e-12*10^(\v{btot}/10) - 1e-12*10^(\v{bb}/10)}{} + \ResSci{1e-12*10^(\v{bb}/10)}{} = \ResSci{2*(1e-12*10^(\v{btot}/10) - 1e-12*10^(\v{bb}/10)) + 1e-12*10^(\v{bb}/10)}{W/m^2} \]
+    \[ \beta' = \Res{10*ln(2*(10^(\v{btot}/10) - 10^(\v{bb}/10)) + 10^(\v{bb}/10))/ln(10)}{dB} \]
+    \item \textbf{Réponse :} l'inspectrice mesure \textbf{\Res{10*ln(2*(10^(\v{btot}/10) - 10^(\v{bb}/10)) + 10^(\v{bb}/10))/ln(10)}{dB}}.
+\end{enumerate}

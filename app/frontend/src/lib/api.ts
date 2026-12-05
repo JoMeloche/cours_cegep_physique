@@ -36,8 +36,8 @@ export interface ImportPreview {
   plan?: CoursePlan
   course_info?: Record<string, unknown>
 }
-export type Material = 'examen' | 'simulation' | 'devoir' | 'exercices'
-export const MATERIAL_LABEL: Record<Material, string> = { examen: 'Examen', simulation: "Simulation d'examen", devoir: 'Devoir', exercices: 'Exercices supplémentaires' }
+export type Material = 'examen' | 'devoir' | 'exercices'
+export const MATERIAL_LABEL: Record<Material, string> = { examen: 'Examen', devoir: 'Devoir', exercices: 'Exercices supplémentaires' }
 export interface CourseInfo { print_code?: string; title?: string; full_title?: string; group?: string; questions_from?: string[] }
 export interface Config {
   setup_done: boolean

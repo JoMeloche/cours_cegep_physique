@@ -1,0 +1,42 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Longueur d'onde}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} \num{\v{N}} crêtes, donc \num{\fpeval{\v{N}-1}} intervalles sur $d = \qty{\v{d}}{cm}$ ; variable recherchée : $\lambda$
+    \item \textbf{Équations pertinentes :} la longueur d'onde est la distance entre deux crêtes consécutives : \[ \lambda = \frac{d}{N - 1} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \lambda = \frac{\qty{\v{d}}{cm}}{\num{\fpeval{\v{N}-1}}} = \Res{\v{d}/(\v{N}-1)}{cm} \]
+    \item \textbf{Réponse :} $\lambda = $ \textbf{\Res{\v{d}/(\v{N}-1)}{cm}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Période}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $f = \qty{\v{f}}{Hz}$ ; variable recherchée : $T$
+    \item \textbf{Équations pertinentes :} \[ T = \frac{1}{f} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ T = \frac{1}{\qty{\v{f}}{Hz}} = \Res{1/\v{f}}{s} = \Res{1000/\v{f}}{ms} \]
+    \item \textbf{Réponse :} $T = $ \textbf{\Res{1000/\v{f}}{ms}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Vitesse de propagation}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\lambda = \Res{\vsi{d}/(\v{N}-1)}{m}$, $f = \qty{\v{f}}{Hz}$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :} \[ v = \lambda f \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v = \Val{\vsi{d}/(\v{N}-1)}\,\unit{m} \cdot \qty{\v{f}}{Hz} = \Res{\vsi{d}/(\v{N}-1)*\v{f}}{m/s} \]
+    \item \textbf{Réponse :} les ondes avancent à \textbf{\Res{\vsi{d}/(\v{N}-1)*\v{f}}{m/s}}.
+\end{enumerate}
+
+\subsubsection*{Question d) Durée de la traversée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L = \qty{\vsi{L}}{m}$, $v = \Res{\vsi{d}/(\v{N}-1)*\v{f}}{m/s}$ ; variable recherchée : $t$
+    \item \textbf{Équations pertinentes :} l'onde avance à vitesse constante : \[ v = \frac{L}{t} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ t = \frac{L}{v} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{\qty{\vsi{L}}{m}}{\Val{\vsi{d}/(\v{N}-1)*\v{f}}\,\unit{m/s}} = \Res{\vsi{L}/(\vsi{d}/(\v{N}-1)*\v{f})}{s} \]
+    \item \textbf{Réponse :} une crête traverse la cuve en \textbf{\Res{\vsi{L}/(\vsi{d}/(\v{N}-1)*\v{f})}{s}}.
+\end{enumerate}

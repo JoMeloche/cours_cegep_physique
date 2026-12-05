@@ -1,0 +1,17 @@
+title: 'Distance parcourue pendant la deuxième seconde'
+subtopic: MRUA
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 4
+figures: []
+tags: [MRUA]
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'À partir du repos, $x = \tfrac{1}{2} a t^2$ : après \qty{1}{s}, $x = \tfrac{1}{2}a$ ; après \qty{2}{s}, $x = 2a$. Pendant la deuxième seconde, la voiture parcourt $2a - \tfrac{1}{2}a = \tfrac{3}{2}a$, soit trois fois plus que pendant la première.'
+choices:
+  - 'La même distance'
+  - 'Deux fois plus de distance'
+  - 'Quatre fois plus de distance'
+  - 'Trois fois plus de distance'

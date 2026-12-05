@@ -1,0 +1,20 @@
+title: Rondelle tirée par deux forces horizontales
+subtopic: 'Deuxième loi : un seul objet'
+type: developpement
+points: 20
+time_min: 13
+difficulty: 3
+figures: []
+variables:
+  m: {type: decimal, min: 0.5, max: 3.0, step: 0.1, unit: kg, label: Masse de la rondelle}
+  F1: {type: integer, min: 2, max: 12, step: 1, unit: N, label: Force selon l'axe des x}
+  F2: {type: integer, min: 2, max: 12, step: 1, unit: N, label: Deuxième force}
+  th: {type: integer, min: 30, max: 150, step: 5, unit: \degree, label: Angle de la deuxième force par rapport à l'axe des x}
+constraints:
+  - abs(th - 90) > 4
+solution:
+  mode: manual
+  parts:
+    a: {expr: sqrt((F1 + F2*cos(rad(th)))**2 + (F2*sin(rad(th)))**2), unit: N, label: Force résultante}
+    b: {expr: sqrt((F1 + F2*cos(rad(th)))**2 + (F2*sin(rad(th)))**2)/m, unit: m/s^2, label: Accélération}
+    c: {expr: deg(acos((F1 + F2*cos(rad(th)))/sqrt((F1 + F2*cos(rad(th)))**2 + (F2*sin(rad(th)))**2))), unit: \degree, label: Direction de l'accélération}

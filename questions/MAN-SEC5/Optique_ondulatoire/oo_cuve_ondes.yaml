@@ -1,0 +1,22 @@
+title: Ondes à la surface de l'eau dans une cuve à ondes
+subtopic: Caractéristiques des ondes
+type: developpement
+points: 20
+time_min: 13
+difficulty: 2
+figures: []
+variables:
+  f: {type: integer, min: 5, max: 20, step: 1, unit: Hz, label: Fréquence du vibreur}
+  N: {type: choice, values: [5, 6, 7, 8], label: Nombre de crêtes comptées}
+  d: {type: integer, min: 8, max: 30, step: 1, unit: cm, si: 0.01, label: Distance entre la première et la dernière crête}
+  L: {type: integer, min: 40, max: 80, step: 5, unit: cm, si: 0.01, label: Longueur de la cuve}
+constraints:
+  - 'd/(N - 1)*f > 0.12'
+  - 'd/(N - 1)*f < 0.5'
+solution:
+  mode: manual
+  parts:
+    a: {expr: "100*d/(N - 1)", unit: cm, label: Longueur d'onde}
+    b: {expr: "1000/f", unit: ms, label: Période}
+    c: {expr: "d/(N - 1)*f", unit: m/s, label: Vitesse de propagation}
+    d: {expr: "L/(d/(N - 1)*f)", unit: s, label: Durée pour traverser la cuve}

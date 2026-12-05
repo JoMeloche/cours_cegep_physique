@@ -1,0 +1,16 @@
+title: "Écho : l'émetteur ou l'obstacle en mouvement"
+subtopic: Écho (réflexion sur un obstacle)
+type: conceptuel
+points: 4
+time_min: 5
+difficulty: 4
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: '(1) $f_1 = f\,\frac{v+u}{v}\cdot\frac{v}{v-u}$ ; (2) $f_2 = f\,\frac{v}{v-u}\cdot\frac{v+u}{v}$. Dans les deux cas $f_e = f\,\frac{v+u}{v-u}$ : un effet « observateur » et un effet « source » se combinent.'
+choices:
+  - '$f_1 > f_2$, car le papillon agit deux fois'
+  - '$f_1 < f_2$, car l''effet d''une source en mouvement est plus grand'
+  - 'Impossible à comparer sans connaître la distance'
+  - '$f_1 = f_2$'

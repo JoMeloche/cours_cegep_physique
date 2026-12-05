@@ -1,0 +1,17 @@
+title: 'Travail quand la force et la distance doublent'
+subtopic: Travail et puissance
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+tags: [travail]
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$W = F\,d\cos\theta$ : le travail est proportionnel à la force et à la distance. Doubler les deux multiplie le travail par $2 \times 2 = 4$.'
+choices:
+  - 'Il double'
+  - 'Il quadruple'
+  - 'Il reste le même'
+  - 'Il est multiplié par 8'

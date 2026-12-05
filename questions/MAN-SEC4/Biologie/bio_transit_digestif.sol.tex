@@ -1,0 +1,47 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse dans l'œsophage}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d = \qty{\v{Lo}}{cm}$, $\Delta t = \qty{\v{to}}{s}$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :}
+    \[ v = \frac{d}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v = \frac{\num{\v{Lo}}}{\num{\v{to}}} = \Res{\v{Lo}/\v{to}}{cm/s} \]
+    \item \textbf{Réponse :} le bol avance à \textbf{\Res{\v{Lo}/\v{to}}{cm/s}}, poussé par les contractions successives des muscles de l'œsophage (le \textbf{péristaltisme}).
+\end{enumerate}
+
+\subsubsection*{Question b) Vitesse dans l'intestin grêle}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d = \qty{\v{Lg}}{m} = \qty{\fpeval{\v{Lg}*100}}{cm}$, $\Delta t = \qty{\v{tg}}{h} = \qty{\fpeval{\v{tg}*60}}{min}$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :}
+    \[ v = \frac{d}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v = \frac{\num{\fpeval{\v{Lg}*100}}}{\num{\fpeval{\v{tg}*60}}} = \Res{\v{Lg}*100/(\v{tg}*60)}{cm/min} \]
+    \item \textbf{Réponse :} le contenu de l'intestin grêle avance à environ \textbf{\Res{\v{Lg}*100/(\v{tg}*60)}{cm/min}}, beaucoup plus lentement que dans l'œsophage, ce qui laisse le temps à la digestion et à l'absorption.
+\end{enumerate}
+
+\subsubsection*{Question c) Durée totale du transit}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta t_o = \qty{\v{to}}{s} = \Res{\v{to}/3600}{h}$, $\Delta t_e = \qty{\v{ts}}{h}$, $\Delta t_g = \qty{\v{tg}}{h}$, $\Delta t_c = \qty{\v{tc}}{h}$ ; variable recherchée : $\Delta t_{\text{tot}}$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta t_{\text{tot}} = \Delta t_o + \Delta t_e + \Delta t_g + \Delta t_c \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta t_{\text{tot}} = \Val{\v{to}/3600} + \num{\v{ts}} + \num{\v{tg}} + \num{\v{tc}} = \Res{\v{to}/3600+\v{ts}+\v{tg}+\v{tc}}{h} \]
+    \item \textbf{Réponse :} le trajet complet dure environ \textbf{\Res{\v{to}/3600+\v{ts}+\v{tg}+\v{tc}}{h}} (le passage dans l'œsophage est négligeable).
+\end{enumerate}
+
+\subsubsection*{Question d) Part du temps dans le gros intestin}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta t_c = \qty{\v{tc}}{h}$, $\Delta t_{\text{tot}} = \Res{\v{to}/3600+\v{ts}+\v{tg}+\v{tc}}{h}$ ; variable recherchée : pourcentage
+    \item \textbf{Équations pertinentes :}
+    \[ \% = \frac{\Delta t_c}{\Delta t_{\text{tot}}} \times 100 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \% = \frac{\num{\v{tc}}}{\Val{\v{to}/3600+\v{ts}+\v{tg}+\v{tc}}} \times 100 = \Res{100*\v{tc}/(\v{to}/3600+\v{ts}+\v{tg}+\v{tc})}{\percent} \]
+    \item \textbf{Réponse :} \textbf{\Res{100*\v{tc}/(\v{to}/3600+\v{ts}+\v{tg}+\v{tc})}{\percent}} du temps est passé dans le gros intestin, où l'\textbf{eau} (et quelques sels minéraux) est absorbée et où les selles sont formées avant d'être éliminées.
+\end{enumerate}

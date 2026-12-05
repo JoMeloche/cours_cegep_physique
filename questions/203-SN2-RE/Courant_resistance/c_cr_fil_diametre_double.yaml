@@ -1,0 +1,16 @@
+title: 'Résistance d''un fil de diamètre double'
+subtopic: Résistance et résistivité
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: '$R = \rho L/A$ et l''aire $A = \pi d^2/4$ est multipliée par 4 quand le diamètre double : la résistance est divisée par 4.'
+choices:
+  - '$R_B = R_A/2$'
+  - '$R_B = 2R_A$'
+  - '$R_B = R_A/4$'
+  - '$R_B = R_A$'

@@ -1,0 +1,16 @@
+title: 'Tension dans une machine d''Atwood'
+subtopic: Systèmes de plusieurs blocs
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: '$m_1$ accélère vers le haut ($T - m_1g = m_1a > 0$) et $m_2$ vers le bas ($m_2g - T = m_2a > 0$) : $m_1g < T < m_2g$.'
+choices:
+  - '$m_1 g < T < m_2 g$'
+  - '$T = m_2 g$'
+  - '$T = m_1 g$'
+  - '$T = (m_1 + m_2) g$'

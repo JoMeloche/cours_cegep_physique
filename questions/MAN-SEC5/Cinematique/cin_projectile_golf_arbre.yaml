@@ -1,0 +1,22 @@
+title: Balle de golf qui doit passer au-dessus d'un arbre
+subtopic: Projectiles
+type: developpement
+points: 20
+time_min: 18
+difficulty: 4
+figures: []
+tags: [projectile]
+variables:
+  v0: {type: integer, min: 25, max: 40, step: 1, unit: m/s, label: Vitesse initiale}
+  th: {type: integer, min: 20, max: 45, step: 5, unit: \degree, label: Angle de lancement}
+  x:  {type: integer, min: 20, max: 50, step: 5, unit: m, label: Distance de l'arbre}
+constraints:
+  - 'x < 0.8*v0**2*sin(2*rad(th))/g'
+  - 'x*tan(rad(th)) - g*x**2/(2*(v0*cos(rad(th)))**2) > 3'
+solution:
+  mode: manual
+  parts:
+    a: {expr: "v0*cos(rad(th))", unit: m/s, label: Composante horizontale de la vitesse}
+    b: {expr: "x/(v0*cos(rad(th)))", unit: s, label: Instant où la balle passe au-dessus de l'arbre}
+    c: {expr: "x*tan(rad(th)) - g*x**2/(2*(v0*cos(rad(th)))**2)", unit: m, label: Hauteur de la balle au-dessus de l'arbre}
+    d: {expr: "v0**2*sin(2*rad(th))/g", unit: m, label: Portée}

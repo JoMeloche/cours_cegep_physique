@@ -1,0 +1,32 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Angle d'incidence}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} angle entre le rayon et le miroir : \qty{\v{al}}{\degree} ; la normale est perpendiculaire au miroir ; variable recherchée : $\theta_i$
+    \item \textbf{Équations pertinentes :} l'angle d'incidence est mesuré par rapport à la normale : \[ \theta_i = \ang{90} - \alpha \qquad \theta_r = \theta_i \]
+    \item \textbf{Isolation de la variable recherchée :} les équations sont déjà isolées.
+    \item \textbf{Résolution numérique :}
+    \[ \theta_i = \ang{90} - \qty{\v{al}}{\degree} = \Res{90 - \v{al}}{\degree} \]
+    \item \textbf{Réponse :} $\theta_i = $ \textbf{\Res{90 - \v{al}}{\degree}} et, selon la loi de la réflexion, $\theta_r = \Res{90 - \v{al}}{\degree}$ aussi.
+\end{enumerate}
+
+\subsubsection*{Question b) Angle entre les deux rayons}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\theta_i = \theta_r = \Res{90 - \v{al}}{\degree}$ ; variable recherchée : $\delta$
+    \item \textbf{Équations pertinentes :} les deux rayons sont de part et d'autre de la normale : \[ \delta = \theta_i + \theta_r = 2\theta_i \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \delta = 2 \cdot \Val{90 - \v{al}}\,\unit{\degree} = \Res{180 - 2*\v{al}}{\degree} \]
+    \item \textbf{Réponse :} les rayons incident et réfléchi forment un angle de \textbf{\Res{180 - 2*\v{al}}{\degree}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Rotation du rayon réfléchi}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} rotation du miroir (et de sa normale) : $\beta = \qty{\v{be}}{\degree}$ ; variable recherchée : rotation du rayon réfléchi
+    \item \textbf{Équations pertinentes :} la normale tourne de $\beta$, donc $\theta_i' = \theta_i + \beta$ et $\delta' = 2\theta_i'$. Le rayon incident ne bouge pas, donc le rayon réfléchi tourne de \[ \Delta = \delta' - \delta = 2\beta \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \theta_i' = \Val{90 - \v{al}}\,\unit{\degree} + \qty{\v{be}}{\degree} = \Res{90 - \v{al} + \v{be}}{\degree} \qquad \Delta = 2 \cdot \qty{\v{be}}{\degree} = \Res{2*\v{be}}{\degree} \]
+    \item \textbf{Réponse :} le rayon réfléchi tourne de \textbf{\Res{2*\v{be}}{\degree}}, soit le double de la rotation du miroir.
+\end{enumerate}

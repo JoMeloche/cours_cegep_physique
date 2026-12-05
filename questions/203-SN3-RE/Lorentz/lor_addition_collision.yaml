@@ -1,0 +1,16 @@
+title: Deux particules qui se rapprochent dans un accélérateur
+subtopic: Addition des vitesses
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  b1: {type: decimal, min: 0.50, max: 0.95, step: 0.05, label: Vitesse de la particule A (fraction de c)}
+  b2: {type: decimal, min: 0.50, max: 0.95, step: 0.05, label: Vitesse de la particule B (fraction de c)}
+solution:
+  mode: manual
+  parts:
+    a: {expr: "(b1 + b2)/(1 + b1*b2)", unit: c, label: Vitesse de B mesurée par A}
+    b: {expr: "100*b1*b2", unit: \percent, label: Écart de la prédiction galiléenne}
+    c: {expr: "1/sqrt(1 - ((b1 + b2)/(1 + b1*b2))**2)", unit: "", label: Facteur gamma de B dans le référentiel de A}
