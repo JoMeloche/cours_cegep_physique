@@ -27,6 +27,7 @@ from .auth_routes import AuthMiddleware, router as auth_router
 from .backup_routes import router as backup_router, start_auto as start_auto_backup
 from .correction_routes import router as correction_router
 from .import_routes import router as import_router
+from .sim_routes import public_router as sim_public_router, router as sim_router
 from .branding import admin_router as branding_admin_router, router as branding_router
 from .remote import client_router as remote_router, server_router as sync_router, start_auto as start_auto_sync
 from .correction_phone import router as phone_router
@@ -66,6 +67,8 @@ app.include_router(phone_router)        # /m/<token>: the phone page that sends 
 app.include_router(results_router)      # résultats et statistiques
 app.include_router(backup_router)       # sauvegarde des notes et des corrections
 app.include_router(import_router)       # importer des documents (.pdf, .docx…) avec une IA
+app.include_router(sim_router)          # simulations : pages HTML interactives et vidéos manim
+app.include_router(sim_public_router)   # simulations : liens signés pour les élèves
 app.include_router(branding_router)     # nom et logo du cégep, thème par défaut, accueil de la connexion (public)
 app.include_router(branding_admin_router)
 app.include_router(sync_router)         # serveur : sauvegarde et banque des collègues pour l'app de bureau
@@ -1700,7 +1703,8 @@ def _plan_ics(plan: PL.CoursePlan, cal: PL.Calendar, version: str = "etudiant",
     try:
         body = ICS.plan_ics(cal, plan, quiz_titles=quizzes, version=version, code=code, labs=_lab_index(),
                             course_title=str(info.get("title") or ""), hand_in_time=hand_in_time,
-                            slide_link=_slide_link(plan.course, version, request))
+                            slide_link=_slide_link(plan.course, version, request),
+                            sim_links=_sim_links(plan.course, request))
     except PL.PlanError as exc:
         raise HTTPException(422, str(exc)) from None
     return body, ICS.filename(plan, version, code)
@@ -1783,6 +1787,51 @@ def _slide_link(course: str, version: str, request: Request | None) -> PL.SlideL
             return (url, "Diapositives (PDF)") if url else None
         return None
     return link
+
+
+def _sim_links(course: str, request: Request | None) -> PL.SimLinks:
+    """The signed student links of a séance's simulations (its page, else its video), for the .ics."""
+    from . import sim_routes as SR, simulations as SM
+    st = SM.SimStore(own_lib().root)
+
+    def links(s: PL.Session) -> list[tuple[str, str]]:
+        out = []
+        for slug in s.simulations:
+            try:
+                sim = st.get(course, slug)
+            except (FileNotFoundError, SM.SimError, ValueError):
+                continue
+            pub = SR._public_links(sim, request)
+            url = pub["page"] or pub["video"]
+            if url:
+                out.append((url, f"Simulation « {sim.title} »"))
+        return out
+    return links
+
+
+def _course_sims(plan: PL.CoursePlan, cal: PL.Calendar) -> tuple[list[CX.SimItem], list[str]]:
+    """The simulations of the classes, for Moodle: the self-contained page, else the video."""
+    from . import simulations as SM
+    st, out, missing = SM.SimStore(own_lib().root), [], []
+    sch = PL.build_schedule(cal, plan)
+    for r in sch.rows:
+        if r.session is None or r.status not in {"class", "final"}:
+            continue
+        for slug in plan.sessions[r.session].simulations:
+            try:
+                sim = st.get(plan.course, slug)
+            except (FileNotFoundError, SM.SimError, ValueError):
+                missing.append(slug)
+                continue
+            html = st.read(plan.course, slug, "sim.html")
+            video = st.best_video(plan.course, slug)
+            if html.strip():
+                out.append(CX.SimItem(r.date, sim.title, f"{slug}.html", SM.serve_page(html).encode("utf-8")))
+            elif video is not None:
+                out.append(CX.SimItem(r.date, sim.title, f"{slug}.mp4", video.read_bytes()))
+            else:
+                missing.append(f"{sim.title} (vidéo pas encore rendue)")
+    return out, missing
 
 
 def _course_slides(plan: PL.CoursePlan, cal: PL.Calendar) -> tuple[list[CX.SlideItem], list[str]]:
@@ -2006,11 +2055,13 @@ def plan_moodle_course(request: Request, payload: dict[str, Any] = Body(...)) ->
     ics_body, ics_name = _plan_ics(plan, cal, "etudiant", opts.due_time, request=request)
     slides, missing = _course_slides(plan, cal)
     warnings += [f"Diapositives sans PDF (seul le PDF va dans Moodle) : {x}" for x in missing]
+    sims, sims_missing = _course_sims(plan, cal)
+    warnings += [f"Simulation introuvable ou sans contenu : {x}" for x in sims_missing]
     backup, rep = CX.build_course(
         cal, plan, session=session, course_title=str(info.get("full_title") or info.get("title") or ""),
         code=printed_code(plan.course, cfg), teacher=teacher, school=str(cfg.get("school") or ""),
         labs=labs, quizzes=quizzes, plan_pdf=plan_pdf, options=opts,
-        ics=(ics_name, ics_body.encode()) if opts.calendar_file else None, slides=slides)
+        ics=(ics_name, ics_body.encode()) if opts.calendar_file else None, slides=slides, sims=sims)
     rep.warnings = warnings + rep.warnings
     name = re.sub(r'[<>:"/\\|?*\s]+', "_", f"moodle_{printed_code(plan.course, cfg)}_{session}"
                   + (f"_gr{plan.group}" if plan.group else "")) + ".mbz"
@@ -2333,7 +2384,7 @@ async def import_template(file: UploadFile = File(...)) -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------ static UI
-_STATIC = Path(os.environ.get("EXAMGEN_STATIC", Path(__file__).parent / "static"))
+_STATIC = Path(os.environ.get("EXAMGEN_STATIC", Path(__file__).parent / "static")).resolve()
 if (_STATIC / "index.html").exists():
     app.mount("/assets", StaticFiles(directory=_STATIC / "assets"), name="assets")
 
@@ -2341,6 +2392,8 @@ if (_STATIC / "index.html").exists():
     def spa(full_path: str):
         if full_path == "api" or full_path.startswith("api/"):
             raise HTTPException(404, "Adresse inconnue")
+        if full_path.startswith("static/vendor/"):  # the bundled JSXGraph and KaTeX, under either name
+            full_path = full_path.removeprefix("static/")
         f = _STATIC / full_path
         if full_path and f.is_file() and _STATIC in f.resolve().parents:
             return FileResponse(f)

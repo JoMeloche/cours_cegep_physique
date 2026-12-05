@@ -207,6 +207,8 @@ export interface PlanSession {
   slides?: string
   /** The same slides as a PDF (converted or uploaded): what students get. */
   slides_pdf?: string
+  /** Simulations of the course shown at this séance (slugs of simulations/<course>/). */
+  simulations?: string[]
   /** Color code of the séance; absent: found from its text (an exam, a lab, a review…). */
   category?: PlanCategory
   /** Other keys are kept as they are. */
@@ -424,6 +426,26 @@ export type UpdateCheck = { current: string; update: { version: string; url: str
 
 const enc = (id: string) => id.split('/').map(encodeURIComponent).join('/')
 
+
+/** Simulations (simulations/<course>/<slug>/): an interactive HTML page and/or a manim video. */
+export type SimMode = 'interactive' | 'manim'
+export type SimQuality = 'draft' | 'hd'
+export interface SimParameter { name: string; label: string; min?: number; max?: number; step?: number; default?: number | string | boolean; unit?: string; type?: 'choice' | 'bool' }
+export interface SimInfo { templates: { key: string; title: string; topic: string; description: string }[]; manim: boolean; local_ai: boolean; model: string; vendor: boolean }
+export interface SimSummary { id: string; slug: string; title: string; mode: SimMode; status: 'ok' | 'a_corriger'; created_at: string; template: string; source_question: string; has_video: boolean }
+export interface SimVideo { label: string; exists: boolean; mtime: number; state: 'idle' | 'queued' | 'running' | 'done' | 'error'; error: string }
+export interface SimFull {
+  id: string; course: string; slug: string; status: 'ok' | 'a_corriger'; errors: string[]
+  meta: { title: string; mode: SimMode; prompt: string; source_question: string; parameters: SimParameter[]; created_at: string; template?: string }
+  html: string; scene: string; videos: Record<SimQuality, SimVideo>; public: { page: string | null; video: string | null }
+  attempts?: number; fixed?: string[]
+}
+export interface SimGenerate { mode: SimMode; prompt?: string; title?: string; source_question?: string; template?: string; reply?: string; accent?: string }
+const simBase = (course: string, slug?: string) => `/api/simulations/${encodeURIComponent(course)}${slug ? `/${encodeURIComponent(slug)}` : ''}`
+export const simPageUrl = (course: string, slug: string, v = 0) => `${simBase(course, slug)}/page?v=${v}`
+export const simVideoUrl = (course: string, slug: string, q: SimQuality, v = 0) => `${simBase(course, slug)}/video/${q}?v=${v}`
+export const simDownloadUrl = (course: string, slug: string, what: 'html' | 'scene' | 'video') => `${simBase(course, slug)}/download/${what}`
+
 export const api = {
   health: () => req<{ version: string; root: string; desktop: boolean; latex: string | null; platform: string; auth?: boolean; latex_locked?: boolean; slides_converter?: boolean }>('GET', '/api/health'),
   updateCheck: () => req<UpdateCheck>('GET', '/api/update-check'),
@@ -514,6 +536,14 @@ export const api = {
   saveLab: (p: { course: string; name: string; meta: LabMeta; body: string; original_id?: string; overwrite?: boolean }) => req<LabFull>('PUT', '/api/labs', p),
   deleteLab: (id: string) => req<{ deleted: string }>('DELETE', `/api/labs/${enc(id)}`),
   copyLab: (id: string) => req<{ id: string }>('POST', '/api/labs/copy', { id }),
+  simInfo: () => req<SimInfo>('GET', '/api/simulations/info'),
+  simulations: (course: string) => req<{ items: SimSummary[]; errors: Record<string, string> }>('GET', simBase(course)),
+  simulation: (course: string, slug: string) => req<SimFull>('GET', simBase(course, slug)),
+  generateSimulation: (course: string, p: SimGenerate) => req<SimFull>('POST', `${simBase(course)}/generate`, p),
+  simPrompt: (p: { mode: SimMode; prompt: string; course: string; source_question?: string; accent?: string }) => req<{ prompt: string }>('POST', '/api/simulations/prompt', p),
+  renderSimulation: (course: string, slug: string, p: { quality?: SimQuality; html?: string; scene?: string; title?: string; mode?: SimMode }) => req<SimFull>('POST', `${simBase(course, slug)}/render`, p),
+  repairSimulation: (course: string, slug: string, p: { error?: string; target: 'html' | 'scene' }) => req<SimFull>('POST', `${simBase(course, slug)}/repair`, p),
+  deleteSimulation: (course: string, slug: string) => req<{ deleted: string }>('DELETE', simBase(course, slug)),
   previewLab: (p: { course: string; name: string; meta: LabMeta; body: string; options?: LabPreviewOptions }) =>
     req<{ pdf: string | null; problems: string[]; log?: string }>('POST', '/api/labs/preview', p),
   planLabPdf: (plan: CoursePlan, lab: string, calendar?: SemesterCalendar, group?: string) => req<{ pdf: string; name: string }>('POST', '/api/plans/lab-pdf', { plan, calendar, lab, group }),

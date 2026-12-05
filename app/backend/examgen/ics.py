@@ -60,7 +60,8 @@ def filename(plan: PL.CoursePlan, version: str = "etudiant", code: str = "") -> 
 
 def plan_ics(cal: PL.Calendar, plan: PL.CoursePlan, *, quiz_titles: dict[str, str] | None = None,
              version: str = "etudiant", course_title: str = "", code: str = "", labs: dict | None = None,
-             hand_in_time: dt.time | None = None, slide_link: PL.SlideLink | None = None) -> str:
+             hand_in_time: dt.time | None = None, slide_link: PL.SlideLink | None = None,
+             sim_links: PL.SimLinks | None = None) -> str:
     """The whole échéancier as one VCALENDAR. `code` is the printed course code, `labs` the lab bank (titles,
     variants), `hand_in_time` the time of day work is due (all-day events when None), `slide_link(s)` the
     (url, label) of a séance's slides: the PDF for students, the presentation for the teacher."""
@@ -125,6 +126,9 @@ def plan_ics(cal: PL.Calendar, plan: PL.CoursePlan, *, quiz_titles: dict[str, st
         link = slide_link(s) if slide_link else None
         if link:
             lines += ["", f"{link[1]} : {link[0]}"]
+        sims = sim_links(s) if sim_links else []
+        if sims:
+            lines += [""] + [f"{label} : {url}" for url, label in sims]
         if teacher:
             extra = []
             if s.exam is not None:

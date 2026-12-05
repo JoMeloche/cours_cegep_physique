@@ -18,7 +18,7 @@ PUBLIC_API = {"/api/health", "/api/auth/state", "/api/auth/login", "/api/auth/si
 PUBLIC_PREFIXES = ("/api/public/",)
 
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
-       "font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; object-src 'none'; "
+       "font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; frame-src 'self' blob:; object-src 'none'; "
        "base-uri 'self'; form-action 'self'; frame-ancestors 'self'")
 
 
