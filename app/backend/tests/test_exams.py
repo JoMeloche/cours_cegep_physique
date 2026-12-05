@@ -86,3 +86,57 @@ def test_old_cover_templates_still_work(root):
         plan = plan_exam(L, req)
         tex, _ = build_document(L, plan, plan.versions[0], with_solutions=False)
         assert rf"\textbf{{{want}}}" in tex
+
+
+def test_homework_is_one_plain_version(tmp_path):
+    """Devoir / exercices supplémentaires: one version, a short heading right above the questions, no page
+    break, no answer space, no points; their own file names and saved structures."""
+    from conftest import copy_library
+    from examgen.generate import ExamRequest, build_document, plan_exam, version_basename
+    from examgen.library import Library
+    L = Library(copy_library(tmp_path / "lib"))
+    req = ExamRequest.from_dict({"course": "203-SN3-RE", "exam_number": 2, "date": "2026-10-05", "n_versions": 3,
+                                 "material": "devoir", "makeup": True})
+    assert req.n_versions == 1 and not req.makeup
+    p = plan_exam(L, req)
+    assert len(p.versions) == 1 and p.exam_def.material == "devoir" and p.versions[0].placed
+    tex, _ = build_document(L, p, p.versions[0], with_solutions=False)
+    body = tex.split(r"\begin{document}", 1)[1]
+    assert "Devoir 2" in body and "À remettre le" in body
+    for gone in (r"\newpage", r"\vfill", r"\rule{\linewidth}", "points", r"\hrulefill"):
+        assert gone not in body, gone
+    assert version_basename(req, 1, L.config).endswith("_Devoir_2_A26")
+    sol, _ = build_document(L, p, p.versions[0], with_solutions=True)
+    assert "Solutionnaire" in sol
+    # its structure is saved apart from the exam's
+    L.save_exam_def(p.exam_def)
+    assert L.exam_numbers("203-SN3-RE", "devoir") == [2] and L.exam_path("203-SN3-RE", 2, "devoir").name == "devoir_2.yaml"
+    assert L.exam_def("203-SN3-RE", 2, material="devoir").material == "devoir"
+
+
+def test_homework_exports_without_key(tmp_path):
+    from conftest import copy_library
+    from examgen.generate import ExamRequest, export_exam, plan_exam
+    from examgen.library import Library
+    L = Library(copy_library(tmp_path / "lib"))
+    req = ExamRequest.from_dict({"course": "203-SN3-RE", "exam_number": 1, "date": "2026-10-05", "material": "exercices"})
+    res = export_exam(L, plan_exam(L, req), record_usage=False)
+    names = sorted(f.name for f in res.files)
+    assert res.folder.name == "Exercices_1_A26"
+    assert names == ["203-SN3-RE_Exercices_1_A26.pdf", "203-SN3-RE_Exercices_1_A26_solution.pdf"], names
+
+
+def test_simulation_is_a_practice_exam(tmp_path):
+    from conftest import copy_library
+    from examgen.generate import ExamRequest, build_document, plan_exam, version_basename
+    from examgen.library import Library
+    L = Library(copy_library(tmp_path / "lib"))
+    req = ExamRequest.from_dict({"course": "203-SN3-RE", "exam_number": 1, "date": "2026-10-05", "n_versions": 3,
+                                 "material": "simulation"})
+    assert req.n_versions == 1 and req.is_exam
+    p = plan_exam(L, req)
+    assert p.exam_def.material == "simulation"
+    tex, _ = build_document(L, p, p.versions[0], with_solutions=False)
+    assert "Simulation de l'examen 1" in tex and "Version" not in tex.split(r"\begin{document}")[1][:900]
+    assert r"\newpage" in tex   # the exam's layout, answer space included
+    assert version_basename(req, 1, L.config).endswith("_Simulation_1_A26")

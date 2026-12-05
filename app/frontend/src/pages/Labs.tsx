@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
-  AlertTriangle, Copy, Eye, FlaskConical, ImagePlus, Loader2, Plus, Save, Search, Share2, Trash2, Upload, X,
-} from 'lucide-react'
+  AlertTriangle, Copy, Eye, FlaskConical, ImagePlus, Loader2, Plus, Save, Search, Share2, Trash2, Upload, X, FileUp } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
@@ -197,6 +196,7 @@ export default function Labs() {
         subtitle="La banque de laboratoires : le texte en LaTeX, l'en-tête de la session et l'encadré « Travail à remettre » propre à chaque session."
         actions={<>
           <div className="w-48"><Select aria-label="Cours" value={course} onChange={(c) => { setCourse(c); setSearch('') }} options={courses.map((c) => ({ value: c, label: c }))} /></div>
+          <Link to={`/importer?kind=labo&course=${encodeURIComponent(course)}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"><FileUp className="h-4 w-4" />Importer</Link>
           {auth.sharing && <Button variant="outline" onClick={() => setSharing({ target: '*', title: '' })}><Share2 className="h-4 w-4" />Partager ma banque</Button>}
           <Button onClick={newLab}><Plus className="h-4 w-4" />Nouveau laboratoire</Button>
         </>} />

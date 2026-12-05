@@ -26,12 +26,13 @@ from . import __version__, auth, latex as LX, sharing, values as V
 from .auth_routes import AuthMiddleware, router as auth_router
 from .backup_routes import router as backup_router, start_auto as start_auto_backup
 from .correction_routes import router as correction_router
+from .import_routes import router as import_router
 from .correction_phone import router as phone_router
 from .results_routes import router as results_router
 from .generate import (ExamRequest, alternatives, exam_basename, export_dir, export_exam, plan_exam,
                        preview_question, session_code, load_usage)
 from .latex import LatexError, find_engine
-from .library import ExamDef, Library, exam_id
+from .library import ExamDef, Library, check_material, exam_id
 from .model import NAME_RE, VREF_RE, Question, QuestionError, label_key
 from .opener import open_with_os
 from . import course_pack as CP, labs as LB, pdc_templates as PT, plan_cours as PC, planner as PL, slides as SL
@@ -60,6 +61,7 @@ app.include_router(correction_router)   # correction assistée (local AI), off u
 app.include_router(phone_router)        # /m/<token>: the phone page that sends copies (token, no account)
 app.include_router(results_router)      # résultats et statistiques
 app.include_router(backup_router)       # sauvegarde des notes et des corrections
+app.include_router(import_router)       # importer des documents (.pdf, .docx…) avec une IA
 
 _PREVIEWS = Path(tempfile.gettempdir()) / "examgen-previews"
 _PREVIEWS.mkdir(exist_ok=True)
@@ -196,7 +198,8 @@ def courses() -> list[dict[str, Any]]:
                                          for st in subs]})
         exams = L.exam_numbers(c)
         titles = {str(n): t for n in exams if (t := L.exam_def(c, n).title)}
-        out.append({**info, "code": c, "topics": topics, "exams": exams, "exam_titles": titles})
+        out.append({**info, "code": c, "topics": topics, "exams": exams, "exam_titles": titles,
+                    "homework": {m: L.exam_numbers(c, m) for m in ("simulation", "devoir", "exercices")}})
     return out
 
 
@@ -465,11 +468,20 @@ def _date_param(date: str | None) -> dt.date | None:
 
 
 @app.get("/api/exams/{course}/{number}")
-def get_exam_def(course: str, number: str, date: str | None = None) -> dict[str, Any]:
-    """The saved structure, or a proposed one (topics of the échéancier before the exam on `date`)."""
+def get_exam_def(course: str, number: str, date: str | None = None, material: str = "examen") -> dict[str, Any]:
+    """The saved structure, or a proposed one (topics of the échéancier before the exam on `date`).
+    `material`: examen (default), devoir or exercices."""
     L = lib()
     n = _exam_id(number)
-    return {**L.exam_def(course, n, _date_param(date)).to_dict(), "saved": L.exam_path(course, n).exists()}
+    m = _material(material)
+    return {**L.exam_def(course, n, _date_param(date), m).to_dict(), "saved": L.exam_path(course, n, m).exists()}
+
+
+def _material(v: Any) -> str:
+    try:
+        return check_material(v)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 # ------------------------------------------------------------------ topic status (DM / C / NE)
@@ -523,18 +535,20 @@ def topic_check(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
 
 
 @app.put("/api/exams/{course}/{number}")
-def put_exam_def(course: str, number: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+def put_exam_def(course: str, number: str, payload: dict[str, Any] = Body(...), material: str | None = None) -> dict[str, Any]:
     L = lib()
-    ed = ExamDef.from_dict({**payload, "course": course, "number": _exam_id(number)})
+    ed = ExamDef.from_dict({**payload, "course": course, "number": _exam_id(number),
+                            "material": _material(material or payload.get("material"))})
     L.save_exam_def(ed)
     return ed.to_dict()
 
 
 @app.delete("/api/exams/{course}/{number}")
-def delete_exam_def(course: str, number: str) -> dict[str, Any]:
+def delete_exam_def(course: str, number: str, material: str = "examen") -> dict[str, Any]:
     """Forget a saved exam structure (generated PDFs are kept)."""
     L = lib()
-    return {"deleted": L.delete_exam_def(course, _exam_id(number)), "exams": L.exam_numbers(course)}
+    m = _material(material)
+    return {"deleted": L.delete_exam_def(course, _exam_id(number), m), "exams": L.exam_numbers(course, m)}
 
 
 @app.post("/api/exams/plan")
@@ -601,7 +615,7 @@ def _coverage(L: Library, p) -> dict[str, Any] | None:
 def exam_alternatives(payload: dict[str, Any] = Body(...)) -> list[dict[str, Any]]:
     L = draw_lib(payload)
     req = ExamRequest.from_dict(payload)
-    ed = req.exam_def or L.exam_def(req.course, req.exam_number, req.date)
+    ed = req.exam_def or L.exam_def(req.course, req.exam_number, req.date, req.material)
     exclude = set(payload.get("exclude") or [])
     return [{**q.summary(), **_share_info(L, q.id)} for q in alternatives(L, ed, req.course, payload["slot"], exclude)]
 

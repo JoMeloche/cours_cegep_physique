@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from . import latex, values as V
-from .library import ExamDef, ExamSection, Library, exam_heading, exam_id
+from .library import MATERIALS, ExamDef, ExamSection, Library, check_material, exam_heading, exam_id
 from .model import GradeItem, Question
 from .solve import SolveError, solve_parts, auto_solution_tex
 from .values import fmt_sig
@@ -110,6 +110,7 @@ class ExamRequest:
     duplex: bool = True           # in that PDF, each copy starts on a new sheet (blank page after odd page counts)
     adapted: "AdaptOptions | None" = None   # copies for students with accommodations (SAIDE)
     formula_sheet: bool | None = None       # None: as the exam structure says (include it when one exists)
+    material: str = "examen"      # examen | devoir | exercices: homework and extra exercises are one plain version
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "ExamRequest":
@@ -134,7 +135,26 @@ class ExamRequest:
             adapted=AdaptOptions.from_dict(d["adapted"]) if isinstance(d.get("adapted"), dict) and
             d["adapted"].get("enabled", True) else None,
             formula_sheet=d.get("formula_sheet") if isinstance(d.get("formula_sheet"), bool) else None,
-        )
+            material=check_material(d.get("material")),
+        ).homework_rules()
+
+    def homework_rules(self) -> "ExamRequest":
+        """Homework and extra exercises: a single version, never a make-up, adapted copies or a print bundle."""
+        if self.material != "examen":
+            self.n_versions, self.mode, self.makeup, self.makeup_students = 1, "same", False, []
+            self.adapted, self.print_copies = None, 0
+            if self.exam_def is not None:
+                self.exam_def.material = self.material
+        return self
+
+    @property
+    def is_exam(self) -> bool:
+        """Printed as an exam (cover page, answer space): a real exam or a practice one (simulation)."""
+        return self.material in {"examen", "simulation"}
+
+    @property
+    def material_label(self) -> str:
+        return MATERIALS[self.material][0]
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
@@ -359,7 +379,7 @@ def _choice_shuffle(q: Question, rng: random.Random, shuffle: bool) -> tuple[lis
 
 
 def plan_exam(lib: Library, req: ExamRequest) -> ExamPlan:
-    ed = req.exam_def or lib.exam_def(req.course, req.exam_number, req.date)
+    ed = req.exam_def or lib.exam_def(req.course, req.exam_number, req.date, req.material)
     ed.duration_min = req.duration_min
     seed = int(req.seed) if req.seed not in (None, "") else new_seed()
     rng = random.Random(seed)
@@ -452,8 +472,13 @@ def new_seed() -> int:
     return random.randrange(100000, 1000000)
 
 
+def material_word(req: ExamRequest) -> str:
+    """Examen, Devoir, Exercices: the word in folder and file names."""
+    return {"examen": "Examen", "simulation": "Simulation", "devoir": "Devoir", "exercices": "Exercices"}[req.material]
+
+
 def usage_tag(lib: Library, req: ExamRequest, *, makeup: bool | None = None) -> str:
-    tag = f"Examen_{req.exam_number}_{session_code(req.date, lib.config.get('sessions'))}"
+    tag = f"{material_word(req)}_{req.exam_number}_{session_code(req.date, lib.config.get('sessions'))}"
     return tag + "_reprise" if (req.makeup if makeup is None else makeup) else tag
 
 
@@ -653,21 +678,31 @@ def formula_sheet_tex(lib: Library, plan: ExamPlan) -> str:
 
 
 def version_basename(req: ExamRequest, number: int, cfg: dict | None = None) -> str:
-    """File name of one version: the configured pattern, or « …_reprise » for a make-up exam."""
+    """File name of one version: the configured pattern, « …_reprise » for a make-up exam, or the homework's name."""
+    if req.material != "examen":
+        return homework_basename(req, cfg)
     if req.makeup:
         prefix = f"{printed_code(req.course, cfg)}_Examen_{req.exam_number}_{session_code(req.date, (cfg or {}).get('sessions'))}"
         return re.sub(r'[<>:"/\\|?*]+', "-", f"{prefix}_reprise" + (str(number) if number > 1 else ""))
     return exam_basename(req.course, req.exam_number, req.date, number, cfg)
 
 
+def homework_basename(req: ExamRequest, cfg: dict | None = None) -> str:
+    """203-NYC-05_Devoir_2_A26, 203-NYC-05_Exercices_3_A26, 203-NYC-05_Simulation_1_A26."""
+    base = f"{printed_code(req.course, cfg)}_{material_word(req)}_{req.exam_number}_{session_code(req.date, (cfg or {}).get('sessions'))}"
+    return re.sub(r'[<>:"/\\|?*]+', "-", base)
+
+
 def exam_prefix(lib: Library, req: ExamRequest) -> str:
     """Name shared by the exam's extra files: 203-NYC-05_Examen_1_A26 (+ _reprise)."""
-    base = f"{printed_code(req.course, lib.config)}_Examen_{req.exam_number}_{session_code(req.date, lib.config.get('sessions'))}"
+    base = f"{printed_code(req.course, lib.config)}_{material_word(req)}_{req.exam_number}_{session_code(req.date, lib.config.get('sessions'))}"
     return re.sub(r'[<>:"/\\|?*]+', "-", base + ("_reprise" if req.makeup else ""))
 
 
 def build_document(lib: Library, plan: ExamPlan, vp: VersionPlan, *, with_solutions: bool,
                    adapted: AdaptOptions | None = None) -> tuple[str, list[str]]:
+    if not plan.request.is_exam:
+        return build_homework(lib, plan, vp, with_solutions=with_solutions)
     req, ed = plan.request, plan.exam_def
     cfg = lib.config
     course_cfg = (cfg.get("courses") or {}).get(req.course, {})
@@ -688,6 +723,8 @@ def build_document(lib: Library, plan: ExamPlan, vp: VersionPlan, *, with_soluti
     version = str(vp.number)
     if req.makeup:
         version_label, version = "Reprise", (str(vp.number) if len(plan.versions) > 1 else "")
+    if req.material == "simulation":
+        version_label, version = "", ""
     fields = {
         "version": version,
         "school": cfg.get("school", ""),
@@ -699,7 +736,9 @@ def build_document(lib: Library, plan: ExamPlan, vp: VersionPlan, *, with_soluti
         "professor": join_names([rf"\mbox{{{latex_escape(n)}}}" for n in req.professors]),
         "duration": duration,
         "exam_number": str(req.exam_number),
-        "exam_heading": exam_heading(req.exam_number, latex_escape(ed.title), naming.get("exam_label", "Examen")),
+        "exam_heading": (exam_heading(req.exam_number, latex_escape(ed.title), naming.get("exam_label", "Examen"))
+                         if req.material == "examen" else latex_escape(ed.title) or
+                         ("Simulation de l'examen final" if req.exam_number == "final" else f"Simulation de l'examen {req.exam_number}")),
         "total": _fmt_points(total),
         "summary": _summary_text(ed, vp.placed, lib),
         "solution_banner": banner,
@@ -716,6 +755,8 @@ def build_document(lib: Library, plan: ExamPlan, vp: VersionPlan, *, with_soluti
     cover_tex = cover_tex.replace(r"<<exam_label>> \#<<exam_number>>", "<<exam_heading>>")
     if req.makeup and len(plan.versions) == 1:
         cover_tex = cover_tex.replace("<<version_label>> <<version>>", "<<version_label>>")
+    if req.material == "simulation":
+        cover_tex = cover_tex.replace(" --- <<version_label>> <<version>>", "").replace("<<version_label>> <<version>>", "")
     preamble = latex.fill(lib.template("preamble.tex", req.course), fields)
     preamble += "\n" + footer_tex(lib, plan, vp, adapted=bool(adapted), solution=with_solutions)
     if adapted:
@@ -757,6 +798,62 @@ def build_document(lib: Library, plan: ExamPlan, vp: VersionPlan, *, with_soluti
         sheet = formula_sheet_tex(lib, plan)
         if sheet:
             out.append(sheet)
+    out.append(r"\end{document}")
+    return "\n\n".join(out) + "\n", sorted(set(figures))
+
+
+# ------------------------------------------------------------------ homework and extra exercises
+_JUSTIF_RE = re.compile(r"\\noindent\s*\\textbf\{Justification\s*:\}.*?(?=\n\s*\n|\Z)", re.S)
+_RULE_LINE_RE = re.compile(r"^[ \t]*\\rule\{\\linewidth\}\{[^}]*\}[ \t]*(\\\\(\[[^\]]*\])?)?[ \t]*$", re.M)
+_SPACE_RE = re.compile(r"\\(vfill|newpage|clearpage)\b|\\vspace\*?\{[^}]*\}")
+
+
+def strip_answer_space(tex: str) -> str:
+    """A question as homework prints it: the « Justification : ____ » lines become one line asking for a
+    justification, and blank answer space (\\vfill, \\vspace, ruled lines, page breaks) goes away."""
+    tex = _JUSTIF_RE.sub(r"\\textit{Justifiez votre réponse.}", tex)
+    tex = _RULE_LINE_RE.sub("", tex)
+    tex = _SPACE_RE.sub("", tex)
+    return re.sub(r"\n{3,}", "\n\n", tex).strip()
+
+
+def build_homework(lib: Library, plan: ExamPlan, vp: VersionPlan, *, with_solutions: bool) -> tuple[str, list[str]]:
+    """Homework (devoir) or extra exercises: a short heading, the questions right below it, one after the other,
+    with no answer space and no points."""
+    req, ed = plan.request, plan.exam_def
+    cfg = lib.config
+    course_cfg = (cfg.get("courses") or {}).get(req.course, {})
+    label = req.material_label
+    heading = latex_escape(ed.title) if ed.title else f"{label} {req.exam_number}" if req.exam_number != "final" else label
+    fields = {"version": "1", "school": cfg.get("school", "")}
+    preamble = latex.fill(lib.template("preamble.tex", req.course), fields)
+    when = (r"À remettre le " if req.material == "devoir" else "") + date_long_fr(req.date)
+    course_line = " · ".join(x for x in (latex_escape(printed_code(req.course, cfg)), course_cfg.get("title", "")) if x)
+    out = [preamble, r"\begin{document}",
+           r"\noindent{\small " + latex_escape(str(cfg.get("school", ""))) + r"\hfill " + course_line + r"}\\[0.2cm]",
+           r"{\Large\textbf{" + heading + "}}" + (r"\hfill\textbf{Solutionnaire}" if with_solutions else "")
+           + r"\hfill{\small " + when + r"}\par",
+           r"\vspace{0.1cm}\hrule\vspace{0.3cm}"]
+    if req.professors:
+        out.insert(3, r"{\small " + _professor_label(cfg.get("cover") or {}, len(req.professors)) + " : "
+                   + join_names([latex_escape(n) for n in req.professors]) + r"}\par")
+    figures: list[str] = []
+    n = 0
+    several = len({p.section for p in vp.placed}) > 1
+    for si, sec in enumerate(ed.sections):
+        items = [p for p in vp.placed if p.section == si]
+        if not items:
+            continue
+        if several:
+            out.append(rf"\subsection*{{{latex_escape(sec.title)}}}")
+        for p in items:
+            q = lib.get(p.question_id)
+            figures += q.figures
+            n += 1
+            out.append(rf"\par\medskip\noindent\textbf{{{n}.}} " + strip_answer_space(question_tex(q, p)))
+            if with_solutions:
+                out.append(r"\par\smallskip\noindent\textit{Solution.}\par")
+                out.append(solution_tex(q, p))
     out.append(r"\end{document}")
     return "\n\n".join(out) + "\n", sorted(set(figures))
 
@@ -892,7 +989,7 @@ class ExportResult:
 
 
 def export_dir(lib: Library, req: ExamRequest) -> Path:
-    return lib.exports_dir / req.course / f"Examen_{req.exam_number}_{session_code(req.date, lib.config.get('sessions'))}"
+    return lib.exports_dir / req.course / f"{material_word(req)}_{req.exam_number}_{session_code(req.date, lib.config.get('sessions'))}"
 
 
 def export_exam(lib: Library, plan: ExamPlan, *, record_usage: bool = True, keep_tex: bool = True,
@@ -934,7 +1031,7 @@ def export_exam(lib: Library, plan: ExamPlan, *, record_usage: bool = True, keep
             if a and (not a.versions or vp.number in a.versions):
                 tex, figs = build_document(lib, plan, vp, with_solutions=False, adapted=a)
                 compile_into(tex, figs, tmpd, base + "_adapte")
-        if (lib.config.get("print") or {}).get("answer_key", True):
+        if req.material == "examen" and (lib.config.get("print") or {}).get("answer_key", True):
             try:
                 compile_into(key_tex(lib, plan), [], tmpd, exam_prefix(lib, req) + "_cle")
             except latex.LatexError as exc:

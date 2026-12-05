@@ -36,6 +36,38 @@ def exam_sort_key(v: int | str) -> tuple[int, int]:
     return (1, 0) if v == FINAL else (0, int(v))
 
 
+# What a structure of the bank makes. Homework and extra exercises use the exam engine with a simpler document:
+# one version, a short heading, no page break, no answer space, no points.
+MATERIALS: dict[str, tuple[str, str]] = {   # key -> (label, file prefix)
+    "examen": ("Examen", "examen"),
+    "simulation": ("Simulation d'examen", "simulation"),   # a practice exam: the exam's layout, one version
+    "devoir": ("Devoir", "devoir"),
+    "exercices": ("Exercices supplémentaires", "exercices"),
+}
+
+
+def check_material(v: Any) -> str:
+    m = str(v or "examen").strip().lower()
+    m = {"exam": "examen", "homework": "devoir", "extra": "exercices", "exercices_supplementaires": "exercices"}.get(m, m)
+    if m not in MATERIALS:
+        raise ValueError(f"Type de document inconnu : {v!r} ({', '.join(MATERIALS)})")
+    return m
+
+
+def homework_structure(ed: "ExamDef", material: str) -> "ExamDef":
+    """A starting structure for homework (devoir) or extra exercises from an exam's: the same topics, one problem
+    per topic for a devoir, two for extra exercises, and a few conceptual questions."""
+    per_topic = 2 if material == "exercices" else 1
+    topics = list(dict.fromkeys(t for sec in ed.sections if sec.type == "developpement" for sl in sec.slots for t in sl.topics))
+    concept = [t for sec in ed.sections if sec.type == "conceptuel" for sl in sec.slots for t in sl.topics]
+    secs = []
+    if topics:
+        secs.append(ExamSection("Problèmes", "developpement", [ExamSlot([t], per_topic, 10) for t in topics]))
+    if concept:
+        secs.append(ExamSection("Questions conceptuelles", "conceptuel", [ExamSlot(list(dict.fromkeys(concept)), 4)]))
+    return ExamDef(ed.course, ed.number, 600, secs, material=material, formula_sheet=False)
+
+
 def exam_heading(number: int | str, title: str = "", label: str = "Examen") -> str:
     """Text of the exam heading on the cover: a custom title, "Examen final" or "Examen #2"."""
     if title:
@@ -165,6 +197,7 @@ class ExamDef:
     sections: list[ExamSection] = field(default_factory=list)
     title: str = ""                  # optional custom name, e.g. "Examen de mi-session"
     formula_sheet: bool = True       # print the course's aide-mémoire at the end of the copy, when there is one
+    material: str = "examen"         # examen | devoir | exercices (MATERIALS)
 
     @property
     def is_final(self) -> bool:
@@ -183,7 +216,8 @@ class ExamDef:
                                     slots=slots, points=s.get("points")))
         return cls(course=str(d["course"]), number=exam_id(d["number"]),
                    duration_min=int(d.get("duration_min", 120)), sections=secs,
-                   title=str(d.get("title") or "").strip(), formula_sheet=d.get("formula_sheet", True) is not False)
+                   title=str(d.get("title") or "").strip(), formula_sheet=d.get("formula_sheet", True) is not False,
+                   material=check_material(d.get("material")))
 
     def to_dict(self) -> dict[str, Any]:
         d: dict[str, Any] = {"course": self.course, "number": self.number}
@@ -192,6 +226,8 @@ class ExamDef:
         d.update({"duration_min": self.duration_min, "sections": [s.to_dict() for s in self.sections]})
         if not self.formula_sheet:
             d["formula_sheet"] = False
+        if self.material != "examen":
+            d["material"] = self.material
         return d
 
 
@@ -505,25 +541,33 @@ class Library:
         return sorted(out)
 
     # ------------------------------------------------------------------ exams
-    def exam_path(self, course: str, number: int | str) -> Path:
-        return self.exams_dir / course / f"examen_{exam_id(number)}.yaml"
+    def exam_path(self, course: str, number: int | str, material: str = "examen") -> Path:
+        return self.exams_dir / course / f"{MATERIALS[check_material(material)][1]}_{exam_id(number)}.yaml"
 
-    def exam_def(self, course: str, number: int | str, date: "dt.date | None" = None) -> ExamDef:
+    def exam_def(self, course: str, number: int | str, date: "dt.date | None" = None, material: str = "examen") -> ExamDef:
         """The saved structure of an exam, else the one of the bank it draws from, else a proposed one: the topics
         the échéancier teaches before the exam (on `date`'s semester), without the topics tagged « non enseigné »."""
         number = exam_id(number)
-        p = self.exam_path(course, number)
+        material = check_material(material)
+        p = self.exam_path(course, number, material)
         if p.exists():
             d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
-            return ExamDef.from_dict({**d, "course": course, "number": number})
+            return ExamDef.from_dict({**d, "course": course, "number": number, "material": material})
         for src in self.course_sources(course)[1:]:  # borrow the structure of the bank it draws from
-            sp = self.exam_path(src, number)
+            sp = self.exam_path(src, number, material)
             if sp.exists():
                 d = yaml.safe_load(sp.read_text(encoding="utf-8"))
-                return ExamDef.from_dict({**d, "course": course, "number": number})
+                return ExamDef.from_dict({**d, "course": course, "number": number, "material": material})
+        if material == "simulation":   # a practice exam follows the real exam's structure
+            ed = self.exam_def(course, number, date)
+            ed.material = material
+            return ed
         from .topic_status import suggested_topics
         topics, _ = suggested_topics(self, course, number, date)
-        return self.default_structure(course, number, topics)
+        ed = self.default_structure(course, number, topics)
+        if material != "examen":
+            ed = homework_structure(ed, material)
+        return ed
 
     def default_structure(self, course: str, number: int | str, topics: list[str] | None = None) -> ExamDef:
         """A starting structure drawing from `topics` (default: every topic of the course)."""
@@ -548,27 +592,27 @@ class Library:
             secs.append(ExamSection("Questions conceptuelles", "conceptuel", [ExamSlot(con, 5)], points=20))
         return ExamDef(course, number, 120, secs)
 
-    def exam_numbers(self, course: str) -> list[int | str]:
-        """Exams with a saved structure for this course: 1, 2, … then "final"."""
+    def exam_numbers(self, course: str, material: str = "examen") -> list[int | str]:
+        """Exams (or homework…) with a saved structure for this course: 1, 2, … then "final"."""
         d = self.exams_dir / course
         nums: list[int | str] = []
         if d.exists():
-            for p in d.glob("examen_*.yaml"):
+            for p in d.glob(f"{MATERIALS[check_material(material)][1]}_*.yaml"):
                 try:
                     nums.append(exam_id(p.stem.split("_", 1)[1]))
                 except (IndexError, ValueError):
                     pass
         return sorted(set(nums), key=exam_sort_key)
 
-    def delete_exam_def(self, course: str, number: int | str) -> bool:
-        p = self.exam_path(course, number)
+    def delete_exam_def(self, course: str, number: int | str, material: str = "examen") -> bool:
+        p = self.exam_path(course, number, material)
         if p.exists():
             p.unlink()
             return True
         return False
 
     def save_exam_def(self, e: ExamDef) -> Path:
-        p = self.exam_path(e.course, e.number)
+        p = self.exam_path(e.course, e.number, e.material)
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(yaml.safe_dump(e.to_dict(), allow_unicode=True, sort_keys=False), encoding="utf-8")
         return p

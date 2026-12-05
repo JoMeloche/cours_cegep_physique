@@ -16,7 +16,21 @@ export interface TopicCheck {
 }
 /** An exam of a course: 1, 2, 3, … or the end-of-term exam. */
 export type ExamId = number | 'final'
-export interface Course { code: string; print_code?: string; title?: string; full_title?: string; group?: string; topics: Topic[]; exams: ExamId[]; exam_titles?: Record<string, string> }
+export interface Course { code: string; print_code?: string; title?: string; full_title?: string; group?: string; topics: Topic[]; exams: ExamId[]; exam_titles?: Record<string, string>; homework?: Partial<Record<Material, ExamId[]>> }
+/** What a structure of the bank makes: an exam, a homework (devoir) or extra exercises. */
+/** Importing a teacher's documents with an AI (local, or any AI through a copied prompt). */
+export type ImportKind = 'questions' | 'labo' | 'echeancier' | 'plan_de_cours'
+export interface ImportInfo { kinds: Record<ImportKind, string>; extensions: string[]; local_ai: boolean; model: string }
+export interface ImportRequest { kind: ImportKind; course: string; reply: string; name?: string; calendar?: string }
+export interface ImportQuestionDraft { index: number; id?: string; title?: string; type?: QType; topic?: string; problems?: string[]; error?: string }
+export interface ImportPreview {
+  questions?: ImportQuestionDraft[]
+  lab?: { name: string; title: string; duration_h: number | null; grid_total: number | null }
+  plan?: CoursePlan
+  course_info?: Record<string, unknown>
+}
+export type Material = 'examen' | 'simulation' | 'devoir' | 'exercices'
+export const MATERIAL_LABEL: Record<Material, string> = { examen: 'Examen', simulation: "Simulation d'examen", devoir: 'Devoir', exercices: 'Exercices supplémentaires' }
 export interface CourseInfo { print_code?: string; title?: string; full_title?: string; group?: string; questions_from?: string[] }
 export interface Config {
   setup_done: boolean
@@ -87,7 +101,7 @@ export interface QuestionFull extends QuestionSummary {
 /** A slot draws from its topics; an entry « Topic/Subtopic » narrows a topic to one of its subtopics. */
 export interface ExamSlot { topic?: string; topics?: string[]; count: number; points?: number | null }
 export interface ExamSection { title: string; type: QType; points?: number | null; slots: ExamSlot[] }
-export interface ExamDef { course: string; number: ExamId; title?: string; duration_min: number; sections: ExamSection[]; saved?: boolean; formula_sheet?: boolean }
+export interface ExamDef { course: string; number: ExamId; title?: string; duration_min: number; sections: ExamSection[]; saved?: boolean; formula_sheet?: boolean; material?: Material }
 export interface Placed {
   slot: string; section: number; question_id: string; points: number; values: Record<string, unknown>
   answer: string; title?: string; time_min?: number; difficulty?: number; type?: QType; topic?: string; subtopic?: string; shared_by?: string
@@ -104,7 +118,7 @@ export interface Plan {
 export interface ExamRequest {
   course: string; exam_number: ExamId; date: string; professors: string[]; duration_min: number; n_versions: number
   mode: 'same' | 'different'; seed?: number; locks?: Record<string, string>; exam_def?: ExamDef
-  shuffle_conceptual?: boolean; shuffle_choices?: boolean; include_shared?: boolean; sources?: BankSources
+  shuffle_conceptual?: boolean; shuffle_choices?: boolean; include_shared?: boolean; sources?: BankSources; material?: Material
   swaps?: Record<string, string>
   /** examen de reprise: no question of the regular exam of this session */
   makeup?: boolean
@@ -418,7 +432,7 @@ export const api = {
   saveQuestion: (p: unknown) => req<QuestionFull>('PUT', '/api/questions', p),
   deleteQuestion: (id: string) => req<{ deleted: string }>('DELETE', `/api/questions/${enc(id)}`),
   testQuestion: (p: unknown) => req<TestResult>('POST', '/api/questions/test', p),
-  examDef: (course: string, n: ExamId, date?: string) => req<ExamDef>('GET', `/api/exams/${encodeURIComponent(course)}/${n}${date ? `?date=${date}` : ''}`),
+  examDef: (course: string, n: ExamId, date?: string, material: Material = 'examen') => req<ExamDef>('GET', `/api/exams/${encodeURIComponent(course)}/${n}?material=${material}${date ? `&date=${date}` : ''}`),
   topicStatus: (course: string) => req<{ statuses: Record<string, TopicStatus>; own: Record<string, TopicStatus> }>('GET', `/api/courses/${encodeURIComponent(course)}/topic-status`),
   saveTopicStatus: (course: string, statuses: Record<string, TopicStatus>) =>
     req<{ statuses: Record<string, TopicStatus>; own: Record<string, TopicStatus> }>('PUT', `/api/courses/${encodeURIComponent(course)}/topic-status`, { statuses }),
@@ -426,7 +440,7 @@ export const api = {
     req<{ exam_def: ExamDef; topics: string[]; taught: TaughtTopics }>('POST', '/api/exams/suggest', p),
   topicCheck: (p: { course: string; exam_number: ExamId; date: string; exam_def?: ExamDef; placed_topics?: string[] }) =>
     req<TopicCheck>('POST', '/api/exams/topic-check', p),
-  deleteExamDef: (course: string, n: ExamId) => req<{ deleted: boolean; exams: ExamId[] }>('DELETE', `/api/exams/${encodeURIComponent(course)}/${n}`),
+  deleteExamDef: (course: string, n: ExamId, material: Material = 'examen') => req<{ deleted: boolean; exams: ExamId[] }>('DELETE', `/api/exams/${encodeURIComponent(course)}/${n}?material=${material}`),
   saveExamDef: (e: ExamDef) => req<ExamDef>('PUT', `/api/exams/${encodeURIComponent(e.course)}/${e.number}`, e),
   plan: (r: ExamRequest) => req<Plan>('POST', '/api/exams/plan', r),
   alternatives: (r: ExamRequest & { slot: string; exclude: string[] }) => req<QuestionSummary[]>('POST', '/api/exams/alternatives', r),
@@ -452,6 +466,16 @@ export const api = {
   open: (path: string, reveal = false) => req<{ ok: boolean }>('POST', '/api/open', { path, reveal }),
   figures: () => req<string[]>('GET', '/api/figures'),
   calendars: () => req<CalendarSummary[]>('GET', '/api/calendars'),
+  importInfo: () => req<ImportInfo>('GET', '/api/import/info'),
+  importPrompt: (p: { kind: ImportKind; course?: string; text?: string }) => req<{ prompt: string }>('POST', '/api/import/prompt', p),
+  importExtract: (file: File) => upload<{ name: string; text: string; chars: number }>('/api/import/extract', file),
+  importLocal: (p: { kind: ImportKind; course: string; file?: File; text?: string }) => {
+    const fields = { kind: p.kind, course: p.course, text: p.text ?? '' }
+    return p.file ? upload<ImportPreview & { reply: string }>('/api/import/local', p.file, fields)
+      : formPost<ImportPreview & { reply: string }>('/api/import/local', fields)
+  },
+  importParse: (p: ImportRequest) => req<ImportPreview>('POST', '/api/import/parse', p),
+  importSave: (p: ImportRequest & { keep?: number[] }) => req<{ saved: string[] }>('POST', '/api/import/save', p),
   calendar: (code: string) => req<SemesterCalendar>('GET', `/api/calendars/${encodeURIComponent(code)}`),
   saveCalendar: (c: SemesterCalendar) => req<SemesterCalendar>('PUT', `/api/calendars/${encodeURIComponent(c.code)}`, c),
   deleteCalendar: (code: string) => req<{ deleted: boolean }>('DELETE', `/api/calendars/${encodeURIComponent(code)}`),

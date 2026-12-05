@@ -3,8 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
   AlertTriangle, ArrowDown, ArrowUp, CalendarDays, Copy, CopyPlus, Download, ExternalLink, FileArchive, FileDown, FileUp, FlaskConical,
-  FolderOpen, GraduationCap, ListChecks, Loader2, Plus, Presentation, Save, Share2, Sparkles, Trash2, UserRound, X,
-} from 'lucide-react'
+  FolderOpen, GraduationCap, ListChecks, Loader2, Plus, Presentation, Save, Share2, Sparkles, Trash2, UserRound, X } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
@@ -220,6 +219,7 @@ export default function Planner() {
               options={plans.filter((p) => !p.error).map((p) => ({ value: planKey(p), label: `${p.course} · ${p.name}` }))}
               footer={<>
                 <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted cursor-pointer" onClick={() => setNewOpen(true)}><Plus className="h-4 w-4" />Nouvel échéancier</button>
+                <Link className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted" to={`/importer?kind=echeancier${plan ? `&course=${encodeURIComponent(plan.course)}` : ''}`}><FileUp className="h-4 w-4" />Importer un document…</Link>
                 <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted cursor-pointer" onClick={() => setDialog('import')}><FileUp className="h-4 w-4" />Importer un cours (.cours)</button>
                 {auth.sharing && <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted cursor-pointer" onClick={() => setDialog('shared')}><UserRound className="h-4 w-4" />Cours partagés avec moi</button>}
               </>} />
