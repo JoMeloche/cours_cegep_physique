@@ -14,8 +14,9 @@ import { Select } from '@/components/ui/select'
 import { Segmented, Switch } from '@/components/ui/switch'
 import { useConfirm } from '@/components/ui/confirm'
 import { MathHtml } from '@/components/MathHtml'
+import { BankSourcePicker, keepSource, rememberedSources } from '@/components/BankSourcePicker'
 import {
-  api, moodleXmlUrl, planIcsUrl, quizItem, type Course, type CoursePlan, type MoodleReport, type PlanSummary, type QuestionSummary,
+  api, moodleXmlUrl, planIcsUrl, quizItem, type Course, type CoursePlan, type MoodleReport, type PlanSummary, type QuestionSummary, type BankSources,
   type Quiz, type QuizItem, type QuizPreview, type QuizSummary, type Schedule, type Topic,
 } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -364,6 +365,7 @@ function QuestionPicker({ open, onOpenChange, course, quiz, topics, courseTopics
   const [search, setSearch] = useState('')
   const [items, setItems] = useState<QuestionSummary[] | null>(null)
   const [picked, setPicked] = useState<string[]>([])
+  const [sources, setSources] = useState<BankSources>(rememberedSources)
   const inQuiz = new Set(quiz.questions.map((x) => quizItem(x).question))
   useEffect(() => { if (open) { setPicked([]); setTab(topics.length ? 'suggest' : 'bank') } }, [open])
   useEffect(() => {
@@ -371,16 +373,16 @@ function QuestionPicker({ open, onOpenChange, course, quiz, topics, courseTopics
     setItems(null)
     const t = setTimeout(() => {
       const p = tab === 'suggest'
-        ? api.suggestQuestions({ course, topics, n: 12, numeric: type !== 'conceptuel', exclude: [...inQuiz] })
+        ? api.suggestQuestions({ course, topics, n: 12, numeric: type !== 'conceptuel', exclude: [...inQuiz], sources })
           .then((xs) => (type === 'developpement' ? xs.filter((x) => x.type === 'developpement') : xs))
         : api.questions({
           course, type: type === 'all' ? undefined : type, q: search || undefined, scope: 'all',
           topic: topic === '__all' ? undefined : topic, subtopic: topic === '__all' || subtopic === '__all' ? undefined : subtopic,
-        }).then((r) => r.items)
+        }).then((r) => r.items.filter((q) => keepSource(q, sources)))
       p.then(setItems).catch((e) => toast.error(e.message))
     }, 150)
     return () => clearTimeout(t)
-  }, [open, tab, type, search, topic, subtopic])
+  }, [open, tab, type, search, topic, subtopic, sources])
   const toggle = (id: string) => setPicked((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id]))
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Ajouter des questions" className="max-w-2xl"
@@ -390,6 +392,7 @@ function QuestionPicker({ open, onOpenChange, course, quiz, topics, courseTopics
           <Segmented value={tab} onChange={setTab} options={[{ value: 'suggest', label: <span className="flex items-center gap-1.5"><Lightbulb className="h-3.5 w-3.5" />Suggestions</span> }, { value: 'bank', label: 'Toute la banque' }]} />
           <Segmented value={type} onChange={setType} options={[{ value: 'conceptuel', label: 'Conceptuelles' }, { value: 'developpement', label: 'Numériques' }, { value: 'all', label: 'Toutes' }]} />
         </div>
+        <BankSourcePicker course={course} value={sources} onChange={setSources} />
         {tab === 'bank' && (
           <div className="flex flex-wrap gap-2">
             <Select className="h-9 min-w-0 flex-1 basis-48" aria-label="Thème" value={topic} onChange={(v) => { setTopic(v); setSubtopic('__all') }}

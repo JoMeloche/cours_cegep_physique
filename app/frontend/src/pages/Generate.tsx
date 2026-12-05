@@ -7,6 +7,7 @@ import {
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader, Difficulty } from '@/components/ui/card'
+import { BankSourcePicker, rememberedSources } from '@/components/BankSourcePicker'
 import { DatePicker } from '@/components/ui/datepicker'
 import { Dialog } from '@/components/ui/dialog'
 import { Field, Input } from '@/components/ui/input'
@@ -18,9 +19,8 @@ import {
 } from '@/lib/api'
 import { cn, durationText, examLabel, fileBaseName, frNumber, isoDate, sessionCode } from '@/lib/utils'
 import { Link, useLocation } from 'react-router-dom'
-import { useAuth } from '@/lib/auth'
 import { CopiesCard, CoverageView, DEFAULT_ADAPT, FormulaSheetRow, SeedBadge, SeedField } from '@/components/ExamExtras'
-import type { AdaptOptions } from '@/lib/api'
+import type { AdaptOptions, BankSources } from '@/lib/api'
 import { ExamTopicsCard, statusSuffix } from '@/components/TopicStatus'
 import { MakeupStudentsCard, type MakeupStudent } from '@/components/MakeupStudents'
 
@@ -93,8 +93,7 @@ export default function Generate() {
   const [swapSlot, setSwapSlot] = useState<{ key: string; version: number; current: string } | null>(null)
   const [addProfOpen, setAddProfOpen] = useState(false)
   const [desktop, setDesktop] = useState(false)
-  const { state: auth } = useAuth()
-  const [includeShared, setIncludeShared] = useState(false)
+  const [sources, setSources] = useState<BankSources>(rememberedSources)
   const [makeup, setMakeup] = useState(false)
   const [makeupWho, setMakeupWho] = useState<MakeupStudent[]>([])
   const [seedText, setSeedText] = useState('')
@@ -177,7 +176,7 @@ export default function Generate() {
   function buildRequest(extra: Partial<ExamRequest> = {}): ExamRequest {
     return {
       course, exam_number: examNumber, date: isoDate(date), professors, duration_min: duration, n_versions: nVersions,
-      mode, shuffle_conceptual: shuffle, shuffle_choices: shuffle, include_shared: auth.sharing && includeShared, exam_def: examDef ? { ...examDef, duration_min: duration } : undefined,
+      mode, shuffle_conceptual: shuffle, shuffle_choices: shuffle, sources, exam_def: examDef ? { ...examDef, duration_min: duration } : undefined,
       makeup, makeup_students: makeup ? makeupWho : [], print_copies: copies, duplex, adapted: adaptOn ? { ...adapt, enabled: true } : null,
       seed: seedText ? Number(seedText) : undefined,
       ...extra,
@@ -383,14 +382,14 @@ export default function Generate() {
                   { value: 'different', label: 'Questions différentes' },
                 ]} />
               </Field>
-              {auth.sharing && (
-                <Field label="Questions partagées" hint="Piger aussi dans les questions que vos collègues vous ont partagées.">
-                  <div className="flex h-9 items-center gap-2 text-sm"><Switch checked={includeShared} onChange={setIncludeShared} aria-label="Inclure les questions partagées" />{includeShared ? 'Incluses' : 'Ma banque seulement'}</div>
-                </Field>
-              )}
               <SeedField value={seedText} onChange={setSeedText} />
               <div className="rounded-lg bg-muted px-3 py-2 font-mono text-xs text-muted-foreground">{makeup ? fileName.replace(/_v1\.pdf$/, '_reprise.pdf') : fileName}</div>
             </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader title="Banques de questions" description="D'où viennent les questions tirées." />
+            <CardBody><BankSourcePicker course={course} value={sources} onChange={setSources} /></CardBody>
           </Card>
 
           {makeup && course && (

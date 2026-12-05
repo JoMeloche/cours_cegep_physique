@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Dialog } from '@/components/ui/dialog'
 import { Select } from '@/components/ui/select'
 import { Segmented } from '@/components/ui/switch'
-import { api, shareApi, type Course, type QuestionSummary } from '@/lib/api'
+import { api, shareApi, type Course, type QuestionSummary, type BankInfo, type BankOrigin } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { ShareDialog } from '@/components/ShareDialog'
 import { PdfView } from '@/components/PdfView'
@@ -33,7 +33,10 @@ export default function Library() {
   const [previewing, setPreviewing] = useState<string | null>(null)
   const [pdf, setPdf] = useState<{ url: string; title: string } | null>(null)
   const { state: auth } = useAuth()
-  const [scope, setScope] = useState<'mine' | 'shared'>('mine')
+  const [bank, setBank] = useState<'all' | BankOrigin>('all')
+  const [teacher, setTeacher] = useState('')
+  const [bankInfo, setBankInfo] = useState<BankInfo | null>(null)
+  const scope = bank === 'colleagues' ? 'shared' : 'mine' 
   const [sharing, setSharing] = useState<{ target: string; title: string } | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [trashOpen, setTrashOpen] = useState(false)
@@ -44,10 +47,11 @@ export default function Library() {
   useEffect(() => {
     if (!course) return
     setItems(null)
-    const t = setTimeout(() => api.questions({ course, topic: topic || undefined, subtopic: (topic && subtopic) || undefined, type: type === 'all' ? undefined : type, q: search || undefined, scope })
+    const t = setTimeout(() => api.questions({ course, topic: topic || undefined, subtopic: (topic && subtopic) || undefined, type: type === 'all' ? undefined : type, q: search || undefined, scope, origin: bank === 'all' ? undefined : bank, teacher: teacher ? Number(teacher) : undefined })
       .then((r) => setItems(r.items)).catch((e) => toast.error(e.message)), 150)
     return () => clearTimeout(t)
-  }, [course, topic, subtopic, type, search, scope, reloadKey])
+  }, [course, topic, subtopic, type, search, bank, teacher, reloadKey])
+  useEffect(() => { if (course) api.sources(course).then(setBankInfo).catch(() => setBankInfo(null)) }, [course, reloadKey])
 
   async function copyToMine(q: QuestionSummary) {
     try {
@@ -96,13 +100,19 @@ export default function Library() {
           <Button onClick={() => nav('/question/new')}><Plus className="h-4 w-4" />Nouvelle question</Button>
         </>} />
       <div className="space-y-6 p-4 sm:p-6 lg:p-8">
-        {auth.sharing && (
-          <Segmented value={scope} onChange={setScope} options={[
-            { value: 'mine', label: 'Ma banque' },
-            { value: 'shared', label: <span className="flex items-center gap-1.5"><UserRound className="h-3.5 w-3.5" />Partagées avec moi</span> },
-          ]} />
-        )}
-        <Card className="flex flex-wrap items-center gap-3 p-3">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <Segmented aria-label="Banque" value={bank} onChange={(v) => { setBank(v); setTeacher('') }} options={[
+              { value: 'all', label: 'Toutes' },
+              ...(bankInfo?.sources ?? []).filter((b) => b.available).map((b) => ({ value: b.key, label: <span className="flex items-center gap-1.5">{b.key === 'colleagues' && <UserRound className="h-3.5 w-3.5" />}{b.label} <span className="text-xs text-muted-foreground">{b.count}</span></span> })),
+            ]} />
+            {bank === 'colleagues' && (bankInfo?.teachers.length ?? 0) > 0 && (
+              <Select className="h-9 w-56" aria-label="Collègue" value={teacher} onChange={setTeacher}
+                options={[{ value: '', label: 'Tous les collègues' }, ...bankInfo!.teachers.map((t) => ({ value: String(t.id), label: `${t.name} (${t.count})` }))]} />
+            )}
+          </div>
+          {bank !== 'all' && <p className="text-xs text-muted-foreground">{bankInfo?.sources.find((b) => b.key === bank)?.description}</p>}
+        </div>        <Card className="flex flex-wrap items-center gap-3 p-3">
           <div className="relative w-full min-w-0 flex-1 sm:min-w-[240px]">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input className="pl-9" aria-label="Rechercher une question" type="search" placeholder="Rechercher dans le titre ou le texte…" value={search} onChange={(e) => setSearch(e.target.value)} />

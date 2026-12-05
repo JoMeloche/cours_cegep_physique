@@ -56,7 +56,16 @@ export interface QuestionSummary {
   id: string; course: string; topic: string; subtopic?: string; name: string; title: string; type: QType; points: number
   time_min: number; difficulty: number; solution_mode: string; n_variables: number; tags: string[]
   last_used: string; times_used: number; needs_review: boolean; excerpt?: string; answer?: string
-  shared_by?: string; read_only?: boolean; my_share?: 'all' | 'users' | null; has_bareme?: boolean
+  shared_by?: string; shared_by_id?: number; read_only?: boolean; my_share?: 'all' | 'users' | null; has_bareme?: boolean
+  /** Which bank it belongs to: the integrated starter bank (unchanged), my own, or a colleague's. */
+  origin?: BankOrigin
+}
+export type BankOrigin = 'integrated' | 'mine' | 'colleagues'
+/** The banks an exam, a homework or a quiz draws from. `teachers`: colleague ids (empty = every colleague). */
+export interface BankSources { integrated: boolean; mine: boolean; colleagues: boolean; teachers: number[] }
+export interface BankInfo {
+  sources: { key: BankOrigin; label: string; description: string; count: number; available: boolean }[]
+  teachers: { id: number; name: string; count: number }[]
 }
 /** One line of a question's grading scale: a part and its points. */
 export interface GradeItem { part: string; points: number; note?: string }
@@ -95,7 +104,7 @@ export interface Plan {
 export interface ExamRequest {
   course: string; exam_number: ExamId; date: string; professors: string[]; duration_min: number; n_versions: number
   mode: 'same' | 'different'; seed?: number; locks?: Record<string, string>; exam_def?: ExamDef
-  shuffle_conceptual?: boolean; shuffle_choices?: boolean; include_shared?: boolean
+  shuffle_conceptual?: boolean; shuffle_choices?: boolean; include_shared?: boolean; sources?: BankSources
   swaps?: Record<string, string>
   /** examen de reprise: no question of the regular exam of this session */
   makeup?: boolean
@@ -400,8 +409,9 @@ export const api = {
   config: () => req<Config>('GET', '/api/config'),
   saveConfig: (c: Partial<Config>) => req<Config>('PUT', '/api/config', c),
   courses: () => req<Course[]>('GET', '/api/courses'),
-  questions: (p: { course?: string; topic?: string; subtopic?: string; type?: string; q?: string; scope?: 'mine' | 'shared' | 'all' } = {}) => {
-    const s = new URLSearchParams(Object.entries(p).filter(([, v]) => v) as [string, string][])
+  sources: (course?: string) => req<BankInfo>('GET', `/api/sources${course ? `?course=${encodeURIComponent(course)}` : ''}`),
+  questions: (p: { course?: string; topic?: string; subtopic?: string; type?: string; q?: string; scope?: 'mine' | 'shared' | 'all'; origin?: BankOrigin; teacher?: number } = {}) => {
+    const s = new URLSearchParams(Object.entries(p).filter(([, v]) => v).map(([k, v]) => [k, String(v)]))
     return req<{ items: QuestionSummary[]; errors: Record<string, string> }>('GET', `/api/questions?${s}`)
   },
   question: (id: string) => req<QuestionFull>('GET', `/api/questions/${enc(id)}`),
@@ -479,7 +489,7 @@ export const api = {
     req<Quiz>('PUT', `/api/quizzes/${encodeURIComponent(q.course)}/${encodeURIComponent(q.name)}`, { ...q, attach }),
   deleteQuiz: (course: string, name: string) => req<{ deleted: boolean }>('DELETE', `/api/quizzes/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
   previewQuiz: (q: Quiz) => req<QuizPreview>('POST', '/api/quizzes/preview', q),
-  suggestQuestions: (p: { course: string; topics: string[]; n?: number; numeric?: boolean; exclude?: string[] }) => req<QuestionSummary[]>('POST', '/api/quizzes/suggest', p),
+  suggestQuestions: (p: { course: string; topics: string[]; n?: number; numeric?: boolean; exclude?: string[]; sources?: BankSources }) => req<QuestionSummary[]>('POST', '/api/quizzes/suggest', p),
   moodleReport: (course: string, o: { plan?: string; names?: string[]; group?: string } = {}) =>
     req<MoodleReport>('GET', moodleXmlUrl(course, o).replace('/export/moodle.xml?', '/export/report?')),
   autoQuizzes: (course: string, plan: string, o: { n_questions?: number; kinds?: MeetingKind[]; numeric?: boolean } = {}) =>
