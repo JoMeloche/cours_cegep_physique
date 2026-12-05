@@ -1,0 +1,18 @@
+title: Distance d'un éclair à partir du tonnerre
+subtopic: Généralités et ondes sonores
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  dt: {type: decimal, min: 2.0, max: 15.0, step: 0.5, unit: s, label: Délai entre l'éclair et le tonnerre}
+  T:  {type: integer, min: -10, max: 35, step: 1, unit: \degreeCelsius, label: Température de l'air}
+  f:  {type: integer, min: 40, max: 400, step: 20, unit: Hz, label: Fréquence d'une composante du tonnerre}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "331*sqrt((T+273)/273)", unit: m/s, label: Vitesse du son}
+    b: {expr: "331*sqrt((T+273)/273)*dt", unit: m, label: Distance de l'éclair}
+    c: {expr: "331*sqrt((T+273)/273)/f", unit: m, label: Longueur d'onde}

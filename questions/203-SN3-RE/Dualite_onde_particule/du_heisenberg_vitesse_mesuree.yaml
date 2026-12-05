@@ -1,0 +1,16 @@
+title: Position d'un électron dont la vitesse est mesurée
+subtopic: Principe d'incertitude
+type: developpement
+points: 15
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  v: {type: decimal, min: 1.0, max: 8.0, step: 0.5, unit: Mm/s, si: 1.0e+06, label: Vitesse de l'électron}
+  pct: {type: decimal, min: 0.5, max: 5.0, step: 0.5, unit: \percent, si: 0.01, label: Incertitude relative sur la vitesse}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 9.109e-31*v, unit: kg*m/s, label: Quantité de mouvement}
+    b: {expr: pct*9.109e-31*v, unit: kg*m/s, label: Incertitude sur la quantité de mouvement}
+    c: {expr: 6.626e-34/(4*pi*pct*9.109e-31*v), unit: m, label: Incertitude minimale sur la position}

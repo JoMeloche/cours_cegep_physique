@@ -1,0 +1,16 @@
+title: "Fondamentale d'un tuyau qu'on bouche à une extrémité"
+subtopic: Tuyaux
+type: conceptuel
+points: 4
+time_min: 3
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Ouvert : $L = \lambda/2$, donc $f = v/2L$. Fermé : $L = \lambda/4$, donc $f'' = v/4L = f/2$.'
+choices:
+  - '$2f$'
+  - '$f$'
+  - '$f/2$'
+  - '$f/4$'

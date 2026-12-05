@@ -1,0 +1,20 @@
+title: Miroir de maquillage concave
+subtopic: Miroirs courbes
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  f: {type: integer, min: 15, max: 40, step: 1, unit: cm, label: Distance focale du miroir}
+  do: {type: integer, min: 5, max: 14, step: 1, unit: cm, label: Distance entre le visage et le miroir}
+  M: {type: decimal, min: 2.0, max: 5.0, step: 0.5, unit: '', label: Grandissement souhaité}
+constraints:
+  - do < f - 3
+  - abs(M - f/(f - do)) > 0.3
+solution:
+  mode: manual
+  parts:
+    a: {expr: 1/(1/f - 1/do), unit: cm, label: Position de l'image}
+    b: {expr: f/(f - do), unit: '', label: Grandissement}
+    c: {expr: M*do/(M - 1), unit: cm, label: Distance focale pour le grandissement souhaité}

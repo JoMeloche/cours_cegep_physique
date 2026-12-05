@@ -1,0 +1,16 @@
+title: 'Origine du principe d''incertitude'
+subtopic: Principe d'incertitude
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Un paquet d''onde bien localisé (petit $\Delta x$) est formé de nombreuses longueurs d''onde, donc de nombreuses quantités de mouvement $p = h/\lambda$ : la limite est fondamentale et non instrumentale.'
+choices:
+- 'L''imprécision des instruments de mesure actuels'
+- 'Les erreurs de manipulation de l''expérimentateur'
+- 'L''agitation thermique des particules, qui disparaît au zéro absolu'
+- 'La nature ondulatoire de la matière : une onde bien localisée ne peut pas avoir une seule longueur d''onde'

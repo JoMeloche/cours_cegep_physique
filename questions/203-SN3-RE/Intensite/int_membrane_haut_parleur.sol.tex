@@ -1,0 +1,36 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Amplitude de pression}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $s_{\max} = \qty{\vsi{s}}{m}$, $f = \qty{\v{f}}{Hz}$, $\rho = \qty{\v{rho}}{kg/m^3}$, $v = \qty{\v{v}}{m/s}$ ; variable recherchée : $\Delta p_{\max}$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta p_{\max} = \rho v \omega s_{\max} \qquad \omega = 2\pi f \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \Delta p_{\max} = 2\pi f \rho v s_{\max} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta p_{\max} = 2\pi \cdot \num{\v{f}} \cdot \num{\v{rho}} \cdot \num{\v{v}} \cdot \num{\vsi{s}} = \Res{\v{rho}*\v{v}*2*pi*\v{f}*\vsi{s}}{Pa} \]
+    \item \textbf{Réponse :} l'amplitude de pression est de \textbf{\Res{\v{rho}*\v{v}*2*pi*\v{f}*\vsi{s}}{Pa}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Intensité}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta p_{\max} = \Res{\v{rho}*\v{v}*2*pi*\v{f}*\vsi{s}}{Pa}$ ; variable recherchée : $I$
+    \item \textbf{Équations pertinentes :}
+    \[ I = \frac{\Delta p_{\max}^2}{2\rho v} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ I = \frac{(\Val{\v{rho}*\v{v}*2*pi*\v{f}*\vsi{s}})^2}{2 \cdot \num{\v{rho}} \cdot \num{\v{v}}} = \ResSci{(\v{rho}*\v{v}*2*pi*\v{f}*\vsi{s})^2/(2*\v{rho}*\v{v})}{W/m^2} \]
+    \item \textbf{Réponse :} l'intensité est de \textbf{\ResSci{(\v{rho}*\v{v}*2*pi*\v{f}*\vsi{s})^2/(2*\v{rho}*\v{v})}{W/m^2}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Niveau sonore}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I$ trouvée en b), $I_0 = \qty{e-12}{W/m^2}$ ; variable recherchée : $\beta$
+    \item \textbf{Équations pertinentes :}
+    \[ \beta = 10\log\left(\frac{I}{I_0}\right) \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \beta = 10\log\left(\frac{\ResSci{(\v{rho}*\v{v}*2*pi*\v{f}*\vsi{s})^2/(2*\v{rho}*\v{v})}{}}{10^{-12}}\right) = \Res{10*ln((\v{rho}*\v{v}*2*pi*\v{f}*\vsi{s})^2/(2*\v{rho}*\v{v})/1e-12)/ln(10)}{dB} \]
+    \item \textbf{Réponse :} le niveau sonore est de \textbf{\Res{10*ln((\v{rho}*\v{v}*2*pi*\v{f}*\vsi{s})^2/(2*\v{rho}*\v{v})/1e-12)/ln(10)}{dB}}. \ifthenelse{\lengthtest{\fpeval{10*ln((\v{rho}*\v{v}*2*pi*\v{f}*\vsi{s})^2/(2*\v{rho}*\v{v})/1e-12)/ln(10)}pt > 85pt}}{Ce niveau dépasse environ \qty{85}{dB} : une exposition prolongée risque d'endommager l'audition.}{Ce niveau reste sous environ \qty{85}{dB} : une exposition prolongée est peu risquée pour l'audition.}
+\end{enumerate}

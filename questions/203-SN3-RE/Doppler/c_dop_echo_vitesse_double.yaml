@@ -1,0 +1,16 @@
+title: "Écart de fréquence de l'écho et vitesse de l'émetteur"
+subtopic: Écho (réflexion sur un obstacle)
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Pour $u \ll v$, $\Delta f = f\,\frac{2u}{v-u} \approx \frac{2u}{v}\,f$ : l''écart est pratiquement proportionnel à la vitesse, donc il double.'
+choices:
+  - 'Le même, car le mur est immobile'
+  - '$\Delta f / 2$'
+  - '$2\,\Delta f$'
+  - '$4\,\Delta f$'

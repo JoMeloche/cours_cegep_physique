@@ -1,0 +1,16 @@
+title: 'Électrons qui traversent une fente plus étroite'
+subtopic: Principe d'incertitude
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Réduire la largeur de la fente diminue $\Delta y$, donc augmente le $\Delta p_y$ minimal ($\Delta y\,\Delta p_y \geq h/4\pi$) : les électrons sont davantage déviés et la tache s''élargit.'
+choices:
+- 'Elle devient plus étroite, comme l''ombre de la fente'
+- 'Elle ne change pas, car les électrons sont des particules'
+- 'Elle s''élargit, car l''incertitude sur la quantité de mouvement transversale augmente'
+- 'Elle disparaît, car les électrons ne peuvent plus passer'

@@ -1,0 +1,16 @@
+title: Lunette astronomique pointée vers Jupiter
+subtopic: Instruments d'optique et vision
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  fobj: {type: integer, min: 40, max: 150, step: 5, unit: cm, label: Distance focale de l'objectif}
+  foc: {type: decimal, min: 1.0, max: 5.0, step: 0.5, unit: cm, label: Distance focale de l'oculaire}
+solution:
+  mode: manual
+  parts:
+    a: {expr: fobj/foc, unit: '', label: Grossissement angulaire}
+    b: {expr: fobj + foc, unit: cm, label: Longueur de la lunette}
+    c: {expr: 0.0125*fobj/foc, unit: °, label: Diamètre angulaire apparent de Jupiter}

@@ -1,0 +1,16 @@
+title: Verres correcteurs pour l'hypermétropie et la myopie
+subtopic: Instruments d'optique et vision
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  dp: {type: integer, min: 50, max: 200, step: 10, unit: cm, si: 0.01, label: Punctum proximum de la personne hypermétrope}
+  dr: {type: integer, min: 40, max: 300, step: 10, unit: cm, si: 0.01, label: Punctum remotum de la personne myope}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 1/0.25 - 1/dp, unit: "m^{-1}", label: Puissance du verre de lecture (dioptries)}
+    b: {expr: 100/(1/0.25 - 1/dp), unit: cm, label: Distance focale du verre de lecture}
+    c: {expr: -1/dr, unit: "m^{-1}", label: Puissance du verre pour la myopie (dioptries)}

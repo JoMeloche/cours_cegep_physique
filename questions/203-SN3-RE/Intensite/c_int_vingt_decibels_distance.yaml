@@ -1,0 +1,16 @@
+title: "Distance et baisse de 20 dB"
+subtopic: Intensité, niveau sonore et distance
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '\qty{-20}{dB} correspond à une intensité 100 fois plus faible ; comme $I \propto 1/r^2$, la distance est multipliée par $\sqrt{100} = 10$.'
+choices:
+  - '$2$'
+  - '$10$'
+  - '$20$'
+  - '$100$'

@@ -1,0 +1,22 @@
+Un rayon lumineux dans l'air frappe une lame de verre à faces parallèles, d'épaisseur \qty{\v{e}}{cm} et d'indice \num{\v{n}}, avec un angle d'incidence de \ang{\v{th}}.
+
+\begin{center}
+\begin{tikzpicture}[thick,scale=0.9]
+    \fill[cyan!10] (-2.5,0) rectangle (3.5,-1.6);
+    \draw (-2.5,0) -- (3.5,0);
+    \draw (-2.5,-1.6) -- (3.5,-1.6);
+    \draw[red,-{Stealth[length=2.5mm]}] (-1.6,1.4) -- (0,0);
+    \draw[red,-{Stealth[length=2.5mm]}] (0,0) -- (1.0,-1.6);
+    \draw[red,-{Stealth[length=2.5mm]}] (1.0,-1.6) -- (2.6,-3.0);
+    \draw[thin,dashed] (0,1.2) -- (0,-1.0);
+    \draw[thin,dashed,gray] (0,0) -- (1.9,-1.66);
+    \node[font=\small] at (-0.35,0.85) {$\theta_1$};
+    \node[font=\small] at (-2.9,-0.8) {$e$};
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Déterminez l'angle de réfraction dans la lame.
+    \item Sous quel angle (par rapport à la normale) le rayon ressort-il dans l'air ? Comment sa direction se compare-t-elle à celle du rayon incident ?
+    \item Le rayon émergent est décalé parallèlement au rayon incident. Déterminez ce décalage latéral $d = \dfrac{e\sin(\theta_1 - \theta_2)}{\cos\theta_2}$.
+\end{enumerate}

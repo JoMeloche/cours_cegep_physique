@@ -1,0 +1,20 @@
+title: Masse suspendue pour obtenir un nombre de fuseaux (expérience de Melde)
+subtopic: Cordes
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  L:  {type: decimal, min: 0.80, max: 2.00, step: 0.05, unit: m, label: Longueur vibrante de la corde}
+  f:  {type: integer, min: 50, max: 120, step: 5, unit: Hz, label: Fréquence du vibreur}
+  mu: {type: decimal, min: 0.5, max: 3.0, step: 0.1, unit: g/m, si: 0.001, label: Masse linéique}
+  n:  {type: choice, values: [2, 3, 4], label: Nombre de fuseaux}
+constraints:
+  - 0.05 < mu*(2*L*f/n)**2/g < 5
+solution:
+  mode: manual
+  parts:
+    a: {expr: "2*L/n", unit: m, label: Longueur d'onde}
+    b: {expr: "2*L*f/n", unit: m/s, label: Vitesse des ondes}
+    c: {expr: "mu*(2*L*f/n)**2/g", unit: kg, label: Masse suspendue}

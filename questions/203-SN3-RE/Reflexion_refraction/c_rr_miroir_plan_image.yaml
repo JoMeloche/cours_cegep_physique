@@ -1,0 +1,16 @@
+title: 'Image dans un miroir plan'
+subtopic: Réflexion et miroirs plans
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Le miroir plan donne une image virtuelle, droite, de même taille, symétrique de l''objet par rapport au miroir ($d_i = d_o$).'
+choices:
+- 'Réelle, droite, à \qty{2}{m} derrière le miroir'
+- 'Virtuelle, droite, de même taille, à \qty{2}{m} derrière le miroir'
+- 'Virtuelle, plus petite, à \qty{1}{m} derrière le miroir'
+- 'Virtuelle, inversée haut-bas, sur la surface du miroir'

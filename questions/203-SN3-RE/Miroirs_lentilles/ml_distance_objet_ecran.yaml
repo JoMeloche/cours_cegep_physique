@@ -1,0 +1,19 @@
+title: Deux positions d'une lentille entre un objet et un écran fixes
+subtopic: Lentilles minces
+type: developpement
+points: 20
+time_min: 15
+difficulty: 4
+figures: []
+variables:
+  D: {type: integer, min: 60, max: 200, step: 5, unit: cm, label: Distance objet-écran}
+  f: {type: integer, min: 8, max: 40, step: 1, unit: cm, label: Distance focale de la lentille}
+constraints:
+  - D >= 4.5*f
+solution:
+  mode: manual
+  parts:
+    a: {expr: (D - sqrt(D**2 - 4*D*f))/2, unit: cm, label: Première position (distance objet-lentille)}
+    b: {expr: (D + sqrt(D**2 - 4*D*f))/2, unit: cm, label: Seconde position (distance objet-lentille)}
+    c: {expr: -(D + sqrt(D**2 - 4*D*f))/(D - sqrt(D**2 - 4*D*f)), unit: '', label: Grandissement pour la première position}
+    d: {expr: -(D - sqrt(D**2 - 4*D*f))/(D + sqrt(D**2 - 4*D*f)), unit: '', label: Grandissement pour la seconde position}

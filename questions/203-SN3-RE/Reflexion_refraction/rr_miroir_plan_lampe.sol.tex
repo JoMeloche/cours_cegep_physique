@@ -1,0 +1,44 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Distance personne-image}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d_o = \qty{\v{d1}}{m}$ ; variable recherchée : la distance $D$ entre la personne et son image
+    \item \textbf{Équations pertinentes :} pour un miroir plan, l'image est aussi loin derrière le miroir que l'objet est devant : $d_i = d_o$, donc
+    \[ D = d_o + d_i = 2d_o \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ D = 2 \cdot \num{\v{d1}} = \qty{\fpeval{2*\v{d1}}}{m} \]
+    \item \textbf{Réponse :} $D = \mathbf{\qty{\fpeval{2*\v{d1}}}{m}}$.
+\end{enumerate}
+\subsubsection*{Question b) Distance personne-image de la lampe}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} la lampe est à $\num{\v{d1}} + \num{\v{d2}} = \qty{\fpeval{\v{d1}+\v{d2}}}{m}$ du miroir ; variable recherchée : $D_L$
+    \item \textbf{Équations pertinentes :} l'image de la lampe est à \qty{\fpeval{\v{d1}+\v{d2}}}{m} derrière le miroir :
+    \[ D_L = d_1 + (d_1 + d_2) \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ D_L = \num{\v{d1}} + \num{\fpeval{\v{d1}+\v{d2}}} = \qty{\fpeval{2*\v{d1}+\v{d2}}}{m} \]
+    \item \textbf{Réponse :} $D_L = \mathbf{\qty{\fpeval{2*\v{d1}+\v{d2}}}{m}}$.
+\end{enumerate}
+\subsubsection*{Question c) Distance après la marche}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v = \qty{\v{v}}{m/s}$, $t = \qty{\v{t}}{s}$ ; variable recherchée : $D'$
+    \item \textbf{Équations pertinentes :}
+    \[ d_o' = d_o - vt \qquad D' = 2d_o' \]
+    \item \textbf{Isolation de la variable recherchée :} \[ D' = 2\,(d_o - vt) \]
+    \item \textbf{Résolution numérique :}
+    \[ D' = 2\,(\num{\v{d1}} - \num{\v{v}} \cdot \num{\v{t}}) = \Res{2*(\v{d1} - \v{v}*\v{t})}{m} \]
+    \item \textbf{Réponse :} $D' = \mathbf{\Res{2*(\v{d1} - \v{v}*\v{t})}{m}}$.
+\end{enumerate}
+\subsubsection*{Question d) Vitesse de l'image par rapport à la personne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $D(t) = 2\,(d_o - vt)$ ; variable recherchée : la vitesse de rapprochement $v_{\text{rel}}$
+    \item \textbf{Équations pertinentes :}
+    \[ v_{\text{rel}} = \frac{\Delta D}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v_{\text{rel}} = \frac{2 d_o - 2(d_o - vt)}{t} = 2v \]
+    \item \textbf{Résolution numérique :}
+    \[ v_{\text{rel}} = 2 \cdot \num{\v{v}} = \qty{\fpeval{2*\v{v}}}{m/s} \]
+    \item \textbf{Réponse :} $v_{\text{rel}} = \mathbf{\qty{\fpeval{2*\v{v}}}{m/s}}$ : l'image s'approche du miroir à $v$ pendant que la personne s'en approche aussi à $v$.
+\end{enumerate}

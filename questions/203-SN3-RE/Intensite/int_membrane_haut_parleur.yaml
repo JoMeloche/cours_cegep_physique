@@ -1,0 +1,19 @@
+title: Membrane d'un haut-parleur et niveau sonore
+subtopic: Amplitude et pression
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  s:   {type: decimal, min: 0.5, max: 8.0, step: 0.5, unit: \micro m, si: 0.000001, label: Amplitude de déplacement}
+  f:   {type: integer, min: 100, max: 1000, step: 50, unit: Hz, label: Fréquence}
+  v:   {type: choice, values: [343], unit: m/s, label: Vitesse du son}
+  rho: {type: choice, values: [1.20], unit: kg/m^3, label: Masse volumique de l'air}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "rho*v*2*pi*f*s", unit: Pa, label: Amplitude de pression}
+    b: {expr: "(rho*v*2*pi*f*s)**2/(2*rho*v)", unit: W/m^2, label: Intensité}
+    c: {expr: "10*log10((rho*v*2*pi*f*s)**2/(2*rho*v)/1e-12)", unit: dB, label: Niveau sonore}

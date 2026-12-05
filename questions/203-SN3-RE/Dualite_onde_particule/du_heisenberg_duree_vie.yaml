@@ -1,0 +1,16 @@
+title: Durée de vie d'un état excité et largeur d'une raie
+subtopic: Principe d'incertitude
+type: developpement
+points: 15
+time_min: 10
+difficulty: 3
+figures: []
+variables:
+  tau: {type: decimal, min: 1.0, max: 50.0, step: 0.5, unit: ns, si: 1.0e-09, label: Durée de vie de l'état excité}
+  lam: {type: integer, min: 400, max: 700, step: 10, unit: nm, si: 1.0e-09, label: Longueur d'onde émise}
+solution:
+  mode: manual
+  parts:
+    a: {expr: 6.626e-34/(4*pi*tau)/1.602e-19, unit: eV, label: Incertitude minimale sur l'énergie}
+    b: {expr: 1/(4*pi*tau), unit: Hz, label: Largeur en fréquence de la raie}
+    c: {expr: lam/(4*pi*tau*3e8), unit: '', label: Largeur relative de la raie}

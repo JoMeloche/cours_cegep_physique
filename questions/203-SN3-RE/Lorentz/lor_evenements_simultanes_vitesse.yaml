@@ -1,0 +1,20 @@
+title: Vitesse pour laquelle deux événements sont simultanés
+subtopic: Simultanéité et transformation de Lorentz
+type: developpement
+points: 20
+time_min: 18
+difficulty: 4
+figures: []
+variables:
+  D: {type: decimal, min: 1.0, max: 9.0, step: 0.5, unit: km, si: 1000, label: Distance entre les événements}
+  T: {type: decimal, min: 1.0, max: 20.0, step: 1.0, unit: \micro\second, si: 1.0e-06, label: Intervalle de temps entre les événements}
+  b2: {type: decimal, min: 0.50, max: 0.95, step: 0.05, label: Vitesse du second observateur (fraction de c)}
+constraints:
+  - 3e8*T < 0.85*D
+  - b2 > 3e8*T/D + 0.05
+solution:
+  mode: manual
+  parts:
+    a: {expr: "3e8*T/D", unit: c, label: Vitesse pour laquelle A et B sont simultanés}
+    b: {expr: "1e6*(T - b2*D/3e8)/sqrt(1 - b2**2)", unit: \micro\second, label: Instant de B pour le second observateur}
+    c: {expr: "(D - b2*3e8*T)/sqrt(1 - b2**2)/1000", unit: km, label: Position de B pour le second observateur}

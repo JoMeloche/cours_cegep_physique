@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Facteur de Lorentz}
+\[ \gamma = \frac{1}{\sqrt{1 - (\num{\v{beta}})^2}} = \mathbf{\Res{1/sqrt(1 - \v{beta}^2)}{}} \]
+
+\subsubsection*{Question b) Durée de vie dans le laboratoire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} temps propre $\Delta t_0 = \qty{26.0}{ns}$, $\gamma = \Res{1/sqrt(1 - \v{beta}^2)}{}$ ; variable recherchée : $\Delta t$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta t = \gamma\,\Delta t_0 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta t = \Val{1/sqrt(1 - \v{beta}^2)} \cdot \num{26.0} = \Res{26/sqrt(1 - \v{beta}^2)}{ns} \]
+    \item \textbf{Réponse :} $\Delta t = \mathbf{\Res{26/sqrt(1 - \v{beta}^2)}{ns}}$.
+\end{enumerate}
+\subsubsection*{Question c) Distance parcourue dans le laboratoire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v = \Res{\v{beta}*3e8}{m/s}$, $\Delta t = \Res{26/sqrt(1 - \v{beta}^2)}{ns}$ ; variable recherchée : $d$
+    \item \textbf{Équations pertinentes :}
+    \[ d = v\,\Delta t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ d = \Val{\v{beta}*3e8} \cdot \ValSci{26e-9/sqrt(1 - \v{beta}^2)} = \Res{\v{beta}*3e8*26e-9/sqrt(1 - \v{beta}^2)}{m} \]
+    \item \textbf{Réponse :} $d = \mathbf{\Res{\v{beta}*3e8*26e-9/sqrt(1 - \v{beta}^2)}{m}}$ (sans relativité, on aurait seulement \Res{\v{beta}*3e8*26e-9}{m}).
+\end{enumerate}
+\subsubsection*{Question d) Longueur du tunnel selon le pion}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} longueur propre $L_0 = \qty{\v{L}}{m}$, $\gamma$ ; variable recherchée : $L$
+    \item \textbf{Équations pertinentes :}
+    \[ L = \frac{L_0}{\gamma} = L_0\sqrt{1 - v^2/c^2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ L = \num{\v{L}}\sqrt{1 - (\num{\v{beta}})^2} = \Res{\v{L}*sqrt(1 - \v{beta}^2)}{m} \]
+    \item \textbf{Réponse :} $L = \mathbf{\Res{\v{L}*sqrt(1 - \v{beta}^2)}{m}}$. Selon le pion, le tunnel défile à $\num{\v{beta}}\,c$ pendant sa durée de vie propre de \qty{26.0}{ns} : il voit passer \Res{\v{beta}*3e8*26e-9}{m} de tunnel. \ifthenelse{\lengthtest{\fpeval{\v{beta}*3e8*26e-9 - \v{L}*sqrt(1 - \v{beta}^2)}pt > 0pt}}{C'est plus que la longueur contractée : le pion atteint en moyenne le bout du tunnel, comme le conclut aussi le laboratoire ($d > \qty{\v{L}}{m}$).}{C'est moins que la longueur contractée : le pion se désintègre en moyenne avant le bout du tunnel, comme le conclut aussi le laboratoire ($d < \qty{\v{L}}{m}$).}
+\end{enumerate}

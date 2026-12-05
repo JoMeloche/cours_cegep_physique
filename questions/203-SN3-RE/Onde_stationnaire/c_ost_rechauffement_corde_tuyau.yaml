@@ -1,0 +1,16 @@
+title: "Corde et tuyau d'orgue dans une salle qui se réchauffe"
+subtopic: Cordes et tuyaux combinés
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'La vitesse du son dans l''air augmente avec la température, donc $f = v/2L$ du tuyau augmente ; la fréquence de la corde dépend de $\sqrt{F/\mu}$, qui ne change pas. Les deux fréquences diffèrent : on entend des battements.'
+choices:
+  - 'Le tuyau devient plus aigu que la corde et on entend des battements'
+  - 'La corde devient plus aiguë que le tuyau et on entend des battements'
+  - 'Les deux deviennent plus aigus de la même façon : aucun battement'
+  - 'Rien ne change, car les longueurs restent les mêmes'

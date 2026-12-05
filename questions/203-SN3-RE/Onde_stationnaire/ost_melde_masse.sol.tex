@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Longueur d'onde}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L = \qty{\v{L}}{m}$, $n = \v{n}$ fuseaux ; variable recherchée : $\lambda$
+    \item \textbf{Équations pertinentes :} chaque fuseau mesure une demi-longueur d'onde :
+    \[ L = n\,\frac{\lambda}{2} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \lambda = \frac{2L}{n} \]
+    \item \textbf{Résolution numérique :}
+    \[ \lambda = \frac{2 \cdot \num{\v{L}}}{\v{n}} = \Res{2*\v{L}/\v{n}}{m} \]
+    \item \textbf{Réponse :} $\lambda = \mathbf{\Res{2*\v{L}/\v{n}}{m}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Vitesse des ondes}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\lambda = \Res{2*\v{L}/\v{n}}{m}$, $f = \qty{\v{f}}{Hz}$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :}
+    \[ v = \lambda f \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v = \Val{2*\v{L}/\v{n}} \cdot \num{\v{f}} = \Res{2*\v{L}*\v{f}/\v{n}}{m/s} \]
+    \item \textbf{Réponse :} $v = \mathbf{\Res{2*\v{L}*\v{f}/\v{n}}{m/s}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Masse suspendue}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v = \Res{2*\v{L}*\v{f}/\v{n}}{m/s}$, $\mu = \qty{\vsi{mu}}{kg/m}$, $g = \qty{9.81}{m/s^2}$ ; variable recherchée : $M$
+    \item \textbf{Équations pertinentes :}
+    \[ v = \sqrt{\frac{F}{\mu}} \qquad F = Mg \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ M = \frac{\mu v^2}{g} \]
+    \item \textbf{Résolution numérique :}
+    \[ M = \frac{\num{\vsi{mu}} \cdot (\Val{2*\v{L}*\v{f}/\v{n}})^2}{\num{9.81}} = \Res{\vsi{mu}*(2*\v{L}*\v{f}/\v{n})^2/9.81}{kg} \]
+    \item \textbf{Réponse :} il faut suspendre \textbf{\Res{\vsi{mu}*(2*\v{L}*\v{f}/\v{n})^2/9.81}{kg}}. Pour un fuseau de plus, la longueur d'onde (à $f$ fixe) doit diminuer, donc la vitesse aussi : il faut \textbf{diminuer} $M$.
+\end{enumerate}

@@ -1,0 +1,35 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Vitesse du son}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $T = \qty{\fpeval{\v{T}+273}}{K}$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :}
+    \[ v = 331\sqrt{\frac{T}{273}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v = 331\sqrt{\frac{\fpeval{\v{T}+273}}{273}} = \Res{331*sqrt((\v{T}+273)/273)}{m/s} \]
+    \item \textbf{Réponse :} $v = \mathbf{\Res{331*sqrt((\v{T}+273)/273)}{m/s}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Fréquence fondamentale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v = \Res{331*sqrt((\v{T}+273)/273)}{m/s}$, $L = \qty{\vsi{L}}{m}$ ; variable recherchée : $f_1$
+    \item \textbf{Équations pertinentes :} nœud de déplacement au tympan, ventre à l'entrée :
+    \[ f_n = \frac{n v}{4L}, \quad n = 1, 3, 5, \dots \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ f_1 = \frac{\Val{331*sqrt((\v{T}+273)/273)}}{4 \cdot \num{\vsi{L}}} = \Res{331*sqrt((\v{T}+273)/273)/(4*\vsi{L})}{Hz} \]
+    \item \textbf{Réponse :} $f_1 = \mathbf{\Res{331*sqrt((\v{T}+273)/273)/(4*\vsi{L})}{Hz}}$. Les sons de fréquence voisine entrent en résonance dans le conduit : l'amplitude de pression sur le tympan est amplifiée, d'où une plus grande sensibilité de l'oreille autour de quelques kilohertz.
+\end{enumerate}
+
+\subsubsection*{Question c) Résonance suivante}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} mêmes $v$ et $L$ ; variable recherchée : $f_3$
+    \item \textbf{Équations pertinentes :} seuls les harmoniques impairs existent dans un tuyau fermé ; la résonance suivante est $n = 3$ :
+    \[ f_3 = \frac{3v}{4L} = 3 f_1 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ f_3 = 3 \cdot \Val{331*sqrt((\v{T}+273)/273)/(4*\vsi{L})} = \Res{3*331*sqrt((\v{T}+273)/273)/(4*\vsi{L})}{Hz} \]
+    \item \textbf{Réponse :} $f_3 = \mathbf{\Res{3*331*sqrt((\v{T}+273)/273)/(4*\vsi{L})}{Hz}}$, qui est inférieure à \qty{20}{kHz} : elle est \textbf{audible}.
+\end{enumerate}

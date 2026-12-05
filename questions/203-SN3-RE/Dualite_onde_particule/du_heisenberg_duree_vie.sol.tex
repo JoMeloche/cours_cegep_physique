@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Incertitude sur l'énergie}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta t = \qty{\vsi{tau}}{s}$, $h = \qty{6.626e-34}{J.s}$ ; variable recherchée : $\Delta E_{\min}$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta E\,\Delta t \geq \frac{h}{4\pi} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \Delta E_{\min} = \frac{h}{4\pi\,\Delta t} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta E_{\min} = \frac{\num{6.626e-34}}{4\pi \cdot \num{\vsi{tau}}} = \ResSci{6.626e-34/(4*pi*\vsi{tau})}{J} = \ResSci{6.626e-34/(4*pi*\vsi{tau})/1.602e-19}{eV} \]
+    \item \textbf{Réponse :} $\Delta E_{\min} = \mathbf{\ResSci{6.626e-34/(4*pi*\vsi{tau})/1.602e-19}{eV}}$.
+\end{enumerate}
+\subsubsection*{Question b) Largeur en fréquence}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta E_{\min}$, $h$ ; variable recherchée : $\Delta f$
+    \item \textbf{Équations pertinentes :}
+    \[ E = hf \quad\Rightarrow\quad \Delta E = h\,\Delta f \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \Delta f = \frac{\Delta E}{h} = \frac{1}{4\pi\,\Delta t} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta f = \frac{1}{4\pi \cdot \num{\vsi{tau}}} = \ResSci{1/(4*pi*\vsi{tau})}{Hz} \]
+    \item \textbf{Réponse :} $\Delta f = \mathbf{\ResSci{1/(4*pi*\vsi{tau})}{Hz}}$.
+\end{enumerate}
+\subsubsection*{Question c) Largeur relative}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta f$, $\lambda = \qty{\vsi{lam}}{m}$ ; variable recherchée : $\Delta f/f$
+    \item \textbf{Équations pertinentes :}
+    \[ f = \frac{c}{\lambda} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \frac{\Delta f}{f} = \frac{\Delta f\,\lambda}{c} \]
+    \item \textbf{Résolution numérique :}
+    \[ f = \frac{\num{3e8}}{\num{\vsi{lam}}} = \ResSci{3e8/\vsi{lam}}{Hz} \qquad \frac{\Delta f}{f} = \frac{\ValSci{1/(4*pi*\vsi{tau})}}{\ValSci{3e8/\vsi{lam}}} = \ValSci{\vsi{lam}/(4*pi*\vsi{tau}*3e8)} \]
+    \item \textbf{Réponse :} $\Delta f/f = \mathbf{\ValSci{\vsi{lam}/(4*pi*\vsi{tau}*3e8)}}$ : la raie est extrêmement fine (largeur naturelle), mais pas infiniment fine.
+\end{enumerate}

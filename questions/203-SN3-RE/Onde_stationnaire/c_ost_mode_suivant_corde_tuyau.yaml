@@ -1,0 +1,16 @@
+title: "Résonance suivante d'une corde et d'un tuyau fermé"
+subtopic: Cordes et tuyaux combinés
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'La corde possède tous les harmoniques ($f_n = n f_1$), donc $2f_1$ ; le tuyau fermé ne possède que les harmoniques impairs ($n = 1, 3, 5, \dots$), donc $3f_1$.'
+choices:
+  - '$2f_1$ pour les deux'
+  - '$3f_1$ pour les deux'
+  - '$3f_1$ pour la corde et $2f_1$ pour le tuyau'
+  - '$2f_1$ pour la corde et $3f_1$ pour le tuyau'

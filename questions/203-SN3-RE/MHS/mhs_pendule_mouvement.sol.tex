@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Période}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L = \qty{\vsi{L}}{m}$, $g = \qty{9.81}{m/s^2}$ ; variable recherchée : $T$
+    \item \textbf{Équations pertinentes :}
+    \[ \omega = \sqrt{\frac{g}{L}} \qquad T = \frac{2\pi}{\omega} = 2\pi\sqrt{\frac{L}{g}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \omega = \sqrt{\frac{\num{9.81}}{\num{\vsi{L}}}} = \Res{sqrt(9.81/\vsi{L})}{rad/s} \qquad T = 2\pi\sqrt{\frac{\num{\vsi{L}}}{\num{9.81}}} = \Res{2*pi*sqrt(\vsi{L}/9.81)}{s} \]
+    \item \textbf{Réponse :} la période est de \textbf{\Res{2*pi*sqrt(\vsi{L}/9.81)}{s}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Vitesse maximale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\theta_{\max} = \ang{\v{th}} = \Val{\v{th}*pi/180}~\text{rad}$, $L = \qty{\vsi{L}}{m}$, $\omega = \Res{sqrt(9.81/\vsi{L})}{rad/s}$ ; variable recherchée : $v_{\max}$
+    \item \textbf{Équations pertinentes :}
+    \[ s_{\max} = L\theta_{\max} \qquad v_{\max} = \omega s_{\max} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v_{\max} = \omega L \theta_{\max} \]
+    \item \textbf{Résolution numérique :}
+    \[ s_{\max} = \num{\vsi{L}} \cdot \Val{\v{th}*pi/180} = \Res{\vsi{L}*\v{th}*pi/180}{m} \qquad v_{\max} = \Val{sqrt(9.81/\vsi{L})} \cdot \Val{\vsi{L}*\v{th}*pi/180} = \Res{sqrt(9.81/\vsi{L})*\vsi{L}*\v{th}*pi/180}{m/s} \]
+    \item \textbf{Réponse :} la vitesse maximale (au bas de la trajectoire) est de \textbf{\Res{sqrt(9.81/\vsi{L})*\vsi{L}*\v{th}*pi/180}{m/s}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Temps pour atteindre la moitié de l'angle}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\theta(0) = \theta_{\max}$, $\omega = \Res{sqrt(9.81/\vsi{L})}{rad/s}$ ; variable recherchée : $t$ tel que $\theta = \theta_{\max}/2$
+    \item \textbf{Équations pertinentes :} lâchée à l'amplitude, la nacelle suit
+    \[ \theta(t) = \theta_{\max}\sin\left(\omega t + \frac{\pi}{2}\right) = \theta_{\max}\cos(\omega t) \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \cos(\omega t) = \frac12 \quad\Rightarrow\quad \omega t = \frac{\pi}{3} \quad\Rightarrow\quad t = \frac{\pi}{3\omega} = \frac{T}{6} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{\pi}{3 \cdot \Val{sqrt(9.81/\vsi{L})}} = \Res{pi/(3*sqrt(9.81/\vsi{L}))}{s} \]
+    \item \textbf{Réponse :} la nacelle est à \ang{\fpeval{\v{th}/2}} pour la première fois après \textbf{\Res{pi/(3*sqrt(9.81/\vsi{L}))}{s}}, soit le sixième d'une période.
+\end{enumerate}

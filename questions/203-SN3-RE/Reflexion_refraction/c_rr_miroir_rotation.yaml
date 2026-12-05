@@ -1,0 +1,16 @@
+title: 'Rotation d''un miroir plan'
+subtopic: Réflexion et miroirs plans
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'L''angle d''incidence change de $\alpha$, donc l''angle de réflexion aussi : l''angle entre les rayons incident et réfléchi ($2\theta$) change de $2\alpha$.'
+choices:
+- '$\alpha/2$'
+- '$\alpha$'
+- '$4\alpha$'
+- '$2\alpha$'

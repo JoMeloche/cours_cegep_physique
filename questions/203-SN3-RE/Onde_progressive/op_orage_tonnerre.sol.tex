@@ -1,0 +1,36 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Vitesse du son}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $T = \qty{\fpeval{\v{T}+273}}{K}$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :}
+    \[ v = 331\sqrt{\frac{T}{273}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v = 331\sqrt{\frac{\fpeval{\v{T}+273}}{273}} = \Res{331*sqrt((\v{T}+273)/273)}{m/s} \]
+    \item \textbf{Réponse :} $v = \mathbf{\Res{331*sqrt((\v{T}+273)/273)}{m/s}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Distance de l'éclair}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v = \Res{331*sqrt((\v{T}+273)/273)}{m/s}$, $\Delta t = \qty{\v{dt}}{s}$ ; variable recherchée : $d$
+    \item \textbf{Équations pertinentes :} la lumière arrive pratiquement sans délai, donc le délai est le temps de parcours du son :
+    \[ d = v\,\Delta t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ d = \Val{331*sqrt((\v{T}+273)/273)} \cdot \num{\v{dt}} = \Res{331*sqrt((\v{T}+273)/273)*\v{dt}}{m} \]
+    \item \textbf{Réponse :} l'éclair a frappé à \textbf{\Res{331*sqrt((\v{T}+273)/273)*\v{dt}}{m}}, soit \Res{331*sqrt((\v{T}+273)/273)*\v{dt}/1000}{km}.
+\end{enumerate}
+
+\subsubsection*{Question c) Longueur d'onde}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v = \Res{331*sqrt((\v{T}+273)/273)}{m/s}$, $f = \qty{\v{f}}{Hz}$ ; variable recherchée : $\lambda$
+    \item \textbf{Équations pertinentes :}
+    \[ v = \lambda f \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \lambda = \frac{v}{f} \]
+    \item \textbf{Résolution numérique :}
+    \[ \lambda = \frac{\Val{331*sqrt((\v{T}+273)/273)}}{\num{\v{f}}} = \Res{331*sqrt((\v{T}+273)/273)/\v{f}}{m} \]
+    \item \textbf{Réponse :} $\lambda = \mathbf{\Res{331*sqrt((\v{T}+273)/273)/\v{f}}{m}}$. Le son est une onde \textbf{longitudinale} : les molécules d'air oscillent dans la direction de propagation (compressions et raréfactions).
+\end{enumerate}

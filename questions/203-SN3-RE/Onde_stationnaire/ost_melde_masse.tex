@@ -1,0 +1,19 @@
+Au laboratoire, une corde de masse linéique \qty{\v{mu}}{g/m} est attachée à un vibreur de fréquence \qty{\v{f}}{Hz}. Elle passe sur une poulie située à \qty{\v{L}}{m} du vibreur et est tendue par une masse suspendue $M$. Le vibreur et la poulie se comportent comme deux extrémités fixes. On cherche la masse $M$ pour que la corde vibre avec \v{n} fuseaux ($g = \qty{9.81}{m/s^2}$).
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[fill=gray!30] (-0.6,-0.4) rectangle (0,0.4);
+    \node[below,font=\small] at (-0.3,-0.4) {vibreur};
+    \draw[thin] (0,0) -- (6,0);
+    \draw[fill=white] (6.25,-0.25) circle (0.25);
+    \draw[thin] (6.5,-0.25) -- (6.5,-1.4);
+    \draw[fill=gray!60] (6.2,-1.4) rectangle (6.8,-2) node[pos=0.5,font=\small] {$M$};
+    \draw[thin,|-|] (0,-0.7) -- node[below] {\small\qty{\v{L}}{m}} (6,-0.7);
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Quelle doit être la longueur d'onde des ondes sur la corde ?
+    \item Quelle doit être la vitesse des ondes sur la corde ?
+    \item Quelle masse $M$ faut-il suspendre ? Pour obtenir un fuseau de plus, faudrait-il augmenter ou diminuer $M$ ?
+\end{enumerate}

@@ -1,0 +1,41 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Vitesse des impulsions}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F = \qty{\v{F}}{N}$, $\mu = \qty{\vsi{mu}}{kg/m}$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :}
+    \[ v = \sqrt{\frac{F}{\mu}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v = \sqrt{\frac{\num{\v{F}}}{\num{\vsi{mu}}}} = \Res{sqrt(\v{F}/\vsi{mu})}{m/s} \]
+    \item \textbf{Réponse :} les impulsions se propagent à \textbf{\Res{sqrt(\v{F}/\vsi{mu})}{m/s}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Instant du croisement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v = \Res{sqrt(\v{F}/\vsi{mu})}{m/s}$, $L = \qty{\v{L}}{m}$, $\tau = \qty{\v{tau}}{s}$
+        \item Variable recherchée : $t$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} en mesurant $x$ à partir de l'élève, la première impulsion revient du mur et la seconde avance :
+    \[ x_1 = 2L - v t \qquad x_2 = v\,(t - \tau) \qquad x_1 = x_2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ t = \frac{2L + v\tau}{2v} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{2 \cdot \num{\v{L}} + \Val{sqrt(\v{F}/\vsi{mu})} \cdot \num{\v{tau}}}{2 \cdot \Val{sqrt(\v{F}/\vsi{mu})}} = \Res{(2*\v{L} + sqrt(\v{F}/\vsi{mu})*\v{tau})/(2*sqrt(\v{F}/\vsi{mu}))}{s} \]
+    \item \textbf{Réponse :} les impulsions se croisent à $t = \mathbf{\Res{(2*\v{L} + sqrt(\v{F}/\vsi{mu})*\v{tau})/(2*sqrt(\v{F}/\vsi{mu}))}{s}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Position du croisement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $t$ trouvé en b) ; variable recherchée : $d = L - x$, la distance au mur
+    \item \textbf{Équations pertinentes :}
+    \[ x = v\,(t - \tau) \qquad d = L - x \]
+    \item \textbf{Isolation de la variable recherchée :} en remplaçant $t$ :
+    \[ d = L - v\left(\frac{2L + v\tau}{2v} - \tau\right) = \frac{v\tau}{2} \]
+    \item \textbf{Résolution numérique :}
+    \[ d = \frac{\Val{sqrt(\v{F}/\vsi{mu})} \cdot \num{\v{tau}}}{2} = \Res{sqrt(\v{F}/\vsi{mu})*\v{tau}/2}{m} \]
+    \item \textbf{Réponse :} le croisement a lieu à \textbf{\Res{sqrt(\v{F}/\vsi{mu})*\v{tau}/2}{m}} du mur. La première impulsion a été \textbf{inversée} par la réflexion sur l'extrémité fixe, alors que la seconde est à l'endroit : lorsqu'elles se superposent exactement, leurs déplacements s'annulent et la corde est momentanément \textbf{droite} (interférence destructive), puis chaque impulsion poursuit son chemin sans être modifiée.
+\end{enumerate}

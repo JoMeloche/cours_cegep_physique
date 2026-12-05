@@ -1,0 +1,21 @@
+title: Croisement d'une impulsion réfléchie et d'une nouvelle impulsion
+subtopic: Réflexion et transmission
+type: developpement
+points: 20
+time_min: 18
+difficulty: 4
+figures: []
+variables:
+  L:   {type: decimal, min: 4.0, max: 12.0, step: 0.5, unit: m, label: Longueur de la corde}
+  F:   {type: integer, min: 20, max: 120, step: 5, unit: N, label: Tension}
+  mu:  {type: integer, min: 50, max: 300, step: 10, unit: g/m, si: 0.001, label: Masse linéique}
+  tau: {type: decimal, min: 0.2, max: 2.0, step: 0.1, unit: s, label: Délai entre les deux impulsions}
+constraints:
+  - sqrt(F/mu)*tau < 1.6*L
+  - sqrt(F/mu)*tau > 0.4*L
+solution:
+  mode: manual
+  parts:
+    a: {expr: "sqrt(F/mu)", unit: m/s, label: Vitesse des impulsions}
+    b: {expr: "(2*L + sqrt(F/mu)*tau)/(2*sqrt(F/mu))", unit: s, label: Instant du croisement}
+    c: {expr: "sqrt(F/mu)*tau/2", unit: m, label: Distance du croisement au mur}

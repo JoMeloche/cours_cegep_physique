@@ -1,0 +1,17 @@
+title: Mouvement d'un pendule lâché à un petit angle
+subtopic: Pendules
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  L:  {type: integer, min: 40, max: 250, step: 10, unit: cm, si: 0.01, label: Longueur du pendule}
+  th: {type: integer, min: 4, max: 12, step: 1, unit: \degree, label: Angle initial}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "2*pi*sqrt(L/g)", unit: s, label: Période}
+    b: {expr: "sqrt(g/L)*L*rad(th)", unit: m/s, label: Vitesse maximale}
+    c: {expr: "(pi/3)/sqrt(g/L)", unit: s, label: Temps pour atteindre la moitié de l'angle initial}

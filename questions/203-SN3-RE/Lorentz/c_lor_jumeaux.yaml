@@ -1,0 +1,16 @@
+title: 'Paradoxe des jumeaux'
+subtopic: Dilatation du temps et contraction des longueurs
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'La situation n''est pas symétrique : l''astronaute change de référentiel au demi-tour. Son horloge mesure un temps propre, plus court que le temps écoulé sur Terre.'
+choices:
+- 'Les deux jumeaux ont le même âge, car le mouvement est relatif'
+- 'Le jumeau resté sur Terre est plus jeune'
+- 'L''astronaute est plus jeune que son jumeau'
+- 'Cela dépend de la direction de l''étoile visitée'

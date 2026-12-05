@@ -1,0 +1,16 @@
+title: "Corde tendue par une masse deux fois plus grande"
+subtopic: Vitesse d'une onde sur une corde
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'La tension $F = mg$ double et $v = \sqrt{F/\mu}$, donc la vitesse est multipliée par $\sqrt{2}$.'
+choices:
+  - '$\sqrt{2}$'
+  - '$2$'
+  - '$4$'
+  - '$1/\sqrt{2}$'

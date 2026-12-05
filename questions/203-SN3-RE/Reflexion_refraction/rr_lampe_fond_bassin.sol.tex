@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Angle critique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n_1 = \num{\v{n}}$, $n_2 = \num{1.00}$ ; variable recherchée : $\theta_c$
+    \item \textbf{Équations pertinentes :}
+    \[ n_1\sin\theta_c = n_2\sin\ang{90} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \theta_c = \arcsin\frac{n_2}{n_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta_c = \arcsin\frac{1}{\num{\v{n}}} = \ang{\fpeval{round(asind(1/\v{n}),1)}} \]
+    \item \textbf{Réponse :} $\theta_c = \mathbf{\ang{\fpeval{round(asind(1/\v{n}),1)}}}$.
+\end{enumerate}
+\subsubsection*{Question b) Rayon du disque lumineux}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $h = \qty{\v{h}}{m}$, $\theta_c$ ; variable recherchée : $r$
+    \item \textbf{Équations pertinentes :} les rayons qui frappent la surface à la limite du disque font l'angle $\theta_c$ avec la verticale :
+    \[ \tan\theta_c = \frac{r}{h} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ r = h\tan\theta_c \]
+    \item \textbf{Résolution numérique :}
+    \[ r = \num{\v{h}} \cdot \tan\ang{\fpeval{round(asind(1/\v{n}),1)}} = \Res{\v{h}*tand(asind(1/\v{n}))}{m} \]
+    \item \textbf{Réponse :} $r = \mathbf{\Res{\v{h}*tand(asind(1/\v{n}))}{m}}$. Au-delà de ce disque, les rayons frappent la surface avec un angle supérieur à $\theta_c$ : ils subissent une réflexion totale et restent dans le liquide.
+\end{enumerate}
+\subsubsection*{Question c) Aire du disque}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $r$ ; variable recherchée : $A$
+    \item \textbf{Équations pertinentes :}
+    \[ A = \pi r^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ A = \pi \cdot (\Val{\v{h}*tand(asind(1/\v{n}))})^2 = \Res{pi*(\v{h}*tand(asind(1/\v{n})))^2}{m^2} \]
+    \item \textbf{Réponse :} $A = \mathbf{\Res{pi*(\v{h}*tand(asind(1/\v{n})))^2}{m^2}}$.
+\end{enumerate}

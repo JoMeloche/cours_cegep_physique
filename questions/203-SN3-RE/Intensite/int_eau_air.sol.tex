@@ -1,0 +1,39 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Amplitude de pression dans l'air}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\beta = \qty{\v{niv}}{dB}$, $\rho_a = \qty{\v{rhoa}}{kg/m^3}$, $v_a = \qty{\v{va}}{m/s}$ ; variable recherchée : $\Delta p_a$
+    \item \textbf{Équations pertinentes :}
+    \[ I = I_0\,10^{\beta/10} \qquad I = \frac{\Delta p_{\max}^2}{2\rho v} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \Delta p_a = \sqrt{2\rho_a v_a I} \]
+    \item \textbf{Résolution numérique :}
+    \[ I = 10^{-12} \cdot 10^{\v{niv}/10} = \ResSci{1e-12*10^(\v{niv}/10)}{W/m^2} \]
+    \[ \Delta p_a = \sqrt{2 \cdot \num{\v{rhoa}} \cdot \num{\v{va}} \cdot \ResSci{1e-12*10^(\v{niv}/10)}{}} = \ResSci{sqrt(2*\v{rhoa}*\v{va}*1e-12*10^(\v{niv}/10))}{Pa} \]
+    \item \textbf{Réponse :} dans l'air, $\Delta p_{\max} = \mathbf{\ResSci{sqrt(2*\v{rhoa}*\v{va}*1e-12*10^(\v{niv}/10))}{Pa}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Amplitude de pression dans l'eau}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} même $I$, $\rho_e = \qty{\v{rhoe}}{kg/m^3}$, $v_e = \qty{\v{ve}}{m/s}$ ; variable recherchée : $\Delta p_e$
+    \item \textbf{Équations pertinentes :}
+    \[ I = \frac{\Delta p_{\max}^2}{2\rho v} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \Delta p_e = \sqrt{2\rho_e v_e I} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta p_e = \sqrt{2 \cdot \num{\v{rhoe}} \cdot \num{\v{ve}} \cdot \ResSci{1e-12*10^(\v{niv}/10)}{}} = \ResSci{sqrt(2*\v{rhoe}*\v{ve}*1e-12*10^(\v{niv}/10))}{Pa} \]
+    \item \textbf{Réponse :} dans l'eau, $\Delta p_{\max} = \mathbf{\ResSci{sqrt(2*\v{rhoe}*\v{ve}*1e-12*10^(\v{niv}/10))}{Pa}}$, soit environ \Val{sqrt(\v{rhoe}*\v{ve}/(\v{rhoa}*\v{va}))} fois plus que dans l'air.
+\end{enumerate}
+
+\subsubsection*{Question c) Amplitude de déplacement dans l'eau}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta p_e$, $\omega = 2\pi f = \Res{2*pi*\v{f}}{rad/s}$ ; variable recherchée : $s_e$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta p_{\max} = \rho v \omega s_{\max} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ s_e = \frac{\Delta p_e}{\rho_e v_e \omega} \]
+    \item \textbf{Résolution numérique :}
+    \[ s_e = \frac{\ResSci{sqrt(2*\v{rhoe}*\v{ve}*1e-12*10^(\v{niv}/10))}{}}{\num{\v{rhoe}} \cdot \num{\v{ve}} \cdot \Val{2*pi*\v{f}}} = \ResSci{sqrt(2*\v{rhoe}*\v{ve}*1e-12*10^(\v{niv}/10))/(\v{rhoe}*\v{ve}*2*pi*\v{f})}{m} \]
+    \item \textbf{Réponse :} $s_e = \mathbf{\ResSci{sqrt(2*\v{rhoe}*\v{ve}*1e-12*10^(\v{niv}/10))/(\v{rhoe}*\v{ve}*2*pi*\v{f})}{m}}$. Dans l'air, $s_a = \ResSci{sqrt(2*\v{rhoa}*\v{va}*1e-12*10^(\v{niv}/10))/(\v{rhoa}*\v{va}*2*pi*\v{f})}{m}$ : les molécules d'eau oscillent environ \Val{sqrt(\v{rhoe}*\v{ve}/(\v{rhoa}*\v{va}))} fois \textbf{moins} que celles de l'air, car l'eau est beaucoup plus dense et moins compressible.
+\end{enumerate}
