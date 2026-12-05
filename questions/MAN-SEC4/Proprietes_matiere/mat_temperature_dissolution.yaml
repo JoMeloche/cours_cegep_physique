@@ -1,0 +1,20 @@
+title: Température nécessaire pour tout dissoudre
+subtopic: Propriétés caractéristiques et solubilité
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  S0: {type: integer, min: 10, max: 30, step: 1, unit: g/100 mL, label: Solubilité à 0 °C}
+  k:  {type: decimal, min: 0.5, max: 1.5, step: 0.1, unit: g/(100 mL·°C), label: Augmentation de la solubilité par degré}
+  V:  {type: integer, min: 100, max: 300, step: 50, unit: mL, label: Volume d'eau}
+  m:  {type: integer, min: 40, max: 400, step: 5, unit: g, label: Masse de soluté}
+constraints:
+  - 35 < (100*m/V - S0)/k < 90
+solution:
+  mode: manual
+  parts:
+    a: {expr: "S0 + 20*k", unit: g/100 mL, label: Solubilité à 20 °C}
+    b: {expr: "m - (S0 + 20*k)*V/100", unit: g, label: Masse non dissoute à 20 °C}
+    c: {expr: "(100*m/V - S0)/k", unit: \degreeCelsius, label: Température minimale}

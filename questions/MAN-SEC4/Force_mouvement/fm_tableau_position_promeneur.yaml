@@ -1,0 +1,22 @@
+title: Tableau de positions d'un promeneur
+subtopic: Mouvement (vitesse et graphiques)
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  x1: {type: integer, min: 200, max: 600, step: 20, unit: m, label: Position la plus éloignée}
+  T1: {type: integer, min: 120, max: 400, step: 20, unit: s, label: Durée de l'aller}
+  tp: {type: integer, min: 60, max: 180, step: 30, unit: s, label: Durée de l'arrêt}
+  x3: {type: integer, min: 0, max: 150, step: 50, unit: m, label: Position finale}
+  tr: {type: integer, min: 100, max: 300, step: 20, unit: s, label: Durée du retour}
+constraints:
+  - 0.8 < x1/T1 < 2.0
+  - 0.8 < (x1 - x3)/tr < 2.5
+solution:
+  mode: manual
+  parts:
+    a: {expr: "x1/T1", unit: m/s, label: Vitesse à l'aller}
+    b: {expr: "(x1 - x3)/tr", unit: m/s, label: Vitesse au retour}
+    c: {expr: "(2*x1 - x3)/(T1 + tp + tr)", unit: m/s, label: Vitesse moyenne sur tout le trajet}

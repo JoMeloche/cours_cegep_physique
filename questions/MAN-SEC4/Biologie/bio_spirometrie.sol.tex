@@ -1,0 +1,36 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Capacité vitale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $V_c = \qty{\v{Vc}}{L}$, $VRI = \qty{\v{VRI}}{L}$, $VRE = \qty{\v{VRE}}{L}$ ; variable recherchée : $CV$
+    \item \textbf{Équations pertinentes :}
+    \[ CV = VRI + V_c + VRE \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ CV = \num{\v{VRI}} + \num{\v{Vc}} + \num{\v{VRE}} = \Res{\v{VRI}+\v{Vc}+\v{VRE}}{L} \]
+    \item \textbf{Réponse :} sa capacité vitale est de \textbf{\Res{\v{VRI}+\v{Vc}+\v{VRE}}{L}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Capacité pulmonaire totale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $CV = \Res{\v{VRI}+\v{Vc}+\v{VRE}}{L}$, $VR = \qty{\v{VR}}{L}$ ; variable recherchée : $CPT$
+    \item \textbf{Équations pertinentes :}
+    \[ CPT = CV + VR \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ CPT = \Val{\v{VRI}+\v{Vc}+\v{VRE}} + \num{\v{VR}} = \Res{\v{VRI}+\v{Vc}+\v{VRE}+\v{VR}}{L} \]
+    \item \textbf{Réponse :} sa capacité pulmonaire totale est de \textbf{\Res{\v{VRI}+\v{Vc}+\v{VRE}+\v{VR}}{L}}. Le volume résiduel ne peut pas être expiré : il empêche les alvéoles de s'affaisser.
+\end{enumerate}
+
+\subsubsection*{Question c) Part de l'air renouvelé}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $V_c = \qty{\v{Vc}}{L}$, $CPT = \Res{\v{VRI}+\v{Vc}+\v{VRE}+\v{VR}}{L}$ ; variable recherchée : pourcentage
+    \item \textbf{Équations pertinentes :}
+    \[ \% = \frac{V_c}{CPT} \times 100 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \% = \frac{\num{\v{Vc}}}{\Val{\v{VRI}+\v{Vc}+\v{VRE}+\v{VR}}} \times 100 = \Res{100*\v{Vc}/(\v{VRI}+\v{Vc}+\v{VRE}+\v{VR})}{\percent} \]
+    \item \textbf{Réponse :} seulement \textbf{\Res{100*\v{Vc}/(\v{VRI}+\v{Vc}+\v{VRE}+\v{VR})}{\percent}} de l'air est renouvelé à chaque respiration au repos. À l'inspiration, le \textbf{diaphragme se contracte et s'abaisse} : le volume de la cage thoracique augmente, la pression dans les poumons diminue et l'air entre.
+\end{enumerate}

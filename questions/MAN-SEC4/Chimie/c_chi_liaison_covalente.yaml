@@ -1,0 +1,16 @@
+title: 'Liaison dans une molécule d''eau'
+subtopic: 'Atomes, ions et liaisons'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'L''hydrogène et l''oxygène sont deux non-métaux : ils mettent en commun des paires d''électrons (liaison covalente). Le transfert d''électrons (liaison ionique) se fait entre un métal et un non-métal.'
+choices:
+  - 'Par des liaisons covalentes : les atomes partagent des paires d''électrons'
+  - 'Par des liaisons ioniques : l''oxygène donne des électrons aux hydrogènes'
+  - 'Par des liaisons ioniques : les hydrogènes donnent leurs protons à l''oxygène'
+  - 'Par l''attraction entre les noyaux, sans intervention des électrons'

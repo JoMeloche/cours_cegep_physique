@@ -1,0 +1,20 @@
+title: Poteau de bois en compression
+subtopic: Propriétés mécaniques et matériaux
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  a:  {type: integer, min: 8, max: 15, step: 1, unit: cm, si: 0.01, label: Côté de la section carrée}
+  F:  {type: integer, min: 20, max: 120, step: 5, unit: kN, si: 1000, label: Charge sur le poteau}
+  sa: {type: choice, values: [6, 8, 10], unit: MPa, si: 1000000, label: Contrainte admissible du bois}
+constraints:
+  - F/a**2 < 1.5*sa
+  - F/a**2 > 0.2*sa
+solution:
+  mode: manual
+  parts:
+    a: {expr: "a**2*1e4", unit: cm^2, label: Aire de la section}
+    b: {expr: "F/a**2/1e6", unit: MPa, label: Contrainte dans le poteau}
+    c: {expr: "sqrt(F/sa)*100", unit: cm, label: Côté minimal}

@@ -1,0 +1,16 @@
+title: 'Balancer la combustion du méthane'
+subtopic: 'Mole et stœchiométrie'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Avec 1 CH$_4$ : 1 C donne 1 CO$_2$, 4 H donnent 2 H$_2$O ; à droite il y a $2 + 2 = 4$ atomes O, donc 2 O$_2$. Chaque type d''atome est conservé.'
+choices:
+  - '1, 1, 1, 2'
+  - '1, 2, 1, 2'
+  - '1, 4, 1, 2'
+  - '2, 3, 2, 4'

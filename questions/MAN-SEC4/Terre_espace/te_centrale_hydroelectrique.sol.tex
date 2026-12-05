@@ -1,0 +1,48 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Puissance de l'eau}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} chaque seconde : $m = \rho V = \num{1000} \times \num{\v{Q}} = \qty{\fpeval{1000*\v{Q}}}{kg}$, $h = \qty{\v{h}}{m}$ ; variable recherchée : $P_{\text{eau}}$
+    \item \textbf{Équations pertinentes :}
+    \[ E_p = m g h \qquad P = \frac{E}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ P_{\text{eau}} = \frac{\num{\fpeval{1000*\v{Q}}} \times \num{9.8} \times \num{\v{h}}}{\qty{1}{s}} = \ResSci{1000*9.8*\v{Q}*\v{h}}{W} = \Res{1000*9.8*\v{Q}*\v{h}/1e6}{MW} \]
+    \item \textbf{Réponse :} l'eau fournit une puissance de \textbf{\Res{1000*9.8*\v{Q}*\v{h}/1e6}{MW}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Puissance électrique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P_{\text{eau}} = \Res{1000*9.8*\v{Q}*\v{h}/1e6}{MW}$, rendement \qty{\v{eta}}{\percent} ; variable recherchée : $P_{\text{élec}}$
+    \item \textbf{Équations pertinentes :}
+    \[ \text{rendement} = \frac{P_{\text{élec}}}{P_{\text{eau}}} \times 100 \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ P_{\text{élec}} = \frac{\text{rendement}}{100} \times P_{\text{eau}} \]
+    \item \textbf{Résolution numérique :}
+    \[ P_{\text{élec}} = \num{\fpeval{\v{eta}/100}} \times \Val{1000*9.8*\v{Q}*\v{h}/1e6} = \Res{\v{eta}/100*1000*9.8*\v{Q}*\v{h}/1e6}{MW} \]
+    \item \textbf{Réponse :} la centrale produit \textbf{\Res{\v{eta}/100*1000*9.8*\v{Q}*\v{h}/1e6}{MW}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Énergie produite par jour}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P_{\text{élec}} = \Res{\v{eta}/100*1000*9.8*\v{Q}*\v{h}/1e6}{MW}$, $\Delta t = \qty{24}{h}$ ; variable recherchée : $E$
+    \item \textbf{Équations pertinentes :}
+    \[ E = P\,\Delta t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E = \Val{\v{eta}/100*1000*9.8*\v{Q}*\v{h}/1e6} \times 24 = \Res{\v{eta}/100*1000*9.8*\v{Q}*\v{h}/1e6*24}{MWh} \]
+    \item \textbf{Réponse :} la centrale produit \textbf{\Res{\v{eta}/100*1000*9.8*\v{Q}*\v{h}/1e6*24}{MWh}} par jour.
+\end{enumerate}
+
+\subsubsection*{Question d) Nombre de maisons alimentées}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $E = \Res{\v{eta}/100*1000*9.8*\v{Q}*\v{h}/1e6*24*1000}{kWh}$ par jour, \qty{60}{kWh} par maison ; variable recherchée : $n$
+    \item \textbf{Équations pertinentes :}
+    \[ n = \frac{E}{\qty{60}{kWh}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ n = \frac{\Val{\v{eta}/100*1000*9.8*\v{Q}*\v{h}/1e6*24*1000}}{60} = \ValSci{\v{eta}/100*1000*9.8*\v{Q}*\v{h}/1e6*24*1000/60} \]
+    \item \textbf{Réponse :} la centrale peut alimenter environ \textbf{\ValSci{\v{eta}/100*1000*9.8*\v{Q}*\v{h}/1e6*24*1000/60} maisons}. L'énergie est renouvelable, car le cycle de l'eau (évaporation par le Soleil, précipitations) remplit continuellement le réservoir.
+\end{enumerate}

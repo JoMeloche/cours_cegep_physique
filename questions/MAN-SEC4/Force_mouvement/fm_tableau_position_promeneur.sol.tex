@@ -1,0 +1,36 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse à l'aller}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta x_1 = \qty{\v{x1}}{m}$, $\Delta t_1 = \qty{\v{T1}}{s}$ ; variable recherchée : $v_1$
+    \item \textbf{Équations pertinentes :}
+    \[ v = \frac{\Delta x}{\Delta t} \quad \text{(pente du graphique position-temps)} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v_1 = \frac{\num{\v{x1}}}{\num{\v{T1}}} = \Res{\v{x1}/\v{T1}}{m/s} \]
+    \item \textbf{Réponse :} à l'aller, il marche à \textbf{\Res{\v{x1}/\v{T1}}{m/s}} (droite montante). Entre \qty{\v{T1}}{s} et \qty{\fpeval{\v{T1}+\v{tp}}}{s}, sa position ne change pas : il est \textbf{arrêté} (droite horizontale).
+\end{enumerate}
+
+\subsubsection*{Question b) Vitesse au retour}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} position passant de \qty{\v{x1}}{m} à \qty{\v{x3}}{m} en $\Delta t_3 = \qty{\v{tr}}{s}$ ; variable recherchée : $v_3$
+    \item \textbf{Équations pertinentes :}
+    \[ v = \frac{\Delta x}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v_3 = \frac{\num{\v{x3}} - \num{\v{x1}}}{\num{\v{tr}}} = \Res{(\v{x3}-\v{x1})/\v{tr}}{m/s} \]
+    \item \textbf{Réponse :} au retour, il marche à \textbf{\Res{(\v{x1}-\v{x3})/\v{tr}}{m/s}} en sens inverse : la pente du graphique est \textbf{négative} (droite descendante).
+\end{enumerate}
+
+\subsubsection*{Question c) Vitesse moyenne sur tout le trajet}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} distance totale $d = \num{\v{x1}} + (\num{\v{x1}} - \num{\v{x3}}) = \qty{\fpeval{2*\v{x1}-\v{x3}}}{m}$, durée totale $\Delta t = \qty{\fpeval{\v{T1}+\v{tp}+\v{tr}}}{s}$ ; variable recherchée : $v_{\text{moy}}$
+    \item \textbf{Équations pertinentes :}
+    \[ v_{\text{moy}} = \frac{d_{\text{totale}}}{\Delta t_{\text{total}}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v_{\text{moy}} = \frac{\num{\fpeval{2*\v{x1}-\v{x3}}}}{\num{\fpeval{\v{T1}+\v{tp}+\v{tr}}}} = \Res{(2*\v{x1}-\v{x3})/(\v{T1}+\v{tp}+\v{tr})}{m/s} \]
+    \item \textbf{Réponse :} il a parcouru \textbf{\qty{\fpeval{2*\v{x1}-\v{x3}}}{m}} et sa vitesse moyenne est de \textbf{\Res{(2*\v{x1}-\v{x3})/(\v{T1}+\v{tp}+\v{tr})}{m/s}} (l'arrêt compte dans la durée totale).
+\end{enumerate}

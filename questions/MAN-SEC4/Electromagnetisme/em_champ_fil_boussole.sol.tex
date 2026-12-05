@@ -1,0 +1,29 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Champ magnétique du fil}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I = \qty{\v{I}}{A}$, $r = \qty{\v{r}}{cm} = \qty{\vsi{r}}{m}$ ; variable recherchée : $B$
+    \item \textbf{Équations pertinentes :}
+    \[ B = \frac{\mu_0 I}{2\pi r} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ B = \frac{\num{1.257e-6} \times \num{\v{I}}}{2\pi \times \num{\vsi{r}}} = \ResSci{1.257e-6*\v{I}/(2*pi*\vsi{r})}{T} = \Res{1.257e-6*\v{I}/(2*pi*\vsi{r})*1e6}{\micro T} \]
+    \item \textbf{Réponse :} le fil produit un champ de \textbf{\Res{1.257e-6*\v{I}/(2*pi*\vsi{r})*1e6}{\micro T}} à l'endroit de la boussole.
+\end{enumerate}
+
+\subsubsection*{Question b) Distance où le champ égale celui de la Terre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I = \qty{\v{I}}{A}$, $B_T = \qty{50e-6}{T}$ ; variable recherchée : $r$
+    \item \textbf{Équations pertinentes :}
+    \[ B = \frac{\mu_0 I}{2\pi r} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ r = \frac{\mu_0 I}{2\pi B_T} \]
+    \item \textbf{Résolution numérique :}
+    \[ r = \frac{\num{1.257e-6} \times \num{\v{I}}}{2\pi \times \num{50e-6}} = \Res{1.257e-6*\v{I}/(2*pi*50e-6)}{m} = \Res{1.257e-6*\v{I}/(2*pi*50e-6)*100}{cm} \]
+    \item \textbf{Réponse :} le champ du fil égale le champ terrestre à \textbf{\Res{1.257e-6*\v{I}/(2*pi*50e-6)*100}{cm}} du fil ; plus près, c'est le champ du fil qui domine.
+\end{enumerate}
+
+\subsubsection*{Question c) Lignes de champ et inversion du courant}
+Les lignes de champ forment des \textbf{cercles concentriques} centrés sur le fil, dans un plan perpendiculaire au fil ; leur sens est donné par la règle de la main droite (pouce dans le sens du courant, les doigts s'enroulent dans le sens du champ). Si on inverse le courant, le champ change de sens : l'aiguille de la boussole \textbf{pivote et pointe dans le sens opposé}.

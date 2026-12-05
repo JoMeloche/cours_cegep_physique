@@ -1,0 +1,16 @@
+title: 'Charge transportée par un courant'
+subtopic: 'Puissance, énergie et charge'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: '$I = q/\Delta t$, donc $q = I\,\Delta t = \qty{2}{A} \times \qty{10}{s} = \qty{20}{C}$. Un ampère correspond à un coulomb par seconde.'
+choices:
+  - '\qty{5}{C}'
+  - '\qty{0.2}{C}'
+  - '\qty{20}{C}'
+  - '\qty{12}{C}'

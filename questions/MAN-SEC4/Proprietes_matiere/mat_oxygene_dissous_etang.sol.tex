@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Dioxygène dissous à 10 °C}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $s_{10} = \qty{\v{s1}}{mg/L}$, $V = \qty{\v{V}}{m^3} = \qty{\fpeval{\v{V}*1000}}{L}$ ; variable recherchée : $m_{10}$
+    \item \textbf{Équations pertinentes :}
+    \[ C = \frac{m}{V} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ m = C\,V \]
+    \item \textbf{Résolution numérique :}
+    \[ m_{10} = \num{\v{s1}} \times \num{\fpeval{\v{V}*1000}} = \Res{\v{s1}*\v{V}*1000}{mg} = \Res{\v{s1}*\v{V}}{g} \]
+    \item \textbf{Réponse :} au printemps, l'étang contient \textbf{\Res{\v{s1}*\v{V}}{g}} de dioxygène dissous.
+\end{enumerate}
+
+\subsubsection*{Question b) Dioxygène dissous à 25 °C}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $s_{25} = \qty{\v{s2}}{mg/L}$, $V = \qty{\fpeval{\v{V}*1000}}{L}$ ; variable recherchée : $m_{25}$
+    \item \textbf{Équations pertinentes :}
+    \[ m = C\,V \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ m_{25} = \num{\v{s2}} \times \num{\fpeval{\v{V}*1000}} = \Res{\v{s2}*\v{V}*1000}{mg} = \Res{\v{s2}*\v{V}}{g} \]
+    \item \textbf{Réponse :} en été, l'étang ne contient plus que \textbf{\Res{\v{s2}*\v{V}}{g}} de dioxygène dissous.
+\end{enumerate}
+
+\subsubsection*{Question c) Diminution du dioxygène dissous}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m_{10} = \Res{\v{s1}*\v{V}}{g}$, $m_{25} = \Res{\v{s2}*\v{V}}{g}$ ; variable recherchée : pourcentage de diminution
+    \item \textbf{Équations pertinentes :}
+    \[ \% = \frac{m_{10} - m_{25}}{m_{10}} \times 100 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \% = \frac{\Val{\v{s1}*\v{V}} - \Val{\v{s2}*\v{V}}}{\Val{\v{s1}*\v{V}}} \times 100 = \Res{100*(\v{s1}-\v{s2})/\v{s1}}{\percent} \]
+    \item \textbf{Réponse :} la quantité de dioxygène dissous diminue de \textbf{\Res{100*(\v{s1}-\v{s2})/\v{s1}}{\percent}}. La solubilité des gaz diminue quand l'eau se réchauffe ; lors d'une canicule, l'eau chaude contient moins de dioxygène alors que les poissons, plus actifs, en consomment davantage.
+\end{enumerate}

@@ -1,0 +1,36 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Énergie cinétique en ville}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{kg}$, $v_1 = \qty{\v{v1}}{km/h} = \Res{\v{v1}/3.6}{m/s}$ ; variable recherchée : $E_{k1}$
+    \item \textbf{Équations pertinentes :}
+    \[ E_k = \tfrac{1}{2} m v^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E_{k1} = \tfrac{1}{2} \times \num{\v{m}} \times \Val{\v{v1}/3.6}^2 = \Res{0.5*\v{m}*(\v{v1}/3.6)^2}{J} \]
+    \item \textbf{Réponse :} en ville, $E_{k1} = $ \textbf{\Res{0.5*\v{m}*(\v{v1}/3.6)^2}{J}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Énergie cinétique sur l'autoroute}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{kg}$, $v_2 = \qty{\v{v2}}{km/h} = \Res{\v{v2}/3.6}{m/s}$ ; variable recherchée : $E_{k2}$
+    \item \textbf{Équations pertinentes :}
+    \[ E_k = \tfrac{1}{2} m v^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E_{k2} = \tfrac{1}{2} \times \num{\v{m}} \times \Val{\v{v2}/3.6}^2 = \Res{0.5*\v{m}*(\v{v2}/3.6)^2}{J} \]
+    \item \textbf{Réponse :} sur l'autoroute, $E_{k2} = $ \textbf{\Res{0.5*\v{m}*(\v{v2}/3.6)^2}{J}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Rapport des énergies cinétiques}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $E_{k1}$ et $E_{k2}$ ; variable recherchée : $E_{k2}/E_{k1}$
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{E_{k2}}{E_{k1}} = \frac{\tfrac{1}{2} m v_2^2}{\tfrac{1}{2} m v_1^2} = \left(\frac{v_2}{v_1}\right)^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \frac{E_{k2}}{E_{k1}} = \left(\frac{\num{\v{v2}}}{\num{\v{v1}}}\right)^2 = \Val{(\v{v2}/\v{v1})^2} \]
+    \item \textbf{Réponse :} l'énergie cinétique est \textbf{\Res{(\v{v2}/\v{v1})^2}{}} fois plus grande. Au freinage, elle est transformée en \textbf{énergie thermique} (les freins et les pneus chauffent). Comme $E_k$ varie avec le carré de la vitesse, les freins doivent dissiper beaucoup plus d'énergie, ce qui demande une distance beaucoup plus grande.
+\end{enumerate}

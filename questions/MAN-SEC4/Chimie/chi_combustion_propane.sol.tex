@@ -1,0 +1,36 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Quantité de propane}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{g}$, $M = \qty{44.09}{g/mol}$ ; variable recherchée : $n$
+    \item \textbf{Équations pertinentes :}
+    \[ n = \frac{m}{M} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ n = \frac{\num{\v{m}}}{\num{44.09}} = \Res{\v{m}/44.09}{mol} \]
+    \item \textbf{Réponse :} on brûle \textbf{\Res{\v{m}/44.09}{mol}} de propane.
+\end{enumerate}
+
+\subsubsection*{Question b) Masse de dioxygène consommée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n(\text{C}_3\text{H}_8) = \Res{\v{m}/44.09}{mol}$, rapport 1 : 5 ; variable recherchée : $m(\text{O}_2)$
+    \item \textbf{Équations pertinentes :}
+    \[ n(\text{O}_2) = 5\,n(\text{C}_3\text{H}_8) \qquad m = n\,M \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ n(\text{O}_2) = 5 \times \Val{\v{m}/44.09} = \Res{5*\v{m}/44.09}{mol} \qquad m(\text{O}_2) = \Val{5*\v{m}/44.09} \times \num{32.00} = \Res{5*\v{m}/44.09*32.00}{g} \]
+    \item \textbf{Réponse :} la combustion consomme \textbf{\Res{5*\v{m}/44.09*32.00}{g}} de dioxygène.
+\end{enumerate}
+
+\subsubsection*{Question c) Masse de dioxyde de carbone produite}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n(\text{C}_3\text{H}_8) = \Res{\v{m}/44.09}{mol}$, rapport 1 : 3 ; variable recherchée : $m(\text{CO}_2)$
+    \item \textbf{Équations pertinentes :}
+    \[ n(\text{CO}_2) = 3\,n(\text{C}_3\text{H}_8) \qquad m = n\,M \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ n(\text{CO}_2) = 3 \times \Val{\v{m}/44.09} = \Res{3*\v{m}/44.09}{mol} \qquad m(\text{CO}_2) = \Val{3*\v{m}/44.09} \times \num{44.01} = \Res{3*\v{m}/44.09*44.01}{g} \]
+    \item \textbf{Réponse :} le barbecue rejette \textbf{\Res{3*\v{m}/44.09*44.01}{g}} de CO$_2$. Cette masse dépasse celle du propane, car les atomes d'oxygène du CO$_2$ proviennent du dioxygène de l'air : la masse totale des réactifs (propane + dioxygène) est égale à celle des produits.
+\end{enumerate}

@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Protons et neutrons}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $Z = \num{\v{Z}}$, $A_1 = \num{\v{A1}}$, $A_2 = \num{\fpeval{\v{A1}+2}}$ ; variables recherchées : $N_1$ et $N_2$
+    \item \textbf{Équations pertinentes :}
+    \[ A = Z + N \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ N = A - Z \]
+    \item \textbf{Résolution numérique :}
+    \[ N_1 = \num{\v{A1}} - \num{\v{Z}} = \num{\fpeval{\v{A1}-\v{Z}}} \qquad N_2 = \num{\fpeval{\v{A1}+2}} - \num{\v{Z}} = \num{\fpeval{\v{A1}+2-\v{Z}}} \]
+    \item \textbf{Réponse :} les deux isotopes ont \textbf{\num{\v{Z}} protons} ; le premier a \textbf{\num{\fpeval{\v{A1}-\v{Z}}} neutrons} et le second \textbf{\num{\fpeval{\v{A1}+2-\v{Z}}} neutrons}. Ils ont le même nombre de protons (même élément, mêmes propriétés chimiques), mais pas le même nombre de neutrons.
+\end{enumerate}
+
+\subsubsection*{Question b) Masse atomique moyenne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $A_1 = \num{\v{A1}}$ (\qty{\v{p}}{\percent}), $A_2 = \num{\fpeval{\v{A1}+2}}$ (\qty{\fpeval{100-\v{p}}}{\percent}) ; variable recherchée : $\bar{m}$
+    \item \textbf{Équations pertinentes :}
+    \[ \bar{m} = \frac{\%_1 \, A_1 + \%_2 \, A_2}{100} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \bar{m} = \frac{\num{\v{p}} \times \num{\v{A1}} + \num{\fpeval{100-\v{p}}} \times \num{\fpeval{\v{A1}+2}}}{100} = \qty{\fpeval{(\v{p}*\v{A1}+(100-\v{p})*(\v{A1}+2))/100}}{u} \]
+    \item \textbf{Réponse :} la masse atomique moyenne est de \textbf{\qty{\fpeval{(\v{p}*\v{A1}+(100-\v{p})*(\v{A1}+2))/100}}{u}}, plus près de \num{\v{A1}} puisque l'isotope léger est le plus abondant.
+\end{enumerate}
+
+\subsubsection*{Question c) Atomes de l'isotope lourd}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $N = \num{2000}$ atomes, abondance de l'isotope lourd : \qty{\fpeval{100-\v{p}}}{\percent} ; variable recherchée : $n$
+    \item \textbf{Équations pertinentes :}
+    \[ n = N \times \frac{\%_2}{100} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ n = \num{2000} \times \frac{\num{\fpeval{100-\v{p}}}}{100} = \num{\fpeval{2000*(100-\v{p})/100}} \]
+    \item \textbf{Réponse :} environ \textbf{\num{\fpeval{2000*(100-\v{p})/100}} atomes} sont de l'isotope le plus lourd.
+\end{enumerate}

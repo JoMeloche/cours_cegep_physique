@@ -1,0 +1,36 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Volume de pluie}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $A = \qty{\v{A}}{km^2} = \qty{\v{A}e6}{m^2}$, $p = \qty{\v{p}}{mm} = \qty{\fpeval{\v{p}/1000}}{m}$ ; variable recherchée : $V$
+    \item \textbf{Équations pertinentes :}
+    \[ V = A \times p \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ V = \num{\v{A}e6} \times \num{\fpeval{\v{p}/1000}} = \ResSci{\v{A}*1e6*\v{p}/1000}{m^3} \]
+    \item \textbf{Réponse :} il est tombé \textbf{\ResSci{\v{A}*1e6*\v{p}/1000}{m^3}} d'eau sur le bassin versant.
+\end{enumerate}
+
+\subsubsection*{Question b) Volume qui rejoint la rivière}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $V = \ResSci{\v{A}*1e6*\v{p}/1000}{m^3}$, ruissellement \qty{\v{f}}{\percent} ; variable recherchée : $V_r$
+    \item \textbf{Équations pertinentes :}
+    \[ V_r = \frac{f}{100} \times V \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ V_r = \num{\fpeval{\v{f}/100}} \times \ValSci{\v{A}*1e6*\v{p}/1000} = \ResSci{\v{f}/100*\v{A}*1e6*\v{p}/1000}{m^3} \]
+    \item \textbf{Réponse :} \textbf{\ResSci{\v{f}/100*\v{A}*1e6*\v{p}/1000}{m^3}} d'eau rejoignent la rivière.
+\end{enumerate}
+
+\subsubsection*{Question c) Débit supplémentaire de la rivière}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $V_r = \ResSci{\v{f}/100*\v{A}*1e6*\v{p}/1000}{m^3}$, $\Delta t = \num{\v{t}} \times \num{86400} = \qty{\fpeval{\v{t}*86400}}{s}$ ; variable recherchée : $Q$
+    \item \textbf{Équations pertinentes :}
+    \[ Q = \frac{V_r}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ Q = \frac{\ValSci{\v{f}/100*\v{A}*1e6*\v{p}/1000}}{\num{\fpeval{\v{t}*86400}}} = \Res{\v{f}/100*\v{A}*1e6*\v{p}/1000/(\v{t}*86400)}{m^3/s} \]
+    \item \textbf{Réponse :} le débit moyen augmente de \textbf{\Res{\v{f}/100*\v{A}*1e6*\v{p}/1000/(\v{t}*86400)}{m^3/s}}. Un \textbf{bassin versant} est le territoire dont toutes les eaux de surface s'écoulent vers un même cours d'eau (ou un même exutoire) ; il est délimité par les lignes de partage des eaux (sommets du relief).
+\end{enumerate}

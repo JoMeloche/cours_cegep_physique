@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Eau reçue par jour}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $V_{\text{bue}} = \qty{\v{Eb}}{L}$, $V_{\text{aliments}} = \qty{\v{Ea}}{L}$, $V_{\text{cellules}} = \qty{0.3}{L}$ ; variable recherchée : $V_{\text{entrées}}$
+    \item \textbf{Équations pertinentes :}
+    \[ V_{\text{entrées}} = V_{\text{bue}} + V_{\text{aliments}} + V_{\text{cellules}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ V_{\text{entrées}} = \num{\v{Eb}} + \num{\v{Ea}} + \num{0.3} = \Res{\v{Eb}+\v{Ea}+0.3}{L} \]
+    \item \textbf{Réponse :} son corps reçoit \textbf{\Res{\v{Eb}+\v{Ea}+0.3}{L}} d'eau par jour.
+\end{enumerate}
+
+\subsubsection*{Question b) Volume d'urine}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $V_{\text{entrées}} = \Res{\v{Eb}+\v{Ea}+0.3}{L}$, pertes : \qty{\v{Ps}}{L}, \qty{\v{Pr}}{L} et \qty{0.1}{L} ; variable recherchée : $V_{\text{urine}}$
+    \item \textbf{Équations pertinentes :}
+    \[ V_{\text{entrées}} = V_{\text{sueur}} + V_{\text{air}} + V_{\text{selles}} + V_{\text{urine}} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ V_{\text{urine}} = V_{\text{entrées}} - V_{\text{sueur}} - V_{\text{air}} - V_{\text{selles}} \]
+    \item \textbf{Résolution numérique :}
+    \[ V_{\text{urine}} = \Val{\v{Eb}+\v{Ea}+0.3} - \num{\v{Ps}} - \num{\v{Pr}} - \num{0.1} = \Res{\v{Eb}+\v{Ea}+0.3-\v{Ps}-\v{Pr}-0.1}{L} \]
+    \item \textbf{Réponse :} elle produit \textbf{\Res{\v{Eb}+\v{Ea}+0.3-\v{Ps}-\v{Pr}-0.1}{L}} d'urine.
+\end{enumerate}
+
+\subsubsection*{Question c) Part de l'eau éliminée par l'urine}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $V_{\text{urine}} = \Res{\v{Eb}+\v{Ea}+0.3-\v{Ps}-\v{Pr}-0.1}{L}$, $V_{\text{entrées}} = \Res{\v{Eb}+\v{Ea}+0.3}{L}$ ; variable recherchée : pourcentage
+    \item \textbf{Équations pertinentes :}
+    \[ \% = \frac{V_{\text{urine}}}{V_{\text{entrées}}} \times 100 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \% = \frac{\Val{\v{Eb}+\v{Ea}+0.3-\v{Ps}-\v{Pr}-0.1}}{\Val{\v{Eb}+\v{Ea}+0.3}} \times 100 = \Res{100*(\v{Eb}+\v{Ea}+0.3-\v{Ps}-\v{Pr}-0.1)/(\v{Eb}+\v{Ea}+0.3)}{\percent} \]
+    \item \textbf{Réponse :} les reins éliminent \textbf{\Res{100*(\v{Eb}+\v{Ea}+0.3-\v{Ps}-\v{Pr}-0.1)/(\v{Eb}+\v{Ea}+0.3)}{\percent}} de l'eau reçue. Les \textbf{glandes sudoripares} de la peau (sueur) et les \textbf{poumons} (vapeur d'eau dans l'air expiré) éliminent aussi de l'eau.
+\end{enumerate}

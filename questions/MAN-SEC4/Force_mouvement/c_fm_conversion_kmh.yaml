@@ -1,0 +1,16 @@
+title: 'Conversion de km/h en m/s'
+subtopic: 'Mouvement (vitesse et graphiques)'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$\qty{36}{km/h} = \frac{\qty{36000}{m}}{\qty{3600}{s}} = \qty{10}{m/s}$ : on divise par 3,6.'
+choices:
+  - '\qty{129.6}{m/s}'
+  - '\qty{10}{m/s}'
+  - '\qty{0.6}{m/s}'
+  - '\qty{36000}{m/s}'

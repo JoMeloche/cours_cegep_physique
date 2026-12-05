@@ -1,0 +1,16 @@
+title: 'Vitesse de l''aimant et courant induit'
+subtopic: 'Induction et transformateurs'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Le courant induit dépend de la rapidité de la variation du champ magnétique dans la bobine : plus l''aimant bouge vite, plus le courant induit est intense.'
+choices:
+  - 'Le courant induit est le même dans les deux cas, car c''est le même aimant'
+  - 'Le courant induit est plus intense quand l''aimant est enfoncé lentement'
+  - 'Il n''y a de courant que lorsque l''aimant est immobile au centre de la bobine'
+  - 'Le courant induit est plus intense quand l''aimant est enfoncé rapidement'

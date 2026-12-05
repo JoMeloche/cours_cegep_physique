@@ -1,0 +1,36 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Surface d'un tube lisse}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L = \qty{\v{L}}{m}$, $D = \qty{\v{D}}{cm} = \qty{\vsi{D}}{m}$ ; variable recherchée : $A$
+    \item \textbf{Équations pertinentes :}
+    \[ A = \pi D L \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ A = \pi \times \num{\vsi{D}} \times \num{\v{L}} = \Res{pi*\vsi{D}*\v{L}}{m^2} \]
+    \item \textbf{Réponse :} une paroi lisse aurait une surface de \textbf{\Res{pi*\vsi{D}*\v{L}}{m^2}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Surface réelle d'absorption}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $A = \Res{pi*\vsi{D}*\v{L}}{m^2}$, facteur $F = \num{\v{F}}$ ; variable recherchée : $A_{\text{réelle}}$
+    \item \textbf{Équations pertinentes :}
+    \[ A_{\text{réelle}} = F \times A \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ A_{\text{réelle}} = \num{\v{F}} \times \Val{pi*\vsi{D}*\v{L}} = \Res{\v{F}*pi*\vsi{D}*\v{L}}{m^2} \]
+    \item \textbf{Réponse :} la surface réelle d'absorption est d'environ \textbf{\Res{\v{F}*pi*\vsi{D}*\v{L}}{m^2}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Nombre de salles de classe}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $A_{\text{réelle}} = \Res{\v{F}*pi*\vsi{D}*\v{L}}{m^2}$, $A_{\text{classe}} = \qty{70}{m^2}$ ; variable recherchée : $n$
+    \item \textbf{Équations pertinentes :}
+    \[ n = \frac{A_{\text{réelle}}}{A_{\text{classe}}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ n = \frac{\Val{\v{F}*pi*\vsi{D}*\v{L}}}{\num{70}} = \Val{\v{F}*pi*\vsi{D}*\v{L}/70} \]
+    \item \textbf{Réponse :} la surface correspond à environ \textbf{\Res{\v{F}*pi*\vsi{D}*\v{L}/70}{}} salles de classe. Plus la surface de contact entre les nutriments et la paroi est grande, plus les nutriments passent rapidement et en grande quantité dans le sang (absorption).
+\end{enumerate}

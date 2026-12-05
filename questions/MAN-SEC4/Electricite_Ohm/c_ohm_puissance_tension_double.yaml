@@ -1,0 +1,16 @@
+title: 'Puissance d''un résistor quand la tension double'
+subtopic: 'Puissance, énergie et charge'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Le courant double aussi ($I = U/R$), donc $P = UI = U^2/R$ est multipliée par $2 \times 2 = 4$.'
+choices:
+  - 'Elle reste la même, car la résistance ne change pas'
+  - 'Elle double'
+  - 'Elle diminue de moitié'
+  - 'Elle est multipliée par quatre'

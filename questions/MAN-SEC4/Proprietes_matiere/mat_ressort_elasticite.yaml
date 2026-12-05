@@ -1,0 +1,21 @@
+title: Élasticité d'un ressort
+subtopic: Propriétés mécaniques et matériaux
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  m1: {type: integer, min: 100, max: 400, step: 50, unit: g, si: 0.001, label: Première masse suspendue}
+  x1: {type: decimal, min: 2.0, max: 8.0, step: 0.5, unit: cm, si: 0.01, label: Allongement avec la première masse}
+  m2: {type: integer, min: 150, max: 700, step: 50, unit: g, si: 0.001, label: Deuxième masse suspendue}
+  Fl: {type: integer, min: 8, max: 15, step: 1, unit: N, label: Force à la limite élastique}
+constraints:
+  - m2 > m1
+  - m2*9.8 < Fl
+solution:
+  mode: manual
+  parts:
+    a: {expr: "m1*9.8/x1", unit: N/m, label: Constante de rappel}
+    b: {expr: "m2/m1*x1*100", unit: cm, label: Allongement avec la deuxième masse}
+    c: {expr: "Fl/(m1*9.8/x1)*100", unit: cm, label: Allongement maximal}

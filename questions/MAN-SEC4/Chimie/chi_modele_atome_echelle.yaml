@@ -1,0 +1,18 @@
+title: L'atome à l'échelle d'un stade
+subtopic: Atomes, ions et liaisons
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  Da: {type: decimal, min: 0.10, max: 0.30, step: 0.02, unit: nm, label: Diamètre de l'atome}
+  Dn: {type: decimal, min: 2.0, max: 8.0, step: 0.5, unit: fm, label: Diamètre du noyau}
+  b:  {type: decimal, min: 1.0, max: 3.0, step: 0.5, unit: cm, label: Diamètre de la bille}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "Da/Dn*1e6", unit: '', label: Rapport des diamètres}
+    b: {expr: "b*Da/Dn*1e6/1e5", unit: km, label: Diamètre de l'atome dans le modèle}
+    c: {expr: "(Dn/Da*1e-6)**3", unit: '', label: Fraction du volume occupée par le noyau}

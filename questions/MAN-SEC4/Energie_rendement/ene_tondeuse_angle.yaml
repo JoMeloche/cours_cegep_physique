@@ -1,0 +1,19 @@
+title: Travail pour pousser une tondeuse
+subtopic: Travail et puissance
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  F:  {type: integer, min: 60, max: 150, step: 5, unit: N, label: Force exercée sur le manche}
+  th: {type: integer, min: 30, max: 50, step: 5, unit: \degree, label: Angle du manche avec l'horizontale}
+  d:  {type: integer, min: 10, max: 40, step: 2, unit: m, label: Distance parcourue}
+  t:  {type: integer, min: 10, max: 40, step: 2, unit: s, label: Durée}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "F*cos(rad(th))", unit: N, label: Force efficace}
+    b: {expr: "F*cos(rad(th))*d", unit: J, label: Travail effectué}
+    c: {expr: "F*cos(rad(th))*d/t", unit: W, label: Puissance}

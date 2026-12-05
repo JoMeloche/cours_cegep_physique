@@ -1,0 +1,16 @@
+title: 'Pourquoi transporter l''électricité à haute tension'
+subtopic: 'Induction et transformateurs'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Pour une même puissance $P = UI$, une tension élevée permet un courant faible ; les pertes par effet Joule dans les fils ($P = RI^2$) sont alors beaucoup plus petites. Des transformateurs abaissent ensuite la tension près des maisons.'
+choices:
+  - 'Parce qu''une tension élevée fait voyager l''électricité plus vite'
+  - 'Parce que le courant est alors plus faible, ce qui réduit les pertes de chaleur dans les fils'
+  - 'Parce que les appareils des maisons fonctionnent à haute tension'
+  - 'Parce qu''une tension élevée augmente la résistance des fils'

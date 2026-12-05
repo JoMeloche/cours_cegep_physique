@@ -1,0 +1,38 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Nombre de cations}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} le métal perd \num{\v{a}} électron(s) : cation de charge \num[print-implicit-plus]{\v{a}} ; le non-métal gagne \num{\v{b}} électron(s) : anion de charge $-\num{\v{b}}$ ; variable recherchée : nombre de cations $x$
+    \item \textbf{Équations pertinentes :}
+    \[ x \times (+\num{\v{a}}) + y \times (-\num{\v{b}}) = 0 \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    on cherche les plus petits nombres entiers $x$ et $y$ : $x\,\num{\v{a}} = y\,\num{\v{b}}$, donc $x = \num{\v{b}} / \num{\fpeval{(1+(\v{a}-1)*(1-min(abs(\v{a}-\v{b}),1)))}}$.
+    \item \textbf{Résolution numérique :}
+    \[ x = \num{\fpeval{\v{b}/(1+(\v{a}-1)*(1-min(abs(\v{a}-\v{b}),1)))}} \]
+    \item \textbf{Réponse :} le groupe contient \textbf{\num{\fpeval{\v{b}/(1+(\v{a}-1)*(1-min(abs(\v{a}-\v{b}),1)))}} cation(s)} de charge \num[print-implicit-plus]{\v{a}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Nombre d'anions}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $x = \num{\fpeval{\v{b}/(1+(\v{a}-1)*(1-min(abs(\v{a}-\v{b}),1)))}}$ ; variable recherchée : nombre d'anions $y$
+    \item \textbf{Équations pertinentes :}
+    \[ x \times \num{\v{a}} = y \times \num{\v{b}} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ y = \frac{x \times \num{\v{a}}}{\num{\v{b}}} \]
+    \item \textbf{Résolution numérique :}
+    \[ y = \frac{\num{\fpeval{\v{b}/(1+(\v{a}-1)*(1-min(abs(\v{a}-\v{b}),1)))}} \times \num{\v{a}}}{\num{\v{b}}} = \num{\fpeval{\v{a}/(1+(\v{a}-1)*(1-min(abs(\v{a}-\v{b}),1)))}} \]
+    \item \textbf{Réponse :} le groupe contient \textbf{\num{\fpeval{\v{a}/(1+(\v{a}-1)*(1-min(abs(\v{a}-\v{b}),1)))}} anion(s)} ; la formule est \textbf{\ifcase\fpeval{(\v{a}-1)*3+\v{b}}\or NaCl\or Na$_2$O\or Na$_3$N\or MgCl$_2$\or MgO\or Mg$_3$N$_2$\or AlCl$_3$\or Al$_2$O$_3$\or AlN\fi}.
+\end{enumerate}
+
+\subsubsection*{Question c) Électrons transférés}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $x = \num{\fpeval{\v{b}/(1+(\v{a}-1)*(1-min(abs(\v{a}-\v{b}),1)))}}$ cation(s), chacun ayant perdu \num{\v{a}} électron(s) ; variable recherchée : nombre d'électrons transférés
+    \item \textbf{Équations pertinentes :}
+    \[ N_{e} = x \times \num{\v{a}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ N_{e} = \num{\fpeval{\v{b}/(1+(\v{a}-1)*(1-min(abs(\v{a}-\v{b}),1)))}} \times \num{\v{a}} = \num{\fpeval{\v{a}*\v{b}/(1+(\v{a}-1)*(1-min(abs(\v{a}-\v{b}),1)))}} \]
+    \item \textbf{Réponse :} \textbf{\num{\fpeval{\v{a}*\v{b}/(1+(\v{a}-1)*(1-min(abs(\v{a}-\v{b}),1)))}} électron(s)} passent du métal au non-métal. La liaison est ionique, car elle résulte d'un \textbf{transfert d'électrons} d'un métal à un non-métal ; les ions de charges opposées s'attirent ensuite.
+\end{enumerate}

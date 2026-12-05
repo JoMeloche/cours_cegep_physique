@@ -1,0 +1,16 @@
+title: 'Huile et eau dans un verre'
+subtopic: 'Masse volumique et flottaison'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Les deux liquides ne se mélangent pas ; le liquide de plus petite masse volumique (l''huile) flotte sur celui de plus grande masse volumique (l''eau), peu importe l''ordre dans lequel on les verse.'
+choices:
+  - 'L''huile se place au fond, car elle est plus visqueuse que l''eau'
+  - 'L''huile forme une couche au-dessus de l''eau, car sa masse volumique est plus petite'
+  - 'Le liquide versé en premier reste au fond'
+  - 'L''huile se dissout dans l''eau et forme une solution'

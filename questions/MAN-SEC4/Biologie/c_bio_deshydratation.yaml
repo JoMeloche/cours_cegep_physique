@@ -1,0 +1,16 @@
+title: 'Urine d''une personne déshydratée'
+subtopic: 'Système excréteur'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Pour conserver l''eau du corps, les reins réabsorbent davantage d''eau dans le sang : l''urine est moins abondante et plus concentrée en déchets (plus foncée).'
+choices:
+  - 'Peu abondante et plus concentrée (plus foncée)'
+  - 'Abondante et très diluée (plus claire)'
+  - 'Abondante et riche en glucose'
+  - 'Identique à d''habitude, car les reins filtrent toujours la même quantité d''eau'

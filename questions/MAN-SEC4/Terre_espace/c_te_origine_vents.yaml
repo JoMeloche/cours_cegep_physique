@@ -1,0 +1,16 @@
+title: 'Origine des vents'
+subtopic: 'Atmosphère et énergies renouvelables'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Le Soleil chauffe inégalement la surface terrestre ; l''air chaud monte (basse pression) et l''air froid descend (haute pression). L''air se déplace des zones de haute pression vers les zones de basse pression : c''est le vent.'
+choices:
+  - 'La rotation de la Lune autour de la Terre'
+  - 'Le mouvement des vagues à la surface des océans'
+  - 'Des différences de pression causées par un réchauffement inégal de la surface par le Soleil'
+  - 'Le déplacement des plaques tectoniques'

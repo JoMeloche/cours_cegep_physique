@@ -1,0 +1,16 @@
+title: 'Origine des phases de la Lune'
+subtopic: 'Espace'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'La moitié de la Lune tournée vers le Soleil est toujours éclairée. En tournant autour de la Terre, la Lune nous montre une portion plus ou moins grande de cette moitié éclairée. L''ombre de la Terre n''explique que les éclipses.'
+choices:
+  - 'Parce que l''ombre de la Terre cache une partie de la Lune'
+  - 'Parce que, selon la position de la Lune sur son orbite, on voit une partie plus ou moins grande de sa moitié éclairée par le Soleil'
+  - 'Parce que la Lune tourne sur elle-même et n''a qu''une face lumineuse'
+  - 'Parce que la distance entre la Terre et la Lune change beaucoup au cours du mois'
