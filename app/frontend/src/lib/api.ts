@@ -184,8 +184,11 @@ export interface PlanSession {
 }
 /** One group of a course: its weekly schedule, and the days that differ from the semester calendar for it only. */
 export interface PlanGroup { code: string; title?: string; meetings: Meeting[]; days_off?: DayOff[]; swaps?: DaySwap[] }
+export type PlanPlacement = 'type' | 'ordre'
 export interface CoursePlan {
   course: string; name: string; calendar: string; title?: string; intro?: string
+  /** 'ordre': one list of séances in order, labs only in a lab room (labs are not every week). 'type' (older files): each kind in its own periods. */
+  placement?: PlanPlacement
   /** Names the course folder <course>/<session>/<first name>/ (default: the default teacher in Settings). */
   teacher?: string
   /** Read only: the course folder, relative to the exports folder, e.g. "203-SN3-RE/A26/Jo". */
@@ -226,6 +229,8 @@ export interface ScheduleRow {
   date: string; end: string | null; date_label: string; weekday: Weekday; week: number
   status: 'class' | 'off' | 'cancelled' | 'free' | 'final'; kind: MeetingKind | 'final' | ''; number: number
   slot_label: string; hours: number; hours_label: string; room: string; session: number | null; start: string | null
+  /** The period's room: a lab room ('labo') or a classroom ('theorie'); `kind` is the séance placed there. */
+  room_kind?: MeetingKind
   swap_label: string; label: string; topics: string[]; activity: string; due: string[]; exam: ExamId | null; note: string
   lab: string | null; lab_number: number | null; lab_missing: boolean; due_labs: string[]
   slides: string; slides_pdf: string
@@ -237,7 +242,7 @@ export interface SlidesUpload { slides: string | null; slides_pdf: string | null
 export const slidesUrl = (course: string, name: string) => `/api/slides/${encodeURIComponent(course)}/${encodeURIComponent(name)}`
 export interface PlanLabUse { number: number | null; sessions: number[]; lab_date: string | null; due_date: string | null; remettre: string }
 export interface Schedule {
-  rows: ScheduleRow[]; warnings: string[]; session: string
+  rows: ScheduleRow[]; warnings: string[]; session: string; placement?: PlanPlacement
   counts: Record<MeetingKind, { slots: number; sessions: number }>
   labs: Record<string, PlanLabUse>
   /** the color code, and each séance's category (chosen or found from its text) */

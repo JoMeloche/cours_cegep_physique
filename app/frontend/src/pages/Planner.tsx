@@ -572,6 +572,7 @@ function ScheduleEditor({ plan, categories, teachers, group, onGroup, edit, cale
   const setM = (i: number, m: Partial<Meeting>) => setG((x) => ({ ...x, meetings: x.meetings.map((y, j) => (j === i ? { ...y, ...m } : y)) }))
   const setOff = (i: number, o: Partial<DayOff>) => setG((x) => ({ ...x, days_off: (x.days_off ?? []).map((y, j) => (j === i ? { ...y, ...o } : y)) }))
   const codeTaken = many && plan.groups.some((x, j) => j !== gi && x.code === g.code)
+  const inOrder = plan.placement === 'ordre'
   function removeGroup() {
     if (!confirm(`Retirer le groupe ${g.code} ? Les séances restent : elles sont communes à tous les groupes.`)) return
     const next = plan.groups.filter((_, j) => j !== gi)
@@ -582,17 +583,22 @@ function ScheduleEditor({ plan, categories, teachers, group, onGroup, edit, cale
     <div className="space-y-4">
       <Card>
         <CardHeader title={many ? `Horaire du groupe ${g.code}` : 'Horaire de la semaine'}
-          description={many
-            ? 'Chaque groupe suit les mêmes séances, dans le même ordre, selon son propre horaire : les dates changent d\'un groupe à l\'autre.'
-            : 'Les jours de cours, leur durée et leur type. Une séance de labo se place sur une période de labo ; elle peut aussi couvrir de la théorie : inscrivez les notions et le laboratoire dans la même séance.'} />
+          description={(many ? 'Chaque groupe suit les mêmes séances, dans le même ordre, selon son propre horaire. ' : '')
+            + (inOrder
+              ? 'Les jours de cours, leur durée et leur local. Un labo ne se place que dans un local de labo ; la théorie va partout, y compris dans un local de labo les semaines sans labo.'
+              : 'Les jours de cours, leur durée et leur type. Une séance de labo se place sur une période de labo.')} />
         <CardBody className="space-y-2">
+          <Field label="Placement des séances">
+            <Segmented aria-label="Placement des séances" value={plan.placement ?? 'type'} onChange={(v) => edit((p) => ({ ...p, placement: v }))}
+              options={[{ value: 'ordre', label: 'Dans l\'ordre (labos pas chaque semaine)' }, { value: 'type', label: 'Labo chaque semaine' }]} />
+          </Field>
           {g.meetings.map((m, i) => (
             <div key={i} className="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-2 border-b pb-3 last-of-type:border-0">
               <Field label="Jour"><Select value={m.day} onChange={(v) => setM(i, { day: v as Weekday })} options={WEEKDAYS.map((d) => ({ value: d, label: dayLabel(d) }))} /></Field>
-              <Field label="Type" className="col-span-2"><Segmented value={m.kind} onChange={(k) => setM(i, { kind: k })} options={[{ value: 'theorie', label: 'Théorie' }, { value: 'labo', label: 'Labo' }]} /></Field>
+              <Field label={inOrder ? 'Local' : 'Type'} className="col-span-2"><Segmented value={m.kind} onChange={(k) => setM(i, { kind: k })} options={inOrder ? [{ value: 'theorie', label: 'Classe' }, { value: 'labo', label: 'Local de labo' }] : [{ value: 'theorie', label: 'Théorie' }, { value: 'labo', label: 'Labo' }]} /></Field>
               <Field label="Début" className="order-5"><Input type="time" step={300} value={m.start ?? ''} onChange={(e) => setM(i, { start: e.target.value || undefined })} /></Field>
               <Field label="Heures" className="order-6"><Input type="number" min={0} max={12} step={0.5} value={m.hours ?? ''} onChange={(e) => setM(i, { hours: e.target.value === '' ? undefined : Number(e.target.value) })} /></Field>
-              <Field label="Local" className="order-7"><Input value={m.room ?? ''} onChange={(e) => setM(i, { room: e.target.value })} placeholder="B-202" /></Field>
+              <Field label="Salle" className="order-7"><Input value={m.room ?? ''} onChange={(e) => setM(i, { room: e.target.value })} placeholder="B-202" /></Field>
               <div className="order-4 pb-1"><IconBtn label="Retirer" onClick={() => setG((x) => ({ ...x, meetings: x.meetings.filter((_, j) => j !== i) }))}><X className="h-4 w-4" /></IconBtn></div>
             </div>
           ))}
@@ -713,7 +719,7 @@ function PlanPreview({ plan, group, schedule, error, courseLabel, onLabPdf, labB
         action={schedule && <div className="flex gap-1.5 text-xs">
           {(['theorie', 'labo'] as const).filter((k) => schedule.counts[k].slots || schedule.counts[k].sessions).map((k) => (
             <Badge key={k} tone={schedule.counts[k].sessions > schedule.counts[k].slots ? 'danger' : 'default'}>
-              {KIND_LABEL[k]} {schedule.counts[k].sessions}/{schedule.counts[k].slots}
+              {schedule.placement === 'ordre' ? (k === 'theorie' ? 'Séances' : 'Labos / locaux de labo') : KIND_LABEL[k]} {schedule.counts[k].sessions}/{schedule.counts[k].slots}
             </Badge>))}
         </div>} />
       {schedule && <ColorLegend categories={schedule.categories} rows={schedule.rows} />}
@@ -821,7 +827,7 @@ function NewPlanDialog({ open, onOpenChange, courses, calendars, teachers, onCre
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Annuler</Button>
           <Button disabled={!valid} onClick={() => onCreate(
-            { course, name, calendar: calCode, teacher: teacher.trim() || undefined, groups: [{ code: group, meetings: [{ day: 'lundi', kind: 'theorie', hours: 1.5 }, { day: 'mardi', kind: 'labo', hours: 2 }, { day: 'vendredi', kind: 'theorie', hours: 1.5 }] }], sessions: [] },
+            { course, name, calendar: calCode, teacher: teacher.trim() || undefined, placement: 'ordre', groups: [{ code: group, meetings: [{ day: 'lundi', kind: 'theorie', hours: 1.5 }, { day: 'mardi', kind: 'labo', hours: 2 }, { day: 'vendredi', kind: 'theorie', hours: 1.5 }] }], sessions: [] },
             cal === '__new' ? blankCalendar(calCode) : undefined)}>
             <Plus className="h-4 w-4" />Créer {valid ? name : ''}
           </Button>

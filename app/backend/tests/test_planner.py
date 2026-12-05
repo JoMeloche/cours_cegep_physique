@@ -158,3 +158,43 @@ def test_schedule_payload_gives_the_color_code(client):
     assert len(sch["session_categories"]) == len(p["sessions"])
     exam = next(r for r in sch["rows"] if r["exam"] == 1)
     assert exam["category"] == "examen" and exam["color"] == "#EF4444"
+
+
+def test_in_order_placement_puts_labs_only_in_lab_rooms():
+    """Labs are not every week: in « ordre » placement the séances keep one list, a lab waits for a lab room and
+    theory fills every other period, lab rooms included."""
+    p = PL.CoursePlan.from_dict("203-SN3-RE", "g2", {
+        "calendar": "A26", "placement": "ordre",
+        "meetings": [{"day": "lundi", "kind": "labo", "hours": 2}, {"day": "mer", "kind": "theorie", "hours": 1.5}],
+        "sessions": [{"kind": "theorie", "activity": "T1"}, {"kind": "theorie", "activity": "T2"},
+                     {"kind": "labo", "activity": "L1"}, {"kind": "theorie", "activity": "T3"}]})
+    rows = [r for r in PL.build_schedule(cal(start="2026-08-24"), p).rows if r.status == "class"]
+    got = [(r.date, p.sessions[r.session].activity, r.room_kind) for r in rows]
+    # lun. 24 (labo room) gets T1 (theory goes anywhere), mer. 26 T2, lun. 31 the lab, mer. 2 sept. T3
+    assert got == [(D(2026, 8, 24), "T1", "labo"), (D(2026, 8, 26), "T2", "theorie"),
+                   (D(2026, 8, 31), "L1", "labo"), (D(2026, 9, 2), "T3", "theorie")]
+    assert [r.number for r in rows] == [1, 2, 1, 3] and rows[2].kind == "labo"
+    assert PL.CoursePlan.from_dict("c", "n", p.to_dict()).placement == "ordre"
+
+
+def test_in_order_lab_skips_a_theory_room():
+    p = PL.CoursePlan.from_dict("203-SN3-RE", "g2", {
+        "calendar": "A26", "placement": "ordre",
+        "meetings": [{"day": "lundi", "kind": "theorie"}, {"day": "mer", "kind": "labo"}],
+        "sessions": [{"kind": "labo", "activity": "L1"}, {"kind": "theorie", "activity": "T1"}]})
+    s = PL.build_schedule(cal(start="2026-08-24"), p)
+    rows = [r for r in s.rows if r.status == "class"]
+    assert [p.sessions[r.session].activity for r in rows] == ["T1", "L1"]
+    assert any("local de labo" in w for w in s.warnings)
+
+
+def test_lab_longer_than_its_period_is_flagged():
+    from types import SimpleNamespace
+    p = plan([{"kind": "theorie"}, {"kind": "labo", "lab": "203-SN3-RE/pendule"}],
+             meetings=[{"day": "lundi", "kind": "labo", "hours": 1.5}, {"day": "ven", "kind": "theorie", "hours": 1.5}])
+    labs = {"203-SN3-RE/pendule": SimpleNamespace(duration_h=2.0, title="Pendule", variant=lambda c: None)}
+    sch = PL.build_schedule(cal(), p)
+    w = PL.lab_fit_warnings(p, sch, labs)
+    assert w and "2 h" in w[0] and "1,5 h" in w[0]
+    labs["203-SN3-RE/pendule"].duration_h = 1.5
+    assert not PL.lab_fit_warnings(p, sch, labs)
