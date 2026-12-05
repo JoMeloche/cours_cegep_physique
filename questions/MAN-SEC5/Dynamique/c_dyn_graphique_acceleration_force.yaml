@@ -1,0 +1,17 @@
+title: 'Pente d''un graphique accélération-force'
+subtopic: Deuxième loi
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+tags: [deuxième loi, graphiques]
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'La deuxième loi donne $a = \dfrac{1}{m}\,F_{\text{nette}}$. Le graphique de $a$ en fonction de $F$ est donc une droite passant par l''origine dont la pente vaut $1/m$, l''inverse de la masse.'
+choices:
+  - 'La masse du chariot'
+  - 'Le poids du chariot'
+  - 'La vitesse du chariot'
+  - 'L''inverse de la masse du chariot'

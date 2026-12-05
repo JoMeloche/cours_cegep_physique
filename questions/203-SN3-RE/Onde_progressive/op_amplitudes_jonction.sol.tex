@@ -1,0 +1,39 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Vitesse dans chaque corde}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F = \qty{\v{F}}{N}$, $\mu_1 = \qty{\vsi{mu1}}{kg/m}$, $\mu_2 = \qty{\vsi{mu2}}{kg/m}$
+        \item Variables recherchées : $v_1$ et $v_2$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ v = \sqrt{\frac{F}{\mu}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée (même tension dans les deux cordes).
+    \item \textbf{Résolution numérique :}
+    \[ v_1 = \sqrt{\frac{\num{\v{F}}}{\num{\vsi{mu1}}}} = \Res{sqrt(\v{F}/\vsi{mu1})}{m/s} \qquad v_2 = \sqrt{\frac{\num{\v{F}}}{\num{\vsi{mu2}}}} = \Res{sqrt(\v{F}/\vsi{mu2})}{m/s} \]
+    \item \textbf{Réponse :} $v_1 = \mathbf{\Res{sqrt(\v{F}/\vsi{mu1})}{m/s}}$ et $v_2 = \mathbf{\Res{sqrt(\v{F}/\vsi{mu2})}{m/s}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Amplitude réfléchie}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $A_I = \qty{\v{Ai}}{cm}$, $v_1$ et $v_2$ trouvées en a) ; variable recherchée : $A_R$
+    \item \textbf{Équations pertinentes :}
+    \[ A_R = \frac{v_2 - v_1}{v_1 + v_2}\,A_I \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ A_R = \frac{\Val{sqrt(\v{F}/\vsi{mu2})} - \Val{sqrt(\v{F}/\vsi{mu1})}}{\Val{sqrt(\v{F}/\vsi{mu1})} + \Val{sqrt(\v{F}/\vsi{mu2})}} \cdot \num{\v{Ai}} = \Res{\v{Ai}*(sqrt(\v{F}/\vsi{mu2}) - sqrt(\v{F}/\vsi{mu1}))/(sqrt(\v{F}/\vsi{mu1}) + sqrt(\v{F}/\vsi{mu2}))}{cm} \]
+    \item \textbf{Réponse :} $A_R = \mathbf{\Res{\v{Ai}*(sqrt(\v{F}/\vsi{mu2}) - sqrt(\v{F}/\vsi{mu1}))/(sqrt(\v{F}/\vsi{mu1}) + sqrt(\v{F}/\vsi{mu2}))}{cm}}$. Elle est positive : l'impulsion réfléchie est \textbf{à l'endroit}, car l'onde passe vers un milieu plus rapide (la jonction se comporte comme une extrémité partiellement libre).
+\end{enumerate}
+
+\subsubsection*{Question c) Amplitude transmise}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $A_I = \qty{\v{Ai}}{cm}$, $v_1$ et $v_2$ ; variable recherchée : $A_T$
+    \item \textbf{Équations pertinentes :}
+    \[ A_T = \frac{2v_2}{v_1 + v_2}\,A_I \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ A_T = \frac{2 \cdot \Val{sqrt(\v{F}/\vsi{mu2})}}{\Val{sqrt(\v{F}/\vsi{mu1})} + \Val{sqrt(\v{F}/\vsi{mu2})}} \cdot \num{\v{Ai}} = \Res{\v{Ai}*2*sqrt(\v{F}/\vsi{mu2})/(sqrt(\v{F}/\vsi{mu1}) + sqrt(\v{F}/\vsi{mu2}))}{cm} \]
+    \item \textbf{Réponse :} $A_T = \mathbf{\Res{\v{Ai}*2*sqrt(\v{F}/\vsi{mu2})/(sqrt(\v{F}/\vsi{mu1}) + sqrt(\v{F}/\vsi{mu2}))}{cm}}$. L'amplitude peut dépasser $A_I$ sans violer la conservation de l'énergie : l'énergie transportée par une impulsion est proportionnelle à $\sqrt{F\mu}\,A^2$. Dans la corde légère, $\sqrt{F\mu}$ est plus petit, de sorte qu'une amplitude plus grande y transporte quand même moins d'énergie que l'impulsion incidente ; le reste repart avec l'impulsion réfléchie.
+\end{enumerate}

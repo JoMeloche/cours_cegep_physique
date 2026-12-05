@@ -1,0 +1,16 @@
+title: 'Accélérations d''un point d''un disque qui accélère'
+subtopic: Cinématique de rotation
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$a_t = r\alpha$ est constante, alors que $a_c = r\omega^2$ augmente puisque $\omega$ augmente.'
+choices:
+  - 'Les deux restent constantes'
+  - 'L''accélération tangentielle reste constante et l''accélération centripète augmente'
+  - 'L''accélération tangentielle augmente et l''accélération centripète reste constante'
+  - 'Les deux sont nulles, car $\alpha$ est constante'

@@ -1,0 +1,36 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Force dans le câble}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{kg}$, $g = \qty{9.8}{N/kg}$ ; variable recherchée : $F$
+    \item \textbf{Équations pertinentes :}
+    \[ F = F_g = m g \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F = \num{\v{m}} \times \num{9.8} = \Res{\v{m}*9.8}{N} \]
+    \item \textbf{Réponse :} le câble exerce une force de \textbf{\Res{\v{m}*9.8}{N}} ; il subit une contrainte de \textbf{traction} (il est étiré).
+\end{enumerate}
+
+\subsubsection*{Question b) Contrainte dans le câble}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F = \Res{\v{m}*9.8}{N}$, $D = \qty{\v{D}}{mm} = \qty{\vsi{D}}{m}$ ; variable recherchée : $\sigma$
+    \item \textbf{Équations pertinentes :}
+    \[ A = \frac{\pi D^2}{4} \qquad \sigma = \frac{F}{A} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ A = \frac{\pi \times (\num{\vsi{D}})^2}{4} = \ResSci{pi*\vsi{D}^2/4}{m^2} \qquad \sigma = \frac{\Val{\v{m}*9.8}}{\ValSci{pi*\vsi{D}^2/4}} = \ResSci{\v{m}*9.8/(pi*\vsi{D}^2/4)}{Pa} = \Res{\v{m}*9.8/(pi*\vsi{D}^2/4)/1e6}{MPa} \]
+    \item \textbf{Réponse :} la contrainte dans le câble est de \textbf{\Res{\v{m}*9.8/(pi*\vsi{D}^2/4)/1e6}{MPa}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Coefficient de sécurité}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\sigma_{\text{lim}} = \qty{250}{MPa}$, $\sigma = \Res{\v{m}*9.8/(pi*\vsi{D}^2/4)/1e6}{MPa}$ ; variable recherchée : coefficient $n$
+    \item \textbf{Équations pertinentes :}
+    \[ n = \frac{\sigma_{\text{lim}}}{\sigma} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ n = \frac{\num{250}}{\Val{\v{m}*9.8/(pi*\vsi{D}^2/4)/1e6}} = \Val{250/(\v{m}*9.8/(pi*\vsi{D}^2/4)/1e6)} \]
+    \item \textbf{Réponse :} la limite élastique est \textbf{\Res{250/(\v{m}*9.8/(pi*\vsi{D}^2/4)/1e6)}{}} fois plus grande que la contrainte. Au-delà de la limite élastique, le câble resterait allongé de façon permanente (déformation plastique) et pourrait finir par se rompre.
+\end{enumerate}

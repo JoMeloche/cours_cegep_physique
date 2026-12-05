@@ -1,0 +1,20 @@
+Des jumelles utilisent des prismes de verre d'indice \num{\v{n}} dont la section est un triangle rectangle isocèle (angles de \ang{90}, \ang{45} et \ang{45}). La lumière entre perpendiculairement à une face et frappe la grande face (l'hypoténuse) avec un angle d'incidence de \ang{45}.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[gray!20] (0,0) -- (4,0) -- (0,4) -- cycle;
+    \draw (0,0) -- (4,0) -- (0,4) -- cycle;
+    \draw[-{Stealth[length=2.5mm]}] (1.2,-1.2) -- (1.2,0);
+    \draw (1.2,0) -- (1.2,2.8);
+    \draw[-{Stealth[length=2.5mm]}] (1.2,2.8) -- (0,2.8) -- (-1.2,2.8);
+    \draw[thin,dashed] (1.2,2.8) -- ++(45:1);
+    \draw[thin,dashed] (1.2,2.8) -- ++(225:1);
+    \node[right] at (2.3,0.6) {\small verre ($n = \num{\v{n}}$)};
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Déterminez l'angle critique à la frontière verre-air. Y a-t-il réflexion totale sur l'hypoténuse ? Justifiez.
+    \item Une goutte d'eau ($n = \num{1.33}$) recouvre l'hypoténuse. Quel est l'angle critique à la frontière verre-eau ?
+    \item Dans ce cas, y a-t-il encore réflexion totale à \ang{45} ? Si la lumière passe dans l'eau, quel est son angle de réfraction ?
+\end{enumerate}

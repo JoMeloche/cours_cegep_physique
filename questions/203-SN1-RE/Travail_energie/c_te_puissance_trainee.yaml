@@ -1,0 +1,16 @@
+title: 'Puissance pour vaincre la traînée à vitesse double'
+subtopic: Puissance
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 4
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'À vitesse constante, la force motrice égale la traînée et $P = Fv = Cv^3$ : doubler $v$ multiplie $P$ par $2^3 = 8$.'
+choices:
+  - '2'
+  - '4'
+  - '8'
+  - '16'

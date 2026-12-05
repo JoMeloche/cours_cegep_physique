@@ -1,0 +1,20 @@
+title: Image d'une chandelle sur un écran par un miroir concave
+subtopic: Miroirs courbes
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  do: {type: integer, min: 20, max: 100, step: 5, unit: cm, label: Distance chandelle-miroir}
+  di: {type: integer, min: 20, max: 200, step: 5, unit: cm, label: Distance écran-miroir}
+  h: {type: decimal, min: 2.0, max: 10.0, step: 0.5, unit: cm, label: Hauteur de la flamme}
+constraints:
+  - abs(do - di) >= 10
+solution:
+  mode: manual
+  parts:
+    a: {expr: 1/(1/do + 1/di), unit: cm, label: Distance focale}
+    b: {expr: 2/(1/do + 1/di), unit: cm, label: Rayon de courbure}
+    c: {expr: -di/do, unit: '', label: Grandissement}
+    d: {expr: h*di/do, unit: cm, label: Hauteur de l'image}

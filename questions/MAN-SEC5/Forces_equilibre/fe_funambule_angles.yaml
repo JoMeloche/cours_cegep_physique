@@ -1,0 +1,19 @@
+title: Funambule immobile sur un câble aux angles inégaux
+subtopic: Équilibre et tensions
+type: developpement
+points: 20
+time_min: 18
+difficulty: 4
+figures: []
+variables:
+  m:  {type: integer, min: 50, max: 80, step: 1, unit: kg, label: Masse du funambule}
+  al: {type: integer, min: 5, max: 12, step: 1, unit: \degree, label: Angle du câble de gauche}
+  be: {type: integer, min: 8, max: 18, step: 1, unit: \degree, label: Angle du câble de droite}
+constraints:
+  - 'be - al >= 3'
+solution:
+  mode: manual
+  parts:
+    a: {expr: "m*g", unit: N, label: Poids du funambule}
+    b: {expr: "m*g/(cos(rad(be))*tan(rad(al)) + sin(rad(be)))", unit: N, label: Tension du côté droit}
+    c: {expr: "m*g*cos(rad(be))/(cos(rad(al))*(cos(rad(be))*tan(rad(al)) + sin(rad(be))))", unit: N, label: Tension du côté gauche}

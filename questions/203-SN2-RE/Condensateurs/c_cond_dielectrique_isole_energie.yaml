@@ -1,0 +1,16 @@
+title: 'Énergie d''un condensateur isolé quand on insère un diélectrique'
+subtopic: Condensateur plan et diélectriques
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'La charge $Q$ est conservée et $C$ est multipliée par 3 ; comme $U = Q^2/(2C)$, l''énergie est divisée par 3 (le diélectrique est attiré entre les armatures).'
+choices:
+  - 'Elle est multipliée par 3'
+  - 'Elle ne change pas, car la charge est conservée'
+  - 'Elle est divisée par 3'
+  - 'Elle est multipliée par 9'

@@ -1,0 +1,16 @@
+title: 'Vitesse de libération et masse de la fusée'
+subtopic: Énergie et vitesse de libération
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: '$\tfrac{1}{2}mv^2 = GMm/R$ : la masse de la fusée se simplifie, $v_{\text{lib}} = \sqrt{2GM/R}$ ne dépend pas de $m$ (l''énergie nécessaire, elle, double).'
+choices:
+  - '$2\,v_{\text{lib}}$'
+  - '$\sqrt{2}\,v_{\text{lib}}$'
+  - '$v_{\text{lib}}/2$'
+  - '$v_{\text{lib}}$'

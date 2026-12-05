@@ -1,0 +1,19 @@
+title: Pertes dans une ligne de transport à haute tension
+subtopic: Induction et transformateurs
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  P: {type: integer, min: 100, max: 1000, step: 50, unit: MW, si: 1000000, label: Puissance transportée}
+  U: {type: choice, values: [315, 735], unit: kV, si: 1000, label: Tension de la ligne}
+  R: {type: integer, min: 5, max: 20, step: 1, unit: \ohm, label: Résistance de la ligne}
+constraints:
+  - 100*R*(P/U)**2/P < 8
+solution:
+  mode: manual
+  parts:
+    a: {expr: "P/U", unit: A, label: Courant dans la ligne}
+    b: {expr: "R*(P/U)**2/1e6", unit: MW, label: Puissance perdue}
+    c: {expr: "100*R*(P/U)**2/P", unit: '%', label: Pourcentage perdu}

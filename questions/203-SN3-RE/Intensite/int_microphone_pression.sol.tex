@@ -1,0 +1,36 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Intensité}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta p_{\max} = \qty{\v{dp}}{Pa}$, $\rho = \qty{\v{rho}}{kg/m^3}$, $v = \qty{\v{v}}{m/s}$ ; variable recherchée : $I$
+    \item \textbf{Équations pertinentes :}
+    \[ I = \frac{\Delta p_{\max}^2}{2\rho v} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ I = \frac{\num{\v{dp}}^2}{2 \cdot \num{\v{rho}} \cdot \num{\v{v}}} = \ResSci{\v{dp}^2/(2*\v{rho}*\v{v})}{W/m^2} \]
+    \item \textbf{Réponse :} l'intensité est de \textbf{\ResSci{\v{dp}^2/(2*\v{rho}*\v{v})}{W/m^2}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Niveau sonore}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I = \ResSci{\v{dp}^2/(2*\v{rho}*\v{v})}{W/m^2}$, $I_0 = \qty{e-12}{W/m^2}$ ; variable recherchée : $\beta$
+    \item \textbf{Équations pertinentes :}
+    \[ \beta = 10\log\left(\frac{I}{I_0}\right) \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \beta = 10\log\left(\frac{\ResSci{\v{dp}^2/(2*\v{rho}*\v{v})}{}}{10^{-12}}\right) = \Res{10*ln(\v{dp}^2/(2*\v{rho}*\v{v})/1e-12)/ln(10)}{dB} \]
+    \item \textbf{Réponse :} le niveau sonore est de \textbf{\Res{10*ln(\v{dp}^2/(2*\v{rho}*\v{v})/1e-12)/ln(10)}{dB}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Puissance du haut-parleur}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I = \ResSci{\v{dp}^2/(2*\v{rho}*\v{v})}{W/m^2}$, $r = \qty{\v{r}}{m}$ ; variable recherchée : $P$
+    \item \textbf{Équations pertinentes :}
+    \[ I = \frac{P}{4\pi r^2} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ P = 4\pi r^2 I \]
+    \item \textbf{Résolution numérique :}
+    \[ P = 4\pi \cdot \num{\v{r}}^2 \cdot \ResSci{\v{dp}^2/(2*\v{rho}*\v{v})}{} = \Res{4*pi*\v{r}^2*\v{dp}^2/(2*\v{rho}*\v{v})}{W} \]
+    \item \textbf{Réponse :} le haut-parleur émet une puissance sonore de \textbf{\Res{4*pi*\v{r}^2*\v{dp}^2/(2*\v{rho}*\v{v})}{W}}.
+\end{enumerate}

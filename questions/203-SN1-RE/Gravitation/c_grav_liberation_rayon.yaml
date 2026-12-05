@@ -1,0 +1,16 @@
+title: 'Vitesse de libération d''une planète plus compacte'
+subtopic: Énergie et vitesse de libération
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: '$v_{\text{lib}} = \sqrt{2GM/R}$ : diviser $R$ par 4 multiplie $v_{\text{lib}}$ par $\sqrt{4} = 2$.'
+choices:
+  - '4 fois plus grande'
+  - '2 fois plus petite'
+  - '2 fois plus grande'
+  - '16 fois plus grande'

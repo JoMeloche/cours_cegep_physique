@@ -1,0 +1,16 @@
+title: 'Substance absente de l''urine normale'
+subtopic: 'Système excréteur'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Le glucose est filtré par le glomérule, mais il est entièrement réabsorbé dans le sang le long du tubule. L''eau, l''urée et les sels minéraux en excès sont éliminés dans l''urine.'
+choices:
+  - 'L''eau'
+  - 'L''urée'
+  - 'Les sels minéraux'
+  - 'Le glucose'

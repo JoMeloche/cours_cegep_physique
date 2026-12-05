@@ -1,0 +1,16 @@
+title: 'Ce que voit un plongeur sous la surface'
+subtopic: Réflexion totale interne
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Un rayon venant de cette direction frappe la surface au-delà de l''angle critique : la surface agit comme un miroir parfait et renvoie l''image du fond de la piscine.'
+choices:
+- 'Le ciel au-dessus de la piscine'
+- 'Le reflet du fond de la piscine'
+- 'Rien : la surface paraît noire'
+- 'Le ciel, mais déformé et coloré'

@@ -1,0 +1,16 @@
+title: 'Objet qui se rapproche d''une lentille convergente'
+subtopic: Lentilles minces
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Avec $1/d_i = 1/f - 1/d_o$, $d_i$ augmente quand $d_o$ diminue vers $f$, et le grandissement $|m| = d_i/d_o$ augmente aussi.'
+choices:
+- 'Elle se rapproche de la lentille et rapetisse'
+- 'Elle reste au foyer et garde la même taille'
+- 'Elle s''éloigne de la lentille et grandit'
+- 'Elle devient virtuelle dès que l''objet passe à $2f$'

@@ -1,0 +1,16 @@
+title: 'Boisson gazeuse laissée au soleil'
+subtopic: 'Propriétés caractéristiques et solubilité'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Contrairement à la plupart des solides, les gaz sont moins solubles dans un liquide chaud : en se réchauffant, la boisson ne peut plus garder autant de dioxyde de carbone dissous, qui s''échappe.'
+choices:
+  - 'La chaleur augmente la solubilité du dioxyde de carbone'
+  - 'La lumière du soleil transforme le dioxyde de carbone en eau'
+  - 'La solubilité d''un gaz dans l''eau diminue quand la température augmente'
+  - 'Le sucre de la boisson s''évapore avec le gaz'

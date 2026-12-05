@@ -1,0 +1,18 @@
+title: Rayon laser réfléchi par un miroir plan qu'on fait pivoter
+subtopic: Réflexion et miroirs plans
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  al: {type: integer, min: 20, max: 75, step: 5, unit: \degree, label: Angle entre le rayon et la surface du miroir}
+  be: {type: integer, min: 4, max: 15, step: 1, unit: \degree, label: Angle de rotation du miroir}
+constraints:
+  - 'be < al - 2'
+solution:
+  mode: manual
+  parts:
+    a: {expr: "90 - al", unit: \degree, label: Angle d'incidence}
+    b: {expr: "180 - 2*al", unit: \degree, label: Angle entre le rayon incident et le rayon réfléchi}
+    c: {expr: "2*be", unit: \degree, label: Rotation du rayon réfléchi}

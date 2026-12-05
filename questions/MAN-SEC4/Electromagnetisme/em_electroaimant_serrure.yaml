@@ -1,0 +1,20 @@
+title: Électroaimant d'une serrure de porte
+subtopic: Magnétisme et électroaimants
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  U: {type: choice, values: [12, 24], unit: V, label: Tension d'alimentation}
+  R: {type: integer, min: 6, max: 30, step: 2, unit: \ohm, label: Résistance de la bobine}
+  L: {type: integer, min: 3, max: 8, step: 1, unit: cm, si: 0.01, label: Longueur de la bobine}
+  B: {type: integer, min: 5, max: 40, step: 5, unit: mT, si: 0.001, label: Champ magnétique voulu}
+constraints:
+  - 100 < B*L/(1.257e-6*U/R) < 3000
+solution:
+  mode: manual
+  parts:
+    a: {expr: "U/R", unit: A, label: Courant dans la bobine}
+    b: {expr: "B*L/(1.257e-6*U/R)", unit: spires, label: Nombre de spires}
+    c: {expr: "U**2/R", unit: W, label: Puissance consommée}

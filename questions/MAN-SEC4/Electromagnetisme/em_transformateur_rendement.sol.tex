@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Tension au secondaire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $N_p = \num{\v{Np}}$, $N_s = \num{\v{Ns}}$, $U_p = \qty{\v{Up}}{V}$ ; variable recherchée : $U_s$
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{U_s}{U_p} = \frac{N_s}{N_p} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ U_s = U_p \frac{N_s}{N_p} \]
+    \item \textbf{Résolution numérique :}
+    \[ U_s = \num{\v{Up}} \times \frac{\num{\v{Ns}}}{\num{\v{Np}}} = \Res{\v{Up}*\v{Ns}/\v{Np}}{V} \]
+    \item \textbf{Réponse :} la tension au secondaire est de \textbf{\Res{\v{Up}*\v{Ns}/\v{Np}}{V}} (transformateur abaisseur).
+\end{enumerate}
+
+\subsubsection*{Question b) Puissances au primaire et au secondaire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $U_p = \qty{\v{Up}}{V}$, $I_p = \qty{\v{Ip}}{A}$, $U_s = \Res{\v{Up}*\v{Ns}/\v{Np}}{V}$, $I_s = \qty{\v{Is}}{A}$ ; variables recherchées : $P_p$ et $P_s$
+    \item \textbf{Équations pertinentes :}
+    \[ P = UI \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ P_p = \num{\v{Up}} \times \num{\v{Ip}} = \Res{\v{Up}*\v{Ip}}{W} \qquad P_s = \Val{\v{Up}*\v{Ns}/\v{Np}} \times \num{\v{Is}} = \Res{\v{Up}*\v{Ns}/\v{Np}*\v{Is}}{W} \]
+    \item \textbf{Réponse :} le primaire reçoit \textbf{\Res{\v{Up}*\v{Ip}}{W}} et le secondaire fournit \textbf{\Res{\v{Up}*\v{Ns}/\v{Np}*\v{Is}}{W}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Rendement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P_s = \Res{\v{Up}*\v{Ns}/\v{Np}*\v{Is}}{W}$, $P_p = \Res{\v{Up}*\v{Ip}}{W}$ ; variable recherchée : rendement
+    \item \textbf{Équations pertinentes :}
+    \[ \text{rendement} = \frac{P_s}{P_p} \times 100 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \text{rendement} = \frac{\Val{\v{Up}*\v{Ns}/\v{Np}*\v{Is}}}{\Val{\v{Up}*\v{Ip}}} \times 100 = \Res{100*\v{Up}*\v{Ns}/\v{Np}*\v{Is}/(\v{Up}*\v{Ip})}{\percent} \]
+    \item \textbf{Réponse :} le rendement est de \textbf{\Res{100*\v{Up}*\v{Ns}/\v{Np}*\v{Is}/(\v{Up}*\v{Ip})}{\percent}}. L'énergie perdue se retrouve surtout sous forme d'\textbf{énergie thermique} (les bobines et le noyau chauffent), avec un peu d'énergie sonore (bourdonnement).
+\end{enumerate}

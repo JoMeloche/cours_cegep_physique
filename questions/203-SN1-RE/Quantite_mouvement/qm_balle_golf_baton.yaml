@@ -1,0 +1,18 @@
+title: Force moyenne d'un bâton de golf sur la balle
+subtopic: Impulsion
+type: developpement
+points: 20
+time_min: 11
+difficulty: 2
+figures: []
+variables:
+  m: {type: decimal, min: 45.0, max: 46.0, step: 0.1, unit: g, si: 0.001, label: Masse de la balle}
+  v: {type: integer, min: 40, max: 75, step: 1, unit: m/s, label: Vitesse de la balle après l'impact}
+  dt: {type: decimal, min: 0.4, max: 1.0, step: 0.05, unit: ms, si: 0.001, label: Durée du contact}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: m*v, unit: kg*m/s, label: Impulsion reçue par la balle}
+    b: {expr: m*v/dt, unit: N, label: Force moyenne du bâton}
+    c: {expr: v/(g*dt), unit: '', label: Rapport entre la force moyenne et le poids}

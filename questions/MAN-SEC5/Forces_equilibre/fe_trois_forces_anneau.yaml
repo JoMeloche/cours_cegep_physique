@@ -1,0 +1,24 @@
+title: Résultante de trois forces exercées sur un anneau
+subtopic: Vecteurs et force résultante
+type: developpement
+points: 20
+time_min: 18
+difficulty: 4
+figures: []
+variables:
+  F1: {type: integer, min: 100, max: 300, step: 10, unit: N, label: Force 1 (vers l'est)}
+  F2: {type: integer, min: 100, max: 300, step: 10, unit: N, label: Force 2}
+  a2: {type: integer, min: 60, max: 150, step: 5, unit: \degree, label: Orientation de la force 2}
+  F3: {type: integer, min: 100, max: 300, step: 10, unit: N, label: Force 3}
+  a3: {type: integer, min: 200, max: 300, step: 5, unit: \degree, label: Orientation de la force 3}
+constraints:
+  - 'sqrt((F1 + F2*cos(rad(a2)) + F3*cos(rad(a3)))**2 + (F2*sin(rad(a2)) + F3*sin(rad(a3)))**2) > 40'
+  - 'abs(F1 + F2*cos(rad(a2)) + F3*cos(rad(a3))) > 10'
+  - 'abs(F2*sin(rad(a2)) + F3*sin(rad(a3))) > 10'
+solution:
+  mode: manual
+  parts:
+    a: {expr: "F1 + F2*cos(rad(a2)) + F3*cos(rad(a3))", unit: N, label: Composante x de la résultante}
+    b: {expr: "F2*sin(rad(a2)) + F3*sin(rad(a3))", unit: N, label: Composante y de la résultante}
+    c: {expr: "sqrt((F1 + F2*cos(rad(a2)) + F3*cos(rad(a3)))**2 + (F2*sin(rad(a2)) + F3*sin(rad(a3)))**2)", unit: N, label: Grandeur de la résultante}
+    d: {expr: "deg(atan2(F2*sin(rad(a2)) + F3*sin(rad(a3)), F1 + F2*cos(rad(a2)) + F3*cos(rad(a3))))", unit: \degree, label: Orientation de la résultante}

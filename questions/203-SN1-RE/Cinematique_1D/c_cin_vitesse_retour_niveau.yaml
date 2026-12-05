@@ -1,0 +1,16 @@
+title: 'Vitesse au retour à la hauteur de lancement'
+subtopic: Chute libre
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Le mouvement est symétrique : $v^2 = v_0^2 + 2a_y\Delta y$ avec $\Delta y = 0$ donne $|v| = v_0$, mais la balle descend.'
+choices:
+  - 'Elle est nulle'
+  - 'Elle a un module $v_0$ et est dirigée vers le bas'
+  - 'Elle a un module supérieur à $v_0$, car la balle a accéléré en descendant'
+  - 'Elle a un module inférieur à $v_0$, dirigée vers le bas'

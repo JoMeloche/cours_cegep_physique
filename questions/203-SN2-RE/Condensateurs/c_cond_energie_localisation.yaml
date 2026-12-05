@@ -1,0 +1,16 @@
+title: 'Où est emmagasinée l''énergie d''un condensateur'
+subtopic: Énergie emmagasinée
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'L''énergie est associée au champ électrique qui règne entre les armatures, avec une densité $u_E = \frac{1}{2}\varepsilon_0 E^2$.'
+choices:
+  - 'Dans les électrons des armatures, sous forme d''énergie cinétique'
+  - 'Dans les fils qui relient le condensateur à la pile'
+  - 'Dans le champ électrique entre les armatures'
+  - 'Nulle part : elle est dissipée en chaleur dès la fin de la charge'

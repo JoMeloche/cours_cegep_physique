@@ -1,0 +1,16 @@
+title: 'Vitesse moyenne d''un aller-retour'
+subtopic: 'Mouvement (vitesse et graphiques)'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'L''aller dure \qty{1}{h} et le retour \qty{1.5}{h} : $v = \frac{\qty{120}{km}}{\qty{2.5}{h}} = \qty{48}{km/h}$. On ne fait pas la moyenne des vitesses, car l''auto roule plus longtemps à la vitesse la plus faible.'
+choices:
+  - '\qty{50}{km/h}'
+  - '\qty{100}{km/h}'
+  - '\qty{48}{km/h}'
+  - '\qty{52}{km/h}'

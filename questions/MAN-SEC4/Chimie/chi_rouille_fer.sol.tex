@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Quantité de fer}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{g}$, $M = \qty{55.85}{g/mol}$ ; variable recherchée : $n(\text{Fe})$
+    \item \textbf{Équations pertinentes :}
+    \[ n = \frac{m}{M} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ n(\text{Fe}) = \frac{\num{\v{m}}}{\num{55.85}} = \Res{\v{m}/55.85}{mol} \]
+    \item \textbf{Réponse :} \textbf{\Res{\v{m}/55.85}{mol}} de fer réagissent.
+\end{enumerate}
+
+\subsubsection*{Question b) Masse de rouille formée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n(\text{Fe}) = \Res{\v{m}/55.85}{mol}$, rapport 4 : 2 ; variable recherchée : $m(\text{Fe}_2\text{O}_3)$
+    \item \textbf{Équations pertinentes :}
+    \[ n(\text{Fe}_2\text{O}_3) = \frac{2}{4}\,n(\text{Fe}) \qquad m = n\,M \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ n(\text{Fe}_2\text{O}_3) = \frac{\Val{\v{m}/55.85}}{2} = \Res{\v{m}/55.85/2}{mol} \qquad m = \Val{\v{m}/55.85/2} \times \num{159.70} = \Res{\v{m}/55.85/2*159.70}{g} \]
+    \item \textbf{Réponse :} il se forme \textbf{\Res{\v{m}/55.85/2*159.70}{g}} d'oxyde de fer(III).
+\end{enumerate}
+
+\subsubsection*{Question c) Masse de dioxygène consommée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m(\text{Fe}) = \qty{\v{m}}{g}$, $m(\text{Fe}_2\text{O}_3) = \Res{\v{m}/55.85/2*159.70}{g}$ ; variable recherchée : $m(\text{O}_2)$
+    \item \textbf{Équations pertinentes :}
+    \[ m(\text{Fe}) + m(\text{O}_2) = m(\text{Fe}_2\text{O}_3) \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ m(\text{O}_2) = m(\text{Fe}_2\text{O}_3) - m(\text{Fe}) \]
+    \item \textbf{Résolution numérique :}
+    \[ m(\text{O}_2) = \Val{\v{m}/55.85/2*159.70} - \num{\v{m}} = \Res{\v{m}/55.85/2*159.70-\v{m}}{g} \]
+    \item \textbf{Réponse :} la masse des clous a \textbf{augmenté}, car ils ont fixé \textbf{\Res{\v{m}/55.85/2*159.70-\v{m}}{g}} de dioxygène de l'air. C'est une \textbf{oxydation} (corrosion) : une réaction avec le dioxygène.
+\end{enumerate}

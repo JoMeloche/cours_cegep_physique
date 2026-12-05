@@ -1,0 +1,16 @@
+title: 'Angle entre les rayons réfléchi et réfracté'
+subtopic: Polarisation par réflexion (Brewster)
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: '$\tan\theta_B = n_2/n_1$ entraîne $\theta_B + \theta_r = \ang{90}$ : les rayons réfléchi et réfracté sont perpendiculaires.'
+choices:
+- '\ang{0}'
+- '\ang{45}'
+- '\ang{90}'
+- 'Il est égal à l''angle de Brewster'

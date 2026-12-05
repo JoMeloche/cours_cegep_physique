@@ -1,0 +1,18 @@
+title: Besoin quotidien en protéines
+subtopic: Système digestif
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  m: {type: integer, min: 45, max: 90, step: 1, unit: kg, label: Masse de la personne}
+  b: {type: decimal, min: 0.8, max: 1.4, step: 0.1, unit: g/kg, label: Besoin en protéines par kilogramme}
+  p: {type: integer, min: 24, max: 31, step: 1, unit: '%', label: Teneur en protéines du poulet}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "b*m", unit: g, label: Besoin quotidien en protéines}
+    b: {expr: "b*m/(p/100)", unit: g, label: Masse de poulet}
+    c: {expr: "b*m*17", unit: kJ, label: Énergie fournie par les protéines}

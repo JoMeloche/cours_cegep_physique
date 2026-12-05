@@ -1,0 +1,22 @@
+title: Rendement d'un transformateur réel
+subtopic: Induction et transformateurs
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  Up: {type: choice, values: [120, 240], unit: V, label: Tension au primaire}
+  Np: {type: choice, values: [1200, 2400], unit: '', label: Spires au primaire}
+  Ns: {type: integer, min: 60, max: 240, step: 20, unit: '', label: Spires au secondaire}
+  Ip: {type: decimal, min: 0.5, max: 4.0, step: 0.1, unit: A, label: Courant au primaire}
+  Is: {type: decimal, min: 2.0, max: 40.0, step: 0.5, unit: A, label: Courant au secondaire}
+constraints:
+  - 0.85 < Up*Ns/Np*Is/(Up*Ip) < 0.97
+solution:
+  mode: manual
+  parts:
+    a: {expr: "Up*Ns/Np", unit: V, label: Tension au secondaire}
+    b1: {expr: "Up*Ip", unit: W, label: Puissance fournie au primaire}
+    b2: {expr: "Up*Ns/Np*Is", unit: W, label: Puissance obtenue au secondaire}
+    c: {expr: "100*Up*Ns/Np*Is/(Up*Ip)", unit: '%', label: Rendement}

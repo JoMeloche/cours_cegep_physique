@@ -1,0 +1,16 @@
+title: "Intensité de deux sons de même amplitude de pression"
+subtopic: Amplitude et pression
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: '$I = \frac{\Delta p_{\max}^2}{2\rho v}$ ne dépend pas de la fréquence : à même $\Delta p_{\max}$ (et même milieu), les intensités sont égales.'
+choices:
+  - '$I_2 = I_1$'
+  - '$I_2 = 2\,I_1$'
+  - '$I_2 = 4\,I_1$'
+  - '$I_2 = I_1/2$'

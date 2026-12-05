@@ -1,0 +1,22 @@
+title: Tension maximale de deux condensateurs en série
+subtopic: Série et parallèle
+type: developpement
+points: 20
+time_min: 15
+difficulty: 4
+figures: []
+variables:
+  C1: {type: integer, min: 1, max: 20, step: 1, unit: \micro\farad, si: 1e-6, label: Capacité du condensateur 1}
+  C2: {type: integer, min: 1, max: 20, step: 1, unit: \micro\farad, si: 1e-6, label: Capacité du condensateur 2}
+  V1: {type: integer, min: 50, max: 400, step: 10, unit: V, label: Tension maximale tolérée par le condensateur 1}
+  V2: {type: integer, min: 50, max: 400, step: 10, unit: V, label: Tension maximale tolérée par le condensateur 2}
+constraints:
+  - abs(C1 - C2) > 0.5e-6
+  - abs(C1*V1 - C2*V2) > 0.1*min(C1*V1, C2*V2)
+solution:
+  mode: manual
+  parts:
+    a: {expr: "C1*C2/(C1 + C2)", unit: F, label: Capacité équivalente}
+    b: {expr: "min(C1*V1, C2*V2)", unit: C, label: Charge maximale}
+    c: {expr: "min(C1*V1, C2*V2)*(C1 + C2)/(C1*C2)", unit: V, label: Tension maximale de la source}
+    d: {expr: "0.5*min(C1*V1, C2*V2)**2*(C1 + C2)/(C1*C2)", unit: J, label: Énergie totale emmagasinée}

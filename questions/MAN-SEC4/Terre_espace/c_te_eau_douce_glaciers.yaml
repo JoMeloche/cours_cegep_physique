@@ -1,0 +1,16 @@
+title: 'Réserves d''eau douce'
+subtopic: 'Lithosphère et hydrosphère'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Environ les deux tiers de l''eau douce sont gelés dans les glaciers et les calottes glaciaires (Antarctique, Groenland). Le reste est surtout souterrain ; les lacs et les rivières n''en contiennent qu''une infime partie.'
+choices:
+  - 'Dans les lacs et les rivières'
+  - 'Dans l''atmosphère, sous forme de vapeur et de nuages'
+  - 'Dans les glaciers et les calottes glaciaires'
+  - 'Dans les êtres vivants'

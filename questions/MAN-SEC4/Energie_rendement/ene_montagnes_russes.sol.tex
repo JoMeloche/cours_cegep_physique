@@ -1,0 +1,38 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Énergie potentielle au sommet}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{kg}$, $h_1 = \qty{\v{h1}}{m}$, $g = \qty{9.8}{N/kg}$ ; variable recherchée : $E_p$
+    \item \textbf{Équations pertinentes :}
+    \[ E_p = m g h \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E_p = \num{\v{m}} \times \num{9.8} \times \num{\v{h1}} = \Res{\v{m}*9.8*\v{h1}}{J} \]
+    \item \textbf{Réponse :} au sommet, $E_p = $ \textbf{\Res{\v{m}*9.8*\v{h1}}{J}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Vitesse au point le plus bas}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $E_p = \Res{\v{m}*9.8*\v{h1}}{J}$ au départ, $E_k = 0$ ; en bas, $E_p = 0$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :}
+    \[ E_k = \tfrac{1}{2} m v^2 \qquad E_{m,\text{départ}} = E_{m,\text{bas}} \Rightarrow m g h_1 = \tfrac{1}{2} m v^2 \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ v = \sqrt{2 g h_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ v = \sqrt{2 \times \num{9.8} \times \num{\v{h1}}} = \Res{sqrt(2*9.8*\v{h1})}{m/s} \]
+    \item \textbf{Réponse :} au point le plus bas, le train roule à \textbf{\Res{sqrt(2*9.8*\v{h1})}{m/s}} (la masse n'intervient pas).
+\end{enumerate}
+
+\subsubsection*{Question c) Vitesse au sommet de la deuxième bosse}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $h_1 = \qty{\v{h1}}{m}$, $h_2 = \qty{\v{h2}}{m}$ ; variable recherchée : $v_2$
+    \item \textbf{Équations pertinentes :}
+    \[ m g h_1 = m g h_2 + \tfrac{1}{2} m v_2^2 \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ v_2 = \sqrt{2 g (h_1 - h_2)} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_2 = \sqrt{2 \times \num{9.8} \times (\num{\v{h1}} - \num{\v{h2}})} = \Res{sqrt(2*9.8*(\v{h1}-\v{h2}))}{m/s} \]
+    \item \textbf{Réponse :} au sommet de la deuxième bosse, $v_2 = $ \textbf{\Res{sqrt(2*9.8*(\v{h1}-\v{h2}))}{m/s}}. L'énergie mécanique ne peut pas augmenter (et, en réalité, le frottement en transforme une partie en chaleur) : le train ne pourrait pas monter plus haut que son point de départ.
+\end{enumerate}

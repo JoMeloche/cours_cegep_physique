@@ -1,0 +1,41 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\def\COULcS{(2*\vsi{r}*sqrt(\v{F2}/8.99e9))}
+\def\COULcP{(\v{F1}*\vsi{r}^2/8.99e9)}
+\def\COULcD{sqrt(\COULcS^2 + 4*\COULcP)}
+\subsubsection*{Question a) Charge totale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F_2 = \qty{\v{F2}}{N}$, $r = \qty{\vsi{r}}{m}$ ; après le contact, chaque sphère porte $S/2$ ; variable recherchée : $S = q_1 + q_2$
+    \item \textbf{Équations pertinentes :}
+    \[ F_2 = \frac{k(S/2)^2}{r^2} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ S = 2r\sqrt{\frac{F_2}{k}} \]
+    \item \textbf{Résolution numérique :}
+    \[ S = 2 \cdot \num{\vsi{r}} \cdot \sqrt{\frac{\num{\v{F2}}}{\num{8.99e9}}} = \ResSci{\COULcS}{C} \]
+    \item \textbf{Réponse :} $S = \mathbf{\Res{1e6*\COULcS}{\micro\coulomb}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Charge positive initiale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F_1 = \qty{\v{F1}}{N}$ (attraction : charges de signes opposés), $S$ ; variable recherchée : $q_1 > 0$
+    \item \textbf{Équations pertinentes :}
+    \[ F_1 = \frac{k|q_1q_2|}{r^2} \quad\Rightarrow\quad q_1q_2 = -\frac{F_1r^2}{k} = -P \qquad q_1 + q_2 = S \]
+    \item \textbf{Isolation de la variable recherchée :} en remplaçant $q_2 = S - q_1$ :
+    \[ q_1^2 - Sq_1 - P = 0 \quad\Rightarrow\quad q_1 = \frac{S + \sqrt{S^2 + 4P}}{2} \]
+    \item \textbf{Résolution numérique :} $P = \ResSci{\COULcP}{C^2}$
+    \[ q_1 = \frac{\ResSci{\COULcS}{} + \sqrt{(\ResSci{\COULcS}{})^2 + 4 \cdot \ResSci{\COULcP}{}}}{2} = \ResSci{(\COULcS + \COULcD)/2}{C} \]
+    \item \textbf{Réponse :} $q_1 = \mathbf{\Res{1e6*(\COULcS + \COULcD)/2}{\micro\coulomb}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Charge négative initiale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $S$, $q_1$ ; variable recherchée : $q_2$
+    \item \textbf{Équations pertinentes :}
+    \[ q_1 + q_2 = S \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ q_2 = S - q_1 = \frac{S - \sqrt{S^2 + 4P}}{2} \]
+    \item \textbf{Résolution numérique :}
+    \[ q_2 = \ResSci{\COULcS}{} - \ResSci{(\COULcS + \COULcD)/2}{} = \ResSci{(\COULcS - \COULcD)/2}{C} \]
+    \item \textbf{Réponse :} $q_2 = \mathbf{\Res{1e6*(\COULcS - \COULcD)/2}{\micro\coulomb}}$.
+\end{enumerate}

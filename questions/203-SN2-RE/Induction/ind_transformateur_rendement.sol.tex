@@ -1,0 +1,49 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Spires au secondaire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $V_1 = \qty{120}{V}$, $V_2 = \qty{\v{V2}}{V}$, $N_1 = \v{N1}$ ; variable recherchée : $N_2$
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{V_2}{V_1} = \frac{N_2}{N_1} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ N_2 = N_1\frac{V_2}{V_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ N_2 = \v{N1} \cdot \frac{\num{\v{V2}}}{\num{120}} = \Val{\v{N1}*\v{V2}/120} \]
+    \item \textbf{Réponse :} $N_2 \approx \mathbf{\Val{\v{N1}*\v{V2}/120}}$ spires (arrondi à l'entier : \num{\fpeval{round(\v{N1}*\v{V2}/120)}}).
+\end{enumerate}
+
+\subsubsection*{Question b) Courant au secondaire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P_2 = \qty{\v{P2}}{W}$, $V_2$ ; variable recherchée : $I_2$
+    \item \textbf{Équations pertinentes :}
+    \[ P_2 = V_2I_2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ I_2 = \frac{P_2}{V_2} \]
+    \item \textbf{Résolution numérique :}
+    \[ I_2 = \frac{\num{\v{P2}}}{\num{\v{V2}}} = \Res{\v{P2}/\v{V2}}{A} \]
+    \item \textbf{Réponse :} $I_2 = \mathbf{\Res{\v{P2}/\v{V2}}{A}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Courant au primaire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P_2$, $\eta = \num{\vsi{eta}}$, $V_1 = \qty{120}{V}$ ; variable recherchée : $I_1$
+    \item \textbf{Équations pertinentes :}
+    \[ \eta = \frac{P_2}{P_1} \qquad P_1 = V_1I_1 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ I_1 = \frac{P_2}{\eta V_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ I_1 = \frac{\num{\v{P2}}}{\num{\vsi{eta}} \cdot \num{120}} = \Res{\v{P2}/(\vsi{eta}*120)}{A} \]
+    \item \textbf{Réponse :} $I_1 = \mathbf{\Res{\v{P2}/(\vsi{eta}*120)}{A}}$.
+\end{enumerate}
+
+\subsubsection*{Question d) Puissance perdue}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P_2$, $\eta$ ; variable recherchée : $P_{\text{perdue}}$
+    \item \textbf{Équations pertinentes :}
+    \[ P_{\text{perdue}} = P_1 - P_2 = \frac{P_2}{\eta} - P_2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ P_{\text{perdue}} = \frac{\num{\v{P2}}}{\num{\vsi{eta}}} - \num{\v{P2}} = \Res{\v{P2}*(1/\vsi{eta} - 1)}{W} \]
+    \item \textbf{Réponse :} $P_{\text{perdue}} = \mathbf{\Res{\v{P2}*(1/\vsi{eta} - 1)}{W}}$.
+\end{enumerate}

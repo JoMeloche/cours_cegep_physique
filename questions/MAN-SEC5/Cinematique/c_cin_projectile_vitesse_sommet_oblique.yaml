@@ -1,0 +1,17 @@
+title: 'Vitesse au sommet d''une trajectoire oblique'
+subtopic: Projectiles
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+tags: [projectile]
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Au sommet, la composante verticale de la vitesse est nulle, mais la composante horizontale reste constante pendant tout le vol (aucune force horizontale). La vitesse au sommet est donc horizontale et égale à $v_0\cos\theta$.'
+choices:
+  - 'Elle est nulle'
+  - 'Elle est horizontale et égale à la composante horizontale de la vitesse initiale'
+  - 'Elle est égale à la vitesse initiale'
+  - 'Elle est verticale et dirigée vers le bas'

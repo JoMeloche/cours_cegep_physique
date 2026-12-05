@@ -1,0 +1,50 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Angle de la corde}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item Demi-longueur : $L/2 = \qty{\fpeval{\v{L}/2}}{m}$, déplacement latéral : $y = \qty{\v{y}}{m}$
+        \item Variable recherchée : $\theta$
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \tan\theta = \frac{y}{L/2} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \theta = \arctan\left(\frac{2y}{L}\right) \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta = \arctan\left(\frac{2\cdot\num{\v{y}}}{\num{\v{L}}}\right) = \Res{atan(2*\vsi{y}/\vsi{L})*180/pi}{\degree} \]
+    \item \textbf{Réponse :} chaque moitié de corde fait un angle de \textbf{\Res{atan(2*\vsi{y}/\vsi{L})*180/pi}{\degree}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Tension dans la corde}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F = \qty{\v{F}}{N}$, $\theta = \Res{atan(2*\vsi{y}/\vsi{L})*180/pi}{\degree}$
+        \item Le milieu de la corde est en équilibre (première loi)
+        \item Variable recherchée : $T$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \sum F_\perp = 2T\sin\theta - F = 0 \quad \text{(les composantes parallèles à la ligne s'annulent)} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ T = \frac{F}{2\sin\theta} \]
+    \item \textbf{Résolution numérique :}
+    \[ T = \frac{\num{\v{F}}}{2\sin(\Val{atan(2*\vsi{y}/\vsi{L})*180/pi}^\circ)} = \Res{(\vsi{F}/(2*sin(atan(2*\vsi{y}/\vsi{L}))))}{N} \]
+    \item \textbf{Réponse :} la tension est de \textbf{\Res{(\vsi{F}/(2*sin(atan(2*\vsi{y}/\vsi{L}))))}{N}}, beaucoup plus grande que la force exercée par Samuel.
+\end{enumerate}
+
+\subsubsection*{Question c) Force sur la voiture}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $T = \Res{(\vsi{F}/(2*sin(atan(2*\vsi{y}/\vsi{L}))))}{N}$, $\theta = \Res{atan(2*\vsi{y}/\vsi{L})*180/pi}{\degree}$
+        \item Variable recherchée : $F_x$ (N), composante vers l'arbre
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \vec{F}_{\text{corde} \to \text{auto}} = -\vec{F}_{\text{auto} \to \text{corde}} \quad\text{(module } T\text{, le long de la corde)} \qquad F_x = T\cos\theta \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F_x = \Val{(\vsi{F}/(2*sin(atan(2*\vsi{y}/\vsi{L}))))}\cdot\cos(\Val{atan(2*\vsi{y}/\vsi{L})*180/pi}^\circ) = \Res{(\vsi{F}/(2*sin(atan(2*\vsi{y}/\vsi{L}))))*cos(atan(2*\vsi{y}/\vsi{L}))}{N} \]
+    \item \textbf{Réponse :} la corde tire sur la voiture avec une force de module $T$, dont la composante vers l'arbre vaut \textbf{\Res{(\vsi{F}/(2*sin(atan(2*\vsi{y}/\vsi{L}))))*cos(atan(2*\vsi{y}/\vsi{L}))}{N}}.
+\end{enumerate}

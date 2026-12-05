@@ -1,0 +1,16 @@
+title: 'Éclipse de Lune'
+subtopic: 'Espace'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'La Lune passe dans l''ombre de la Terre : la Terre se trouve entre le Soleil et la Lune, qui sont alignés. Une éclipse de Lune ne peut donc se produire qu''à la pleine lune.'
+choices:
+  - 'La Lune est entre le Soleil et la Terre'
+  - 'Le Soleil est entre la Terre et la Lune'
+  - 'Les trois astres forment un angle droit'
+  - 'La Terre est entre le Soleil et la Lune, qui sont alignés'

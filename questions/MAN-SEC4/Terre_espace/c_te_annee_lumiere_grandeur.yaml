@@ -1,0 +1,16 @@
+title: 'Grandeur mesurée en années-lumière'
+subtopic: 'Espace'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'L''année-lumière est la distance parcourue par la lumière en une année (environ $\qty{9.5e12}{km}$). Elle sert à exprimer les très grandes distances entre les étoiles.'
+choices:
+  - 'De distance'
+  - 'De temps'
+  - 'De vitesse'
+  - 'De luminosité'

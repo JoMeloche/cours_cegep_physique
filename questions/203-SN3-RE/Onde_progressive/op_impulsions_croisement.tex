@@ -1,0 +1,18 @@
+Un élève tient l'extrémité d'une corde lourde de \qty{\v{L}}{m}, de masse linéique \qty{\v{mu}}{g/m}, dont l'autre extrémité est attachée solidement à un mur. La tension de la corde est de \qty{\v{F}}{N}. À $t = 0$, il produit une impulsion vers le haut ; \qty{\v{tau}}{s} plus tard, il produit une seconde impulsion vers le haut, identique à la première.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (8,-0.6) rectangle (8.25,1.2);
+    \draw (8,-0.6) -- (8,1.2);
+    \draw (0,0) -- (0.6,0) .. controls (0.9,0) and (1,0.6) .. (1.2,0.6) .. controls (1.4,0.6) and (1.5,0) .. (1.8,0) -- (8,0);
+    \draw[-{Stealth[length=2mm]}] (0.9,0.9) -- (1.7,0.9);
+    \fill (0,0) circle (2pt) node[left,font=\small] {élève};
+    \draw[thin,|-|] (0,-0.35) -- node[below] {\small\qty{\v{L}}{m}} (8,-0.35);
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Déterminez la vitesse des impulsions sur la corde.
+    \item À quel instant la première impulsion, après s'être réfléchie sur le mur, croise-t-elle la seconde impulsion ?
+    \item À quelle distance du mur ce croisement a-t-il lieu ? Décrivez la forme de la corde à l'instant où les deux impulsions se superposent exactement.
+\end{enumerate}

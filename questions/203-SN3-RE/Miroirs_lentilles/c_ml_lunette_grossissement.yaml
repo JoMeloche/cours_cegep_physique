@@ -1,0 +1,16 @@
+title: 'Grossissement d''une lunette astronomique'
+subtopic: Instruments d'optique et vision
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Le grossissement angulaire d''une lunette astronomique est $G = f_{\text{obj}}/f_{\text{oc}}$ (en valeur absolue).'
+choices:
+- 'Un objectif de courte focale et un oculaire de longue focale'
+- 'Deux lentilles de même distance focale'
+- 'Un objectif de grand diamètre, la distance focale n''ayant pas d''importance'
+- 'Un objectif de longue focale et un oculaire de courte focale'

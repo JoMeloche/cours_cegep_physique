@@ -1,0 +1,57 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse à l'aller}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $\Delta x = \qty{\v{x1}}{m}$, $\Delta t = \qty{\v{t1}}{s}$
+        \item Variable recherchée : $v_1$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} la vitesse est la pente du graphique position-temps : \[ v = \frac{\Delta x}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v_1 = \frac{\num{\v{x1}} - 0}{\num{\v{t1}}} = \Res{\v{x1}/\v{t1}}{m/s} \]
+    \item \textbf{Réponse :} à l'aller, Léa marche à \textbf{\Res{\v{x1}/\v{t1}}{m/s}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Vitesse au retour}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $\Delta x = 0 - \qty{\v{x1}}{m}$, $\Delta t = \qty{\v{tr}}{s}$
+        \item Variable recherchée : $v_3$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v = \frac{\Delta x}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v_3 = \frac{0 - \num{\v{x1}}}{\num{\v{tr}}} = \Res{-\v{x1}/\v{tr}}{m/s} \]
+    \item \textbf{Réponse :} au retour, $v_3 = \textbf{\Res{-\v{x1}/\v{tr}}{m/s}}$ : le signe négatif indique qu'elle se déplace vers sa maison, dans le sens opposé à l'aller (la pente est négative).
+\end{enumerate}
+
+\subsubsection*{Question c) Distance parcourue et déplacement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item aller de \qty{\v{x1}}{m}, retour de \qty{\v{x1}}{m}, position finale $x_f = \qty{0}{m}$
+        \item Variable recherchée : $d$ (m) et $\Delta x$ (m)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ d = d_{\text{aller}} + d_{\text{retour}} \qquad \Delta x = x_f - x_i \]
+    \item \textbf{Isolation de la variable recherchée :} les équations sont déjà isolées.
+    \item \textbf{Résolution numérique :}
+    \[ d = \num{\v{x1}} + \num{\v{x1}} = \Res{2*\v{x1}}{m} \qquad \Delta x = 0 - 0 = \qty{0}{m} \]
+    \item \textbf{Réponse :} elle a parcouru \textbf{\Res{2*\v{x1}}{m}}, mais son déplacement total est nul puisqu'elle revient à son point de départ.
+\end{enumerate}
+
+\subsubsection*{Question d) Vitesse moyenne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $d = \Res{2*\v{x1}}{m}$, $\Delta t = \qty{\fpeval{\v{t1}+\v{tp}+\v{tr}}}{s}$ (l'arrêt compte dans la durée)
+        \item Variable recherchée : $v_{\text{moy}}$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v_{\text{moy}} = \frac{d}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v_{\text{moy}} = \frac{\num{\fpeval{2*\v{x1}}}}{\num{\fpeval{\v{t1}+\v{tp}+\v{tr}}}} = \Res{2*\v{x1}/(\v{t1}+\v{tp}+\v{tr})}{m/s} \]
+    \item \textbf{Réponse :} la vitesse moyenne de Léa est de \textbf{\Res{2*\v{x1}/(\v{t1}+\v{tp}+\v{tr})}{m/s}}.
+\end{enumerate}

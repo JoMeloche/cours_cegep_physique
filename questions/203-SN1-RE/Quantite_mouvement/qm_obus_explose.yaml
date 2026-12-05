@@ -1,0 +1,20 @@
+title: Obus qui explose en deux fragments
+subtopic: Explosions et recul
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+variables:
+  M: {type: integer, min: 10, max: 40, step: 1, unit: kg, label: Masse de l'obus}
+  m1: {type: integer, min: 3, max: 25, step: 1, unit: kg, label: Masse du fragment arrière}
+  v: {type: integer, min: 100, max: 300, step: 10, unit: m/s, label: Vitesse de l'obus au sommet}
+  v1: {type: integer, min: 20, max: 150, step: 5, unit: m/s, label: Vitesse du fragment arrière (vers l'arrière)}
+constraints:
+  - m1 < 0.7*M
+solution:
+  mode: manual
+  parts:
+    a: {expr: (M*v + m1*v1)/(M - m1), unit: m/s, label: Vitesse du fragment avant}
+    b: {expr: m1*v1**2/2 + (M - m1)*((M*v + m1*v1)/(M - m1))**2/2 - M*v**2/2, unit: J, label: Énergie cinétique libérée}
+    c: {expr: v, unit: m/s, label: Vitesse du centre de masse}

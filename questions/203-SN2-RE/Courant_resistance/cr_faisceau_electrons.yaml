@@ -1,0 +1,18 @@
+title: Courant d'un faisceau d'électrons
+subtopic: Courant et vitesse de dérive
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  I: {type: integer, min: 10, max: 500, step: 10, unit: \micro\ampere, si: 1e-6, label: Courant du faisceau}
+  v: {type: decimal, min: 1.0, max: 9.0, step: 0.5, unit: m/s, si: 1e7, label: "Vitesse des électrons (en 10^7 m/s)"}
+  r: {type: decimal, min: 0.5, max: 3.0, step: 0.5, unit: mm, si: 0.001, label: Rayon du faisceau}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "I/1.602e-19", unit: 1/s, label: Électrons par seconde}
+    b: {expr: "I/(1.602e-19*v)", unit: 1/m, label: Électrons par mètre de faisceau}
+    c: {expr: "I/(1.602e-19*v*pi*r**2)", unit: m^-3, label: Électrons par mètre cube}

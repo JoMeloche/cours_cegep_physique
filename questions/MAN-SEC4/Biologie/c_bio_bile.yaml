@@ -1,0 +1,16 @@
+title: 'Rôle de la bile'
+subtopic: 'Système digestif'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'La bile ne contient pas d''enzymes : elle émulsionne les lipides, c''est-à-dire qu''elle les fractionne en fines gouttelettes, ce qui facilite l''action des enzymes (lipases) du suc pancréatique.'
+choices:
+  - 'Elle digère chimiquement les protéines en acides aminés'
+  - 'Elle absorbe les nutriments et les fait passer dans le sang'
+  - 'Elle émulsionne les lipides en fines gouttelettes pour faciliter leur digestion'
+  - 'Elle transforme l''amidon en glucose'

@@ -1,0 +1,49 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Temps pour atteindre le mur}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_{0x} = \qty{\v{v0}}{m/s}$, $\Delta x = \qty{\v{d}}{m}$
+        \item Variable recherchée : $t$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta x = v_{0x} t \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ t = \frac{\Delta x}{v_{0x}} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{\num{\v{d}}}{\num{\v{v0}}} = \Res{(\vsi{d}/\vsi{v0})}{s} \]
+    \item \textbf{Réponse :} l'eau atteint le mur après \textbf{\Res{(\vsi{d}/\vsi{v0})}{s}} (moins que le temps de chute jusqu'au sol, \Res{sqrt(2*\vsi{h}/9.81)}{s}).
+\end{enumerate}
+
+\subsubsection*{Question b) Hauteur du point d'impact}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $y_0 = \qty{\v{h}}{m}$, $v_{0y} = 0$, $t = \Res{(\vsi{d}/\vsi{v0})}{s}$
+        \item Variable recherchée : $y$ (m)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ y = y_0 + v_{0y} t - \tfrac{1}{2} g t^2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ y = h - \tfrac{1}{2} g t^2 \]
+    \item \textbf{Résolution numérique :}
+    \[ y = \num{\v{h}} - \tfrac{1}{2}\cdot\num{9.81}\cdot(\Val{(\vsi{d}/\vsi{v0})})^2 = \Res{\vsi{h}-9.81*(\vsi{d}/\vsi{v0})^2/2}{m} \]
+    \item \textbf{Réponse :} l'eau frappe le mur à \textbf{\Res{\vsi{h}-9.81*(\vsi{d}/\vsi{v0})^2/2}{m}} du sol.
+\end{enumerate}
+
+\subsubsection*{Question c) Angle à l'impact}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_x = \qty{\v{v0}}{m/s}$, $t = \Res{(\vsi{d}/\vsi{v0})}{s}$
+        \item Variable recherchée : $\theta$ (sous l'horizontale)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ v_y = v_{0y} - g t \qquad \tan\theta = \frac{|v_y|}{v_x} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \theta = \arctan\left(\frac{g t}{v_x}\right) \]
+    \item \textbf{Résolution numérique :}
+    \[ |v_y| = \num{9.81}\cdot\Val{(\vsi{d}/\vsi{v0})} = \Res{9.81*(\vsi{d}/\vsi{v0})}{m/s} \implies \theta = \arctan\left(\frac{\Val{9.81*(\vsi{d}/\vsi{v0})}}{\num{\v{v0}}}\right) = \Res{atan(9.81*(\vsi{d}/\vsi{v0})/\vsi{v0})*180/pi}{\degree} \]
+    \item \textbf{Réponse :} la vitesse fait un angle de \textbf{\Res{atan(9.81*(\vsi{d}/\vsi{v0})/\vsi{v0})*180/pi}{\degree}} sous l'horizontale.
+\end{enumerate}

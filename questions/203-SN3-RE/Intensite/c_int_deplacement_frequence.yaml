@@ -1,0 +1,16 @@
+title: "Amplitude de déplacement à intensité égale"
+subtopic: Amplitude et pression
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 4
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Même intensité, donc même $\Delta p_{\max}$. Comme $\Delta p_{\max} = \rho v \omega s_{\max}$, doubler $\omega$ divise $s_{\max}$ par 2.'
+choices:
+  - 'Elle est la même, car l''intensité est la même'
+  - 'Elle est deux fois plus grande'
+  - 'Elle est deux fois plus petite'
+  - 'Elle est quatre fois plus petite'

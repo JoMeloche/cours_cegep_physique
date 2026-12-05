@@ -1,0 +1,23 @@
+title: Minuterie à circuit RC
+subtopic: Circuits RC
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+variables:
+  eps: {type: integer, min: 6, max: 24, step: 1, unit: V, label: Force électromotrice}
+  C:   {type: integer, min: 10, max: 470, step: 10, unit: \micro\farad, si: 1e-6, label: Capacité}
+  Vs:  {type: decimal, min: 2.0, max: 20.0, step: 0.5, unit: V, label: Tension de déclenchement}
+  T:   {type: integer, min: 5, max: 60, step: 5, unit: s, label: Délai voulu}
+constraints:
+  - Vs > 0.2*eps
+  - Vs < 0.9*eps
+  - -T/(C*log(1 - Vs/eps)) > 1000
+  - -T/(C*log(1 - Vs/eps)) < 1e7
+solution:
+  mode: manual
+  parts:
+    a: {expr: "-T/(C*log(1 - Vs/eps))", unit: ohm, label: Résistance nécessaire}
+    b: {expr: "(eps - Vs)*C*log(1 - Vs/eps)/(-T)", unit: A, label: Courant au déclenchement}
+    c: {expr: "0.5*C*Vs**2", unit: J, label: Énergie emmagasinée au déclenchement}

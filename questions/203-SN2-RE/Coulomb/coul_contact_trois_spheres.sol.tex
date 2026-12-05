@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\def\COULtA{((\v{qA} + \v{qB})/2)}
+\def\COULtB{((\COULtA + \v{qC})/2)}
+\subsubsection*{Question a) Premier contact}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $q_A = \qty{\v{qA}}{\micro\coulomb}$, $q_B = \qty{\v{qB}}{\micro\coulomb}$ ; variable recherchée : $q_A'$
+    \item \textbf{Équations pertinentes :} la charge totale est conservée et se partage également entre deux sphères identiques :
+    \[ q_A' = q_B' = \frac{q_A + q_B}{2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ q_A' = \frac{\num{\v{qA}} + (\num{\v{qB}})}{2} = \qty{\fpeval{\COULtA}}{\micro\coulomb} \]
+    \item \textbf{Réponse :} $q_A' = q_B' = \mathbf{\Res{\COULtA}{\micro\coulomb}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Second contact}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $q_A' = \qty{\fpeval{\COULtA}}{\micro\coulomb}$, $q_C = \qty{\v{qC}}{\micro\coulomb}$ ; variable recherchée : $q_A''$
+    \item \textbf{Équations pertinentes :}
+    \[ q_A'' = q_C' = \frac{q_A' + q_C}{2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ q_A'' = \frac{\num{\fpeval{\COULtA}} + (\num{\v{qC}})}{2} = \qty{\fpeval{\COULtB}}{\micro\coulomb} \]
+    \item \textbf{Réponse :} $q_A'' = q_C' = \mathbf{\Res{\COULtB}{\micro\coulomb}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Force entre A et C}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $q_A'' = q_C' = \qty{\fpeval{\COULtB}e-6}{C}$, $r = \qty{\vsi{r}}{m}$ ; variable recherchée : $F$
+    \item \textbf{Équations pertinentes :}
+    \[ F = \frac{k|q_A''q_C'|}{r^2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F = \frac{\num{8.99e9} \cdot (\num{\fpeval{\COULtB}e-6})^2}{(\num{\vsi{r}})^2} = \Res{8.99e9*(\COULtB*1e-6)^2/\vsi{r}^2}{N} \]
+    \item \textbf{Réponse :} $F = \mathbf{\Res{8.99e9*(\COULtB*1e-6)^2/\vsi{r}^2}{N}}$, \textbf{répulsive}, car les deux sphères portent la même charge.
+\end{enumerate}

@@ -1,0 +1,19 @@
+title: Train de montagnes russes
+subtopic: Énergie cinétique et potentielle
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  m:  {type: integer, min: 400, max: 900, step: 50, unit: kg, label: Masse du train}
+  h1: {type: integer, min: 20, max: 60, step: 2, unit: m, label: Hauteur du sommet}
+  h2: {type: integer, min: 5, max: 40, step: 1, unit: m, label: Hauteur de la deuxième bosse}
+constraints:
+  - h2 < 0.8*h1
+solution:
+  mode: manual
+  parts:
+    a: {expr: "m*9.8*h1", unit: J, label: Énergie potentielle au sommet}
+    b: {expr: "sqrt(2*9.8*h1)", unit: m/s, label: Vitesse au point le plus bas}
+    c: {expr: "sqrt(2*9.8*(h1 - h2))", unit: m/s, label: Vitesse au sommet de la deuxième bosse}

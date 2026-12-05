@@ -1,0 +1,16 @@
+title: 'Ampoules de 60 W et 100 W en parallèle'
+subtopic: Puissance électrique
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'En parallèle, chaque ampoule reçoit \qty{120}{V}, sa tension nominale : chacune dissipe sa puissance nominale, et celle de \qty{100}{W} brille le plus.'
+choices:
+  - 'L''ampoule de \qty{60}{W}, car sa résistance est plus grande'
+  - 'L''ampoule de \qty{100}{W}'
+  - 'Elles brillent autant, car elles ont la même tension'
+  - 'Aucune ne brille, car le courant se partage entre elles'

@@ -1,0 +1,17 @@
+title: 'Sens de la force exercée par un ressort comprimé'
+subtopic: Poids et force élastique
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+tags: [loi de Hooke]
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'La force élastique est une force de rappel : elle est toujours dirigée vers la position de repos du ressort, à l''opposé de la déformation. Comprimé vers la gauche, le ressort pousse la main vers la droite.'
+choices:
+  - 'Vers la gauche, dans le sens de la poussée'
+  - 'Aucune force, tant que la main ne bouge plus'
+  - 'Vers la droite, à l''opposé de la compression'
+  - 'Vers le bas, comme le poids'

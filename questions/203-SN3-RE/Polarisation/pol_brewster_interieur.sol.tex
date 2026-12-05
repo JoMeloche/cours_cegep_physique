@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Angle de Brewster du verre vers l'air}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n_1 = \num{\v{n}}$ (verre), $n_2 = \num{1.00}$ (air) ; variable recherchée : $\theta_B$
+    \item \textbf{Équations pertinentes :}
+    \[ \tan\theta_B = \frac{n_2}{n_1} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \theta_B = \arctan\frac{n_2}{n_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta_B = \arctan\frac{1}{\num{\v{n}}} = \ang{\fpeval{round(atand(1/\v{n}),1)}} \]
+    \item \textbf{Réponse :} $\theta_B = \mathbf{\ang{\fpeval{round(atand(1/\v{n}),1)}}}$.
+\end{enumerate}
+\subsubsection*{Question b) Angle critique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n_1 = \num{\v{n}}$, $n_2 = \num{1.00}$ ; variable recherchée : $\theta_c$
+    \item \textbf{Équations pertinentes :}
+    \[ n_1\sin\theta_c = n_2\sin\ang{90} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \theta_c = \arcsin\frac{n_2}{n_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta_c = \arcsin\frac{1}{\num{\v{n}}} = \ang{\fpeval{round(asind(1/\v{n}),1)}} \]
+    \item \textbf{Réponse :} $\theta_c = \mathbf{\ang{\fpeval{round(asind(1/\v{n}),1)}}}$. L'angle de Brewster est plus petit que l'angle critique (car $\tan\theta > \sin\theta$) : à $\theta_B$, une partie de la lumière sort encore dans l'air.
+\end{enumerate}
+\subsubsection*{Question c) Angle de réfraction dans l'air}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\theta_1 = \theta_B$, $n_1 = \num{\v{n}}$, $n_2 = \num{1.00}$ ; variable recherchée : $\theta_2$
+    \item \textbf{Équations pertinentes :}
+    \[ n_1\sin\theta_1 = n_2\sin\theta_2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \theta_2 = \arcsin\left(\frac{n_1\sin\theta_1}{n_2}\right) \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta_2 = \arcsin\left(\num{\v{n}}\sin\ang{\fpeval{round(atand(1/\v{n}),1)}}\right) = \ang{\fpeval{round(atand(\v{n}),1)}} \]
+    \item \textbf{Réponse :} $\theta_2 = \mathbf{\ang{\fpeval{round(atand(\v{n}),1)}}}$ ; on vérifie que $\theta_B + \theta_2 = \ang{\fpeval{round(atand(1/\v{n}),1)}} + \ang{\fpeval{round(atand(\v{n}),1)}} = \ang{90}$ : les rayons réfléchi et réfracté sont perpendiculaires.
+\end{enumerate}

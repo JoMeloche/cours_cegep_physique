@@ -1,0 +1,19 @@
+title: Vitesse relative de deux vaisseaux qui vont dans le même sens
+subtopic: Addition des vitesses
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  vA: {type: decimal, min: 0.30, max: 0.80, step: 0.05, label: Vitesse du vaisseau A (fraction de c)}
+  vB: {type: decimal, min: 0.50, max: 0.95, step: 0.05, label: Vitesse du vaisseau B (fraction de c)}
+  D: {type: integer, min: 10, max: 100, step: 5, unit: Gm, si: 1.0e+09, label: Distance visée entre les vaisseaux}
+constraints:
+  - vB - vA >= 0.15
+solution:
+  mode: manual
+  parts:
+    a: {expr: "(vB - vA)/(1 - vA*vB)", unit: c, label: Vitesse de B mesurée par A}
+    b: {expr: "D/(3e8*(vB - vA)/(1 - vA*vB))/60", unit: min, label: Durée selon A}
+    c: {expr: "vB - vA", unit: c, label: Prédiction galiléenne}

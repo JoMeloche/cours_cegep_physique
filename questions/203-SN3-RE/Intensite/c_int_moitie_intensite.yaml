@@ -1,0 +1,16 @@
+title: "Intensité réduite de moitié"
+subtopic: Intensité, niveau sonore et distance
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: '$\Delta\beta = 10\log(1/2) = \qty{-3.0}{dB}$ : l''échelle des décibels est logarithmique, le niveau n''est pas divisé par 2.'
+choices:
+  - 'Il est divisé par 2'
+  - 'Il diminue de \qty{10}{dB}'
+  - 'Il diminue de \qty{6}{dB}'
+  - 'Il diminue d''environ \qty{3}{dB}'

@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Incertitude sur la quantité de mouvement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta x = \qty{\vsi{D}}{m}$, $h = \qty{6.626e-34}{J.s}$ ; variable recherchée : $\Delta p_{\min}$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta x\,\Delta p \geq \frac{h}{4\pi} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \Delta p_{\min} = \frac{h}{4\pi\,\Delta x} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta p_{\min} = \frac{\num{6.626e-34}}{4\pi \cdot \num{\vsi{D}}} = \ResSci{6.626e-34/(4*pi*\vsi{D})}{kg.m/s} \]
+    \item \textbf{Réponse :} $\Delta p_{\min} = \mathbf{\ResSci{6.626e-34/(4*pi*\vsi{D})}{kg.m/s}}$.
+\end{enumerate}
+\subsubsection*{Question b) Énergie cinétique minimale d'un proton}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $p \approx \Delta p_{\min}$, $m_p = \qty{1.673e-27}{kg}$ ; variable recherchée : $K$
+    \item \textbf{Équations pertinentes :}
+    \[ K = \frac{p^2}{2m_p} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ K = \frac{(\ValSci{6.626e-34/(4*pi*\vsi{D})})^2}{2 \cdot \num{1.673e-27}} = \ResSci{(6.626e-34/(4*pi*\vsi{D}))^2/(2*1.673e-27)}{J} = \Res{(6.626e-34/(4*pi*\vsi{D}))^2/(2*1.673e-27)/1.602e-13}{MeV} \]
+    \item \textbf{Réponse :} $K \approx \mathbf{\Res{(6.626e-34/(4*pi*\vsi{D}))^2/(2*1.673e-27)/1.602e-13}{MeV}}$, ce qui est bien inférieur à l'énergie au repos du proton (\qty{938}{MeV}) : le traitement non relativiste est justifié.
+\end{enumerate}
+\subsubsection*{Question c) Électron confiné dans le noyau}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $p \approx \Delta p_{\min}$, $c = \qty{3e8}{m/s}$ ; variable recherchée : $E$
+    \item \textbf{Équations pertinentes :}
+    \[ E \approx pc \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E \approx \ValSci{6.626e-34/(4*pi*\vsi{D})} \cdot \num{3e8} = \ResSci{6.626e-34/(4*pi*\vsi{D})*3e8}{J} = \Res{6.626e-34/(4*pi*\vsi{D})*3e8/1.602e-13}{MeV} \]
+    \item \textbf{Réponse :} $E \approx \mathbf{\Res{6.626e-34/(4*pi*\vsi{D})*3e8/1.602e-13}{MeV}}$, environ \num[round-mode=figures,round-precision=2]{\fpeval{6.626e-34/(4*pi*\vsi{D})*3e8/1.602e-13/0.511}} fois l'énergie au repos de l'électron : l'électron serait bien ultrarelativiste, avec une énergie beaucoup trop grande pour qu'il reste lié dans le noyau.
+\end{enumerate}

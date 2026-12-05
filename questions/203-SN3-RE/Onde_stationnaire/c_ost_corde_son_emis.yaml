@@ -1,0 +1,16 @@
+title: "Onde sur une corde et son émis dans l'air"
+subtopic: Cordes et tuyaux combinés
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'La corde force l''air à vibrer à sa propre fréquence. Comme la vitesse du son dans l''air diffère de la vitesse de l''onde sur la corde, la longueur d''onde $\lambda = v/f$ du son n''est pas $2L$.'
+choices:
+  - 'Les deux ondes ont la même longueur d''onde, $2L$'
+  - 'Les deux ondes ont la même fréquence, mais des longueurs d''onde différentes'
+  - 'Les deux ondes ont la même vitesse de propagation'
+  - 'Le son émis a une fréquence deux fois plus grande que celle de la corde'

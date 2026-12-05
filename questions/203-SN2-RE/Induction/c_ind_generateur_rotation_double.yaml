@@ -1,0 +1,16 @@
+title: 'Alternateur qui tourne deux fois plus vite'
+subtopic: Générateurs et transformateurs
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: '$\mathcal{E} = NBA\omega\sin(\omega t)$ : l''amplitude $NBA\omega$ et la fréquence $\omega/2\pi$ sont toutes deux proportionnelles à $\omega$.'
+choices:
+  - 'Son amplitude double, mais sa fréquence ne change pas'
+  - 'Sa fréquence double, mais son amplitude ne change pas'
+  - 'Son amplitude et sa fréquence doublent'
+  - 'Son amplitude quadruple et sa fréquence double'

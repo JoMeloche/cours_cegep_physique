@@ -1,0 +1,36 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Force efficace}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F = \qty{\v{F}}{N}$, $\theta = \ang{\v{th}}$ ; variable recherchée : $F_{\parallel}$
+    \item \textbf{Équations pertinentes :}
+    \[ F_{\parallel} = F \cos\theta \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F_{\parallel} = \num{\v{F}} \times \cos \ang{\v{th}} = \Res{\v{F}*cos(\v{th}*pi/180)}{N} \]
+    \item \textbf{Réponse :} la force efficace est de \textbf{\Res{\v{F}*cos(\v{th}*pi/180)}{N}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Travail effectué}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F_{\parallel} = \Res{\v{F}*cos(\v{th}*pi/180)}{N}$, $d = \qty{\v{d}}{m}$ ; variable recherchée : $W$
+    \item \textbf{Équations pertinentes :}
+    \[ W = F_{\parallel}\, d \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ W = \Val{\v{F}*cos(\v{th}*pi/180)} \times \num{\v{d}} = \Res{\v{F}*cos(\v{th}*pi/180)*\v{d}}{J} \]
+    \item \textbf{Réponse :} le jardinier effectue un travail de \textbf{\Res{\v{F}*cos(\v{th}*pi/180)*\v{d}}{J}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Puissance}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $W = \Res{\v{F}*cos(\v{th}*pi/180)*\v{d}}{J}$, $\Delta t = \qty{\v{t}}{s}$ ; variable recherchée : $P$
+    \item \textbf{Équations pertinentes :}
+    \[ P = \frac{W}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ P = \frac{\Val{\v{F}*cos(\v{th}*pi/180)*\v{d}}}{\num{\v{t}}} = \Res{\v{F}*cos(\v{th}*pi/180)*\v{d}/\v{t}}{W} \]
+    \item \textbf{Réponse :} il développe une puissance de \textbf{\Res{\v{F}*cos(\v{th}*pi/180)*\v{d}/\v{t}}{W}}. Avec un manche plus près de l'horizontale, l'angle diminue, $\cos\theta$ augmente : la force efficace et le travail seraient \textbf{plus grands} pour la même force.
+\end{enumerate}

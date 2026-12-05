@@ -1,0 +1,36 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Longueur d'une orbite}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $R_T = \qty{6371}{km}$, $h = \qty{\v{h}}{km}$ ; variable recherchée : $C$
+    \item \textbf{Équations pertinentes :}
+    \[ r = R_T + h \qquad C = 2\pi r \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ r = \num{6371} + \num{\v{h}} = \qty{\fpeval{6371+\v{h}}}{km} \qquad C = 2\pi \times \num{\fpeval{6371+\v{h}}} = \Res{2*pi*(6371+\v{h})}{km} \]
+    \item \textbf{Réponse :} une orbite mesure \textbf{\Res{2*pi*(6371+\v{h})}{km}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Vitesse de la station}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $C = \Res{2*pi*(6371+\v{h})}{km}$, $T = \qty{\v{T}}{min} = \Res{\v{T}/60}{h}$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :}
+    \[ v = \frac{d}{\Delta t} = \frac{C}{T} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v = \frac{\Val{2*pi*(6371+\v{h})}}{\Val{\v{T}/60}} = \Res{2*pi*(6371+\v{h})/(\v{T}/60)}{km/h} \]
+    \item \textbf{Réponse :} la station file à \textbf{\Res{2*pi*(6371+\v{h})/(\v{T}/60)}{km/h}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Orbites par jour}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta t = \qty{24}{h} = \qty{1440}{min}$, $T = \qty{\v{T}}{min}$ ; variable recherchée : $n$
+    \item \textbf{Équations pertinentes :}
+    \[ n = \frac{\Delta t}{T} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ n = \frac{\num{1440}}{\num{\v{T}}} = \Val{1440/\v{T}} \]
+    \item \textbf{Réponse :} la station fait environ \textbf{\Res{1440/\v{T}}{}} orbites par jour ; les astronautes voient donc environ \textbf{\num{\fpeval{round(1440/\v{T},0)}} levers de Soleil} par jour (un par orbite).
+\end{enumerate}

@@ -1,0 +1,16 @@
+title: 'Champ au centre d''un anneau chargé'
+subtopic: Distributions continues et conducteurs
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Chaque élément de charge est compensé par l''élément diamétralement opposé, qui produit au centre un champ de même module et de sens opposé : la somme est nulle.'
+choices:
+  - '$kQ/R^2$, dirigé selon l''axe de l''anneau'
+  - '$kQ/(2R^2)$'
+  - '$2\pi kQ/R$'
+  - 'Il est nul'

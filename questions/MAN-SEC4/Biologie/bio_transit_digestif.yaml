@@ -1,0 +1,22 @@
+title: Durée du trajet des aliments dans le tube digestif
+subtopic: Système digestif
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  Lo: {type: integer, min: 23, max: 28, step: 1, unit: cm, label: Longueur de l'œsophage}
+  to: {type: integer, min: 5, max: 10, step: 1, unit: s, label: Durée de la traversée de l'œsophage}
+  ts: {type: decimal, min: 2.0, max: 4.0, step: 0.5, unit: h, label: Durée dans l'estomac}
+  Lg: {type: decimal, min: 5.5, max: 7.0, step: 0.5, unit: m, label: Longueur de l'intestin grêle}
+  tg: {type: decimal, min: 3.0, max: 5.0, step: 0.5, unit: h, label: Durée dans l'intestin grêle}
+  tc: {type: integer, min: 12, max: 36, step: 2, unit: h, label: Durée dans le gros intestin}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "Lo/to", unit: cm/s, label: Vitesse dans l'œsophage}
+    b: {expr: "Lg*100/(tg*60)", unit: cm/min, label: Vitesse dans l'intestin grêle}
+    c: {expr: "to/3600 + ts + tg + tc", unit: h, label: Durée totale du transit}
+    d: {expr: "100*tc/(to/3600 + ts + tg + tc)", unit: '%', label: Part du temps dans le gros intestin}

@@ -1,0 +1,18 @@
+title: Surface d'absorption de l'intestin grêle
+subtopic: Système digestif
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  L: {type: decimal, min: 5.5, max: 7.0, step: 0.5, unit: m, label: Longueur de l'intestin grêle}
+  D: {type: decimal, min: 2.5, max: 3.5, step: 0.1, unit: cm, si: 0.01, label: Diamètre de l'intestin grêle}
+  F: {type: integer, min: 400, max: 600, step: 25, unit: '', label: Facteur d'agrandissement de la surface}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "pi*D*L", unit: m^2, label: Surface d'un tube lisse}
+    b: {expr: "F*pi*D*L", unit: m^2, label: Surface réelle d'absorption}
+    c: {expr: "F*pi*D*L/70", unit: '', label: Nombre de salles de classe}

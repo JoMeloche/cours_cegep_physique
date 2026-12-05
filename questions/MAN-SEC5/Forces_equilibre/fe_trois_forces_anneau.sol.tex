@@ -1,0 +1,42 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Composante $x$}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F_1 = \qty{\v{F1}}{N}$ à \qty{0}{\degree}, $F_2 = \qty{\v{F2}}{N}$ à \qty{\v{a2}}{\degree}, $F_3 = \qty{\v{F3}}{N}$ à \qty{\v{a3}}{\degree} ; variable recherchée : $R_x$
+    \item \textbf{Équations pertinentes :} \[ R_x = F_1\cos\theta_1 + F_2\cos\theta_2 + F_3\cos\theta_3 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ R_x = \num{\v{F1}} + \num{\v{F2}}\cos(\qty{\v{a2}}{\degree}) + \num{\v{F3}}\cos(\qty{\v{a3}}{\degree}) = \Val{\v{F1}} + (\Val{\v{F2}*cosd(\v{a2})}) + (\Val{\v{F3}*cosd(\v{a3})}) = \Res{\v{F1} + \v{F2}*cosd(\v{a2}) + \v{F3}*cosd(\v{a3})}{N} \]
+    \item \textbf{Réponse :} $R_x = $ \textbf{\Res{\v{F1} + \v{F2}*cosd(\v{a2}) + \v{F3}*cosd(\v{a3})}{N}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Composante $y$}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} mêmes forces ; variable recherchée : $R_y$
+    \item \textbf{Équations pertinentes :} \[ R_y = F_1\sin\theta_1 + F_2\sin\theta_2 + F_3\sin\theta_3 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ R_y = 0 + \num{\v{F2}}\sin(\qty{\v{a2}}{\degree}) + \num{\v{F3}}\sin(\qty{\v{a3}}{\degree}) = \Val{\v{F2}*sind(\v{a2})} + (\Val{\v{F3}*sind(\v{a3})}) = \Res{\v{F2}*sind(\v{a2}) + \v{F3}*sind(\v{a3})}{N} \]
+    \item \textbf{Réponse :} $R_y = $ \textbf{\Res{\v{F2}*sind(\v{a2}) + \v{F3}*sind(\v{a3})}{N}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Grandeur de la résultante}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $R_x = \Res{\v{F1} + \v{F2}*cosd(\v{a2}) + \v{F3}*cosd(\v{a3})}{N}$, $R_y = \Res{\v{F2}*sind(\v{a2}) + \v{F3}*sind(\v{a3})}{N}$ ; variable recherchée : $R$
+    \item \textbf{Équations pertinentes :} théorème de Pythagore : \[ R = \sqrt{R_x^2 + R_y^2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ R = \sqrt{(\Val{\v{F1} + \v{F2}*cosd(\v{a2}) + \v{F3}*cosd(\v{a3})})^2 + (\Val{\v{F2}*sind(\v{a2}) + \v{F3}*sind(\v{a3})})^2} = \Res{sqrt((\v{F1} + \v{F2}*cosd(\v{a2}) + \v{F3}*cosd(\v{a3}))^2 + (\v{F2}*sind(\v{a2}) + \v{F3}*sind(\v{a3}))^2)}{N} \]
+    \item \textbf{Réponse :} la résultante vaut \textbf{\Res{sqrt((\v{F1} + \v{F2}*cosd(\v{a2}) + \v{F3}*cosd(\v{a3}))^2 + (\v{F2}*sind(\v{a2}) + \v{F3}*sind(\v{a3}))^2)}{N}}.
+\end{enumerate}
+
+\subsubsection*{Question d) Orientation de la résultante}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $R_x$ et $R_y$ trouvées en a) et b) ; variable recherchée : $\theta_R$
+    \item \textbf{Équations pertinentes :} \[ \tan\alpha = \frac{|R_y|}{|R_x|} \] puis on place l'angle dans le bon quadrant selon les signes de $R_x$ et $R_y$.
+    \item \textbf{Isolation de la variable recherchée :} \[ \alpha = \arctan\left(\frac{|R_y|}{|R_x|}\right) \]
+    \item \textbf{Résolution numérique :}
+    \[ \alpha = \arctan\left(\frac{\Val{abs(\v{F2}*sind(\v{a2}) + \v{F3}*sind(\v{a3}))}}{\Val{abs(\v{F1} + \v{F2}*cosd(\v{a2}) + \v{F3}*cosd(\v{a3}))}}\right) = \Res{atand(abs(\v{F2}*sind(\v{a2}) + \v{F3}*sind(\v{a3}))/abs(\v{F1} + \v{F2}*cosd(\v{a2}) + \v{F3}*cosd(\v{a3})))}{\degree} \quad\Rightarrow\quad \theta_R = \Res{atand(\v{F2}*sind(\v{a2}) + \v{F3}*sind(\v{a3}), \v{F1} + \v{F2}*cosd(\v{a2}) + \v{F3}*cosd(\v{a3}))}{\degree} \]
+    \item \textbf{Réponse :} la résultante est orientée à \textbf{\Res{atand(\v{F2}*sind(\v{a2}) + \v{F3}*sind(\v{a3}), \v{F1} + \v{F2}*cosd(\v{a2}) + \v{F3}*cosd(\v{a3}))}{\degree}} à partir de l'est (un angle négatif est mesuré dans le sens horaire). L'équilibrante a la même grandeur, \Res{sqrt((\v{F1} + \v{F2}*cosd(\v{a2}) + \v{F3}*cosd(\v{a3}))^2 + (\v{F2}*sind(\v{a2}) + \v{F3}*sind(\v{a3}))^2)}{N}, et l'orientation opposée (\ang{180} de plus).
+\end{enumerate}

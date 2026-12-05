@@ -1,0 +1,16 @@
+title: Disque lumineux d'une lampe au fond d'un bassin
+subtopic: Réflexion totale interne
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  h: {type: decimal, min: 0.8, max: 4.0, step: 0.1, unit: m, label: Profondeur du liquide}
+  n: {type: choice, values: [1.33, 1.36, 1.38, 1.40, 1.47], unit: '', label: Indice du liquide}
+solution:
+  mode: manual
+  parts:
+    a: {expr: deg(asin(1/n)), unit: °, label: Angle critique liquide-air}
+    b: {expr: h*tan(asin(1/n)), unit: m, label: Rayon du disque lumineux}
+    c: {expr: pi*(h*tan(asin(1/n)))**2, unit: m^2, label: Aire du disque lumineux}

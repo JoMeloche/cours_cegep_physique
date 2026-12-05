@@ -1,0 +1,16 @@
+title: 'Travail avec une force deux fois plus petite'
+subtopic: 'Travail et puissance'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$W = F\,d$ : $\left(\tfrac{F}{2}\right)(2d) = F\,d$. Le travail est le même ; c''est le principe des machines simples (moins de force, plus de distance).'
+choices:
+  - 'Il est deux fois plus grand'
+  - 'Il est le même'
+  - 'Il est deux fois plus petit'
+  - 'Il est quatre fois plus grand'

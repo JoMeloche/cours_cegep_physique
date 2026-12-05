@@ -1,0 +1,32 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Poids}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{kg}$, $g = \qty{9.81}{N/kg}$ ; variable recherchée : $F_g$
+    \item \textbf{Équations pertinentes :} \[ F_g = mg \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F_g = \qty{\v{m}}{kg} \cdot \qty{9.81}{N/kg} = \Res{\v{m}*9.81}{N} \]
+    \item \textbf{Réponse :} $F_g = $ \textbf{\Res{\v{m}*9.81}{N}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Tension du côté droit}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F_g = \Res{\v{m}*9.81}{N}$, $\alpha = \qty{\v{al}}{\degree}$ (gauche), $\beta = \qty{\v{be}}{\degree}$ (droite) ; variable recherchée : $T_D$
+    \item \textbf{Équations pertinentes :} équilibre au point de contact : \[ \sum F_x = T_D\cos\beta - T_G\cos\alpha = 0 \qquad \sum F_y = T_G\sin\alpha + T_D\sin\beta - F_g = 0 \]
+    \item \textbf{Isolation de la variable recherchée :} de la première équation, $T_G = T_D\,\dfrac{\cos\beta}{\cos\alpha}$ ; on remplace dans la seconde : \[ T_D\cos\beta\tan\alpha + T_D\sin\beta = F_g \quad\Rightarrow\quad T_D = \frac{F_g}{\cos\beta\tan\alpha + \sin\beta} \]
+    \item \textbf{Résolution numérique :}
+    \[ T_D = \frac{\Val{\v{m}*9.81}\,\unit{N}}{\cos(\qty{\v{be}}{\degree})\tan(\qty{\v{al}}{\degree}) + \sin(\qty{\v{be}}{\degree})} = \Res{\v{m}*9.81/(cosd(\v{be})*tand(\v{al}) + sind(\v{be}))}{N} \]
+    \item \textbf{Réponse :} $T_D = $ \textbf{\Res{\v{m}*9.81/(cosd(\v{be})*tand(\v{al}) + sind(\v{be}))}{N}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Tension du côté gauche}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $T_D = \Res{\v{m}*9.81/(cosd(\v{be})*tand(\v{al}) + sind(\v{be}))}{N}$ ; variable recherchée : $T_G$
+    \item \textbf{Équations pertinentes :} \[ T_G\cos\alpha = T_D\cos\beta \]
+    \item \textbf{Isolation de la variable recherchée :} \[ T_G = T_D\,\frac{\cos\beta}{\cos\alpha} \]
+    \item \textbf{Résolution numérique :}
+    \[ T_G = \Val{\v{m}*9.81/(cosd(\v{be})*tand(\v{al}) + sind(\v{be}))}\,\unit{N} \cdot \frac{\cos(\qty{\v{be}}{\degree})}{\cos(\qty{\v{al}}{\degree})} = \Res{\v{m}*9.81*cosd(\v{be})/(cosd(\v{al})*(cosd(\v{be})*tand(\v{al}) + sind(\v{be})))}{N} \]
+    \item \textbf{Réponse :} $T_G = $ \textbf{\Res{\v{m}*9.81*cosd(\v{be})/(cosd(\v{al})*(cosd(\v{be})*tand(\v{al}) + sind(\v{be})))}{N}}. Les angles étant petits, seules de petites composantes verticales soutiennent le poids : il faut donc des tensions très grandes. Le côté le plus incliné (droit) est le plus tendu.
+\end{enumerate}

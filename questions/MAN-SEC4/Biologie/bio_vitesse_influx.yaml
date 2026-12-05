@@ -1,0 +1,18 @@
+title: Vitesse de l'influx et gaine de myéline
+subtopic: Systèmes nerveux et endocrinien
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  d:  {type: decimal, min: 0.80, max: 1.10, step: 0.05, unit: m, label: Distance entre le pied et la moelle épinière}
+  v1: {type: integer, min: 60, max: 120, step: 5, unit: m/s, label: Vitesse dans une fibre myélinisée}
+  v2: {type: decimal, min: 0.5, max: 2.0, step: 0.1, unit: m/s, label: Vitesse dans une fibre sans myéline}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "1000*d/v1", unit: ms, label: Durée dans la fibre myélinisée}
+    b: {expr: "d/v2", unit: s, label: Durée dans la fibre sans myéline}
+    c: {expr: "v1/v2", unit: '', label: Rapport des durées}

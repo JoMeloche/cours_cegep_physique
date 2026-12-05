@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Vitesse dans chaque corde}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F = \qty{\v{F}}{N}$, $\mu_1 = \qty{\vsi{mu1}}{kg/m}$, $\mu_2 = \qty{\vsi{mu2}}{kg/m}$
+        \item Variables recherchées : $v_1$ et $v_2$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ v = \sqrt{\frac{F}{\mu}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée (même tension dans les deux cordes).
+    \item \textbf{Résolution numérique :}
+    \[ v_1 = \sqrt{\frac{\num{\v{F}}}{\num{\vsi{mu1}}}} = \Res{sqrt(\v{F}/\vsi{mu1})}{m/s} \qquad v_2 = \sqrt{\frac{\num{\v{F}}}{\num{\vsi{mu2}}}} = \Res{sqrt(\v{F}/\vsi{mu2})}{m/s} \]
+    \item \textbf{Réponse :} $v_1 = \mathbf{\Res{sqrt(\v{F}/\vsi{mu1})}{m/s}}$ et $v_2 = \mathbf{\Res{sqrt(\v{F}/\vsi{mu2})}{m/s}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Distance entre les impulsions}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_1$ et $v_2$ trouvées en a), $t = \qty{\vsi{t}}{s}$
+        \item Variable recherchée : $D$ (m)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} les deux impulsions partent de la jonction au même instant, en sens opposés :
+    \[ d_1 = v_1 t \qquad d_2 = v_2 t \qquad D = d_1 + d_2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ D = (v_1 + v_2)\,t \]
+    \item \textbf{Résolution numérique :}
+    \[ d_1 = \Val{sqrt(\v{F}/\vsi{mu1})} \cdot \num{\vsi{t}} = \Res{sqrt(\v{F}/\vsi{mu1})*\vsi{t}}{m} \qquad d_2 = \Val{sqrt(\v{F}/\vsi{mu2})} \cdot \num{\vsi{t}} = \Res{sqrt(\v{F}/\vsi{mu2})*\vsi{t}}{m} \]
+    \[ D = \Res{(sqrt(\v{F}/\vsi{mu1}) + sqrt(\v{F}/\vsi{mu2}))*\vsi{t}}{m} \]
+    \item \textbf{Réponse :} les impulsions sont séparées de \textbf{\Res{(sqrt(\v{F}/\vsi{mu1}) + sqrt(\v{F}/\vsi{mu2}))*\vsi{t}}{m}} (l'impulsion réfléchie est à \Res{sqrt(\v{F}/\vsi{mu1})*\vsi{t}}{m} à gauche de la jonction, l'impulsion transmise à \Res{sqrt(\v{F}/\vsi{mu2})*\vsi{t}}{m} à droite).
+\end{enumerate}
+
+\subsubsection*{Question c) Orientation des impulsions}
+L'onde passe d'une corde légère (rapide) à une corde lourde (lente) : la jonction se comporte comme une extrémité partiellement fixe. L'impulsion réfléchie, qui revient vers la gauche, est donc \textbf{inversée} (vers le bas), alors que l'impulsion transmise, plus lente, reste \textbf{à l'endroit} (vers le haut). L'impulsion réfléchie est plus loin de la jonction que l'impulsion transmise, car $v_1 > v_2$.

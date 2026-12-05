@@ -1,0 +1,38 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Dose pour le repas}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} glucides $G = \qty{\v{G}}{g}$, \qty{\v{k}}{g} par unité ; variable recherchée : $n$ (unités)
+    \item \textbf{Équations pertinentes :}
+    \[ n = \frac{G}{\text{glucides par unité}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ n = \frac{\num{\v{G}}}{\num{\v{k}}} = \Val{\v{G}/\v{k}} \]
+    \item \textbf{Réponse :} elle doit s'injecter environ \textbf{\Res{\v{G}/\v{k}}{}} unités d'insuline.
+\end{enumerate}
+
+\subsubsection*{Question b) Volume injecté}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n = \Res{\v{G}/\v{k}}{}$ unités, $C = \qty{100}{unités/mL}$ ; variable recherchée : $V$
+    \item \textbf{Équations pertinentes :}
+    \[ C = \frac{n}{V} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ V = \frac{n}{C} \]
+    \item \textbf{Résolution numérique :}
+    \[ V = \frac{\Val{\v{G}/\v{k}}}{\num{100}} = \Res{\v{G}/\v{k}/100}{mL} \]
+    \item \textbf{Réponse :} elle s'injecte \textbf{\Res{\v{G}/\v{k}/100}{mL}} d'insuline.
+\end{enumerate}
+
+\subsubsection*{Question c) Durée d'une cartouche}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} cartouche : $\num{3} \times \num{100} = \num{300}$ unités ; par jour : $3n + \num{\v{B}}$ unités ; variable recherchée : nombre de jours $N$
+    \item \textbf{Équations pertinentes :}
+    \[ N = \frac{\text{unités dans la cartouche}}{\text{unités par jour}} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ N = \frac{300}{3n + B} \]
+    \item \textbf{Résolution numérique :}
+    \[ N = \frac{300}{3 \times \Val{\v{G}/\v{k}} + \num{\v{B}}} = \frac{300}{\Val{3*\v{G}/\v{k}+\v{B}}} = \Res{300/(3*\v{G}/\v{k}+\v{B})}{jours} \]
+    \item \textbf{Réponse :} une cartouche dure environ \textbf{\Res{300/(3*\v{G}/\v{k}+\v{B})}{jours}}. Dans le diabète de type 1, le \textbf{pancréas} ne produit plus d'insuline ; sans cette hormone, le glucose ne peut pas entrer dans les cellules et la glycémie reste trop élevée.
+\end{enumerate}

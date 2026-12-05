@@ -1,0 +1,17 @@
+title: Formule d'un composé ionique
+subtopic: Atomes, ions et liaisons
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  a: {type: choice, values: [1, 2, 3], unit: '', label: Électrons de valence du métal}
+  b: {type: choice, values: [1, 2, 3], unit: '', label: Électrons manquants au non-métal}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "b/(1 + (a - 1)*(1 - min(abs(a - b), 1)))", unit: '', label: Nombre de cations}
+    b: {expr: "a/(1 + (a - 1)*(1 - min(abs(a - b), 1)))", unit: '', label: Nombre d'anions}
+    c: {expr: "a*b/(1 + (a - 1)*(1 - min(abs(a - b), 1)))", unit: électrons, label: Électrons transférés}

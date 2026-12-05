@@ -1,0 +1,17 @@
+title: 'Signe de l''accélération d''une voiture qui ralentit'
+subtopic: MRUA
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+tags: [MRUA]
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'La vitesse est négative puisque la voiture va vers l''ouest. Elle ralentit, donc l''accélération est de sens opposé à la vitesse : elle est positive. Une accélération négative ne signifie pas toujours « ralentir ».'
+choices:
+  - 'Vitesse négative et accélération positive'
+  - 'Vitesse négative et accélération négative'
+  - 'Vitesse positive et accélération négative'
+  - 'Vitesse positive et accélération positive'

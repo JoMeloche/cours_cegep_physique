@@ -1,0 +1,16 @@
+title: 'Ordre de deux événements reliés par une cause'
+subtopic: Simultanéité et transformation de Lorentz
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Les événements sont reliés par un signal qui va au plus à $c$, donc $c\,\Delta t \geq \Delta x$ ; comme $v < c$, $\Delta t'' = \gamma(\Delta t - v\Delta x/c^2)$ garde le signe de $\Delta t$.'
+choices:
+- 'Oui, s''il se déplace assez vite dans le sens qui va de la station vers l''antenne'
+- 'Non : l''ordre de deux événements reliés par une cause est le même dans tous les référentiels'
+- 'Oui, si sa vitesse dépasse $0{,}5c$'
+- 'Non, car ces deux événements sont simultanés pour tous les observateurs'

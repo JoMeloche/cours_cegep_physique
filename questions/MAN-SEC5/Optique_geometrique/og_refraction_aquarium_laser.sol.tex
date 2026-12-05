@@ -1,0 +1,32 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Angle de réfraction}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n_1 = \num{1.00}$, $\theta_1 = \qty{\v{th1}}{\degree}$, $n_2 = \num{1.33}$ ; variable recherchée : $\theta_2$
+    \item \textbf{Équations pertinentes :} \[ n_1 \sin\theta_1 = n_2 \sin\theta_2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \theta_2 = \arcsin\left(\frac{n_1 \sin\theta_1}{n_2}\right) \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta_2 = \arcsin\left(\frac{\num{1.00} \cdot \sin(\qty{\v{th1}}{\degree})}{\num{1.33}}\right) = \Res{asind(sind(\v{th1})/1.33)}{\degree} \]
+    \item \textbf{Réponse :} $\theta_2 = $ \textbf{\Res{asind(sind(\v{th1})/1.33)}{\degree}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Distance horizontale avec de l'eau}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $h = \qty{\v{h}}{cm}$, $\theta_2 = \Res{asind(sind(\v{th1})/1.33)}{\degree}$ (mesuré par rapport à la verticale) ; variable recherchée : $x$
+    \item \textbf{Équations pertinentes :} triangle rectangle formé par le faisceau, la normale et le fond : \[ \tan\theta_2 = \frac{x}{h} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ x = h\tan\theta_2 \]
+    \item \textbf{Résolution numérique :}
+    \[ x = \qty{\v{h}}{cm} \cdot \tan(\Val{asind(sind(\v{th1})/1.33)}\,\unit{\degree}) = \Res{\v{h}*tand(asind(sind(\v{th1})/1.33))}{cm} \]
+    \item \textbf{Réponse :} le point lumineux est à \textbf{\Res{\v{h}*tand(asind(sind(\v{th1})/1.33))}{cm}} du point d'entrée, horizontalement.
+\end{enumerate}
+
+\subsubsection*{Question c) Distance horizontale sans eau}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $h = \qty{\v{h}}{cm}$, $\theta_1 = \qty{\v{th1}}{\degree}$ (pas de réfraction) ; variable recherchée : $x_0$
+    \item \textbf{Équations pertinentes :} \[ \tan\theta_1 = \frac{x_0}{h} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ x_0 = h\tan\theta_1 \]
+    \item \textbf{Résolution numérique :}
+    \[ x_0 = \qty{\v{h}}{cm} \cdot \tan(\qty{\v{th1}}{\degree}) = \Res{\v{h}*tand(\v{th1})}{cm} \]
+    \item \textbf{Réponse :} sans eau, le faisceau toucherait le fond à \textbf{\Res{\v{h}*tand(\v{th1})}{cm}}. Avec l'eau, il se rapproche de la normale en entrant (il ralentit), donc il touche le fond plus près de la verticale du point d'entrée.
+\end{enumerate}

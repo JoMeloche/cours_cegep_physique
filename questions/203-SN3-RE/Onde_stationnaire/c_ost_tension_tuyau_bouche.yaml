@@ -1,0 +1,16 @@
+title: "Réaccorder une corde sur un tuyau qu'on bouche"
+subtopic: Cordes et tuyaux combinés
+type: conceptuel
+points: 4
+time_min: 5
+difficulty: 4
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Le tuyau fermé a une fondamentale $v/4L$, deux fois plus basse. La fréquence de la corde est proportionnelle à $\sqrt{F}$ : pour la diviser par 2, il faut diviser la tension par 4.'
+choices:
+  - '$2$'
+  - '$1/2$'
+  - '$1/4$'
+  - '$4$'

@@ -1,0 +1,17 @@
+title: 'Image d''un objet éloigné dans un miroir concave'
+subtopic: Miroirs courbes
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+tags: [miroir concave]
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Pour un objet placé au-delà du centre de courbure, les rayons réfléchis se croisent devant le miroir, entre $F$ et $C$ : l''image est réelle, renversée et plus petite que l''objet.'
+choices:
+  - 'Virtuelle, droite et agrandie'
+  - 'Réelle, renversée et plus petite que l''objet'
+  - 'Réelle, renversée et plus grande que l''objet'
+  - 'Virtuelle, droite et plus petite que l''objet'

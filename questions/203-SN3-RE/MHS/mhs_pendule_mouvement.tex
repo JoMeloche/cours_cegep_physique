@@ -1,0 +1,19 @@
+Un enfant écarte la nacelle d'un manège miniature, assimilable à un pendule simple de \qty{\v{L}}{cm} de longueur, d'un angle de \ang{\v{th}} par rapport à la verticale, puis la lâche sans vitesse initiale à $t = 0$. On néglige le frottement et on considère que l'angle est assez petit pour que le mouvement soit un MHS ($g = \qty{9.81}{m/s^2}$).
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-1,0) rectangle (1,0.25);
+    \draw (-1,0) -- (1,0);
+    \draw[thin,dashed] (0,0) -- (0,-4.2);
+    \draw (0,0) -- node[left=2pt,pos=0.6] {\small\qty{\v{L}}{cm}} (-70:4) coordinate (M);
+    \draw[fill=gray!60] (M) circle (0.15);
+    \draw[thin] (0,-1.6) arc (-90:-70:1.6);
+    \path (0,0) ++(-80:1.9) node {\small\ang{\v{th}}};
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Déterminez la période du mouvement.
+    \item Déterminez la vitesse maximale de la nacelle. (Indice : l'amplitude, mesurée le long de l'arc, vaut $s_{\max} = L\theta_{\max}$, avec $\theta_{\max}$ en radians.)
+    \item Combien de temps après avoir été lâchée la nacelle se trouve-t-elle pour la première fois à un angle de \ang{\fpeval{\v{th}/2}} par rapport à la verticale ?
+\end{enumerate}

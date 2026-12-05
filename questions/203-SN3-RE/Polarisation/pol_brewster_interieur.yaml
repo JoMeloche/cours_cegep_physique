@@ -1,0 +1,15 @@
+title: Angle de Brewster vu de l'intérieur du verre
+subtopic: Polarisation par réflexion (Brewster)
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  n: {type: decimal, min: 1.40, max: 1.90, step: 0.02, unit: '', label: Indice de réfraction du verre}
+solution:
+  mode: manual
+  parts:
+    a: {expr: deg(atan(1/n)), unit: °, label: Angle de Brewster verre-air}
+    b: {expr: deg(asin(1/n)), unit: °, label: Angle critique verre-air}
+    c: {expr: deg(atan(n)), unit: °, label: Angle de réfraction dans l'air}

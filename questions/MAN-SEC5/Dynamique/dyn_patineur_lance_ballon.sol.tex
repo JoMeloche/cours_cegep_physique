@@ -1,0 +1,57 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Accélération du ballon}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \qty{0}{m/s}$, $v = \qty{\v{v}}{m/s}$, $t = \qty{\v{t}}{s}$
+        \item Variable recherchée : $a_b$ (m/s²)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v = v_0 + a t \]
+    \item \textbf{Isolation de la variable recherchée :} \[ a_b = \frac{v - v_0}{t} \]
+    \item \textbf{Résolution numérique :}
+    \[ a_b = \frac{\num{\v{v}} - 0}{\num{\v{t}}} = \Res{\v{v}/\v{t}}{m/s^2} \]
+    \item \textbf{Réponse :} le ballon accélère à \textbf{\Res{\v{v}/\v{t}}{m/s^2}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Force sur le ballon}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $m_b = \qty{\v{mb}}{kg}$, $a_b = \Res{\v{v}/\v{t}}{m/s^2}$
+        \item Variable recherchée : $F$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} deuxième loi : \[ F = m_b a_b \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F = \num{\v{mb}} \cdot \Val{\v{v}/\v{t}} = \Res{\v{mb}*\v{v}/\v{t}}{N} \]
+    \item \textbf{Réponse :} la patineuse pousse le ballon avec \textbf{\Res{\v{mb}*\v{v}/\v{t}}{N}} vers l'avant.
+\end{enumerate}
+
+\subsubsection*{Question c) Force sur la patineuse et son accélération}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F = \Res{\v{mb}*\v{v}/\v{t}}{N}$, $m_p = \qty{\v{mp}}{kg}$
+        \item Variable recherchée : $a_p$ (m/s²)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} troisième loi : le ballon exerce sur la patineuse une force de même grandeur, vers l'arrière. Deuxième loi : \[ F = m_p a_p \]
+    \item \textbf{Isolation de la variable recherchée :} \[ a_p = \frac{F}{m_p} \]
+    \item \textbf{Résolution numérique :}
+    \[ a_p = \frac{\Val{\v{mb}*\v{v}/\v{t}}}{\num{\v{mp}}} = \Res{\v{mb}*\v{v}/(\v{t}*\v{mp})}{m/s^2} \]
+    \item \textbf{Réponse :} le ballon pousse la patineuse vers l'arrière avec \Res{\v{mb}*\v{v}/\v{t}}{N} ; elle accélère à \textbf{\Res{\v{mb}*\v{v}/(\v{t}*\v{mp})}{m/s^2}} vers l'arrière.
+\end{enumerate}
+
+\subsubsection*{Question d) Vitesse de recul}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \qty{0}{m/s}$, $a_p = \Res{\v{mb}*\v{v}/(\v{t}*\v{mp})}{m/s^2}$, $t = \qty{\v{t}}{s}$
+        \item Variable recherchée : $v_p$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v = v_0 + a t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v_p = 0 + \Val{\v{mb}*\v{v}/(\v{t}*\v{mp})} \cdot \num{\v{t}} = \Res{\v{mb}*\v{v}/\v{mp}}{m/s} \]
+    \item \textbf{Réponse :} la patineuse recule à \textbf{\Res{\v{mb}*\v{v}/\v{mp}}{m/s}}.
+\end{enumerate}

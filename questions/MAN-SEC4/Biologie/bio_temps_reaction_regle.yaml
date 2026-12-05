@@ -1,0 +1,16 @@
+title: Temps de réaction mesuré avec une règle
+subtopic: Systèmes nerveux et endocrinien
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  d: {type: decimal, min: 10.0, max: 25.0, step: 0.5, unit: cm, si: 0.01, label: Distance de chute de la règle}
+  v: {type: integer, min: 50, max: 100, step: 5, unit: km/h, label: Vitesse de l'automobile}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "sqrt(2*d/9.8)", unit: s, label: Temps de réaction}
+    b: {expr: "v/3.6*sqrt(2*d/9.8)", unit: m, label: Distance parcourue pendant la réaction}

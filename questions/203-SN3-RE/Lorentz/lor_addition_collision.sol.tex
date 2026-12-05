@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse de B selon A}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} référentiel $S'$ lié à A, qui se déplace à $v = \num{\v{b1}}\,c$ vers la droite ; vitesse de B dans le laboratoire $u = -\num{\v{b2}}\,c$ ; variable recherchée : $u'$
+    \item \textbf{Équations pertinentes :}
+    \[ u' = \frac{u - v}{1 - \dfrac{uv}{c^2}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ u' = \frac{-\num{\v{b2}} - \num{\v{b1}}}{1 + \num{\v{b2}} \cdot \num{\v{b1}}}\,c = -\Res{(\v{b1}+\v{b2})/(1+\v{b1}*\v{b2})}{}\,c \]
+    \item \textbf{Réponse :} selon A, la particule B s'approche à $\mathbf{\Res{(\v{b1}+\v{b2})/(1+\v{b1}*\v{b2})}{}\,c}$, ce qui reste inférieur à $c$.
+\end{enumerate}
+\subsubsection*{Question b) Comparaison avec la relativité galiléenne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $u'_{\text{rel}} = \Val{(\v{b1}+\v{b2})/(1+\v{b1}*\v{b2})}\,c$ ; variables recherchées : $u'_{\text{gal}}$ et l'écart relatif
+    \item \textbf{Équations pertinentes :}
+    \[ u'_{\text{gal}} = u_A + u_B \qquad \text{écart} = \frac{u'_{\text{gal}} - u'_{\text{rel}}}{u'_{\text{rel}}} \times \qty{100}{\percent} \]
+    \item \textbf{Isolation de la variable recherchée :} les équations sont déjà isolées.
+    \item \textbf{Résolution numérique :}
+    \[ u'_{\text{gal}} = \num{\v{b1}}\,c + \num{\v{b2}}\,c = \num{\fpeval{\v{b1}+\v{b2}}}\,c \qquad \text{écart} = \frac{\num{\fpeval{\v{b1}+\v{b2}}} - \Val{(\v{b1}+\v{b2})/(1+\v{b1}*\v{b2})}}{\Val{(\v{b1}+\v{b2})/(1+\v{b1}*\v{b2})}} \times \qty{100}{\percent} = \Res{100*\v{b1}*\v{b2}}{\percent} \]
+    \item \textbf{Réponse :} la relativité galiléenne prévoit $\num{\fpeval{\v{b1}+\v{b2}}}\,c$, plus que $c$, soit \textbf{\Res{100*\v{b1}*\v{b2}}{\percent}} de plus que le résultat relativiste (l'écart relatif vaut exactement $u_A u_B/c^2$).
+\end{enumerate}
+\subsubsection*{Question c) Facteur de Lorentz de B selon A}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $u' = \Val{(\v{b1}+\v{b2})/(1+\v{b1}*\v{b2})}\,c$ ; variable recherchée : $\gamma'$
+    \item \textbf{Équations pertinentes :}
+    \[ \gamma' = \frac{1}{\sqrt{1 - u'^2/c^2}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \gamma' = \frac{1}{\sqrt{1 - (\Val{(\v{b1}+\v{b2})/(1+\v{b1}*\v{b2})})^2}} = \Res{1/sqrt(1-((\v{b1}+\v{b2})/(1+\v{b1}*\v{b2}))^2)}{} \]
+    \item \textbf{Réponse :} $\gamma' = \mathbf{\Res{1/sqrt(1-((\v{b1}+\v{b2})/(1+\v{b1}*\v{b2}))^2)}{}}$.
+\end{enumerate}

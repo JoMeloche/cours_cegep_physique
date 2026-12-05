@@ -1,0 +1,19 @@
+title: Puissance d'un haut-parleur mesurée avec un microphone
+subtopic: Amplitude et pression
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  dp:  {type: decimal, min: 0.02, max: 2.00, step: 0.02, unit: Pa, label: Amplitude de pression mesurée}
+  r:   {type: decimal, min: 2.0, max: 20.0, step: 0.5, unit: m, label: Distance du haut-parleur}
+  v:   {type: choice, values: [343], unit: m/s, label: Vitesse du son}
+  rho: {type: choice, values: [1.20], unit: kg/m^3, label: Masse volumique de l'air}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "dp**2/(2*rho*v)", unit: W/m^2, label: Intensité}
+    b: {expr: "10*log10(dp**2/(2*rho*v)/1e-12)", unit: dB, label: Niveau sonore}
+    c: {expr: "4*pi*r**2*dp**2/(2*rho*v)", unit: W, label: Puissance du haut-parleur}

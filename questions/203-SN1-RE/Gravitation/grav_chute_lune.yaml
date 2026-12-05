@@ -1,0 +1,16 @@
+title: Objet lâché de haute altitude au-dessus de la Lune
+subtopic: Énergie et vitesse de libération
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+variables:
+  h: {type: integer, min: 100, max: 2000, step: 50, unit: km, si: 1000, label: Altitude de départ}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: sqrt(2*6.67e-11*7.35e22*(1/1.74e6 - 1/(1.74e6 + h))), unit: m/s, label: Vitesse à l'impact}
+    b: {expr: sqrt(2*6.67e-11*7.35e22/1.74e6**2*h), unit: m/s, label: Vitesse avec g constant}
+    c: {expr: 100*(sqrt(2*6.67e-11*7.35e22/1.74e6**2*h) - sqrt(2*6.67e-11*7.35e22*(1/1.74e6 - 1/(1.74e6 + h))))/sqrt(2*6.67e-11*7.35e22*(1/1.74e6 - 1/(1.74e6 + h))), unit: '\percent', label: Écart relatif}

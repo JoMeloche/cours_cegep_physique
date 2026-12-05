@@ -1,0 +1,16 @@
+title: 'Impulsion et graphique force-temps'
+subtopic: Impulsion
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: '$J = \int F\,\mathrm{d}t$ : l''impulsion est l''aire sous la courbe force-temps, et elle égale $\Delta p$ de la balle.'
+choices:
+  - 'C''est la pente de la courbe'
+  - 'C''est la valeur maximale de la force'
+  - 'C''est la force moyenne divisée par la durée du contact'
+  - 'C''est l''aire sous la courbe'

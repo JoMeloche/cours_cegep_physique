@@ -1,0 +1,18 @@
+Un proton traverse un petit trou percé dans une plaque négative et pénètre, avec une vitesse de \qty{\v{v0}e5}{m/s} perpendiculaire aux plaques, dans la région située entre cette plaque et une plaque positive parallèle. Les plaques sont distantes de \qty{\v{d}}{cm} et la différence de potentiel entre elles est de \qty{\v{V}}{V}. Le champ entre les plaques est uniforme ($m_p = \qty{1.673e-27}{kg}$, $e = \qty{1.602e-19}{C}$).
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[very thick] (0,-1.2) -- (0,-0.15); \draw[very thick] (0,0.15) -- (0,1.2);
+    \draw[very thick] (3,-1.2) -- (3,1.2);
+    \node[above] at (0,1.2) {$-$}; \node[above] at (3,1.2) {$+$};
+    \fill (-1.2,0) circle (2pt) node[below] {\small$p^+$};
+    \draw[-{Stealth[length=3mm]}] (-1.2,0) -- node[above] {\small$\vec{v}_0$} (-0.2,0);
+    \draw[thin,|-|] (0,-1.5) -- node[below] {\small \qty{\v{d}}{cm}} (3,-1.5);
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Déterminez l'énergie cinétique initiale du proton.
+    \item Quelle différence de potentiel le proton franchit-il avant de s'arrêter momentanément ? Atteint-il la plaque positive ?
+    \item À quelle distance de la plaque négative le proton s'arrête-t-il ?
+\end{enumerate}

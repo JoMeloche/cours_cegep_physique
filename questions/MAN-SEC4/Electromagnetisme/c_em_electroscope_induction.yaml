@@ -1,0 +1,16 @@
+title: 'Électroscope et tige chargée'
+subtopic: 'Électricité statique et loi de Coulomb'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Les électrons libres de l''électroscope sont repoussés par la tige vers les lamelles, qui portent alors une charge de même signe et se repoussent. L''électroscope reste neutre dans son ensemble : il n''y a eu aucun transfert de charge.'
+choices:
+  - 'Les électrons de l''électroscope sont repoussés vers les lamelles, qui se repoussent'
+  - 'La tige a transféré des électrons à l''électroscope à travers l''air'
+  - 'Les protons de l''électroscope se déplacent vers les lamelles'
+  - 'Les lamelles sont attirées par la tige chargée'

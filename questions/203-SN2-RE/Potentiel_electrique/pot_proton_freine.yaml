@@ -1,0 +1,20 @@
+title: Proton freiné entre deux plaques
+subtopic: Champ uniforme et accélération
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+variables:
+  v0: {type: decimal, min: 1.0, max: 5.0, step: 0.5, unit: m/s, si: 1e5, label: "Vitesse initiale (en 10^5 m/s)"}
+  V:  {type: integer, min: 100, max: 2000, step: 50, unit: V, label: Différence de potentiel entre les plaques}
+  d:  {type: decimal, min: 1.0, max: 5.0, step: 0.5, unit: cm, si: 0.01, label: Distance entre les plaques}
+constraints:
+  - 0.5*1.673e-27*v0**2 < 0.9*1.602e-19*V
+  - 0.5*1.673e-27*v0**2 > 0.1*1.602e-19*V
+solution:
+  mode: manual
+  parts:
+    a: {expr: "0.5*1.673e-27*v0**2", unit: J, label: Énergie cinétique initiale}
+    b: {expr: "0.5*1.673e-27*v0**2/1.602e-19", unit: V, label: Différence de potentiel franchie avant l'arrêt}
+    c: {expr: "0.5*1.673e-27*v0**2*d/(1.602e-19*V)", unit: m, label: Distance parcourue avant l'arrêt}

@@ -1,0 +1,17 @@
+title: 'Balle qui rebondit de moins en moins haut'
+subtopic: Énergie et frottement
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+tags: [énergie, frottement]
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'À chaque rebond, une partie de l''énergie mécanique est transformée en énergie thermique (la balle et le sol se réchauffent un peu) et en énergie sonore. L''énergie n''est pas détruite : l''énergie totale est conservée.'
+choices:
+  - 'Elle est détruite à chaque rebond'
+  - 'Elle est transformée surtout en énergie thermique et en son ; l''énergie totale est conservée'
+  - 'Elle est transformée en énergie potentielle gravitationnelle'
+  - 'La gravité diminue après chaque rebond'

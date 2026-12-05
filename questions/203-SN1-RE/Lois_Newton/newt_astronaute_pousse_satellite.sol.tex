@@ -1,0 +1,66 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Accélération de l'astronaute}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F = \qty{\v{F}}{N}$ (force de l'astronaute sur le satellite), $m_1 = \qty{\v{m1}}{kg}$
+        \item Variable recherchée : $a_1$ (m/s$^2$)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \vec{F}_{S \to A} = -\vec{F}_{A \to S} \quad \text{(troisième loi)} \qquad \sum F = m a \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ a_1 = \frac{F}{m_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ a_1 = \frac{\num{\v{F}}}{\num{\v{m1}}} = \Res{\vsi{F}/\vsi{m1}}{m/s^2} \]
+    \item \textbf{Réponse :} le satellite pousse l'astronaute avec \qty{\v{F}}{N} dans le sens opposé ; son accélération est de \textbf{\Res{\vsi{F}/\vsi{m1}}{m/s^2}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Accélération du satellite}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F = \qty{\v{F}}{N}$, $m_2 = \qty{\v{m2}}{kg}$
+        \item Variable recherchée : $a_2$ (m/s$^2$)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \sum F = m a \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ a_2 = \frac{F}{m_2} \]
+    \item \textbf{Résolution numérique :}
+    \[ a_2 = \frac{\num{\v{F}}}{\num{\v{m2}}} = \Res{\vsi{F}/\vsi{m2}}{m/s^2} \]
+    \item \textbf{Réponse :} le satellite accélère à \textbf{\Res{\vsi{F}/\vsi{m2}}{m/s^2}} : même force, mais masse plus grande, donc accélération plus petite.
+\end{enumerate}
+
+\subsubsection*{Question c) Vitesse relative}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $a_1 = \Res{\vsi{F}/\vsi{m1}}{m/s^2}$, $a_2 = \Res{\vsi{F}/\vsi{m2}}{m/s^2}$, $\Delta t = \qty{\v{dt}}{s}$, départ du repos
+        \item Variable recherchée : $v_{\text{rel}}$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ v = v_0 + a t \qquad v_{\text{rel}} = v_1 + v_2 \quad \text{(sens opposés)} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v_{\text{rel}} = (a_1 + a_2)\Delta t \]
+    \item \textbf{Résolution numérique :}
+    \[ v_{\text{rel}} = (\Val{\vsi{F}/\vsi{m1}} + \Val{\vsi{F}/\vsi{m2}})\cdot\num{\v{dt}} = \Res{((\vsi{F}/\vsi{m1}+\vsi{F}/\vsi{m2})*\vsi{dt})}{m/s} \]
+    \item \textbf{Réponse :} ils s'éloignent l'un de l'autre à \textbf{\Res{((\vsi{F}/\vsi{m1}+\vsi{F}/\vsi{m2})*\vsi{dt})}{m/s}}.
+\end{enumerate}
+
+\subsubsection*{Question d) Distance supplémentaire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_{\text{rel}} = \Res{((\vsi{F}/\vsi{m1}+\vsi{F}/\vsi{m2})*\vsi{dt})}{m/s}$, $t_2 = \qty{\v{t2}}{s}$
+        \item Après la poussée, aucune force n'agit : vitesses constantes (première loi)
+        \item Variable recherchée : $d$ (m)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ d = v_{\text{rel}}\, t_2 \quad \text{(MRU)} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ d = \Val{((\vsi{F}/\vsi{m1}+\vsi{F}/\vsi{m2})*\vsi{dt})}\cdot\num{\v{t2}} = \Res{((\vsi{F}/\vsi{m1}+\vsi{F}/\vsi{m2})*\vsi{dt})*\vsi{t2}}{m} \]
+    \item \textbf{Réponse :} ils s'éloignent de \textbf{\Res{((\vsi{F}/\vsi{m1}+\vsi{F}/\vsi{m2})*\vsi{dt})*\vsi{t2}}{m}} de plus, sans jamais ralentir.
+\end{enumerate}

@@ -1,0 +1,20 @@
+title: Puissance moyenne d'une voiture qui accélère
+subtopic: Travail et puissance
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+tags: [travail, puissance, énergie cinétique]
+variables:
+  m: {type: integer, min: 1000, max: 1800, step: 100, unit: kg, label: Masse de la voiture}
+  v: {type: integer, min: 72, max: 108, step: 9, unit: km/h, si: 0.277777777778, label: Vitesse finale}
+  t: {type: integer, min: 6, max: 12, step: 1, unit: s, label: Durée de l'accélération}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "m*v**2/2", unit: J, label: Énergie cinétique finale}
+    b: {expr: "m*v**2/2", unit: J, label: Travail net sur la voiture}
+    c: {expr: "m*v**2/2/t/1000", unit: kW, label: Puissance moyenne}
+    d: {expr: "3.6*v/sqrt(2)", unit: km/h, label: Vitesse à mi-temps à puissance constante}

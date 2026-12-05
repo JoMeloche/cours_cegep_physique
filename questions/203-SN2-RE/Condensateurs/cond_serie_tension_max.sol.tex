@@ -1,0 +1,51 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\def\CONDsQ{min(\vsi{C1}*\v{V1}, \vsi{C2}*\v{V2})}
+\def\CONDsC{(\vsi{C1}*\vsi{C2}/(\vsi{C1} + \vsi{C2}))}
+\subsubsection*{Question a) Capacité équivalente}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $C_1 = \qty{\v{C1}e-6}{F}$, $C_2 = \qty{\v{C2}e-6}{F}$ ; variable recherchée : $C_{\text{éq}}$
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{1}{C_{\text{éq}}} = \frac{1}{C_1} + \frac{1}{C_2} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ C_{\text{éq}} = \frac{C_1C_2}{C_1 + C_2} \]
+    \item \textbf{Résolution numérique :}
+    \[ C_{\text{éq}} = \frac{\num{\v{C1}e-6} \cdot \num{\v{C2}e-6}}{\num{\v{C1}e-6} + \num{\v{C2}e-6}} = \ResSci{\CONDsC}{F} \]
+    \item \textbf{Réponse :} $C_{\text{éq}} = \mathbf{\Res{1e6*\CONDsC}{\micro\farad}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Charge maximale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $C_1$, $V_{1,\max} = \qty{\v{V1}}{V}$, $C_2$, $V_{2,\max} = \qty{\v{V2}}{V}$ ; variable recherchée : $Q_{\max}$
+    \item \textbf{Équations pertinentes :} en série, les deux condensateurs portent la même charge $Q$, et $V_i = Q/C_i$. Chacun limite la charge à
+    \[ Q_{1,\max} = C_1V_{1,\max} = \ResSci{\vsi{C1}*\v{V1}}{C} \qquad Q_{2,\max} = C_2V_{2,\max} = \ResSci{\vsi{C2}*\v{V2}}{C} \]
+    \item \textbf{Isolation de la variable recherchée :} la charge commune doit respecter les deux limites :
+    \[ Q_{\max} = \min(Q_{1,\max},\, Q_{2,\max}) \]
+    \item \textbf{Résolution numérique :} c'est le condensateur \ifnum\fpeval{\vsi{C1}*\v{V1} < \vsi{C2}*\v{V2}}=1 1\else 2\fi{} qui atteint le premier sa tension maximale :
+    \[ Q_{\max} = \ResSci{\CONDsQ}{C} \]
+    \item \textbf{Réponse :} $Q_{\max} = \mathbf{\Res{1e6*\CONDsQ}{\micro\coulomb}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Tension maximale de la source}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $Q_{\max}$, $C_{\text{éq}}$ ; variable recherchée : $V_{\max}$
+    \item \textbf{Équations pertinentes :}
+    \[ Q = C_{\text{éq}}V \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ V_{\max} = \frac{Q_{\max}}{C_{\text{éq}}} \]
+    \item \textbf{Résolution numérique :}
+    \[ V_{\max} = \frac{\ResSci{\CONDsQ}{}}{\ResSci{\CONDsC}{}} = \Res{\CONDsQ/\CONDsC}{V} \]
+    \item \textbf{Réponse :} $V_{\max} = \mathbf{\Res{\CONDsQ/\CONDsC}{V}}$ (on vérifie : $V_1 = \Res{\CONDsQ/\vsi{C1}}{V}$ et $V_2 = \Res{\CONDsQ/\vsi{C2}}{V}$).
+\end{enumerate}
+
+\subsubsection*{Question d) Énergie totale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $Q_{\max}$, $C_{\text{éq}}$ ; variable recherchée : $U$
+    \item \textbf{Équations pertinentes :}
+    \[ U = \frac{Q^2}{2C_{\text{éq}}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ U = \frac{(\ResSci{\CONDsQ}{})^2}{2 \cdot \ResSci{\CONDsC}{}} = \ResSci{\CONDsQ^2/(2*\CONDsC)}{J} \]
+    \item \textbf{Réponse :} $U = \mathbf{\Res{1000*\CONDsQ^2/(2*\CONDsC)}{mJ}}$.
+\end{enumerate}

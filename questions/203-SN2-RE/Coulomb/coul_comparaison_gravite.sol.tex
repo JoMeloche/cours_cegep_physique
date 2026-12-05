@@ -1,0 +1,47 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Force électrique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $q_1 = q_2 = \qty{\v{q}e-9}{C}$, $r = \qty{\vsi{r}}{m}$ ; variable recherchée : $F_E$
+    \item \textbf{Équations pertinentes :}
+    \[ F_E = \frac{k|q_1q_2|}{r^2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F_E = \frac{\num{8.99e9} \cdot (\num{\v{q}e-9})^2}{(\num{\vsi{r}})^2} = \ResSci{8.99e9*\vsi{q}^2/\vsi{r}^2}{N} \]
+    \item \textbf{Réponse :} $F_E = \mathbf{\ResSci{8.99e9*\vsi{q}^2/\vsi{r}^2}{N}}$, \textbf{répulsive} (charges de même signe).
+\end{enumerate}
+
+\subsubsection*{Question b) Force gravitationnelle}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\vsi{m}}{kg}$, $r$ ; variable recherchée : $F_G$
+    \item \textbf{Équations pertinentes :}
+    \[ F_G = \frac{Gm_1m_2}{r^2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F_G = \frac{\num{6.674e-11} \cdot (\num{\vsi{m}})^2}{(\num{\vsi{r}})^2} = \ResSci{6.674e-11*\vsi{m}^2/\vsi{r}^2}{N} \]
+    \item \textbf{Réponse :} $F_G = \mathbf{\ResSci{6.674e-11*\vsi{m}^2/\vsi{r}^2}{N}}$ (attractive).
+\end{enumerate}
+
+\subsubsection*{Question c) Rapport des forces}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F_E$, $F_G$ ; variable recherchée : $F_E/F_G$
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{F_E}{F_G} = \frac{kq^2}{Gm^2} \]
+    \item \textbf{Isolation de la variable recherchée :} la distance s'élimine.
+    \item \textbf{Résolution numérique :}
+    \[ \frac{F_E}{F_G} = \frac{\num{8.99e9} \cdot (\num{\v{q}e-9})^2}{\num{6.674e-11} \cdot (\num{\vsi{m}})^2} = \ResSci{8.99e9*\vsi{q}^2/(6.674e-11*\vsi{m}^2)}{} \]
+    \item \textbf{Réponse :} la force électrique est environ $\mathbf{\ResSci{8.99e9*\vsi{q}^2/(6.674e-11*\vsi{m}^2)}{}}$ fois plus grande.
+\end{enumerate}
+
+\subsubsection*{Question d) Charge d'équilibre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m$, $k$, $G$ ; variable recherchée : $q'$
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{kq'^2}{r^2} = \frac{Gm^2}{r^2} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ q' = m\sqrt{\frac{G}{k}} \]
+    \item \textbf{Résolution numérique :}
+    \[ q' = \num{\vsi{m}} \cdot \sqrt{\frac{\num{6.674e-11}}{\num{8.99e9}}} = \ResSci{\vsi{m}*sqrt(6.674e-11/8.99e9)}{C} \]
+    \item \textbf{Réponse :} $q' = \mathbf{\ResSci{\vsi{m}*sqrt(6.674e-11/8.99e9)}{C}}$, soit à peine $\Res{\vsi{m}*sqrt(6.674e-11/8.99e9)/1.602e-19}{}$ charges élémentaires.
+\end{enumerate}

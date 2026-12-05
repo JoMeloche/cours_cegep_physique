@@ -1,0 +1,16 @@
+title: 'Effet d''une troisième charge sur une force de Coulomb'
+subtopic: Force résultante (plusieurs charges)
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Principe de superposition : la force de $q_2$ sur $q_1$ ne dépend que de $q_1$, de $q_2$ et de leur distance. $q_3$ ajoute sa propre force sur $q_1$, mais ne modifie pas celle de $q_2$.'
+choices:
+  - 'Elle diminue, car $q_3$ fait écran'
+  - 'Elle reste égale à \qty{0.6}{N}'
+  - 'Elle augmente si $q_3$ est de même signe que $q_2$'
+  - 'Elle devient nulle si $q_3 = -q_2$'

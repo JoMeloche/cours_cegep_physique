@@ -1,0 +1,17 @@
+title: 'Graphique position-temps dont la pente augmente'
+subtopic: Graphiques du mouvement
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+tags: [graphiques]
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'La pente du graphique position-temps est la vitesse. Si la pente devient de plus en plus forte, la vitesse augmente : le chariot accélère.'
+choices:
+  - 'Le chariot se déplace à vitesse constante'
+  - 'Le chariot ralentit'
+  - 'Le chariot est immobile, puisque la courbe part de l''origine'
+  - 'La vitesse du chariot augmente'

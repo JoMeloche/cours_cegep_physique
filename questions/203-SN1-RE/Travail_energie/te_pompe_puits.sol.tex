@@ -1,0 +1,50 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Puissance utile}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item Débit massique : $\frac{\Delta m}{\Delta t} = \qty{\v{Q}}{L/min} = \Res{\vsi{Q}}{kg/s}$
+        \item $h = \qty{\v{h}}{m}$
+        \item Variable recherchée : $P_u$ (W)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ P_u = \frac{\Delta U_g}{\Delta t} = \frac{\Delta m\, g h}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ P_u = \Val{\vsi{Q}}\cdot\num{9.81}\cdot\num{\v{h}} = \Res{(\vsi{Q}*9.81*\vsi{h})}{W} \]
+    \item \textbf{Réponse :} la puissance utile est de \textbf{\Res{(\vsi{Q}*9.81*\vsi{h})}{W}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Puissance électrique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $P_u = \Res{(\vsi{Q}*9.81*\vsi{h})}{W}$, $\eta = \qty{\v{eta}}{\percent} = \num{\fpeval{\vsi{eta}}}$
+        \item Variable recherchée : $P_{\text{élec}}$ (W)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \eta = \frac{P_u}{P_{\text{élec}}} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ P_{\text{élec}} = \frac{P_u}{\eta} \]
+    \item \textbf{Résolution numérique :}
+    \[ P_{\text{élec}} = \frac{\Val{(\vsi{Q}*9.81*\vsi{h})}}{\num{\fpeval{\vsi{eta}}}} = \Res{(\vsi{Q}*9.81*\vsi{h})/\vsi{eta}}{W} \]
+    \item \textbf{Réponse :} la pompe consomme \textbf{\Res{(\vsi{Q}*9.81*\vsi{h})/\vsi{eta}}{W}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Énergie par jour}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $P_{\text{élec}} = \Res{(\vsi{Q}*9.81*\vsi{h})/\vsi{eta}}{W}$, $\Delta t = \qty{\v{tj}}{h} = \qty{\fpeval{\vsi{tj}}}{s}$
+        \item Variable recherchée : $E$ (J et kWh)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ E = P\,\Delta t \qquad \qty{1}{kWh} = \qty{3.6e6}{J} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E = \Val{(\vsi{Q}*9.81*\vsi{h})/\vsi{eta}}\cdot\num{\fpeval{\vsi{tj}}} = \Res{(\vsi{Q}*9.81*\vsi{h})/\vsi{eta}*\vsi{tj}}{J} \]
+    \item \textbf{Réponse :} la pompe consomme \textbf{\Res{(\vsi{Q}*9.81*\vsi{h})/\vsi{eta}*\vsi{tj}}{J}} par jour, soit \Res{(\vsi{Q}*9.81*\vsi{h})/\vsi{eta}*\vsi{tj}/3.6e6}{kWh}.
+\end{enumerate}

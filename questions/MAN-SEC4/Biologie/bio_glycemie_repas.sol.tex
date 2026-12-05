@@ -1,0 +1,38 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Glucose dans le sang à jeun}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $C_1 = \qty{\v{g1}}{g/L}$, $V = \qty{\v{V}}{L}$ ; variable recherchée : $m_1$
+    \item \textbf{Équations pertinentes :}
+    \[ C = \frac{m}{V} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ m_1 = C_1 V \]
+    \item \textbf{Résolution numérique :}
+    \[ m_1 = \num{\v{g1}} \times \num{\v{V}} = \Res{\v{g1}*\v{V}}{g} \]
+    \item \textbf{Réponse :} le sang contient \textbf{\Res{\v{g1}*\v{V}}{g}} de glucose à jeun.
+\end{enumerate}
+
+\subsubsection*{Question b) Glucose ajouté au sang}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $C_1 = \qty{\v{g1}}{g/L}$, $C_2 = \qty{\v{g2}}{g/L}$, $V = \qty{\v{V}}{L}$ ; variable recherchée : $\Delta m$
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta m = (C_2 - C_1)\,V \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta m = (\num{\v{g2}} - \num{\v{g1}}) \times \num{\v{V}} = \Res{(\v{g2}-\v{g1})*\v{V}}{g} \]
+    \item \textbf{Réponse :} le sang contient \textbf{\Res{(\v{g2}-\v{g1})*\v{V}}{g}} de glucose de plus.
+\end{enumerate}
+
+\subsubsection*{Question c) Durée du retour à la normale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\Delta m = \Res{(\v{g2}-\v{g1})*\v{V}}{g} = \Res{(\v{g2}-\v{g1})*\v{V}*1000}{mg}$, rythme $r = \qty{\v{r}}{mg/min}$ ; variable recherchée : $\Delta t$
+    \item \textbf{Équations pertinentes :}
+    \[ r = \frac{\Delta m}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ \Delta t = \frac{\Delta m}{r} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta t = \frac{\Val{(\v{g2}-\v{g1})*\v{V}*1000}}{\num{\v{r}}} = \Res{(\v{g2}-\v{g1})*\v{V}*1000/\v{r}}{min} \]
+    \item \textbf{Réponse :} la glycémie revient à la normale en \textbf{\Res{(\v{g2}-\v{g1})*\v{V}*1000/\v{r}}{min}}. L'hormone responsable est l'\textbf{insuline}, sécrétée par le \textbf{pancréas}.
+\end{enumerate}

@@ -1,0 +1,18 @@
+title: Énergie cinétique et freinage d'une automobile
+subtopic: Énergie cinétique et potentielle
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  m:  {type: integer, min: 1000, max: 2200, step: 50, unit: kg, label: Masse de l'automobile}
+  v1: {type: integer, min: 30, max: 60, step: 5, unit: km/h, label: Vitesse en ville}
+  v2: {type: integer, min: 80, max: 120, step: 5, unit: km/h, label: Vitesse sur l'autoroute}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "0.5*m*(v1/3.6)**2", unit: J, label: Énergie cinétique en ville}
+    b: {expr: "0.5*m*(v2/3.6)**2", unit: J, label: Énergie cinétique sur l'autoroute}
+    c: {expr: "(v2/v1)**2", unit: '', label: Rapport des énergies cinétiques}

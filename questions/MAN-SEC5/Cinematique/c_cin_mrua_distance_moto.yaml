@@ -1,0 +1,17 @@
+title: 'Distance parcourue pendant une accélération uniforme'
+subtopic: MRUA
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+tags: [MRUA]
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'En MRUA, la vitesse moyenne est la moyenne des vitesses initiale et finale : $(0 + 20)/2 = \qty{10}{m/s}$. En \qty{10}{s}, la moto parcourt donc $\qty{10}{m/s} \times \qty{10}{s} = \qty{100}{m}$. Le choix de \qty{200}{m} suppose à tort qu''elle roule à \qty{20}{m/s} tout le temps.'
+choices:
+  - '\qty{200}{m}'
+  - '\qty{100}{m}'
+  - '\qty{50}{m}'
+  - '\qty{2}{m}'

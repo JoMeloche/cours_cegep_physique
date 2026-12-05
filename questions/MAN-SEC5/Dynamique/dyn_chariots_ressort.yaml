@@ -1,0 +1,22 @@
+title: Deux chariots repoussés par un ressort (troisième loi)
+subtopic: Première et troisième lois
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+tags: [troisième loi, deuxième loi]
+variables:
+  m1: {type: decimal, min: 0.50, max: 1.50, step: 0.25, unit: kg, label: Masse du chariot A}
+  m2: {type: decimal, min: 0.50, max: 1.50, step: 0.25, unit: kg, label: Masse du chariot B}
+  F:  {type: integer, min: 4, max: 12, step: 1, unit: N, label: Force moyenne du ressort sur A}
+  t:  {type: decimal, min: 0.10, max: 0.30, step: 0.05, unit: s, label: Durée de la poussée}
+constraints:
+  - 'abs(m1 - m2) >= 0.25'
+solution:
+  mode: manual
+  parts:
+    a: {expr: "F/m1", unit: m/s^2, label: Accélération du chariot A}
+    b: {expr: "F/m2", unit: m/s^2, label: Accélération du chariot B}
+    c: {expr: "F/m1*t", unit: m/s, label: Vitesse du chariot A}
+    d: {expr: "F/m2*t", unit: m/s, label: Vitesse du chariot B}

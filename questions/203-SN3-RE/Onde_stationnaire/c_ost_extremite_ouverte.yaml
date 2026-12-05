@@ -1,0 +1,16 @@
+title: "Déplacement et pression à une extrémité ouverte"
+subtopic: Tuyaux
+type: conceptuel
+points: 4
+time_min: 3
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'À l''extrémité ouverte, la pression reste égale à la pression atmosphérique (nœud de pression) et les molécules d''air oscillent librement (ventre de déplacement).'
+choices:
+  - 'Un ventre de déplacement et un nœud de pression'
+  - 'Un nœud de déplacement et un ventre de pression'
+  - 'Un ventre de déplacement et un ventre de pression'
+  - 'Un nœud de déplacement et un nœud de pression'

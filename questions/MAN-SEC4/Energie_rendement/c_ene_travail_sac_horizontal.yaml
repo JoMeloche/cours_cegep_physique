@@ -1,0 +1,16 @@
+title: 'Travail en portant un sac à l''horizontale'
+subtopic: 'Travail et puissance'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Le travail est nul lorsque la force est perpendiculaire au déplacement : la force exercée est verticale, alors que le déplacement est horizontal. Le sac ne monte pas, son énergie potentielle ne change pas.'
+choices:
+  - '\qty{1568}{J}'
+  - '\qty{160}{J}'
+  - '\qty{0}{J}'
+  - '\qty{78.4}{J}'

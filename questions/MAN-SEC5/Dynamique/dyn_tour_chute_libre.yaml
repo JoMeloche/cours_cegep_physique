@@ -1,0 +1,21 @@
+title: Manège de chute libre et poids apparent au freinage
+subtopic: Poids et poids apparent
+type: developpement
+points: 20
+time_min: 16
+difficulty: 4
+figures: []
+tags: [poids apparent, chute libre, deuxième loi]
+variables:
+  m:  {type: integer, min: 45, max: 90, step: 5, unit: kg, label: Masse de la passagère}
+  h1: {type: integer, min: 20, max: 40, step: 5, unit: m, label: Hauteur de chute libre}
+  d:  {type: integer, min: 10, max: 25, step: 1, unit: m, label: Distance de freinage}
+constraints:
+  - 'h1/d <= 3'
+solution:
+  mode: manual
+  parts:
+    a: {expr: "sqrt(2*g*h1)", unit: m/s, label: Vitesse au début du freinage}
+    b: {expr: "g*h1/d", unit: m/s^2, label: Accélération pendant le freinage}
+    c: {expr: "m*(g + g*h1/d)", unit: N, label: Poids apparent pendant le freinage}
+    d: {expr: "1 + h1/d", unit: '', label: Rapport du poids apparent au poids réel}

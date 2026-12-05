@@ -1,0 +1,22 @@
+Un bloc de \qty{\v{m}}{kg}, initialement au repos à $x = 0$ sur une surface horizontale sans frottement, est poussé par une force horizontale $F_x$ dont la valeur dépend de la position, selon le graphique ci-dessous : elle augmente linéairement de 0 à \qty{\v{F}}{N} entre $x = 0$ et $x = \qty{\v{x1}}{m}$, puis reste constante jusqu'à $x = \qty{\v{x2}}{m}$.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \pgfmathsetmacro{\figX}{5.5/\v{x2}}
+    \draw[-{Stealth[length=2.5mm]}] (0,0) -- (6.2,0) node[right] {\small$x$ (m)};
+    \draw[-{Stealth[length=2.5mm]}] (0,0) -- (0,2.5) node[above] {\small$F_x$ (N)};
+    \draw[very thick] (0,0) -- ({\v{x1}*\figX},1.8) -- (5.5,1.8);
+    \draw[thin,dashed] (0,1.8) -- ({\v{x1}*\figX},1.8);
+    \draw[thin,dashed] ({\v{x1}*\figX},0) -- ({\v{x1}*\figX},1.8);
+    \draw[thin,dashed] (5.5,0) -- (5.5,1.8);
+    \node[left] at (0,1.8) {\small\num{\v{F}}};
+    \node[below] at ({\v{x1}*\figX},0) {\small\num{\v{x1}}};
+    \node[below] at (5.5,0) {\small\num{\v{x2}}};
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Quel travail la force effectue-t-elle sur le bloc entre $x = 0$ et $x = \qty{\v{x2}}{m}$ ?
+    \item Quelle est la vitesse du bloc à $x = \qty{\v{x2}}{m}$ ?
+    \item Quelle est la vitesse du bloc à $x = \qty{\v{x1}}{m}$ ?
+\end{enumerate}

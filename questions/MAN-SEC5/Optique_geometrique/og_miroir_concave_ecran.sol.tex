@@ -1,0 +1,32 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Distance focale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d_o = \qty{\v{dob}}{cm}$, $d_i = \qty{\v{di}}{cm}$ (image réelle sur l'écran, $d_i > 0$) ; variable recherchée : $f$
+    \item \textbf{Équations pertinentes :} équation des miroirs : \[ \frac{1}{f} = \frac{1}{d_o} + \frac{1}{d_i} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ f = \frac{1}{\frac{1}{d_o} + \frac{1}{d_i}} \]
+    \item \textbf{Résolution numérique :}
+    \[ f = \frac{1}{\frac{1}{\qty{\v{dob}}{cm}} + \frac{1}{\qty{\v{di}}{cm}}} = \Res{1/(1/\v{dob} + 1/\v{di})}{cm} \]
+    \item \textbf{Réponse :} $f = $ \textbf{\Res{1/(1/\v{dob} + 1/\v{di})}{cm}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Rayon de courbure}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $f = \Res{1/(1/\v{dob} + 1/\v{di})}{cm}$ ; variable recherchée : $R$
+    \item \textbf{Équations pertinentes :} \[ f = \frac{R}{2} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ R = 2f \]
+    \item \textbf{Résolution numérique :}
+    \[ R = 2 \cdot \Val{1/(1/\v{dob} + 1/\v{di})}\,\unit{cm} = \Res{2/(1/\v{dob} + 1/\v{di})}{cm} \]
+    \item \textbf{Réponse :} $R = $ \textbf{\Res{2/(1/\v{dob} + 1/\v{di})}{cm}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Hauteur de l'image}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $h_o = \qty{\v{ho}}{cm}$, $d_o = \qty{\v{dob}}{cm}$, $d_i = \qty{\v{di}}{cm}$ ; variable recherchée : $h_i$
+    \item \textbf{Équations pertinentes :} \[ \frac{h_i}{h_o} = -\frac{d_i}{d_o} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ h_i = -h_o\,\frac{d_i}{d_o} \]
+    \item \textbf{Résolution numérique :}
+    \[ h_i = -\qty{\v{ho}}{cm} \cdot \frac{\qty{\v{di}}{cm}}{\qty{\v{dob}}{cm}} = \Res{-\v{ho}*\v{di}/\v{dob}}{cm} \]
+    \item \textbf{Réponse :} $h_i = $ \textbf{\Res{-\v{ho}*\v{di}/\v{dob}}{cm}} : l'image est réelle (elle se forme sur un écran) et renversée (signe négatif) ; elle est agrandie si l'écran est plus loin du miroir que la bougie, réduite sinon.
+\end{enumerate}

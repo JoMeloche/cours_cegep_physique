@@ -1,0 +1,23 @@
+Un jardinier pousse une tondeuse à vitesse constante sur un terrain horizontal. Il exerce une force de \qty{\v{F}}{N} le long du manche, qui fait un angle de \ang{\v{th}} sous l'horizontale. Un passage d'un bout à l'autre du terrain mesure \qty{\v{d}}{m} et dure \qty{\v{t}}{s}.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-0.5,-0.25) rectangle (6.5,0);
+    \draw (-0.5,0) -- (6.5,0);
+    \draw[fill=gray!25] (3.4,0.25) rectangle (5.2,0.8);
+    \draw[fill=white] (3.7,0.18) circle (0.18); \draw[fill=white] (4.9,0.18) circle (0.18);
+    \draw[very thick] (3.6,0.8) -- ++(180-\v{th}:2.2) coordinate (H);
+    \draw[thin,dashed] (3.6,0.8) -- (1.2,0.8);
+    \draw[thin] (2.6,0.8) arc (180:180-\v{th}:1.0);
+    \path (3.6,0.8) ++({180-\v{th}/2}:1.25) node[left] {\small\ang{\v{th}}};
+    \draw[-{Stealth[length=2.5mm]},very thick] (H) ++(180-\v{th}:0.9) -- (H);
+    \path (H) ++(180-\v{th}:0.9) node[above] {\small\qty{\v{F}}{N}};
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Quel travail le jardinier effectue-t-il sur la tondeuse pendant un passage ?
+    \item Quelle puissance moyenne développe-t-il ?
+    \item Quel travail le poids de la tondeuse effectue-t-il pendant un passage ? Justifiez.
+    \item Quelle est la force de frottement (gazon et roues) qui s'oppose au mouvement de la tondeuse ?
+\end{enumerate}

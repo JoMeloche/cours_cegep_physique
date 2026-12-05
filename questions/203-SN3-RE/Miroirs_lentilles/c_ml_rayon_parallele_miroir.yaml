@@ -1,0 +1,16 @@
+title: 'Rayon parallèle à l''axe d''un miroir concave'
+subtopic: Miroirs courbes
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Par définition du foyer, les rayons parallèles à l''axe principal convergent au foyer, situé à $f = R/2$ du miroir.'
+choices:
+- 'Passe par le centre de courbure'
+- 'Passe par le foyer'
+- 'Revient sur lui-même'
+- 'Reste parallèle à l''axe principal'

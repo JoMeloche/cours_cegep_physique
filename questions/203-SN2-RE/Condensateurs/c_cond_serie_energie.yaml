@@ -1,0 +1,16 @@
+title: 'Énergie de deux condensateurs en série'
+subtopic: Série et parallèle
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'En série, les deux condensateurs portent la même charge $Q$ ; avec $U = Q^2/(2C)$, le plus petit condensateur emmagasine deux fois plus d''énergie.'
+choices:
+  - 'Le condensateur $2C$, qui en emmagasine deux fois plus'
+  - 'Le condensateur $C$, qui en emmagasine deux fois plus'
+  - 'Ils emmagasinent la même énergie, car ils portent la même charge'
+  - 'Le condensateur $2C$, qui en emmagasine quatre fois plus'

@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Angle entre les faisceaux avant la rotation}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\theta_i = \ang{\v{th}}$ ; variable recherchée : l'angle $\phi$ entre les faisceaux incident et réfléchi
+    \item \textbf{Équations pertinentes :}
+    \[ \theta_r = \theta_i \qquad \phi = \theta_i + \theta_r \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \phi = 2\theta_i \]
+    \item \textbf{Résolution numérique :}
+    \[ \phi = 2 \cdot \ang{\v{th}} = \ang{\fpeval{2*\v{th}}} \]
+    \item \textbf{Réponse :} $\phi = \mathbf{\ang{\fpeval{2*\v{th}}}}$.
+\end{enumerate}
+\subsubsection*{Question b) Angle entre les faisceaux après la rotation}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} la normale tourne avec le miroir : $\theta_i' = \ang{\v{th}} + \ang{\v{al}}$ ; variable recherchée : $\phi'$
+    \item \textbf{Équations pertinentes :}
+    \[ \phi' = 2\theta_i' \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \phi' = 2\,(\ang{\v{th}} + \ang{\v{al}}) = \ang{\fpeval{2*(\v{th}+\v{al})}} \]
+    \item \textbf{Réponse :} $\phi' = \mathbf{\ang{\fpeval{2*(\v{th}+\v{al})}}}$ : le faisceau réfléchi a tourné de $\phi' - \phi = 2\alpha = \ang{\fpeval{2*\v{al}}}$, soit deux fois l'angle de rotation du miroir.
+\end{enumerate}
+\subsubsection*{Question c) Déplacement de la tache}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L = \qty{\v{L}}{m}$, rotation du faisceau $2\alpha = \ang{\fpeval{2*\v{al}}}$ ; variable recherchée : $\Delta y$
+    \item \textbf{Équations pertinentes :} l'écran est perpendiculaire au faisceau réfléchi initial :
+    \[ \tan(2\alpha) = \frac{\Delta y}{L} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \Delta y = L\tan(2\alpha) \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta y = \num{\v{L}} \cdot \tan\ang{\fpeval{2*\v{al}}} = \Res{\v{L}*tand(2*\v{al})}{m} \]
+    \item \textbf{Réponse :} $\Delta y = \mathbf{\Res{100*\v{L}*tand(2*\v{al})}{cm}}$.
+\end{enumerate}

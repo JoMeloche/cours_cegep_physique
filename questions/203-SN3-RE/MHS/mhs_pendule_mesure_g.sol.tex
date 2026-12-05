@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Période}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $N = \v{N}$ oscillations en $\Delta t = \qty{\v{t}}{s}$ ; variable recherchée : $T$
+    \item \textbf{Équations pertinentes :}
+    \[ T = \frac{\Delta t}{N} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ T = \frac{\num{\v{t}}}{\v{N}} = \Res{\v{t}/\v{N}}{s} \]
+    \item \textbf{Réponse :} la période est de \textbf{\Res{\v{t}/\v{N}}{s}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Champ gravitationnel}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L = \qty{\v{L}}{m}$, $T = \Res{\v{t}/\v{N}}{s}$ ; variable recherchée : $g$
+    \item \textbf{Équations pertinentes :}
+    \[ T = 2\pi\sqrt{\frac{L}{g}} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ g = \frac{4\pi^2 L}{T^2} \]
+    \item \textbf{Résolution numérique :}
+    \[ g = \frac{4\pi^2 \cdot \num{\v{L}}}{(\Val{\v{t}/\v{N}})^2} = \Res{4*pi^2*\v{L}*\v{N}^2/\v{t}^2}{m/s^2} \]
+    \item \textbf{Réponse :} l'étudiante obtient $g = \mathbf{\Res{4*pi^2*\v{L}*\v{N}^2/\v{t}^2}{m/s^2}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Pendule qui bat la seconde}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $T' = \qty{2}{s}$, $g = \Res{4*pi^2*\v{L}*\v{N}^2/\v{t}^2}{m/s^2}$ ; variable recherchée : $L'$
+    \item \textbf{Équations pertinentes :}
+    \[ T' = 2\pi\sqrt{\frac{L'}{g}} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ L' = g\left(\frac{T'}{2\pi}\right)^2 = \frac{g}{\pi^2} \]
+    \item \textbf{Résolution numérique :}
+    \[ L' = \frac{\Val{4*pi^2*\v{L}*\v{N}^2/\v{t}^2}}{\pi^2} = \Res{4*\v{L}*\v{N}^2/\v{t}^2}{m} \]
+    \item \textbf{Réponse :} il faut un fil de \textbf{\Res{4*\v{L}*\v{N}^2/\v{t}^2}{m}}.
+\end{enumerate}

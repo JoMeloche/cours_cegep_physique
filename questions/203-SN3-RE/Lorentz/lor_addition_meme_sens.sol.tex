@@ -1,0 +1,34 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse de B selon A}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} référentiel $S'$ lié à A, $v = \num{\v{vA}}\,c$ ; vitesse de B selon la Terre $u = \num{\v{vB}}\,c$ ; variable recherchée : $u'$
+    \item \textbf{Équations pertinentes :}
+    \[ u' = \frac{u - v}{1 - \dfrac{uv}{c^2}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ u' = \frac{\num{\v{vB}} - \num{\v{vA}}}{1 - \num{\v{vB}} \cdot \num{\v{vA}}}\,c = \Res{(\v{vB}-\v{vA})/(1-\v{vA}*\v{vB})}{}\,c \]
+    \item \textbf{Réponse :} $u' = \mathbf{\Res{(\v{vB}-\v{vA})/(1-\v{vA}*\v{vB})}{}\,c}$, dans le sens du mouvement.
+\end{enumerate}
+\subsubsection*{Question b) Durée selon A}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $u' = \Val{(\v{vB}-\v{vA})/(1-\v{vA}*\v{vB})}\,c$, $D = \qty{\vsi{D}}{m}$ (mesurée par A) ; variable recherchée : $\Delta t'$
+    \item \textbf{Équations pertinentes :}
+    \[ D = u'\,\Delta t' \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \Delta t' = \frac{D}{u'} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta t' = \frac{\num{\vsi{D}}}{\Val{(\v{vB}-\v{vA})/(1-\v{vA}*\v{vB})} \cdot \num{3e8}} = \Res{\vsi{D}/(3e8*(\v{vB}-\v{vA})/(1-\v{vA}*\v{vB}))}{s} = \Res{\vsi{D}/(3e8*(\v{vB}-\v{vA})/(1-\v{vA}*\v{vB}))/60}{min} \]
+    \item \textbf{Réponse :} $\Delta t' = \mathbf{\Res{\vsi{D}/(3e8*(\v{vB}-\v{vA})/(1-\v{vA}*\v{vB}))/60}{min}}$.
+\end{enumerate}
+\subsubsection*{Question c) Prédiction galiléenne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $u = \num{\v{vB}}\,c$, $v = \num{\v{vA}}\,c$ ; variable recherchée : $u'_{\text{gal}}$
+    \item \textbf{Équations pertinentes :}
+    \[ u'_{\text{gal}} = u - v \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ u'_{\text{gal}} = (\num{\v{vB}} - \num{\v{vA}})\,c = \num{\fpeval{\v{vB}-\v{vA}}}\,c \]
+    \item \textbf{Réponse :} $u'_{\text{gal}} = \mathbf{\num{\fpeval{\v{vB}-\v{vA}}}\,c}$ : la relativité galiléenne sous-estime la vitesse relative, qui vaut en réalité \Res{(\v{vB}-\v{vA})/(1-\v{vA}*\v{vB})}{}\,c (facteur $1/(1 - uv/c^2) = \Res{1/(1-\v{vA}*\v{vB})}{}$).
+\end{enumerate}

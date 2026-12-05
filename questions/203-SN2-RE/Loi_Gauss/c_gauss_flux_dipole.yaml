@@ -1,0 +1,16 @@
+title: 'Flux à travers une surface qui entoure un dipôle'
+subtopic: Flux électrique
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Le flux total ne dépend que de la charge nette intérieure, ici $q - q = 0$. Le champ n''est pas nul sur la surface : les flux sortant et entrant se compensent.'
+choices:
+  - 'Il vaut $2q/\varepsilon_0$'
+  - 'Il vaut $q/\varepsilon_0$'
+  - 'Il est nul, même si le champ n''est pas nul sur la surface'
+  - 'Il est nul, car le champ est nul en tout point de la surface'

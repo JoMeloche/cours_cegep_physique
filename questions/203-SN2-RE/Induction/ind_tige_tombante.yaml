@@ -1,0 +1,21 @@
+title: Vitesse limite d'une tige qui tombe le long de rails verticaux
+subtopic: F.é.m. de mouvement
+type: developpement
+points: 20
+time_min: 15
+difficulty: 4
+figures: []
+variables:
+  m: {type: integer, min: 5, max: 50, step: 5, unit: g, si: 0.001, label: Masse de la tige}
+  L: {type: integer, min: 10, max: 50, step: 5, unit: cm, si: 0.01, label: Longueur de la tige}
+  B: {type: decimal, min: 0.5, max: 1.5, step: 0.1, unit: T, label: Champ magnétique}
+  R: {type: decimal, min: 0.5, max: 5.0, step: 0.5, unit: \ohm, label: Résistance}
+constraints:
+  - m*9.81*R/(B**2*L**2) > 0.2
+  - m*9.81*R/(B**2*L**2) < 20
+solution:
+  mode: manual
+  parts:
+    a: {expr: "m*9.81/(B*L)", unit: A, label: Courant à la vitesse limite}
+    b: {expr: "m*9.81*R/(B**2*L**2)", unit: m/s, label: Vitesse limite}
+    c: {expr: "(m*9.81)**2*R/(B**2*L**2)", unit: W, label: Puissance dissipée dans la résistance}

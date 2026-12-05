@@ -1,0 +1,19 @@
+title: Mesurer la tension d'un hauban avec une impulsion
+subtopic: Vitesse d'une onde sur une corde
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  L:  {type: integer, min: 8, max: 30, step: 1, unit: m, label: Longueur du hauban}
+  M:  {type: decimal, min: 1.0, max: 8.0, step: 0.5, unit: kg, label: Masse du hauban}
+  dt: {type: decimal, min: 0.10, max: 1.00, step: 0.02, unit: s, label: Durée de l'aller-retour}
+constraints:
+  - 200 < 4*M*L/dt**2 < 8000
+solution:
+  mode: manual
+  parts:
+    a: {expr: "2*L/dt", unit: m/s, label: Vitesse de l'impulsion}
+    b: {expr: "M/L", unit: kg/m, label: Masse linéique}
+    c: {expr: "(M/L)*(2*L/dt)**2", unit: N, label: Tension}

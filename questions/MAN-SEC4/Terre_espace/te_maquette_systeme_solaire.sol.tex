@@ -1,0 +1,37 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Diamètre de la Terre dans la maquette}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $D_S = \qty{1.39e6}{km}$ représenté par \qty{\v{Ds}}{cm}, $D_T = \qty{12742}{km}$ ; variable recherchée : $D_{T,\text{maquette}}$
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{D_{T,\text{maquette}}}{D_{S,\text{maquette}}} = \frac{D_T}{D_S} \]
+    \item \textbf{Isolation de la variable recherchée :} 
+    \[ D_{T,\text{maquette}} = D_{S,\text{maquette}} \times \frac{D_T}{D_S} \]
+    \item \textbf{Résolution numérique :}
+    \[ D_{T,\text{maquette}} = \num{\v{Ds}} \times \frac{\num{12742}}{\num{1.39e6}} = \Res{12742/1.39e6*\v{Ds}}{cm} = \Res{12742/1.39e6*\v{Ds}*10}{mm} \]
+    \item \textbf{Réponse :} la Terre doit mesurer \textbf{\Res{12742/1.39e6*\v{Ds}*10}{mm}} de diamètre (la taille d'un petit grain ou d'une bille).
+\end{enumerate}
+
+\subsubsection*{Question b) Distance Terre-Soleil dans la maquette}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d = \qty{1.496e8}{km}$, même rapport d'échelle ; variable recherchée : $d_{\text{maquette}}$
+    \item \textbf{Équations pertinentes :}
+    \[ d_{\text{maquette}} = D_{S,\text{maquette}} \times \frac{d}{D_S} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ d_{\text{maquette}} = \num{\v{Ds}} \times \frac{\num{1.496e8}}{\num{1.39e6}} = \Res{1.496e8/1.39e6*\v{Ds}}{cm} = \Res{1.496e8/1.39e6*\v{Ds}/100}{m} \]
+    \item \textbf{Réponse :} la Terre doit être placée à \textbf{\Res{1.496e8/1.39e6*\v{Ds}/100}{m}} du ballon.
+\end{enumerate}
+
+\subsubsection*{Question c) Distance Neptune-Soleil dans la maquette}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $d_N = \qty{4.50e9}{km}$ ; variable recherchée : $d_{N,\text{maquette}}$
+    \item \textbf{Équations pertinentes :}
+    \[ d_{N,\text{maquette}} = D_{S,\text{maquette}} \times \frac{d_N}{D_S} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ d_{N,\text{maquette}} = \num{\v{Ds}} \times \frac{\num{4.50e9}}{\num{1.39e6}} = \Res{4.50e9/1.39e6*\v{Ds}/100}{m} \]
+    \item \textbf{Réponse :} Neptune doit être placée à \textbf{\Res{4.50e9/1.39e6*\v{Ds}/100}{m}} du ballon. Les planètes sont minuscules comparées aux distances qui les séparent : le système solaire est surtout constitué d'espace vide.
+\end{enumerate}

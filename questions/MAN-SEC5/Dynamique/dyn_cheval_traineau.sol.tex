@@ -1,0 +1,57 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Force de frottement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $m = \qty{\v{m}}{kg}$, $\mu_c = \num{\v{mu}}$, $g = \qty{9.81}{m/s^2}$
+        \item Variable recherchée : $f_c$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} surface horizontale : \[ N = m g \qquad f_c = \mu_c N \]
+    \item \textbf{Isolation de la variable recherchée :} \[ f_c = \mu_c\, m g \]
+    \item \textbf{Résolution numérique :}
+    \[ f_c = \num{\v{mu}} \cdot \num{\v{m}} \cdot \num{9.81} = \Res{\v{mu}*\v{m}*9.81}{N} \]
+    \item \textbf{Réponse :} le frottement vaut \textbf{\Res{\v{mu}*\v{m}*9.81}{N}}, vers l'arrière.
+\end{enumerate}
+
+\subsubsection*{Question b) Tension dans les traits}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item vitesse constante, $f_c = \Res{\v{mu}*\v{m}*9.81}{N}$
+        \item Variable recherchée : $T$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} première loi : à vitesse constante, la force résultante est nulle : \[ T - f_c = 0 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ T = f_c \]
+    \item \textbf{Résolution numérique :}
+    \[ T = \Res{\v{mu}*\v{m}*9.81}{N} \]
+    \item \textbf{Réponse :} la tension est de \textbf{\Res{\v{mu}*\v{m}*9.81}{N}} ; elle compense exactement le frottement.
+\end{enumerate}
+
+\subsubsection*{Question c) Force du traîneau sur le cheval}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F_{\text{cheval} \to \text{traîneau}} = T = \Res{\v{mu}*\v{m}*9.81}{N}$ vers l'avant
+        \item Variable recherchée : $F_{\text{traîneau} \to \text{cheval}}$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} troisième loi : \[ F_{\text{traîneau} \to \text{cheval}} = -F_{\text{cheval} \to \text{traîneau}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ |F_{\text{traîneau} \to \text{cheval}}| = \Res{\v{mu}*\v{m}*9.81}{N} \]
+    \item \textbf{Réponse :} le traîneau tire le cheval vers l'arrière avec \textbf{\Res{\v{mu}*\v{m}*9.81}{N}}. Ces deux forces agissent sur des objets différents et ne s'annulent pas : le cheval avance parce que le sol exerce sur ses sabots une force de frottement vers l'avant au moins aussi grande que la force du traîneau sur lui.
+\end{enumerate}
+
+\subsubsection*{Question d) Accélération du traîneau}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $T' = T + \qty{\v{dT}}{N}$, $f_c = \Res{\v{mu}*\v{m}*9.81}{N}$ (inchangé), $m = \qty{\v{m}}{kg}$
+        \item Variable recherchée : $a$ (m/s²)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} deuxième loi : \[ T' - f_c = m a \]
+    \item \textbf{Isolation de la variable recherchée :} comme $T - f_c = 0$ : \[ a = \frac{T' - f_c}{m} = \frac{\Delta T}{m} \]
+    \item \textbf{Résolution numérique :}
+    \[ a = \frac{\num{\v{dT}}}{\num{\v{m}}} = \Res{\v{dT}/\v{m}}{m/s^2} \]
+    \item \textbf{Réponse :} le traîneau accélère à \textbf{\Res{\v{dT}/\v{m}}{m/s^2}}.
+\end{enumerate}

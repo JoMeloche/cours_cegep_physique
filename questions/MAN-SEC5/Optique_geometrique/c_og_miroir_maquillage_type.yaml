@@ -1,0 +1,17 @@
+title: 'Miroir de maquillage grossissant'
+subtopic: Miroirs courbes
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+tags: [miroir concave]
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Pour obtenir une image droite et agrandie, il faut un miroir concave et placer le visage entre le foyer et le miroir. L''image est alors virtuelle, derrière le miroir. Un miroir convexe ou plan ne donne jamais d''image agrandie.'
+choices:
+  - 'Un miroir convexe, le visage tout près du miroir'
+  - 'Un miroir concave, le visage au-delà du centre de courbure'
+  - 'Un miroir concave, le visage entre le foyer et le miroir'
+  - 'Un miroir plan, le visage à n''importe quelle distance'

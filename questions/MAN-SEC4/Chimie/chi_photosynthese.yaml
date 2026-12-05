@@ -1,0 +1,16 @@
+title: Glucose produit par la photosynthèse
+subtopic: Transformations chimiques
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  m: {type: integer, min: 50, max: 500, step: 10, unit: g, label: Masse de dioxyde de carbone absorbée}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "m/44.01", unit: mol, label: Quantité de dioxyde de carbone}
+    b: {expr: "m/44.01/6*180.16", unit: g, label: Masse de glucose produite}
+    c: {expr: "m/44.01*32.00", unit: g, label: Masse de dioxygène libérée}

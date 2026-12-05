@@ -1,0 +1,17 @@
+title: 'Rayon qui arrive perpendiculairement sur un bloc de verre'
+subtopic: Réfraction
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+tags: [réfraction]
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Si $\theta_1 = \ang{0}$, la loi de Snell-Descartes donne $\sin\theta_2 = 0$ : le rayon n''est pas dévié. Il ralentit tout de même dans le verre, mais sa direction ne change pas.'
+choices:
+  - 'Il traverse la surface sans être dévié, mais sa vitesse diminue'
+  - 'Il se rapproche de la normale'
+  - 'Il s''éloigne de la normale'
+  - 'Il subit une réflexion totale'

@@ -1,0 +1,46 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Ouvert ou fermé ?}
+L'écart entre deux résonances successives est $\Delta f = \fpeval{(\v{n}+2)*\v{f1}} - \fpeval{\v{n}*\v{f1}} = \qty{\fpeval{2*\v{f1}}}{Hz}$.
+\begin{itemize}[label= -]
+    \item Si le tuyau était ouvert, toutes les harmoniques existeraient ($f_n = n f_1$) et l'écart serait égal à $f_1 = \qty{\fpeval{2*\v{f1}}}{Hz}$. Mais $\fpeval{\v{n}*\v{f1}} / \fpeval{2*\v{f1}} = \num{\fpeval{\v{n}/2}}$ n'est pas un entier : c'est impossible.
+    \item Si le tuyau est fermé, seuls les harmoniques impairs existent ($f_n = n f_1$, $n = 1, 3, 5, \dots$) et l'écart vaut $2f_1$, donc $f_1 = \qty{\v{f1}}{Hz}$. Alors $\fpeval{\v{n}*\v{f1}}/\v{f1} = \v{n}$ et $\fpeval{(\v{n}+2)*\v{f1}}/\v{f1} = \fpeval{\v{n}+2}$ sont bien des entiers impairs successifs.
+\end{itemize}
+Le tuyau est donc \textbf{fermé à une extrémité}.
+
+\subsubsection*{Question b) Fréquence fondamentale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $f_a = \qty{\fpeval{\v{n}*\v{f1}}}{Hz}$, $f_b = \qty{\fpeval{(\v{n}+2)*\v{f1}}}{Hz}$ ; variable recherchée : $f_1$
+    \item \textbf{Équations pertinentes :} pour un tuyau fermé, deux résonances successives sont séparées de deux fois la fondamentale :
+    \[ f_b - f_a = 2 f_1 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ f_1 = \frac{f_b - f_a}{2} \]
+    \item \textbf{Résolution numérique :}
+    \[ f_1 = \frac{\fpeval{(\v{n}+2)*\v{f1}} - \fpeval{\v{n}*\v{f1}}}{2} = \qty{\v{f1}}{Hz} \]
+    \item \textbf{Réponse :} la fréquence fondamentale est de \textbf{\qty{\v{f1}}{Hz}} ; les résonances mesurées sont les harmoniques $n = \v{n}$ et $n = \fpeval{\v{n}+2}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Longueur du tuyau}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $f_1 = \qty{\v{f1}}{Hz}$, $v = \qty{\v{v}}{m/s}$ ; variable recherchée : $L$
+    \item \textbf{Équations pertinentes :}
+    \[ f_1 = \frac{v}{4L} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ L = \frac{v}{4 f_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ L = \frac{\num{\v{v}}}{4 \cdot \num{\v{f1}}} = \Res{\v{v}/(4*\v{f1})}{m} \]
+    \item \textbf{Réponse :} le tuyau mesure \textbf{\Res{\v{v}/(4*\v{f1})}{m}}.
+\end{enumerate}
+
+\subsubsection*{Question d) Longueur d'onde et nœuds}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $f_a = \qty{\fpeval{\v{n}*\v{f1}}}{Hz}$, $v = \qty{\v{v}}{m/s}$ ; variable recherchée : $\lambda$
+    \item \textbf{Équations pertinentes :}
+    \[ v = \lambda f \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \lambda = \frac{v}{f_a} \]
+    \item \textbf{Résolution numérique :}
+    \[ \lambda = \frac{\num{\v{v}}}{\fpeval{\v{n}*\v{f1}}} = \Res{\v{v}/(\v{n}*\v{f1})}{m} \]
+    \item \textbf{Réponse :} $\lambda = \mathbf{\Res{\v{v}/(\v{n}*\v{f1})}{m}}$. Le tuyau contient alors $\v{n}$ quarts de longueur d'onde ($L = \v{n}\lambda/4$), ce qui donne \textbf{\fpeval{(\v{n}+1)/2} nœuds} de déplacement (dont un à l'extrémité fermée).
+\end{enumerate}

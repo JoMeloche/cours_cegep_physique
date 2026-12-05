@@ -95,3 +95,19 @@ def test_api_exposes_subtopics(client):
     assert items and {i["subtopic"] for i in items} == {"Miroirs courbes"}
     lone = next(t for t in sec5["topics"] if t["name"] == "Loi_Hooke")
     assert lone["subtopics"] == []  # not every topic is split
+
+
+def test_every_subtopic_has_four_of_each_type(root):
+    """Jo's rule for the shipped bank: a subtopic can fill an exam on its own, so it holds at least
+    4 conceptual and 4 development questions."""
+    L = Library(root)
+    thin = []
+    for course in L.courses():
+        for t in L.topics(course):
+            for sub in L.subtopics(course, t):
+                qs = L.questions(course, t, subtopic=sub)
+                nc = sum(q.type == "conceptuel" for q in qs)
+                nd = sum(q.type == "developpement" for q in qs)
+                if nc < 4 or nd < 4:
+                    thin.append(f"{course}/{t}/{sub}: {nc} C, {nd} D")
+    assert not thin, thin

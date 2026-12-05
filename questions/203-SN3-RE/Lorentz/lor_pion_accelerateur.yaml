@@ -1,0 +1,17 @@
+title: Pions dans un tunnel d'accélérateur
+subtopic: Dilatation du temps et contraction des longueurs
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+variables:
+  beta: {type: choice, values: [0.90, 0.92, 0.94, 0.95, 0.96, 0.97, 0.98, 0.99], label: Vitesse en fraction de c}
+  L: {type: integer, min: 20, max: 150, step: 5, unit: m, label: Longueur du tunnel}
+solution:
+  mode: manual
+  parts:
+    a: {expr: "1/sqrt(1 - beta**2)", unit: "", label: Facteur gamma}
+    b: {expr: "26/sqrt(1 - beta**2)", unit: ns, label: Durée de vie moyenne dans le laboratoire}
+    c: {expr: "beta*3e8*26e-9/sqrt(1 - beta**2)", unit: m, label: Distance moyenne parcourue}
+    d: {expr: "L*sqrt(1 - beta**2)", unit: m, label: Longueur du tunnel selon le pion}

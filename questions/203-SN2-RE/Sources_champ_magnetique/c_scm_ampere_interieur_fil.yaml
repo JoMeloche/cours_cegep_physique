@@ -1,0 +1,16 @@
+title: 'Champ à l''intérieur d''un fil plein'
+subtopic: Théorème d'Ampère
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Le courant enlacé vaut $I r^2/R^2$, d''où $B = \mu_0 I r/(2\pi R^2)$ : à l''intérieur, $B$ croît linéairement avec $r$, donc $B(R/2) = B_0/2$.'
+choices:
+  - '$2B_0$'
+  - 'Zéro, car le champ est nul dans un conducteur'
+  - '$B_0/2$'
+  - '$B_0/4$'

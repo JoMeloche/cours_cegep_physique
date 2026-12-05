@@ -1,0 +1,17 @@
+title: 'Rondelle soumise à une force opposée à son mouvement'
+subtopic: Deuxième loi
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+tags: [deuxième loi]
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'L''accélération a toujours le sens de la force nette, pas celui de la vitesse. La rondelle a donc une accélération vers la gauche : elle ralentit, s''arrête un instant, puis prend de la vitesse vers la gauche.'
+choices:
+  - 'Elle continue vers la droite à vitesse constante'
+  - 'Elle ralentit, s''arrête, puis se met à avancer vers la gauche de plus en plus vite'
+  - 'Elle s''arrête immédiatement'
+  - 'Elle accélère vers la droite, dans le sens de son mouvement'

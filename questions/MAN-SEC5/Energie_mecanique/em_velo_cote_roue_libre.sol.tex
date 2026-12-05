@@ -1,0 +1,71 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Énergie cinétique au bas}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $m = \qty{\v{m}}{kg}$, $v_0 = \qty{\v{v0}}{m/s}$
+        \item Variable recherchée : $E_c$ (J)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ E_c = \tfrac{1}{2} m v^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E_c = \tfrac{1}{2} \cdot \num{\v{m}} \cdot (\num{\v{v0}})^2 = \Res{\v{m}*\v{v0}^2/2}{J} \]
+    \item \textbf{Réponse :} au bas de la côte, $E_c = $ \textbf{\Res{\v{m}*\v{v0}^2/2}{J}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Énergie potentielle au point d'arrêt}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $m = \qty{\v{m}}{kg}$, $h = \qty{\v{h}}{m}$
+        \item Variable recherchée : $E_p$ (J)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ E_p = m g h \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E_p = \num{\v{m}} \cdot \num{9.81} \cdot \num{\v{h}} = \Res{\v{m}*9.81*\v{h}}{J} \]
+    \item \textbf{Réponse :} au point d'arrêt, $E_p = $ \textbf{\Res{\v{m}*9.81*\v{h}}{J}} (et $E_c = 0$).
+\end{enumerate}
+
+\subsubsection*{Question c) Énergie dissipée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $E_{m,\text{bas}} = \Res{\v{m}*\v{v0}^2/2}{J}$, $E_{m,\text{haut}} = \Res{\v{m}*9.81*\v{h}}{J}$
+        \item Variable recherchée : $E_{\text{th}}$ (J)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ E_{m,\text{bas}} = E_{m,\text{haut}} + E_{\text{th}} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ E_{\text{th}} = E_{m,\text{bas}} - E_{m,\text{haut}} \]
+    \item \textbf{Résolution numérique :}
+    \[ E_{\text{th}} = \Val{\v{m}*\v{v0}^2/2} - \Val{\v{m}*9.81*\v{h}} = \Res{\v{m}*\v{v0}^2/2 - \v{m}*9.81*\v{h}}{J} \]
+    \item \textbf{Réponse :} \textbf{\Res{\v{m}*\v{v0}^2/2 - \v{m}*9.81*\v{h}}{J}} ont été transformés en énergie thermique.
+\end{enumerate}
+
+\subsubsection*{Question d) Force de frottement moyenne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $E_{\text{th}} = \Res{\v{m}*\v{v0}^2/2 - \v{m}*9.81*\v{h}}{J}$, $d = \qty{\v{L}}{m}$
+        \item Variable recherchée : $f$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ E_{\text{th}} = f\,d \]
+    \item \textbf{Isolation de la variable recherchée :} \[ f = \frac{E_{\text{th}}}{d} \]
+    \item \textbf{Résolution numérique :}
+    \[ f = \frac{\Val{\v{m}*\v{v0}^2/2 - \v{m}*9.81*\v{h}}}{\num{\v{L}}} = \Res{(\v{m}*\v{v0}^2/2 - \v{m}*9.81*\v{h})/\v{L}}{N} \]
+    \item \textbf{Réponse :} la force de frottement moyenne est de \textbf{\Res{(\v{m}*\v{v0}^2/2 - \v{m}*9.81*\v{h})/\v{L}}{N}}.
+\end{enumerate}
+
+\subsubsection*{Question e) Hauteur sans frottement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \qty{\v{v0}}{m/s}$, $E_{\text{th}} = 0$
+        \item Variable recherchée : $h_{\max}$ (m)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} conservation de l'énergie mécanique : \[ \tfrac{1}{2} m v_0^2 = m g h_{\max} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ h_{\max} = \frac{v_0^2}{2g} \]
+    \item \textbf{Résolution numérique :}
+    \[ h_{\max} = \frac{(\num{\v{v0}})^2}{2 \cdot \num{9.81}} = \Res{\v{v0}^2/(2*9.81)}{m} \]
+    \item \textbf{Réponse :} sans frottement, elle serait montée à \textbf{\Res{\v{v0}^2/(2*9.81)}{m}}, plus haut que \qty{\v{h}}{m}.
+\end{enumerate}

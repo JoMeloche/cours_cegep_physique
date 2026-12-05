@@ -1,0 +1,21 @@
+title: Graphique vitesse-temps d'un métro entre deux stations
+subtopic: Graphiques du mouvement
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+tags: [graphiques, MRU, MRUA]
+variables:
+  vm: {type: integer, min: 12, max: 20, step: 1, unit: m/s, label: Vitesse maximale}
+  t1: {type: integer, min: 10, max: 20, step: 2, unit: s, label: Durée de l'accélération}
+  t2: {type: integer, min: 20, max: 60, step: 5, unit: s, label: Durée à vitesse constante}
+  t3: {type: integer, min: 8, max: 16, step: 2, unit: s, label: Durée du freinage}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "vm/t1", unit: m/s^2, label: Accélération au départ}
+    b: {expr: "-vm/t3", unit: m/s^2, label: Accélération au freinage}
+    c: {expr: "vm*(t1/2 + t2 + t3/2)", unit: m, label: Distance entre les stations}
+    d: {expr: "vm*(t1/2 + t2 + t3/2)/(t1 + t2 + t3)", unit: m/s, label: Vitesse moyenne}

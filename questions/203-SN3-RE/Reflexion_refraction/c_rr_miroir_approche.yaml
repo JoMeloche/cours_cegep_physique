@@ -1,0 +1,16 @@
+title: 'Marcher vers un miroir plan'
+subtopic: Réflexion et miroirs plans
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'L''image s''approche du miroir à \qty{1}{m/s} pendant que vous vous en approchez à \qty{1}{m/s} : la distance $2d$ entre vous et l''image diminue de \qty{2}{m} chaque seconde.'
+choices:
+- '\qty{2}{m/s}'
+- '\qty{1}{m/s}'
+- '\qty{0.5}{m/s}'
+- '\qty{0}{m/s}, car l''image reste fixe'

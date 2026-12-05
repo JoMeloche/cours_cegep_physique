@@ -1,0 +1,16 @@
+title: "Effet de l'amplitude sur la vitesse d'une onde"
+subtopic: Vitesse d'une onde sur une corde
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: '$v = \sqrt{F/\mu}$ ne dépend que des propriétés de la corde (tension et masse linéique), pas de l''amplitude.'
+choices:
+  - 'double'
+  - 'est multipliée par $\sqrt{2}$'
+  - 'diminue de moitié'
+  - 'ne change pas'

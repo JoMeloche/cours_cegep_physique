@@ -1,0 +1,16 @@
+title: 'Angle de Brewster et indice de réfraction'
+subtopic: Polarisation par réflexion (Brewster)
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: '$\theta_B = \arctan n$ croît avec $n$ : environ \ang{53} pour l''eau et \ang{68} pour le diamant.'
+choices:
+- 'L''angle de Brewster est plus grand pour le diamant'
+- 'L''angle de Brewster est plus grand pour l''eau'
+- 'Les deux angles valent \ang{45}'
+- 'Le diamant n''a pas d''angle de Brewster, car la lumière y subit une réflexion totale'

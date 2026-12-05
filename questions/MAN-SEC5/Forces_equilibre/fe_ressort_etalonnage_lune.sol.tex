@@ -1,0 +1,42 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Constante de rappel}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m_1 = \qty{\vsi{m1}}{kg}$, $\Delta x_1 = \qty{\vsi{x1}}{m}$, $g = \qty{9.81}{N/kg}$ ; variable recherchée : $k$
+    \item \textbf{Équations pertinentes :} à l'équilibre, la force du ressort compense le poids : \[ k\,\Delta x_1 = m_1 g \]
+    \item \textbf{Isolation de la variable recherchée :} \[ k = \frac{m_1 g}{\Delta x_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ k = \frac{\qty{\vsi{m1}}{kg} \cdot \qty{9.81}{N/kg}}{\qty{\vsi{x1}}{m}} = \Res{\vsi{m1}*9.81/\vsi{x1}}{N/m} \]
+    \item \textbf{Réponse :} $k = $ \textbf{\Res{\vsi{m1}*9.81/\vsi{x1}}{N/m}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Poids de la roche}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $k = \Res{\vsi{m1}*9.81/\vsi{x1}}{N/m}$, $\Delta x_2 = \qty{\vsi{x2}}{m}$ ; variable recherchée : $F_g$
+    \item \textbf{Équations pertinentes :} \[ F_g = k\,\Delta x_2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ F_g = \Val{\vsi{m1}*9.81/\vsi{x1}}\,\unit{N/m} \cdot \qty{\vsi{x2}}{m} = \Res{\vsi{m1}*9.81*\vsi{x2}/\vsi{x1}}{N} \]
+    \item \textbf{Réponse :} sur la Terre, la roche pèse \textbf{\Res{\vsi{m1}*9.81*\vsi{x2}/\vsi{x1}}{N}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Masse de la roche}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F_g = \Res{\vsi{m1}*9.81*\vsi{x2}/\vsi{x1}}{N}$, $g = \qty{9.81}{N/kg}$ ; variable recherchée : $m$
+    \item \textbf{Équations pertinentes :} \[ F_g = m g \]
+    \item \textbf{Isolation de la variable recherchée :} \[ m = \frac{F_g}{g} \]
+    \item \textbf{Résolution numérique :}
+    \[ m = \frac{\Val{\vsi{m1}*9.81*\vsi{x2}/\vsi{x1}}\,\unit{N}}{\qty{9.81}{N/kg}} = \Res{\vsi{m1}*\vsi{x2}/\vsi{x1}}{kg} = \Res{1000*\vsi{m1}*\vsi{x2}/\vsi{x1}}{g} \]
+    \item \textbf{Réponse :} la masse de la roche est de \textbf{\Res{1000*\vsi{m1}*\vsi{x2}/\vsi{x1}}{g}}.
+\end{enumerate}
+
+\subsubsection*{Question d) Allongement sur la Lune}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \Res{\vsi{m1}*\vsi{x2}/\vsi{x1}}{kg}$, $g_L = \qty{1.62}{N/kg}$, $k = \Res{\vsi{m1}*9.81/\vsi{x1}}{N/m}$ ; variable recherchée : $\Delta x_L$
+    \item \textbf{Équations pertinentes :} \[ k\,\Delta x_L = m g_L \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \Delta x_L = \frac{m g_L}{k} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta x_L = \frac{\Val{\vsi{m1}*\vsi{x2}/\vsi{x1}}\,\unit{kg} \cdot \qty{1.62}{N/kg}}{\Val{\vsi{m1}*9.81/\vsi{x1}}\,\unit{N/m}} = \Res{\vsi{x2}*1.62/9.81}{m} = \Res{100*\vsi{x2}*1.62/9.81}{cm} \]
+    \item \textbf{Réponse :} sur la Lune, le ressort s'allonge de \textbf{\Res{100*\vsi{x2}*1.62/9.81}{cm}} seulement : le poids de la roche est plus petit, mais sa masse n'a pas changé.
+\end{enumerate}

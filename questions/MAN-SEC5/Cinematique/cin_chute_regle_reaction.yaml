@@ -1,0 +1,19 @@
+title: Mesurer son temps de réaction avec une règle (chute libre)
+subtopic: Chute libre
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+tags: [chute libre, MRUA]
+variables:
+  d:  {type: integer, min: 8, max: 26, step: 1, unit: cm, si: 0.01, label: Distance de chute de la règle}
+  t2: {type: decimal, min: 0.12, max: 0.24, step: 0.01, unit: s, label: Temps de réaction de la deuxième personne}
+constraints:
+  - 'abs(t2 - sqrt(2*d/g)) > 0.02'
+solution:
+  mode: manual
+  parts:
+    a: {expr: "sqrt(2*d/g)", unit: s, label: Temps de réaction}
+    b: {expr: "sqrt(2*g*d)", unit: m/s, label: Vitesse de la règle quand elle est attrapée}
+    c: {expr: "100*0.5*g*t2**2", unit: cm, label: Distance de chute pour la deuxième personne}

@@ -1,0 +1,36 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Rapport des diamètres}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $D_a = \qty{\v{Da}}{nm} = \qty{\v{Da}e-9}{m}$, $D_n = \qty{\v{Dn}}{fm} = \qty{\v{Dn}e-15}{m}$ ; variable recherchée : $D_a / D_n$
+    \item \textbf{Équations pertinentes :}
+    \[ \text{rapport} = \frac{D_a}{D_n} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \frac{D_a}{D_n} = \frac{\num{\v{Da}e-9}}{\num{\v{Dn}e-15}} = \ValSci{\v{Da}/\v{Dn}*1e6} \]
+    \item \textbf{Réponse :} l'atome est environ \textbf{\ValSci{\v{Da}/\v{Dn}*1e6}} fois plus grand que son noyau.
+\end{enumerate}
+
+\subsubsection*{Question b) Diamètre de l'atome dans le modèle}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} bille $b = \qty{\v{b}}{cm}$, rapport $\ValSci{\v{Da}/\v{Dn}*1e6}$ ; variable recherchée : $D_{\text{maquette}}$
+    \item \textbf{Équations pertinentes :}
+    \[ D_{\text{maquette}} = b \times \frac{D_a}{D_n} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ D_{\text{maquette}} = \num{\v{b}} \times \ValSci{\v{Da}/\v{Dn}*1e6} = \ResSci{\v{b}*\v{Da}/\v{Dn}*1e6}{cm} = \Res{\v{b}*\v{Da}/\v{Dn}*1e6/1e5}{km} \]
+    \item \textbf{Réponse :} l'atome aurait un diamètre de \textbf{\Res{\v{b}*\v{Da}/\v{Dn}*1e6/1e5}{km}} : une bille au centre d'une sphère de plusieurs kilomètres !
+\end{enumerate}
+
+\subsubsection*{Question c) Fraction du volume occupée par le noyau}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $D_n / D_a = \ValSci{\v{Dn}/\v{Da}*1e-6}$ ; variable recherchée : $V_n / V_a$
+    \item \textbf{Équations pertinentes :}
+    \[ V \propto D^3 \;\Rightarrow\; \frac{V_n}{V_a} = \left(\frac{D_n}{D_a}\right)^3 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \frac{V_n}{V_a} = \left(\ValSci{\v{Dn}/\v{Da}*1e-6}\right)^3 = \ValSci{(\v{Dn}/\v{Da}*1e-6)^3} \]
+    \item \textbf{Réponse :} le noyau occupe seulement \textbf{\ValSci{(\v{Dn}/\v{Da}*1e-6)^3}} du volume de l'atome. Rutherford a observé que presque toutes les particules alpha traversaient la feuille d'or sans être déviées : l'atome est \textbf{presque entièrement vide}, avec un noyau minuscule, dense et positif, ce que confirme cette fraction très petite.
+\end{enumerate}

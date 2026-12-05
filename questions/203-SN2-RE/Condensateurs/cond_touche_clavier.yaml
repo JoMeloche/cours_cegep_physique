@@ -1,0 +1,20 @@
+title: Touche de clavier capacitive
+subtopic: Condensateur plan et diélectriques
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  A:  {type: integer, min: 30, max: 100, step: 5, unit: mm^2, si: 1e-6, label: Aire des armatures}
+  d1: {type: decimal, min: 2.0, max: 5.0, step: 0.5, unit: mm, si: 0.001, label: Écartement au repos}
+  d2: {type: decimal, min: 0.3, max: 1.5, step: 0.1, unit: mm, si: 0.001, label: Écartement touche enfoncée}
+  V:  {type: choice, values: [3.3, 5, 9, 12], unit: V, label: Tension appliquée}
+constraints:
+  - d2 < 0.5*d1
+solution:
+  mode: manual
+  parts:
+    a: {expr: "8.85e-12*A/d1", unit: F, label: Capacité au repos}
+    b: {expr: "8.85e-12*A/d2", unit: F, label: Capacité touche enfoncée}
+    c: {expr: "V*8.85e-12*A*(1/d2 - 1/d1)", unit: C, label: Charge supplémentaire fournie par la source}

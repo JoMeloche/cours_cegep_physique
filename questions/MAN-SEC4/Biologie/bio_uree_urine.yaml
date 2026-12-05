@@ -1,0 +1,18 @@
+title: Élimination de l'urée par les reins
+subtopic: Système excréteur
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  Cu: {type: integer, min: 15, max: 30, step: 1, unit: g/L, label: Concentration d'urée dans l'urine}
+  Vu: {type: decimal, min: 1.0, max: 2.0, step: 0.1, unit: L, label: Volume d'urine par jour}
+  Cp: {type: decimal, min: 0.20, max: 0.40, step: 0.02, unit: g/L, label: Concentration d'urée dans le plasma}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "Cu*Vu", unit: g, label: Masse d'urée éliminée par jour}
+    b: {expr: "Cu/Cp", unit: '', label: Facteur de concentration}
+    c: {expr: "Cu*Vu/Cp", unit: L, label: Volume de plasma épuré}

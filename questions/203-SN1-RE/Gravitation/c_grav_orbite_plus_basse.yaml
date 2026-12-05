@@ -1,0 +1,16 @@
+title: 'Vitesse sur une orbite plus basse'
+subtopic: Orbites et satellites
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: '$GMm/r^2 = mv^2/r$ donne $v = \sqrt{GM/r}$ : plus l''orbite est basse, plus la vitesse orbitale est grande.'
+choices:
+  - 'Elle augmente'
+  - 'Elle diminue'
+  - 'Elle reste la même'
+  - 'Cela dépend de la masse du satellite'

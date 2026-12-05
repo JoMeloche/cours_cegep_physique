@@ -1,0 +1,16 @@
+title: "Écho d'un klaxon sur une paroi rocheuse"
+subtopic: Écho (réflexion sur un obstacle)
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'La paroi reçoit $f\,v/(v-u)$ (source qui approche) puis la réémet vers la conductrice, qui est un observateur qui approche : $f_e = f\,\frac{v+u}{v-u}$.'
+choices:
+  - '$f\,\dfrac{v}{v-u}$'
+  - '$f\,\dfrac{v+u}{v-u}$'
+  - '$f\,\dfrac{v+u}{v}$'
+  - '$f$, car la paroi est immobile'

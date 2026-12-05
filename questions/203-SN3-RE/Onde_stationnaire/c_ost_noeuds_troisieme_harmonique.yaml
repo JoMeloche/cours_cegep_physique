@@ -1,0 +1,16 @@
+title: "Nombre de nœuds au troisième harmonique d'une corde"
+subtopic: Cordes
+type: conceptuel
+points: 4
+time_min: 3
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Au $n$-ième harmonique, la corde contient $n$ fuseaux, donc $n + 1$ nœuds en comptant les extrémités : 4 nœuds (et 3 ventres) pour $n = 3$.'
+choices:
+  - '$2$'
+  - '$3$'
+  - '$4$'
+  - '$6$'

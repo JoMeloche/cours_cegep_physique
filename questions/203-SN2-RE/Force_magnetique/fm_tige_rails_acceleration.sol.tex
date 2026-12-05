@@ -1,0 +1,38 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\def\FMra{((\v{I}*\vsi{L}*\v{B} - \v{mu}*\vsi{m}*9.81)/\vsi{m})}
+\subsubsection*{Question a) Force magnétique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I = \qty{\v{I}}{A}$, $L = \qty{\vsi{L}}{m}$, $B = \qty{\v{B}}{T}$, $\theta = \ang{90}$ ; variable recherchée : $F_B$
+    \item \textbf{Équations pertinentes :}
+    \[ F_B = ILB\sin\theta \]
+    \item \textbf{Isolation de la variable recherchée :} avec $\sin\theta = 1$, $F_B = ILB$.
+    \item \textbf{Résolution numérique :}
+    \[ F_B = \num{\v{I}} \cdot \num{\vsi{L}} \cdot \num{\v{B}} = \Res{\v{I}*\vsi{L}*\v{B}}{N} \]
+    \item \textbf{Réponse :} $F_B = \mathbf{\Res{\v{I}*\vsi{L}*\v{B}}{N}}$, horizontale et parallèle aux rails.
+\end{enumerate}
+
+\subsubsection*{Question b) Accélération}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F_B$, $m = \qty{\vsi{m}}{kg}$, $\mu_c = \v{mu}$ ; variable recherchée : $a$
+    \item \textbf{Équations pertinentes :} deuxième loi de Newton selon les rails, avec $n = mg$ :
+    \[ F_B - \mu_c mg = ma \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ a = \frac{F_B - \mu_c mg}{m} \]
+    \item \textbf{Résolution numérique :}
+    \[ a = \frac{\Val{\v{I}*\vsi{L}*\v{B}} - \num{\v{mu}} \cdot \num{\vsi{m}} \cdot \num{9.81}}{\num{\vsi{m}}} = \Res{\FMra}{m/s^2} \]
+    \item \textbf{Réponse :} $a = \mathbf{\Res{\FMra}{m/s^2}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Vitesse finale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $a$, $v_0 = 0$, $\Delta x = \qty{\v{d}}{m}$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :}
+    \[ v^2 = v_0^2 + 2a\Delta x \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v = \sqrt{2a\Delta x} \]
+    \item \textbf{Résolution numérique :}
+    \[ v = \sqrt{2 \cdot \Val{\FMra} \cdot \num{\v{d}}} = \Res{sqrt(2*\FMra*\v{d})}{m/s} \]
+    \item \textbf{Réponse :} $v = \mathbf{\Res{sqrt(2*\FMra*\v{d})}{m/s}}$.
+\end{enumerate}

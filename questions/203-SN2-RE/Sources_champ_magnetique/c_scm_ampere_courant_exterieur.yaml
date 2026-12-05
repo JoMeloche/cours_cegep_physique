@@ -1,0 +1,16 @@
+title: 'Parcours d''Ampère qui n''enlace aucun courant'
+subtopic: Théorème d'Ampère
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Seul le courant enlacé contribue à la circulation : ici, $\oint\vec{B}\cdot d\vec{s} = 0$. Le fil produit pourtant un champ non nul sur le parcours ; les contributions positives et négatives se compensent.'
+choices:
+  - 'La circulation $\oint\vec{B}\cdot d\vec{s}$ est nulle et le champ est nul en tout point du parcours'
+  - 'La circulation $\oint\vec{B}\cdot d\vec{s}$ est nulle, mais le champ n''est pas nul sur le parcours'
+  - 'La circulation $\oint\vec{B}\cdot d\vec{s}$ vaut $\mu_0 I$'
+  - 'La circulation $\oint\vec{B}\cdot d\vec{s}$ dépend de la distance entre le fil et le parcours'

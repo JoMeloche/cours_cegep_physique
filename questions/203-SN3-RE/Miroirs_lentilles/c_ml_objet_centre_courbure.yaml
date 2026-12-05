@@ -1,0 +1,16 @@
+title: 'Objet au centre de courbure d''un miroir concave'
+subtopic: Miroirs courbes
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Avec $d_o = R = 2f$, $1/d_i = 1/f - 1/(2f)$ donne $d_i = 2f = R$ et $m = -d_i/d_o = -1$.'
+choices:
+- 'Virtuelle, droite et deux fois plus grande'
+- 'Située au foyer et très petite'
+- 'Rejetée à l''infini'
+- 'Réelle, inversée, de même taille et située au centre de courbure'

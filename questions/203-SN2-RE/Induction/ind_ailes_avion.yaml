@@ -1,0 +1,18 @@
+title: F.é.m. entre les ailes d'un avion
+subtopic: F.é.m. de mouvement
+type: developpement
+points: 20
+time_min: 10
+difficulty: 2
+figures: []
+variables:
+  v: {type: integer, min: 150, max: 260, step: 5, unit: m/s, label: Vitesse de l'avion}
+  L: {type: integer, min: 20, max: 65, step: 1, unit: m, label: Envergure}
+  B: {type: integer, min: 20, max: 60, step: 1, unit: \micro\tesla, si: 1e-6, label: Composante verticale du champ terrestre}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "v*B*L", unit: V, label: F.é.m. entre les bouts des ailes}
+    b: {expr: "1.602e-19*v*B", unit: N, label: Force magnétique sur un électron libre}
+    c: {expr: "v*B", unit: V/m, label: Champ électrique dans l'aile}
