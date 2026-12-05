@@ -303,6 +303,7 @@ class Session:
     slides_pdf: str = ""          # the same slides as a PDF (converted, or uploaded by hand): what students get
     extra: dict[str, Any] = field(default_factory=dict)  # other keys (quiz, …), kept as they are
     category: str = ""            # color code (CATEGORIES); "" = found from the séance's text (auto_category)
+    simulations: list[str] = field(default_factory=list)  # simulations of the course shown at this séance (slugs)
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "Session":
@@ -334,7 +335,8 @@ class Session:
         return cls(kind, _text_list(d.get("topics")), str(d.get("activity") or "").strip(),
                    _text_list(d.get("due")), exam, str(d.get("note") or "").strip(), lab, lab_number,
                    str(d.get("remettre") or "").strip(), str(d.get("remettre_text") or "").rstrip(), due,
-                   _file_name(d.get("slides")), _file_name(d.get("slides_pdf")), extra, check_category(d.get("category")))
+                   _file_name(d.get("slides")), _file_name(d.get("slides_pdf")), extra, check_category(d.get("category")),
+                   simulations=_sim_slugs(d.get("simulations")))
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {"kind": self.kind}
@@ -364,6 +366,8 @@ class Session:
             out["slides_pdf"] = self.slides_pdf
         if self.category:
             out["category"] = self.category
+        if self.simulations:
+            out["simulations"] = self.simulations
         out.update(self.extra)
         return out
 
@@ -388,7 +392,21 @@ class Session:
 
 
 _SESSION_KEYS = {"kind", "topics", "activity", "due", "exam", "note", "lab", "lab_number", "remettre", "remettre_text",
-                 "remettre_date", "slides", "slides_pdf", "category"}
+                 "remettre_date", "slides", "slides_pdf", "category", "simulations"}
+
+
+def _sim_slugs(v: Any) -> list[str]:
+    """The simulations of a séance: slugs of simulations/<course>/<slug>/ (checked)."""
+    from .simulations import SimError, check_slug
+    out = []
+    for x in v if isinstance(v, list) else ([v] if v else []):
+        try:
+            slug = check_slug(str(x).strip())
+        except SimError as exc:
+            raise PlanError(str(exc)) from exc
+        if slug not in out:
+            out.append(slug)
+    return out
 
 
 def _file_name(v: Any) -> str:
@@ -631,6 +649,7 @@ class Row:
             "topics": s.topics if s else [], "activity": s.activity if s else "", "due": s.due if s else [],
             "exam": s.exam if s else None, "note": s.note if s else "",
             "slides": s.slides if s else "", "slides_pdf": s.slides_pdf if s else "",
+            "simulations": s.simulations if s else [],
         }
 
 
@@ -1047,6 +1066,7 @@ def _cell_lines(lines: list[str]) -> str:
 
 
 SlideLink = Callable[[Session], "tuple[str, str] | None"]
+SimLinks = Callable[[Session], "list[tuple[str, str]]"]   # (url, label) of each simulation of a séance
 
 
 def _tex_url(url: str) -> str:

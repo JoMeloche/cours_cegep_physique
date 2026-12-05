@@ -1,4 +1,4 @@
-"""Simulations: the models, the HTML page, the manim script, storage, the AI helpers and the API."""
+"""Simulations: storage, page and scene checks, vendor inlining, the AI repair loop, the API and student links."""
 import os
 
 import pytest
@@ -9,86 +9,105 @@ from examgen import simulations as SM
 from examgen.sim_templates import TEMPLATES
 
 COURSE = "203-SN3-RE"
+PAGE = """<!DOCTYPE html><html><head>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jsxgraph@1.10.1/distrib/jsxgraph.css">
+<script src="https://cdn.jsdelivr.net/npm/jsxgraph/distrib/jsxgraphcore.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+</head><body><div id="box"></div><script>JXG.JSXGraph.initBoard('box', {})</script></body></html>"""
+SCENE = "from manim import *\nimport numpy as np\n\nclass SimScene(Scene):\n    def construct(self):\n        self.wait(1)\n"
+HAS_MANIM = SM.find_manim() is not None
 
 
-def make(template="mhs_ressort", **meta):
-    return SM.Simulation.from_dict(COURSE, "essai", {"title": "Essai", "template": template, **meta})
+def test_store_round_trip_and_trash(tmp_path):
+    st = SM.SimStore(tmp_path)
+    sim = SM.Simulation(COURSE, "plan_incline", "Plan incliné", mode="interactive", prompt="Bloc sur un plan",
+                        parameters=SM.clean_params([{"name": "theta", "label": "Angle θ (°)", "min": 5, "max": 60,
+                                                     "step": 1, "default": 30}]))
+    st.save(sim, html=PAGE, scene=SCENE)
+    d = tmp_path / "simulations" / COURSE / "plan_incline"
+    assert {p.name for p in d.iterdir()} == {"sim.yaml", "sim.html", "scene.py"}
+    back = st.get(COURSE, "plan_incline")
+    assert back.to_dict() == sim.to_dict() and back.created_at.endswith("Z")
+    assert back.parameters[0] == {"name": "theta", "label": "Angle θ (°)", "min": 5, "max": 60, "step": 1, "default": 30}
+    assert st.new_slug(COURSE, "Plan incliné") == "plan_incline_2"
+    st.trash(COURSE, "plan_incline")
+    assert not d.exists() and any((tmp_path / "simulations" / ".corbeille" / COURSE).iterdir())
+    with pytest.raises(SM.SimError):
+        st.dir(COURSE, "../x")
+
+
+def test_params_are_cleaned():
+    p = SM.clean_params([{"name": "m", "min": "5", "max": "1", "default": 9}, {"name": "m"}, {"name": "bad name"},
+                         {"name": "k", "min": 0, "max": 10, "step": "0,5"}])
+    assert p == [{"name": "m", "label": "m", "min": 1, "max": 5, "step": 0.04, "default": 5},
+                 {"name": "k", "label": "k", "min": 0, "max": 10, "step": 0.5, "default": 0}]
+
+
+def test_page_cdn_links_become_bundled_files_and_are_inlined():
+    html, errors = SM.validate_html(PAGE)
+    assert errors == [] and "/vendor/jsxgraph/jsxgraphcore.js" in html and "cdn.jsdelivr" not in html
+    out = SM.serve_page(html, report_errors=True)
+    assert 'src="/vendor' not in out and "JXG" in out and "coursegen-sim-error" in out
+    assert "data:font/woff2;base64," in out                      # KaTeX fonts travel inside the page
+    _, errors = SM.validate_html(PAGE.replace('<div id="box"></div>', '<script src="https://evil.example/x.js"></script>'))
+    assert any("externe" in e for e in errors)
+    assert SM.validate_html("<p>bonjour</p>")[1]                 # not a whole document
+    assert any("fetch" in e for e in SM.validate_html("<html><body><script>fetch('https://a.b')</script></body></html>")[1])
+
+
+def test_scene_checks():
+    assert SM.validate_scene(SCENE) == []
+    bad = SCENE + "import os\nfrom subprocess import run\nopen('x')\n().__class__\nShowCreation\n"
+    errors = " ".join(SM.validate_scene(bad))
+    for word in ("os", "subprocess", "open", "__class__", "ShowCreation"):
+        assert word in errors
+    assert "SimScene" in " ".join(SM.validate_scene("from manim import *\nclass Autre(Scene): pass\n"))
+    assert "syntaxe" in SM.validate_scene("class (:")[0]
 
 
 @pytest.mark.parametrize("t", TEMPLATES, ids=lambda t: t["key"])
-def test_every_model_gives_a_page_and_a_valid_script(t):
-    sim = make(t["key"])
-    page = SM.render_html(sim, accent="#0f766e", school="Cégep X", course_title="Ondes")
-    assert page.startswith("<!DOCTYPE html>") and "window.SIM" in page and "#0f766e" in page
-    assert "http://" not in page and "https://" not in page           # works offline, on Moodle
-    code = SM.manim_script(sim)
-    compile(code, "simulation.py", "exec")
-    assert "class Simulation(Scene)" in code and "MathTex" not in code   # no LaTeX needed
-    for p in t["params"]:
-        assert f"{p['name']} = " in code
+def test_starter_models_give_a_valid_page_and_scene(t):
+    html, errors = SM.validate_html(SM.template_html(t["key"], "Essai"))
+    assert errors == []
+    assert SM.validate_scene(SM.template_scene(t["key"], "Essai")) == []
+    assert SM.template_params(t["key"])
 
 
-def test_values_are_checked_and_kept_in_range():
-    sim = make(values={"m": 999, "k": "12,5"})
-    assert sim.values["m"] == 5 and sim.values["k"] == 12.5 and sim.values["A"] == 10   # max, comma, default
+def test_ai_loop_fixes_its_own_errors():
+    replies = iter([
+        "```html\n<html><body><script src='https://x.y/z.js'></script></body></html>\n```\n```yaml\nparameters:\n"
+        "  - {name: m, label: Masse, min: 1, max: 5, default: 2}\n```",
+        "```html\n<html><body><canvas></canvas></body></html>\n```",
+    ])
+    asked = []
+    out = SM.generate(lambda p: (asked.append(p), next(replies))[1], "interactive", "prompt")
+    assert out.errors == [] and out.attempts == 2 and "externe" in out.fixed[0]
+    assert "Corrige exactement cette erreur" in asked[1] and "x.y/z.js" in asked[1]
+    assert out.parameters[0]["name"] == "m"                      # kept from the first answer
+    # always wrong: two retries, then the errors are kept for the teacher
+    out = SM.generate(lambda p: "```python\nimport os\nclass SimScene(Scene): pass\n```", "manim", "p")
+    assert out.attempts == 3 and out.errors
+    # a pasted answer without a local AI: the errors are reported, not fixed
+    out = SM.generate(None, "manim", "p", first_reply="```python\nclass SimScene(Scene):\n    pass\n```")
+    assert out.errors == [] and out.code.startswith("from manim import *")
+
+
+def test_prompt_rules():
+    p = SM.build_prompt("manim", "Pendule", course_title="Mécanique")
+    assert "SimScene" in p and "ShowCreation" in p and "8 et 18 secondes" in p and "numpy" in p
+    p = SM.build_prompt("interactive", "", question="Question de la banque « Ressort »")
+    assert "/vendor/jsxgraph/jsxgraphcore.js" in p and "Ressort" in p and "parameters:" in p
     with pytest.raises(SM.SimError):
-        make(values={"A": "abc"})
-    st = make("onde_stationnaire", values={"milieu": "rm -rf", "composantes": 1})
-    assert st.values["milieu"] == "corde" and st.values["composantes"] is True      # unknown choice -> default
-    assert make(locked=["m", "nope"]).locked == ["m"]
+        SM.build_prompt("interactive", " ")
+
+
+@pytest.mark.skipif(not HAS_MANIM, reason="manim n'est pas installé")
+def test_render_draft(tmp_path):
+    out = SM.render(SCENE, tmp_path / "preview.mp4")
+    assert out.stat().st_size > 1000
     with pytest.raises(SM.SimError):
-        make("nope")
-    with pytest.raises(SM.SimError):
-        SM.Simulation.from_dict(COURSE, "x", {"title": "Vide", "template": "custom"})
-    with pytest.raises(SM.SimError):
-        SM.Simulation.from_dict(COURSE, "bad name", {"title": "x"})
-
-
-def test_page_escapes_text_and_script_end():
-    sim = make(title="</script><b>", instructions="<img src=x onerror=alert(1)>")
-    page = SM.render_html(sim)
-    assert "<img src=x" not in page and "&lt;img" in page
-    assert page.count("</script>") == 2          # only ours: the title inside the JSON is escaped
-
-
-def test_store_round_trip(tmp_path):
-    st = SM.SimStore(tmp_path)
-    sim = make(values={"m": 2}, locked=["k"], show_info=False, instructions="Doublez m.\nQue devient T ?", tags=["mhs"])
-    st.save(sim)
-    back = st.get(COURSE, "essai")
-    assert back.meta_dict() == sim.meta_dict()
-    custom = SM.Simulation.from_dict(COURSE, "rc", {"title": "RC", "template": "custom",
-                                                    "html": "<!DOCTYPE html>\n<html><body>RC</body></html>\n"})
-    st.save(custom)
-    assert st.get(COURSE, "rc").html.startswith("<!DOCTYPE html>")
-    assert {s.id for s in st.all(COURSE)[0]} == {f"{COURSE}/essai", f"{COURSE}/rc"}
-    with pytest.raises(SM.SimError):
-        SM.manim_script(st.get(COURSE, "rc"))      # no scene
-    assert st.delete(COURSE, "rc") and not st.delete(COURSE, "rc")
-
-
-def test_ai_prompt_and_reply():
-    p = SM.ai_prompt("html", "Un circuit RC", course_title="Électricité", accent="#123456")
-    assert "circuit RC" in p and "Électricité" in p and "#123456" in p and "hors ligne" in p
-    assert "MathTex" in SM.ai_prompt("manim", "Un pendule")           # told not to use it
-    assert "version actuelle" in SM.ai_prompt("html", "plus grand", current="<html></html>")
-    with pytest.raises(SM.SimError):
-        SM.ai_prompt("html", "  ")
-    reply = "Voici :\n```html\n<!DOCTYPE html><html><body><canvas></canvas></body></html>\n```\nBonne chance"
-    assert SM.extract_code(reply, "html").startswith("<!DOCTYPE html>")
-    assert SM.extract_code("<canvas id=a></canvas><script>1</script>", "html").startswith("<!DOCTYPE html>")
-    code = SM.extract_code("```python\nclass Simulation(Scene):\n    pass\n```", "manim")
-    assert code.startswith("from manim import *")
-    with pytest.raises(SM.SimError):
-        SM.extract_code("```python\nprint(1)\n```", "manim")
-    with pytest.raises(SM.SimError):
-        SM.extract_code("rien du tout", "html")
-
-
-def test_video_without_manim(tmp_path, monkeypatch):
-    monkeypatch.setattr(SM, "find_manim", lambda cfg=None: None)
-    with pytest.raises(SM.SimError, match="pas installé"):
-        SM.render_video(make(), tmp_path)
+        SM.render(SCENE.replace("self.wait(1)", "self.play(Nope())"), tmp_path / "x.mp4")
 
 
 @pytest.fixture()
@@ -100,29 +119,71 @@ def client(tmp_path, monkeypatch):
     return TestClient(app)
 
 
-def test_api(client):
+def test_api(client, monkeypatch):
+    monkeypatch.setenv("EXAMGEN_PUBLIC_URL", "https://cours.example.org")
     info = client.get("/api/simulations/info").json()
-    assert {t["key"] for t in info["templates"]} >= {"mhs_ressort", "doppler", "onde_stationnaire"}
-    new = {"course": COURSE, "name": "ressort", "meta": {"title": "Le ressort", "template": "mhs_ressort", "values": {"m": 2}}}
-    assert client.put("/api/simulations", json=new).status_code == 200
-    assert client.put("/api/simulations", json=new).status_code == 409                    # no silent overwrite
-    moved = client.put("/api/simulations", json={**new, "name": "ressort2", "original_id": f"{COURSE}/ressort"})
-    assert moved.status_code == 200 and client.get(f"/api/simulations/{COURSE}/ressort").status_code == 404
-    got = client.get(f"/api/simulations/{COURSE}/ressort2").json()
-    assert got["meta"]["values"]["m"] == 2 and got["template_title"] == "Masse-ressort (MHS)"
-    assert [s["id"] for s in client.get(f"/api/simulations?course={COURSE}").json()["items"]] == [f"{COURSE}/ressort2"]
-    page = client.post("/api/simulations/page", json=new).json()
-    assert "Le ressort" in page["html"]
-    shown = client.get(page["url"])
-    assert shown.status_code == 200 and "Le ressort" in shown.text
-    assert "sandbox allow-scripts" in shown.headers["content-security-policy"]       # not the app's policy
-    assert client.get("/api/simulations/preview/nope/page.html").status_code == 404
-    dl = client.post("/api/simulations/download.html", json=new)
-    assert dl.status_code == 200 and "ressort.html" in dl.headers["content-disposition"]
-    py = client.post("/api/simulations/script", json=new)
-    assert py.status_code == 200 and "m = 2" in py.text
-    assert client.post("/api/simulations/ai/prompt", json={"kind": "html", "request": "RC", "course": COURSE}).status_code == 200
-    assert client.post("/api/simulations/ai/parse", json={"kind": "manim", "reply": "x"}).status_code == 422
-    assert client.post("/api/simulations/ai/local", json={"kind": "html", "request": "RC"}).status_code == 409
-    assert client.put("/api/simulations", json={**new, "name": "../x"}).status_code == 422
-    assert client.delete(f"/api/simulations/{COURSE}/ressort2").status_code == 200
+    assert {t["key"] for t in info["templates"]} >= {"mhs_ressort", "doppler"} and info["vendor"]
+    # a starter model
+    r = client.post(f"/api/simulations/{COURSE}/generate", json={"template": "pendule", "mode": "interactive"})
+    assert r.status_code == 200, r.text
+    sim = r.json()
+    assert sim["slug"] == "pendule_simple" and sim["html"] and "class SimScene" in sim["scene"]
+    assert [s["slug"] for s in client.get(f"/api/simulations/{COURSE}").json()["items"]] == ["pendule_simple"]
+    page = client.get(f"/api/simulations/{COURSE}/pendule_simple/page")
+    assert page.status_code == 200 and "sandbox allow-scripts" in page.headers["content-security-policy"]
+    assert "coursegen-sim-error" in page.text
+    dl = client.get(f"/api/simulations/{COURSE}/pendule_simple/download/html")
+    assert "pendule_simple.html" in dl.headers["content-disposition"] and "coursegen-sim-error" not in dl.text
+    assert client.get(f"/api/simulations/{COURSE}/pendule_simple/download/scene").text.startswith('"""')
+    # edit and test
+    r = client.post(f"/api/simulations/{COURSE}/pendule_simple/render",
+                    json={"title": "Pendule", "html": "<p>cassé</p>", "scene": "import os\n"})
+    assert r.json()["status"] == "a_corriger" and r.json()["meta"]["title"] == "Pendule"
+    # without a local AI: generating asks for a pasted answer
+    assert client.post(f"/api/simulations/{COURSE}/generate", json={"mode": "interactive", "prompt": "x"}).status_code == 409
+    r = client.post(f"/api/simulations/{COURSE}/generate", json={"mode": "interactive", "prompt": "Ressort",
+                    "reply": "```html\n<html><body><canvas></canvas></body></html>\n```"})
+    assert r.status_code == 200 and r.json()["status"] == "ok" and r.json()["slug"] == "ressort"
+    assert client.post("/api/simulations/prompt", json={"mode": "manim", "prompt": "Ressort", "course": COURSE}).status_code == 200
+    # a question of the bank as the source
+    qs = client.get(f"/api/questions?course={COURSE}").json()
+    qid = (qs["items"] if isinstance(qs, dict) else qs)[0]["id"]
+    r = client.post(f"/api/simulations/{COURSE}/generate", json={"mode": "interactive", "source_question": qid,
+                    "reply": "```html\n<html><body></body></html>\n```"})
+    assert r.status_code == 200 and r.json()["meta"]["source_question"] == qid
+    # student link (signed, per simulation)
+    link = client.get(f"/api/simulations/{COURSE}/ressort").json()["public"]["page"]
+    assert link and "/api/public/sim/0/" in link
+    path = "/api/" + link.split("/api/", 1)[1]
+    assert client.get(path).status_code == 200
+    assert client.get(path.replace("/ressort", "/pendule_simple")).status_code == 404
+    assert client.delete(f"/api/simulations/{COURSE}/ressort").status_code == 200
+    assert client.get(f"/api/simulations/{COURSE}/ressort").status_code == 404
+
+
+def test_echeancier_ics_and_moodle(client, monkeypatch):
+    """A simulation attached to a séance: kept in the plan, linked in the student .ics, embedded in the .mbz."""
+    import io
+    import tarfile
+    monkeypatch.setenv("EXAMGEN_PUBLIC_URL", "https://cours.example.org")
+    assert client.post(f"/api/simulations/{COURSE}/generate", json={"template": "doppler"}).status_code == 200
+    plan = client.get(f"/api/plans/{COURSE}/A26-g2").json()
+    s = next(s for s in plan["sessions"] if s.get("kind") == "theorie")
+    s["simulations"] = ["effet_doppler_et_mur_du_son"]
+    from examgen import planner as PL
+    assert PL.Session.from_dict(s).to_dict()["simulations"] == ["effet_doppler_et_mur_du_son"]
+    with pytest.raises(PL.PlanError):
+        PL.Session.from_dict({**s, "simulations": ["../x"]})
+    r = client.post("/api/plans/moodle-course", json={"plan": plan, "options": {}})
+    assert r.status_code == 200, r.text
+    assert r.json()["report"]["simulations"] == 1
+    data = client.get(f"/api/moodle-course/{r.json()['id']}.mbz").content
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as t:
+        names = {m.name: m for m in t.getmembers()}
+        files = [t.extractfile(m).read() for n, m in names.items() if m.isfile() and n.startswith("files/")]
+        resources = [t.extractfile(m).read() for n, m in names.items() if n.endswith("resource.xml")]
+    assert any(b"JXG" in f or b"window.SIM" in f for f in files)                 # the page, self-contained
+    assert any(b"Simulation" in x and b"<display>1</display>" in x for x in resources)   # embedded in the week
+    assert client.put(f"/api/plans/{COURSE}/A26-g2", json=plan).status_code == 200
+    ics = client.get(f"/api/plans/{COURSE}/A26-g2/calendar.ics").text.replace("\r\n ", "")
+    assert "Simulation « Effet Doppler et mur du son »" in ics and "cours.example.org/api/public/sim/" in ics

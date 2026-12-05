@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
-  AlertTriangle, ArrowDown, ArrowUp, CalendarDays, Copy, CopyPlus, Download, ExternalLink, FileArchive, FileDown, FileUp, FlaskConical,
+  AlertTriangle, ArrowDown, Clapperboard, ArrowUp, CalendarDays, Copy, CopyPlus, Download, ExternalLink, FileArchive, FileDown, FileUp, FlaskConical,
   FolderOpen, GraduationCap, ListChecks, Loader2, Plus, Presentation, Save, Share2, Sparkles, Trash2, UserRound, X } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
@@ -19,7 +19,7 @@ import { DuplicateDialog, ImportCourseDialog, SharedCoursesDialog } from '@/comp
 import { useAuth } from '@/lib/auth'
 import {
   api, courseExportUrl, courseTarget, slidesUrl, type CalendarSummary, type Course, type CoursePlan, type DayOff, type ExamId, type LabSummary, type Meeting,
-  type MeetingKind, type PlanCategory, type PlanCategoryInfo, type PlanGroup, type PlanLabUse, type PlanSession, type PlanSummary, type Schedule, type ScheduleRow, type SemesterCalendar, type Weekday,
+  type MeetingKind, type PlanCategory, type PlanCategoryInfo, type PlanGroup, type PlanLabUse, type PlanSession, type PlanSummary, type Schedule, type ScheduleRow, type SemesterCalendar, type SimSummary, type Weekday,
 } from '@/lib/api'
 import { cn, examLabel } from '@/lib/utils'
 
@@ -396,6 +396,7 @@ function SessionsEditor({ plan, group, edit, when, exams, labs, labUses, categor
                   : <span className="text-muted-foreground">Pas de quiz</span>}
               </div>
               {s.kind !== 'final' && <SlidesField course={plan.course} s={s} i={i} set={set} converter={converter} />}
+              <SimsField course={plan.course} s={s} i={i} set={set} />
             </div>
           </Card>
         )
@@ -456,6 +457,45 @@ function SlidesField({ course, s, i, set, converter }: {
           {busy === 'upload' ? 'téléversement…' : s.slides && !s.slides_pdf ? 'téléverser le PDF' : 'remplacer'}</button>
         <button className="text-xs text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => set(i, { slides: undefined, slides_pdf: undefined })}>retirer</button>
       </>}
+    </div>
+  )
+}
+
+/** The course's simulations, loaded once per course for every session row. */
+const simCache = new Map<string, Promise<SimSummary[]>>()
+function useCourseSims(course: string) {
+  const [items, setItems] = useState<SimSummary[] | null>(null)
+  useEffect(() => {
+    let live = true
+    if (!simCache.has(course)) simCache.set(course, api.simulations(course).then((r) => r.items).catch(() => { simCache.delete(course); return [] }))
+    simCache.get(course)!.then((x) => { if (live) setItems(x) })
+    return () => { live = false }
+  }, [course])
+  return items
+}
+
+/** Simulations shown in this class: linked in the students' calendar and embedded in the Moodle week. */
+function SimsField({ course, s, i, set }: { course: string; s: PlanSession; i: number; set: (i: number, s: Partial<PlanSession>) => void }) {
+  const sims = useCourseSims(course)
+  const chosen = s.simulations ?? []
+  if (!chosen.length && !sims?.length) return null
+  const title = (slug: string) => sims?.find((x) => x.slug === slug)?.title ?? `${slug} (introuvable)`
+  const left = (sims ?? []).filter((x) => !chosen.includes(x.slug))
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <Clapperboard className="h-4 w-4 text-muted-foreground" />
+      {chosen.length > 0 && <span>Simulations :</span>}
+      {chosen.map((slug) => (
+        <span key={slug} className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5">
+          <Link className="font-medium text-primary hover:underline" to={`/simulations?course=${encodeURIComponent(course)}&sim=${encodeURIComponent(slug)}`}>{title(slug)}</Link>
+          <button className="text-muted-foreground hover:text-foreground cursor-pointer" title="Retirer" onClick={() => set(i, { simulations: chosen.filter((x) => x !== slug) })}><X className="h-3 w-3" /></button>
+        </span>
+      ))}
+      {left.length > 0 && <select className="h-7 rounded-md border bg-background px-1 text-xs text-muted-foreground" value=""
+        onChange={(e) => e.target.value && set(i, { simulations: [...chosen, e.target.value] })}>
+        <option value="">{chosen.length ? 'Ajouter…' : 'Joindre une simulation…'}</option>
+        {left.map((x) => <option key={x.slug} value={x.slug}>{x.title}{x.mode === 'manim' ? ' (vidéo)' : ''}</option>)}
+      </select>}
     </div>
   )
 }

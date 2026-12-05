@@ -1,307 +1,416 @@
-"""Simulations: interactive HTML pages and manim videos, built from a physics model or written by an AI.
+"""Simulations: physics simulations made by the local AI (or from a starter model), in two modes.
 
-Files in the library:
-    simulations/<course>/<name>.yaml   title, model (a key of sim_templates or « custom »), parameter values,
-                                       locked parameters, instructions for students, and for a custom simulation
-                                       its HTML page and/or its manim scene.
+    interactive   a self-contained HTML5 page (canvas or JSXGraph, KaTeX, sliders) that runs in the browser
+    manim         a Manim Community scene (class SimScene) rendered to MP4: 480p draft, 1080p final
 
-A simulation gives two things:
-  * a self-contained HTML page (canvas, sliders, play/pause; no internet needed) to put on Moodle, open in class
-    or send to students;
-  * a manim video (MP4), rendered here when manim is installed, otherwise the Python script to render elsewhere.
+Files in the library, one folder per simulation:
+
+    simulations/<course>/<slug>/sim.yaml      title, mode, prompt, source_question, parameters, created_at
+    simulations/<course>/<slug>/sim.html      the interactive page (refers to /vendor/jsxgraph… and /vendor/katex…)
+    simulations/<course>/<slug>/scene.py      the manim scene, checked (imports, forbidden calls) before it runs
+    simulations/<course>/<slug>/preview.mp4   the 480p draft
+    simulations/<course>/<slug>/final.mp4     the 1080p export
+
+The page refers to the JSXGraph and KaTeX files bundled with the app (app/frontend/public/vendor); whenever it
+leaves the app (preview, student link, download, Moodle) those files are inlined, so it works offline.
 """
 from __future__ import annotations
 
+import ast
+import base64
+import datetime as dt
 import html as H
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import threading
+import unicodedata
 from dataclasses import dataclass, field
+from html.parser import HTMLParser
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import yaml
 
-from .model import NAME_RE
 from .sim_templates import BY_KEY, MANIM_HELPERS, TEMPLATES
 
-CUSTOM = "custom"
-SCENE = "Simulation"
-RUNTIME = (Path(__file__).parent / "templates" / "sim_runtime.js").read_text(encoding="utf-8")
-COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
-QUALITIES = {"l": "480p", "m": "720p", "h": "1080p"}
+SIM_DIR = "simulations"
+TRASH = ".corbeille"
+MODES = ("interactive", "manim")
+SCENE = "SimScene"
+QUALITIES = {"draft": ("l", "preview.mp4", "480p"), "hd": ("h", "final.mp4", "1080p")}
+VALIDATE_TIMEOUT = 45          # the draft render that checks a scene
+HD_TIMEOUT = 15 * 60
+MAX_RETRIES = 2                # the AI gets two chances to fix its own code
 MAX_CODE = 400_000
+RUNTIME = (Path(__file__).parent / "templates" / "sim_runtime.js").read_text(encoding="utf-8")
+SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 class SimError(ValueError):
     pass
 
 
-def check_name(v: Any, what: str) -> str:
-    v = str(v or "").strip()
-    if not v or not NAME_RE.match(v):
-        raise SimError(f"{what} invalide : {v!r} (lettres, chiffres, - et _ seulement, sans accents ni espaces)")
-    return v
+# ---------------------------------------------------------------------------------------------- model
+
+def slugify(text: str, fallback: str = "simulation") -> str:
+    s = unicodedata.normalize("NFKD", str(text or "")).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"[^a-z0-9]+", "_", s).strip("_")[:50]
+    return s or fallback
 
 
-def template_list() -> list[dict[str, Any]]:
-    return [{k: t[k] for k in ("key", "title", "topic", "description", "params")} for t in TEMPLATES]
+def check_slug(slug: Any) -> str:
+    s = str(slug or "").strip()
+    if not SLUG_RE.match(s):
+        raise SimError(f"Nom de simulation invalide : {s!r}")
+    return s
 
 
-def clean_values(template: str, values: dict[str, Any] | None) -> dict[str, Any]:
-    """The model's parameters, each one checked and kept in its range (defaults for the missing ones)."""
-    t = BY_KEY.get(template)
-    if not t:
-        return {}
-    values = values or {}
-    out: dict[str, Any] = {}
-    for q in t["params"]:
-        v = values.get(q["name"], q["default"])
-        if q["type"] == "range":
-            try:
-                v = float(str(v).replace(",", "."))
-            except ValueError as exc:
-                raise SimError(f"Valeur invalide pour « {q['label']} » : {v!r}") from exc
-            if v != v:   # NaN
-                v = q["default"]
-            v = min(max(v, q["min"]), q["max"])
-            out[q["name"]] = int(v) if float(v).is_integer() else round(v, 6)
-        elif q["type"] == "choice":
-            ok = [o["value"] for o in q["options"]]
-            out[q["name"]] = v if v in ok else q["default"]
-        else:
-            out[q["name"]] = bool(v)
+def _num(v: Any, what: str) -> float:
+    try:
+        return float(str(v).replace(",", "."))
+    except (TypeError, ValueError) as exc:
+        raise SimError(f"{what} : nombre invalide ({v!r})") from exc
+
+
+def _tidy(x: float) -> int | float:
+    return int(x) if float(x).is_integer() else round(x, 6)
+
+
+def clean_params(raw: Any) -> list[dict[str, Any]]:
+    """The sliders of sim.yaml: name, label, min, max, step, default (checked, kept in order)."""
+    out, seen = [], set()
+    for p in raw or []:
+        if not isinstance(p, dict):
+            continue
+        name = str(p.get("name") or "").strip()
+        if not re.match(r"^[A-Za-z_][A-Za-z0-9_]{0,40}$", name) or name in seen:
+            continue
+        seen.add(name)
+        d: dict[str, Any] = {"name": name, "label": str(p.get("label") or name).strip()}
+        if p.get("type") in ("choice", "bool"):
+            d["type"] = p["type"]
+            if p["type"] == "choice":
+                d["options"] = [{"value": str(o.get("value")), "label": str(o.get("label") or o.get("value"))}
+                                for o in p.get("options") or [] if isinstance(o, dict)]
+            d["default"] = p.get("default")
+            out.append(d)
+            continue
+        lo, hi = _num(p.get("min", 0), name), _num(p.get("max", 1), name)
+        if hi < lo:
+            lo, hi = hi, lo
+        step = abs(_num(p.get("step") or (hi - lo) / 100 or 1, name)) or 1
+        default = min(max(_num(p.get("default", lo), name), lo), hi)
+        d.update({"min": _tidy(lo), "max": _tidy(hi), "step": _tidy(step), "default": _tidy(default)})
+        if p.get("unit"):
+            d["unit"] = str(p["unit"])
+        out.append(d)
     return out
 
 
 @dataclass
 class Simulation:
     course: str
-    name: str
+    slug: str
     title: str
-    template: str = "mhs_ressort"
-    values: dict[str, Any] = field(default_factory=dict)
-    locked: list[str] = field(default_factory=list)     # parameters students cannot change
-    show_info: bool = True                              # show the computed values (T, f, v…) beside the scene
-    instructions: str = ""                              # text above the page: what students should do
-    html: str = ""                                      # custom: the whole page
-    manim: str = ""                                     # custom: the whole Python file (class Simulation(Scene))
-    tags: list[str] = field(default_factory=list)
+    mode: str = "interactive"
+    prompt: str = ""
+    source_question: str = ""
+    parameters: list[dict[str, Any]] = field(default_factory=list)
+    created_at: str = ""
+    template: str = ""              # the starter model it came from, if any
+    status: str = "ok"              # ok | a_corriger (the AI could not fix its code: edit it by hand)
+    errors: list[str] = field(default_factory=list)
     extra: dict[str, Any] = field(default_factory=dict)
 
     @property
     def id(self) -> str:
-        return f"{self.course}/{self.name}"
-
-    @property
-    def model(self) -> dict[str, Any] | None:
-        return BY_KEY.get(self.template)
+        return f"{self.course}/{self.slug}"
 
     @classmethod
-    def from_dict(cls, course: str, name: str, meta: dict[str, Any]) -> "Simulation":
-        meta = dict(meta or {})
-        template = str(meta.pop("template", "") or "mhs_ressort")
-        if template != CUSTOM and template not in BY_KEY:
-            raise SimError(f"Modèle de simulation inconnu : {template!r}")
-        html, code = str(meta.pop("html", "") or ""), str(meta.pop("manim", "") or "")
-        if len(html) > MAX_CODE or len(code) > MAX_CODE:
-            raise SimError("Code trop long (400 000 caractères au plus)")
-        if template == CUSTOM and not html.strip() and not code.strip():
-            raise SimError("Une simulation sur mesure doit avoir une page HTML ou une scène manim")
-        model = BY_KEY.get(template)
-        names = {q["name"] for q in model["params"]} if model else set()
-        sim = cls(course=check_name(course, "Cours"), name=check_name(name, "Nom"),
-                  title=str(meta.pop("title", "") or "").strip(), template=template,
-                  values=clean_values(template, meta.pop("values", None) or {}),
-                  locked=[str(x) for x in meta.pop("locked", None) or [] if str(x) in names],
-                  show_info=meta.pop("show_info", True) is not False,
-                  instructions=str(meta.pop("instructions", "") or "").strip(),
-                  html=html if template == CUSTOM else "", manim=code if template == CUSTOM else "",
-                  tags=[str(t) for t in meta.pop("tags", None) or []])
-        sim.extra = meta
-        if not sim.title:
-            raise SimError("Donnez un titre à la simulation")
+    def from_dict(cls, course: str, slug: str, d: dict[str, Any]) -> "Simulation":
+        from .planner import check_code
+        d = dict(d or {})
+        mode = str(d.pop("mode", "interactive") or "interactive")
+        if mode not in MODES:
+            raise SimError(f"Mode inconnu : {mode!r} (interactive ou manim)")
+        d.pop("course", None)
+        sim = cls(course=check_code(course, "Cours"), slug=check_slug(slug), title=str(d.pop("title", "") or slug).strip(),
+                  mode=mode, prompt=str(d.pop("prompt", "") or "").strip(),
+                  source_question=str(d.pop("source_question", "") or "").strip(),
+                  parameters=clean_params(d.pop("parameters", None)), created_at=str(d.pop("created_at", "") or ""),
+                  template=str(d.pop("template", "") or ""), status=str(d.pop("status", "ok") or "ok"),
+                  errors=[str(e) for e in d.pop("errors", None) or []])
+        sim.extra = d
         return sim
 
-    def meta_dict(self) -> dict[str, Any]:
-        out: dict[str, Any] = {"title": self.title, "template": self.template}
-        if self.values:
-            out["values"] = self.values
-        if self.locked:
-            out["locked"] = self.locked
-        if not self.show_info:
-            out["show_info"] = False
-        if self.instructions:
-            out["instructions"] = self.instructions
-        if self.tags:
-            out["tags"] = self.tags
-        if self.template == CUSTOM:
-            if self.html.strip():
-                out["html"] = self.html
-            if self.manim.strip():
-                out["manim"] = self.manim
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"title": self.title, "course": self.course, "mode": self.mode, "prompt": self.prompt,
+                               "source_question": self.source_question, "parameters": self.parameters,
+                               "created_at": self.created_at}
+        if self.template:
+            out["template"] = self.template
+        if self.status != "ok":
+            out["status"] = self.status
+            out["errors"] = self.errors
         out.update(self.extra)
         return out
-
-    def summary(self) -> dict[str, Any]:
-        m = self.model
-        return {"id": self.id, "course": self.course, "name": self.name, "title": self.title, "template": self.template,
-                "template_title": m["title"] if m else "Sur mesure", "topic": m["topic"] if m else "",
-                "has_html": bool(m) or bool(self.html.strip()), "has_manim": bool(m) or bool(self.manim.strip()),
-                "tags": self.tags}
-
-    def full(self) -> dict[str, Any]:
-        return {**self.summary(), "meta": self.meta_dict()}
 
 
 class _Dumper(yaml.SafeDumper):
     pass
 
 
-def _str(dumper, data: str):
-    return dumper.represent_scalar("tag:yaml.org,2002:str", data, style="|" if "\n" in data else None)
-
-
-_Dumper.add_representer(str, _str)
+_Dumper.add_representer(str, lambda d, s: d.represent_scalar("tag:yaml.org,2002:str", s, style="|" if "\n" in s else None))
 
 
 class SimStore:
     def __init__(self, root: Path):
-        self.root = Path(root) / "simulations"
+        self.root = Path(root) / SIM_DIR
 
-    def path(self, course: str, name: str) -> Path:
-        return self.root / check_name(course, "Cours") / f"{check_name(name, 'Nom')}.yaml"
+    def dir(self, course: str, slug: str) -> Path:
+        from .planner import check_code
+        return self.root / check_code(course, "Cours") / check_slug(slug)
 
-    def get(self, course: str, name: str) -> Simulation:
-        p = self.path(course, name)
-        if not p.exists():
-            raise FileNotFoundError(f"{course}/{name}")
-        return Simulation.from_dict(course, name, yaml.safe_load(p.read_text(encoding="utf-8")) or {})
+    def exists(self, course: str, slug: str) -> bool:
+        try:
+            return (self.dir(course, slug) / "sim.yaml").is_file()
+        except (SimError, ValueError):
+            return False
 
-    def get_id(self, sim_id: str) -> Simulation:
-        course, _, name = sim_id.partition("/")
-        return self.get(course, name)
+    def get(self, course: str, slug: str) -> Simulation:
+        p = self.dir(course, slug) / "sim.yaml"
+        if not p.is_file():
+            raise FileNotFoundError(f"{course}/{slug}")
+        return Simulation.from_dict(course, slug, yaml.safe_load(p.read_text(encoding="utf-8")) or {})
 
-    def all(self, course: str | None = None) -> tuple[list[Simulation], dict[str, str]]:
+    def all(self, course: str) -> tuple[list[Simulation], dict[str, str]]:
+        from .planner import check_code
+        d = self.root / check_code(course, "Cours")
         out, errors = [], {}
-        if not self.root.is_dir():
-            return out, errors
-        for d in sorted(self.root.iterdir()):
-            if not d.is_dir() or (course and d.name != course):
-                continue
-            for p in sorted(d.glob("*.yaml")):
-                try:
-                    out.append(self.get(d.name, p.stem))
-                except (SimError, ValueError, yaml.YAMLError) as exc:
-                    errors[f"{d.name}/{p.stem}"] = str(exc)
+        if d.is_dir():
+            for sub in sorted(d.iterdir()):
+                if sub.is_dir() and (sub / "sim.yaml").is_file():
+                    try:
+                        out.append(self.get(course, sub.name))
+                    except (SimError, ValueError, yaml.YAMLError) as exc:
+                        errors[f"{course}/{sub.name}"] = str(exc)
         return out, errors
 
-    def save(self, sim: Simulation) -> Path:
-        p = self.path(sim.course, sim.name)
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(yaml.dump(sim.meta_dict(), Dumper=_Dumper, allow_unicode=True, sort_keys=False), encoding="utf-8")
-        return p
+    def new_slug(self, course: str, title: str) -> str:
+        base = slugify(title)
+        slug, n = base, 2
+        while self.dir(course, slug).exists():
+            slug, n = f"{base}_{n}", n + 1
+        return slug
 
-    def delete(self, course: str, name: str) -> bool:
-        p = self.path(course, name)
-        if not p.exists():
-            return False
-        p.unlink()
-        return True
+    def save(self, sim: Simulation, *, html: str | None = None, scene: str | None = None) -> Path:
+        d = self.dir(sim.course, sim.slug)
+        d.mkdir(parents=True, exist_ok=True)
+        if not sim.created_at:
+            sim.created_at = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+        for text, name in ((html, "sim.html"), (scene, "scene.py")):
+            if text is not None:
+                if len(text) > MAX_CODE:
+                    raise SimError("Code trop long (400 000 caractères au plus)")
+                (d / name).write_text(text, encoding="utf-8")
+        (d / "sim.yaml").write_text(yaml.dump(sim.to_dict(), Dumper=_Dumper, allow_unicode=True, sort_keys=False),
+                                    encoding="utf-8")
+        return d
+
+    def read(self, course: str, slug: str, name: str) -> str:
+        p = self.dir(course, slug) / name
+        return p.read_text(encoding="utf-8") if p.is_file() else ""
+
+    def video(self, course: str, slug: str, quality: str) -> Path:
+        return self.dir(course, slug) / QUALITIES[quality][1]
+
+    def best_video(self, course: str, slug: str) -> Path | None:
+        for q in ("hd", "draft"):
+            p = self.video(course, slug, q)
+            if p.is_file():
+                return p
+        return None
+
+    def trash(self, course: str, slug: str) -> Path:
+        """Move the folder to simulations/.corbeille/<course>/ (nothing is lost by a wrong click)."""
+        src = self.dir(course, slug)
+        if not src.is_dir():
+            raise FileNotFoundError(f"{course}/{slug}")
+        dest = self.root / TRASH / course / f"{slug}-{dt.datetime.now():%Y%m%d-%H%M%S}"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(src), dest)
+        return dest
 
 
-# ---------------------------------------------------------------------------------------------- HTML page
+# ---------------------------------------------------------------------------------------------- vendor files
 
-PAGE_CSS = """
-*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;color:#1e293b;background:#f8fafc}
-.wrap{max-width:1180px;margin:0 auto;padding:20px}
-header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-h1{font-size:22px;margin:0}.sub{color:#64748b;font-size:13px}
-.consignes{background:#fff;border:1px solid #e2e8f0;border-left:4px solid var(--accent);border-radius:10px;padding:12px 16px;margin-bottom:14px;white-space:pre-wrap}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px}
-@media (max-width:820px){.grid{grid-template-columns:1fr}}
-.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px}
-canvas{display:block;width:100%;border-radius:8px}
-.bar{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
-button,select{font:inherit;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-#time{margin-left:auto;color:#64748b;font-variant-numeric:tabular-nums}
-.ctl{display:block;margin-bottom:14px}.ctl-head{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
-.ctl output{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
-.ctl input[type=range]{width:100%;accent-color:var(--accent)}.ctl select{width:100%}
-.ctl-bool{display:flex;gap:8px;align-items:center;font-size:13px}.ctl-bool .ctl-head{margin:0}
-.ctl-locked{opacity:.6}
-h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#64748b;margin:4px 0 10px}
-dl{margin:0;display:grid;gap:6px}dl div{display:flex;justify-content:space-between;gap:10px;font-size:13px}
-dt{color:#64748b}dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
-footer{margin-top:14px;color:#94a3b8;font-size:12px}
-"""
+def vendor_dirs() -> list[Path]:
+    here = Path(__file__).parent
+    out = []
+    if os.environ.get("EXAMGEN_STATIC"):
+        out.append(Path(os.environ["EXAMGEN_STATIC"]) / "vendor")
+    out += [here / "static" / "vendor", here.parents[1] / "frontend" / "public" / "vendor"]
+    return out
 
 
-def render_html(sim: Simulation, *, accent: str = "", school: str = "", course_title: str = "") -> str:
-    """The page students open. A custom simulation is its own page; a model gets the CourseGen page."""
-    if sim.template == CUSTOM:
-        if not sim.html.strip():
-            raise SimError("Cette simulation n'a pas de page HTML (seulement une scène manim)")
-        return sim.html
-    m = sim.model
-    assert m is not None
-    accent = accent if COLOR_RE.match(accent or "") else "#4f46e5"
-    cfg = {"title": sim.title, "params": m["params"], "values": clean_values(sim.template, sim.values),
-           "locked": sim.locked, "accent": accent, "ratio": 0.62}
-    data = json.dumps(cfg, ensure_ascii=False).replace("</", "<\\/")
-    model_js = m["js"].replace("</", "<\\/")
-    sub = " · ".join(x for x in (course_title, m["topic"]) if x)
-    info = ('<div class="card" style="margin-top:16px"><h2>Valeurs calculées</h2><dl id="info"></dl></div>'
-            if sim.show_info else '<dl id="info" hidden></dl>')
-    consignes = f'<div class="consignes">{H.escape(sim.instructions)}</div>' if sim.instructions else ""
-    footer = " · ".join(x for x in (school, "Simulation produite avec CourseGen") if x)
-    return f"""<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{H.escape(sim.title)}</title><style>:root{{--accent:{accent}}}{PAGE_CSS}</style></head>
-<body><div class="wrap">
-<header><h1>{H.escape(sim.title)}</h1><span class="sub">{H.escape(sub)}</span></header>
-{consignes}
-<div class="grid">
-  <div class="card"><canvas id="scene" aria-label="{H.escape(m['description'])}"></canvas>
-    <div class="bar"><button id="play" class="primary">❚❚ Pause</button><button id="reset">↺ Recommencer</button>
-      <select id="speed" aria-label="Vitesse"><option value="0.25">× 0,25</option><option value="0.5">× 0,5</option><option value="1" selected>× 1</option><option value="2">× 2</option></select>
-      <span id="time"></span></div></div>
-  <div><div class="card"><h2>Paramètres</h2><div id="controls"></div></div>{info}</div>
-</div>
-<footer>{H.escape(footer)}</footer>
-</div>
-<script>window.SIM = {data}; window.SIM.model = {model_js};</script>
-<script>{RUNTIME}</script>
-</body></html>
-"""
+def vendor_file(rel: str) -> Path | None:
+    rel = rel.split("?")[0].lstrip("/")
+    if rel.startswith("vendor/"):
+        rel = rel[len("vendor/"):]
+    if not rel or ".." in rel.split("/"):
+        return None
+    for d in vendor_dirs():
+        p = d / rel
+        if p.is_file():
+            return p
+    return None
+
+
+# Known CDN addresses of JSXGraph and KaTeX -> the files bundled with the app.
+_CDN = [
+    (re.compile(r"""(?:https?:)?//[^"'\s>]*jsxgraph[^"'\s>]*/jsxgraphcore(?:\.min)?\.js"""), "/vendor/jsxgraph/jsxgraphcore.js"),
+    (re.compile(r"""(?:https?:)?//[^"'\s>]*jsxgraph[^"'\s>]*/jsxgraph(?:\.min)?\.css"""), "/vendor/jsxgraph/jsxgraph.css"),
+    (re.compile(r"""(?:https?:)?//[^"'\s>]*katex[^"'\s>]*/auto-render(?:\.min)?\.js"""), "/vendor/katex/contrib/auto-render.min.js"),
+    (re.compile(r"""(?:https?:)?//[^"'\s>]*katex[^"'\s>]*/katex(?:\.min)?\.js"""), "/vendor/katex/katex.min.js"),
+    (re.compile(r"""(?:https?:)?//[^"'\s>]*katex[^"'\s>]*/katex(?:\.min)?\.css"""), "/vendor/katex/katex.min.css"),
+    (re.compile(r"""(?<=["'])(?:\./|/static/)?vendor/"""), "/vendor/"),
+]
+
+
+def rewrite_cdn(html: str) -> str:
+    for rx, local in _CDN:
+        html = rx.sub(local, html)
+    return html
+
+
+class _Refs(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.refs: list[tuple[str, str, str]] = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        for key in ("src", "href", "data"):
+            v = (a.get(key) or "").strip()
+            if v and tag in ("script", "link", "img", "iframe", "audio", "video", "source", "object", "embed"):
+                self.refs.append((tag, key, v))
+
+
+def validate_html(html: str) -> tuple[str, list[str]]:
+    """The page with CDN links pointed at the bundled files, and what is still wrong with it."""
+    html = rewrite_cdn(html or "")
+    errors: list[str] = []
+    low = html.lower()
+    if "<html" not in low or "<body" not in low:
+        errors.append("La page doit être un document HTML complet (<html>, <head>, <body>).")
+    p = _Refs()
+    try:
+        p.feed(html)
+    except Exception as exc:   # noqa: BLE001 - html.parser is lenient; anything here is a broken page
+        errors.append(f"HTML illisible : {exc}")
+    for tag, key, v in p.refs:
+        if re.match(r"(?i)^(https?:)?//", v):
+            errors.append(f"Ressource externe interdite : <{tag} {key}=\"{v}\"> (la page doit fonctionner hors ligne).")
+        elif v.startswith("/vendor/") and vendor_file(v) is None:
+            errors.append(f"Fichier inconnu : {v} (seuls JSXGraph et KaTeX sont fournis).")
+    if re.search(r"""(?i)@import\s+(url\()?["']?(https?:)?//""", html) or re.search(r"(?i)\bfetch\s*\(\s*['\"]https?:", html):
+        errors.append("La page ne doit rien charger d'internet (fetch, @import).")
+    return html, errors
+
+
+def _font_data(css: str, base: Path) -> str:
+    def repl(m: re.Match) -> str:
+        name = m.group(1)
+        f = base / name
+        if not name.endswith(".woff2") or not f.is_file():
+            return "url(data:,)"          # only the woff2 fonts are bundled; every current browser reads them
+        return "url(data:font/woff2;base64," + base64.b64encode(f.read_bytes()).decode() + ")"
+    return re.sub(r"url\(\s*['\"]?([^'\")]+)['\"]?\s*\)", repl, css)
+
+
+def inline_vendor(html: str) -> str:
+    """Put the bundled JSXGraph / KaTeX files inside the page: one file that works anywhere, offline."""
+    def script(m: re.Match) -> str:
+        f = vendor_file(m.group(2))
+        if f is None:
+            return m.group(0)
+        code = f.read_text(encoding="utf-8").replace("</script", "<\\/script")
+        return f"<script>{code}</script>"
+
+    def link(m: re.Match) -> str:
+        f = vendor_file(m.group(1))
+        if f is None:
+            return m.group(0)
+        return f"<style>{_font_data(f.read_text(encoding='utf-8'), f.parent)}</style>"
+
+    html = re.sub(r"""<script\b([^>]*?)\bsrc\s*=\s*["'](/vendor/[^"']+)["'][^>]*>\s*</script>""", script, html, flags=re.I)
+    html = re.sub(r"""<link\b[^>]*?\bhref\s*=\s*["'](/vendor/[^"']+\.css)["'][^>]*>""", link, html, flags=re.I)
+    return html
+
+
+ERROR_REPORTER = """<script>(function(){function send(m){try{parent.postMessage({type:'coursegen-sim-error',message:String(m)},'*')}catch(e){}}
+window.addEventListener('error',function(e){send((e.message||'Erreur')+(e.lineno?' (ligne '+e.lineno+')':''))});
+window.addEventListener('unhandledrejection',function(e){send(e.reason&&e.reason.message||e.reason)});})();</script>"""
+
+# The page runs in an opaque origin (sandbox) and can load nothing: it cannot reach the app or the network.
+PAGE_CSP = ("default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; "
+            "img-src data: blob:; font-src data:; media-src data: blob:; sandbox allow-scripts")
+
+
+def serve_page(html: str, *, report_errors: bool = False) -> str:
+    out = inline_vendor(rewrite_cdn(html))
+    if report_errors:   # first thing in the page, so it catches the errors of every other script
+        m = re.search(r"<head[^>]*>", out, re.I)
+        out = out[:m.end()] + ERROR_REPORTER + out[m.end():] if m else ERROR_REPORTER + out
+    return out
 
 
 # ---------------------------------------------------------------------------------------------- manim
 
-def manim_script(sim: Simulation) -> str:
-    """The Python file for manim: `manim -pql simulation.py Simulation`."""
-    if sim.template == CUSTOM:
-        if not sim.manim.strip():
-            raise SimError("Cette simulation n'a pas de scène manim (seulement une page HTML)")
-        return sim.manim
-    m = sim.model
-    assert m is not None
-    values = clean_values(sim.template, sim.values)
-    consts = "\n".join(f"{k} = {v!r}" for k, v in values.items())
-    return (f'"""{sim.title} : {m["title"]}.\n\nProduit par CourseGen. Pour la vidéo :\n'
-            f'    manim -pqm {sim.name}.py {SCENE}\n"""\n'
-            "from manim import *\nimport numpy as np\n\n"
-            f"# Paramètres\n{consts}\n{MANIM_HELPERS}\n\nclass {SCENE}(Scene):{m['manim']}")
+ALLOWED_IMPORTS = {"manim", "numpy", "scipy", "math"}
+FORBIDDEN_NAMES = {"os", "sys", "subprocess", "shutil", "socket", "pathlib", "open", "eval", "exec", "compile",
+                   "__import__", "globals", "locals", "vars", "getattr", "setattr", "delattr", "input", "breakpoint",
+                   "importlib", "builtins", "__builtins__"}
+DEPRECATED = {"ShowCreation": "Create", "TextMobject": "Text", "TexMobject": "MathTex"}
+
+
+def validate_scene(code: str) -> list[str]:
+    """Check a manim file before it runs: allowed imports only, no system access, a SimScene class."""
+    try:
+        tree = ast.parse(code or "")
+    except SyntaxError as exc:
+        return [f"Erreur de syntaxe Python, ligne {exc.lineno} : {exc.msg}"]
+    errors: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for a in node.names:
+                if a.name.split(".")[0] not in ALLOWED_IMPORTS:
+                    errors.append(f"Import interdit : {a.name} (permis : manim, numpy, scipy, math)")
+        elif isinstance(node, ast.ImportFrom):
+            if (node.module or "").split(".")[0] not in ALLOWED_IMPORTS or node.level:
+                errors.append(f"Import interdit : from {node.module} (permis : manim, numpy, scipy, math)")
+        elif isinstance(node, ast.Name) and node.id in FORBIDDEN_NAMES:
+            errors.append(f"Interdit : {node.id} (ligne {node.lineno})")
+        elif isinstance(node, ast.Name) and node.id in DEPRECATED:
+            errors.append(f"API dépréciée : {node.id} (utilisez {DEPRECATED[node.id]}), ligne {node.lineno}")
+        elif isinstance(node, ast.Attribute) and node.attr.startswith("__"):
+            errors.append(f"Attribut interdit : {node.attr} (ligne {node.lineno})")
+    if not any(isinstance(n, ast.ClassDef) and n.name == SCENE for n in tree.body):
+        errors.append(f"Le fichier doit définir class {SCENE}(Scene).")
+    return list(dict.fromkeys(errors))
 
 
 def find_manim(cfg: dict[str, Any] | None = None) -> list[str] | None:
     """The command that runs manim: the configured path, `manim` on the PATH, or `python -m manim`."""
-    custom = str((cfg or {}).get("manim_path") or "").strip()
+    custom = str((cfg or {}).get("manim_path") or os.environ.get("EXAMGEN_MANIM") or "").strip()
     if custom:
-        return [custom] if Path(custom).exists() or shutil.which(custom) else None
+        return [custom] if Path(custom).is_file() or shutil.which(custom) else None
     exe = shutil.which("manim")
     if exe:
         return [exe]
@@ -314,90 +423,304 @@ def find_manim(cfg: dict[str, Any] | None = None) -> list[str] | None:
     return None
 
 
-def render_video(sim: Simulation, workdir: Path, *, cfg: dict[str, Any] | None = None, quality: str = "l",
-                 timeout: int = 600) -> Path:
+RENDER_SLOTS = threading.BoundedSemaphore(2)   # at most two renders at once: the web app stays responsive
+
+
+def traceback_tail(text: str, lines: int = 25) -> str:
+    keep = [ln for ln in text.strip().splitlines() if ln.strip() and not ln.startswith("Manim Community")]
+    return "\n".join(keep[-lines:])
+
+
+def render(code: str, out: Path, *, quality: str = "draft", cfg: dict[str, Any] | None = None,
+           timeout: int | None = None) -> Path:
+    """Render scene.py to `out` (MP4). The code is checked first; it runs in an empty temporary folder."""
+    errors = validate_scene(code)
+    if errors:
+        raise SimError("\n".join(errors))
     cmd = find_manim(cfg)
     if not cmd:
-        raise SimError("manim n'est pas installé sur cet ordinateur : téléchargez le script .py, ou installez manim "
-                       "(pip install manim) et indiquez son chemin dans Paramètres.")
-    if quality not in QUALITIES:
-        quality = "l"
-    workdir.mkdir(parents=True, exist_ok=True)
-    script = workdir / "simulation.py"
-    script.write_text(manim_script(sim), encoding="utf-8")
-    try:
-        r = subprocess.run([*cmd, f"-q{quality}", "--disable_caching", "--media_dir", str(workdir / "media"),
-                            "-o", "simulation", str(script), SCENE],
-                           cwd=workdir, capture_output=True, text=True, timeout=timeout)
-    except subprocess.TimeoutExpired as exc:
-        raise SimError(f"manim a pris plus de {timeout // 60} minutes : essayez une qualité plus basse") from exc
-    found = sorted((workdir / "media").rglob("simulation.mp4"))
-    if r.returncode != 0 or not found:
-        tail = "\n".join((r.stderr or r.stdout or "").strip().splitlines()[-15:])
-        raise SimError(f"manim n'a pas pu produire la vidéo.\n{tail}")
-    return found[0]
+        raise SimError("manim n'est pas installé : le mode Vidéo n'est pas disponible ici "
+                       "(le mode Interactif fonctionne sans lui).")
+    flag = QUALITIES[quality][0]
+    timeout = timeout or (VALIDATE_TIMEOUT if quality == "draft" else HD_TIMEOUT)
+    with RENDER_SLOTS, tempfile.TemporaryDirectory(prefix="coursegen-manim-") as tmp:
+        t = Path(tmp)
+        (t / "scene.py").write_text(code, encoding="utf-8")
+        env = {k: v for k, v in os.environ.items()
+               if k in ("PATH", "LANG", "LC_ALL", "SYSTEMROOT", "TEMP", "TMP", "TEXMFHOME", "TEXMFVAR", "PYTHONPATH")}
+        env["HOME"] = tmp
+        try:
+            r = subprocess.run([*cmd, f"-q{flag}", "--disable_caching", "--media_dir", str(t / "media"),
+                                "-o", "sim", "scene.py", SCENE], cwd=t, capture_output=True, text=True,
+                               timeout=timeout, env=env)
+        except subprocess.TimeoutExpired:
+            raise SimError(f"Le rendu a dépassé {timeout} secondes : raccourcissez ou simplifiez l'animation.") from None
+        except OSError as exc:
+            raise SimError(f"manim n'a pas pu démarrer : {exc}") from None
+        found = sorted((t / "media").rglob("sim.mp4"))
+        if r.returncode != 0 or not found:
+            raise SimError(traceback_tail(r.stderr or r.stdout or "manim a échoué sans message"))
+        out.parent.mkdir(parents=True, exist_ok=True)
+        tmp_out = out.with_name(out.stem + ".tmp.mp4")
+        shutil.copyfile(found[0], tmp_out)
+        os.replace(tmp_out, out)
+    return out
 
 
-# ---------------------------------------------------------------------------------------------- AI
+class RenderQueue:
+    """Background renders (the draft and the 1080p export); RENDER_SLOTS lets two run at once."""
 
-HTML_RULES = """\
-Écris UNE page HTML complète et autonome (un seul fichier : HTML, CSS et JavaScript dans la page).
-Règles :
-- Aucune ressource externe (pas de CDN, pas de police web, pas d'image distante) : la page doit fonctionner hors ligne et sur Moodle.
-- Interface en français : titre, curseurs (input type=range) avec leur valeur et leur unité, boutons Lecture/Pause et Recommencer.
-- Dessin dans un <canvas> qui s'adapte à la largeur de l'écran (et à devicePixelRatio), animation avec requestAnimationFrame.
-- Physique exacte en unités SI ; affiche à côté les valeurs calculées utiles (période, fréquence, vitesse…), avec la virgule décimale.
-- Style sobre et moderne (fond clair, coins arrondis, couleur principale {accent}).
-- Code commenté en français, lisible par un enseignant."""
+    def __init__(self):
+        self.jobs: dict[str, dict[str, Any]] = {}
+        self.lock = threading.Lock()
 
-MANIM_RULES = """\
-Écris UN fichier Python pour manim Community Edition (from manim import *).
-Règles :
-- Une seule scène : class Simulation(Scene) avec construct().
-- Utilise Text(...) pour tout le texte, jamais Tex ni MathTex (LaTeX n'est pas toujours disponible).
+    @staticmethod
+    def key(root: Path, course: str, slug: str, quality: str) -> str:
+        return f"{root}|{course}|{slug}|{quality}"
+
+    def status(self, root: Path, course: str, slug: str, quality: str) -> dict[str, Any]:
+        return dict(self.jobs.get(self.key(root, course, slug, quality)) or {"state": "idle", "error": ""})
+
+    def busy(self, root: Path, course: str, slug: str) -> bool:
+        return any(self.status(root, course, slug, q)["state"] in ("queued", "running") for q in QUALITIES)
+
+    def submit(self, root: Path, course: str, slug: str, quality: str, code: str,
+               cfg: dict[str, Any] | None = None) -> dict[str, Any]:
+        k = self.key(root, course, slug, quality)
+        with self.lock:
+            if (self.jobs.get(k) or {}).get("state") in ("queued", "running"):
+                return dict(self.jobs[k])
+            self.jobs[k] = {"state": "queued", "error": ""}
+        out = SimStore(root).video(course, slug, quality)
+
+        def run():
+            self.jobs[k] = {"state": "running", "error": ""}
+            try:
+                render(code, out, quality=quality, cfg=cfg)
+                self.jobs[k] = {"state": "done", "error": ""}
+            except SimError as exc:
+                self.jobs[k] = {"state": "error", "error": str(exc)}
+        threading.Thread(target=run, daemon=True, name=f"manim-{slug}-{quality}").start()
+        return dict(self.jobs[k])
+
+
+QUEUE = RenderQueue()
+
+
+# ---------------------------------------------------------------------------------------------- starter models
+
+def template_list() -> list[dict[str, Any]]:
+    return [{k: t[k] for k in ("key", "title", "topic", "description")} for t in TEMPLATES]
+
+
+def template_params(key: str) -> list[dict[str, Any]]:
+    return clean_params([{k: v for k, v in q.items() if k != "type"} if q["type"] == "range" else dict(q)
+                         for q in BY_KEY[key]["params"]])
+
+
+PAGE_CSS = """
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;color:#1e293b;background:#f8fafc}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 20px}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+h1{font-size:22px;margin:0}.sub{color:#64748b;font-size:13px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px}
+canvas{display:block;width:100%;border-radius:8px}
+.bar{display:flex;gap:8px;align-items:center;margin:0 0 12px;flex-wrap:wrap}
+button,select{font:inherit;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+#time{margin-left:auto;color:#64748b;font-variant-numeric:tabular-nums}
+.ctl{display:block;margin-bottom:14px}.ctl-head{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
+.ctl output{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+.ctl input[type=range]{width:100%;accent-color:var(--accent)}.ctl select{width:100%}
+.ctl-bool{display:flex;gap:8px;align-items:center;font-size:13px}.ctl-bool .ctl-head{margin:0}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#64748b;margin:4px 0 10px}
+dl{margin:0;display:grid;gap:6px}dl div{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+dt{color:#64748b}dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+"""
+
+
+def template_html(key: str, title: str, *, accent: str = "#4f46e5") -> str:
+    """The starter page: canvas, sliders, Play/Pause/Reset and live readouts (sim_runtime.js)."""
+    m = BY_KEY[key]
+    accent = accent if COLOR_RE.match(accent or "") else "#4f46e5"
+    cfg = {"title": title, "params": m["params"], "values": {q["name"]: q["default"] for q in m["params"]},
+           "accent": accent, "ratio": 0.62}
+    data = json.dumps(cfg, ensure_ascii=False, indent=1).replace("</", "<\\/")
+    return f"""<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{H.escape(title)}</title>
+<style>:root{{--accent:{accent}}}{PAGE_CSS}</style></head>
+<body><div class="wrap">
+<header><h1>{H.escape(title)}</h1><span class="sub">{H.escape(m['topic'])}</span></header>
+<div class="bar"><button id="play" class="primary">❚❚ Pause</button><button id="reset">↺ Recommencer</button>
+  <select id="speed" aria-label="Vitesse"><option value="0.25">× 0,25</option><option value="0.5">× 0,5</option><option value="1" selected>× 1</option><option value="2">× 2</option></select>
+  <span id="time"></span></div>
+<div class="grid">
+  <div class="card"><canvas id="scene" aria-label="{H.escape(m['description'])}"></canvas></div>
+  <div><div class="card"><h2>Paramètres</h2><div id="controls"></div></div>
+  <div class="card" style="margin-top:16px"><h2>Valeurs calculées</h2><dl id="info"></dl></div></div>
+</div>
+</div>
+<script>
+// Paramètres (curseurs, valeurs de départ) et modèle physique : à modifier ici.
+window.SIM = {data};
+window.SIM.model = {m['js']};
+</script>
+<script>{RUNTIME}</script>
+</body></html>
+"""
+
+
+def template_scene(key: str, title: str) -> str:
+    m = BY_KEY[key]
+    consts = "\n".join(f"{q['name']} = {q['default']!r}  # {q['label']}{(' (' + q['unit'] + ')') if q.get('unit') else ''}"
+                       for q in m["params"])
+    return (f'"""{title} : {m["title"]} (CourseGen). Rendu : manim -pqm scene.py {SCENE}"""\n'
+            "from manim import *\nimport numpy as np\n\n"
+            f"# Paramètres\n{consts}\n{MANIM_HELPERS}\n\nclass {SCENE}(Scene):{m['manim']}")
+
+
+# ---------------------------------------------------------------------------------------------- the AI
+
+INTERACTIVE_RULES = """\
+Écris UN document HTML5 complet et autonome (un seul fichier).
+- Dessine avec <canvas> ou avec JSXGraph (JXG.JSXGraph.initBoard). Pour JSXGraph, charge exactement
+  <link rel="stylesheet" href="/vendor/jsxgraph/jsxgraph.css"> et <script src="/vendor/jsxgraph/jsxgraphcore.js"></script>.
+- Pour les formules, KaTeX : <link rel="stylesheet" href="/vendor/katex/katex.min.css"> et
+  <script src="/vendor/katex/katex.min.js"></script> (katex.render(...)).
+- AUCUNE autre ressource : pas de CDN, pas d'adresse http:// ou https://, pas de fetch. La page doit fonctionner hors ligne dans Moodle.
+- Une barre propre en haut ou en bas avec les curseurs (input type=range, valeur et unité affichées) et les boutons Lecture, Pause et Recommencer.
+- Affiche en direct les grandeurs physiques utiles (vecteurs, énergie, vitesse, temps…) en unités SI, avec la virgule décimale.
+- Physique exacte ; animation avec requestAnimationFrame ; le dessin s'adapte à la largeur de la fenêtre.
+- Interface et commentaires en français, style sobre et moderne (couleur principale {accent})."""
+
+MANIM_RULES = f"""\
+Écris UN fichier Python pour Manim Community v0.18 ou plus récent : from manim import *
+- Une seule scène : class {SCENE}(Scene) avec construct().
+- Imports permis : manim, numpy, scipy, math. Rien d'autre (pas de os, sys, subprocess, pathlib, open, eval, exec).
+- APIs dépréciées interdites : ShowCreation, TextMobject, TexMobject. Utilise Create, Text, MathTex.
 - Les paramètres numériques sont des constantes en haut du fichier, commentées, en unités SI.
-- Physique exacte ; anime avec ValueTracker et always_redraw ; la vidéo dure 20 secondes au plus.
-- Textes à l'écran en français ; code commenté en français."""
+- Physique exacte ; anime avec ValueTracker et always_redraw ; durée totale entre 8 et 18 secondes.
+- Textes à l'écran en français."""
+
+PARAMS_RULE = """\
+Après le code, ajoute un bloc ```yaml qui décrit les paramètres réglables, par exemple :
+```yaml
+parameters:
+  - name: theta
+    label: "Angle θ (°)"
+    min: 5
+    max: 60
+    step: 1
+    default: 30
+```"""
 
 
-def ai_prompt(kind: str, request: str, *, course_title: str = "", accent: str = "#4f46e5",
-              current: str = "") -> str:
-    if kind not in ("html", "manim"):
-        raise SimError(f"Type inconnu : {kind!r}")
-    request = request.strip()
-    if not request:
-        raise SimError("Décrivez la simulation voulue")
-    rules = HTML_RULES.format(accent=accent if COLOR_RE.match(accent or "") else "#4f46e5") if kind == "html" else MANIM_RULES
-    what = "une simulation interactive de physique" if kind == "html" else "une animation de physique avec manim"
+def question_context(q: Any) -> tuple[str, list[dict[str, Any]]]:
+    """A bank question as context for the AI (its LaTeX with \\v{var}, its variable bounds), and its sliders."""
+    params, lines = [], []
+    for v in q.variables.values():
+        if v.min is None or v.max is None:
+            continue
+        label = (v.label or v.symbol or v.name) + (f" ({v.unit})" if v.unit else "")
+        params.append({"name": v.name, "label": label, "min": v.min, "max": v.max,
+                       "step": v.step or (v.max - v.min) / 100, "default": (v.min + v.max) / 2})
+        lines.append(f"  {v.name}: {v.type}, de {v.min} à {v.max}{' ' + v.unit if v.unit else ''}")
+    text = f"Question de la banque « {q.title} » ({q.id}) :\n{q.body.strip()}"
+    if lines:
+        text += "\nVariables (\\v{nom} dans le texte) :\n" + "\n".join(lines)
+    return text, clean_params(params)
+
+
+def build_prompt(mode: str, prompt: str, *, course_title: str = "", question: str = "", accent: str = "") -> str:
+    if mode not in MODES:
+        raise SimError(f"Mode inconnu : {mode!r}")
+    if not prompt.strip() and not question.strip():
+        raise SimError("Décrivez la situation à simuler, ou choisissez une question de la banque.")
+    rules = INTERACTIVE_RULES.format(accent=accent if COLOR_RE.match(accent or "") else "#4f46e5") \
+        if mode == "interactive" else MANIM_RULES
+    what = "une simulation interactive" if mode == "interactive" else "une animation vidéo avec manim"
     parts = [f"Tu es enseignant·e de physique au cégep (Québec). Crée {what}"
-             + (f" pour le cours « {course_title} »" if course_title else "") + ".",
-             f"Ce que la simulation doit montrer :\n{request}", rules]
-    if current.strip():
-        parts.append("Voici la version actuelle, à modifier selon la demande (garde ce qui fonctionne) :\n"
-                     f"```{'html' if kind == 'html' else 'python'}\n{current.strip()}\n```")
-    parts.append(f"Réponds seulement avec le code, dans un seul bloc ```{'html' if kind == 'html' else 'python'}.")
+             + (f" pour le cours « {course_title} »" if course_title else "") + "."]
+    if prompt.strip():
+        parts.append(f"Situation à simuler :\n{prompt.strip()}")
+    if question.strip():
+        parts.append(question.strip())
+    parts += [rules, PARAMS_RULE,
+              f"Réponds avec le code dans un seul bloc ```{'html' if mode == 'interactive' else 'python'}, puis le bloc ```yaml."]
     return "\n\n".join(parts)
 
 
-FENCE = re.compile(r"```[a-zA-Z0-9_-]*\s*\n(.*?)```", re.S)
+def repair_prompt(mode: str, code: str, error: str) -> str:
+    lang = "html" if mode == "interactive" else "python"
+    rules = INTERACTIVE_RULES.format(accent="#4f46e5") if mode == "interactive" else MANIM_RULES
+    return "\n\n".join([
+        "Ce code de simulation de physique produit une erreur. Corrige exactement cette erreur, sans rien changer d'autre.",
+        f"Erreur :\n```\n{error.strip()[:6000]}\n```", f"Code actuel :\n```{lang}\n{code.strip()}\n```", rules,
+        f"Réponds seulement avec le code corrigé complet, dans un seul bloc ```{lang}."])
 
 
-def extract_code(reply: str, kind: str) -> str:
-    """The code from an AI's answer: the largest fenced block, or the whole answer when there is none."""
+FENCE = re.compile(r"```([a-zA-Z0-9_-]*)[^\n]*\n(.*?)```", re.S)
+
+
+def parse_reply(mode: str, reply: str) -> tuple[str, list[dict[str, Any]] | None]:
+    """The code, and the parameters when the AI gave them, from its answer."""
     blocks = FENCE.findall(reply or "")
-    code = max(blocks, key=len) if blocks else (reply or "")
-    code = code.strip()
+    params, code_blocks = None, []
+    for lang, body in blocks:
+        if lang.lower() in ("yaml", "yml"):
+            try:
+                data = yaml.safe_load(body) or {}
+                raw = data.get("parameters") if isinstance(data, dict) else data
+                params = clean_params(raw if isinstance(raw, list) else [])
+            except (yaml.YAMLError, SimError):
+                params = None
+        else:
+            code_blocks.append(body)
+    code = (max(code_blocks, key=len) if code_blocks else ("" if blocks else reply or "")).strip()
     if not code:
-        raise SimError("La réponse ne contient pas de code")
-    if kind == "html":
-        low = code.lower()
-        if "<html" not in low and "<canvas" not in low and "<script" not in low:
-            raise SimError("La réponse ne ressemble pas à une page HTML")
-        if "<html" not in low:
-            code = f'<!DOCTYPE html>\n<html lang="fr"><head><meta charset="utf-8"></head><body>\n{code}\n</body></html>'
-    else:
-        if f"class {SCENE}" not in code:
-            raise SimError(f"La réponse doit définir class {SCENE}(Scene)")
-        if "from manim import" not in code and "import manim" not in code:
-            code = "from manim import *\n\n" + code
-    return code + "\n"
+        raise SimError("La réponse ne contient pas de code.")
+    if mode == "manim" and "from manim import" not in code and "import manim" not in code:
+        code = "from manim import *\n\n" + code
+    return code + "\n", params
+
+
+def check(mode: str, code: str, *, cfg: dict[str, Any] | None = None, preview: Path | None = None) -> tuple[str, list[str]]:
+    """Validate the code: the page (offline, complete) or the scene (AST, then a 480p draft render to `preview`)."""
+    if mode == "interactive":
+        return validate_html(code)
+    errors = validate_scene(code)
+    if errors or preview is None or find_manim(cfg) is None:
+        return code, errors
+    try:
+        render(code, preview, quality="draft", cfg=cfg)
+    except SimError as exc:
+        return code, [str(exc)]
+    return code, []
+
+
+@dataclass
+class Generated:
+    code: str
+    parameters: list[dict[str, Any]] | None
+    errors: list[str]
+    attempts: int
+    fixed: list[str] = field(default_factory=list)   # the errors the AI fixed along the way
+
+
+def generate(ask: Callable[[str], str] | None, mode: str, prompt: str, *, cfg: dict[str, Any] | None = None,
+             preview: Path | None = None, first_reply: str | None = None, retries: int = MAX_RETRIES) -> Generated:
+    """Ask the AI, check its code, and send each error back for a fix (two retries at most). `first_reply` is an
+    answer the teacher pasted from another AI; without `ask`, its errors are reported instead of fixed."""
+    reply = first_reply if first_reply is not None else ask(prompt)   # type: ignore[misc]
+    code, params = parse_reply(mode, reply)
+    attempts, fixed = 1, []
+    while True:
+        code, errors = check(mode, code, cfg=cfg, preview=preview)
+        if not errors or ask is None or attempts > retries:
+            return Generated(code, params, errors, attempts, fixed)
+        fixed.append(errors[0][:300])
+        new_code, more = parse_reply(mode, ask(repair_prompt(mode, code, "\n".join(errors))))
+        code, params, attempts = new_code, more or params, attempts + 1

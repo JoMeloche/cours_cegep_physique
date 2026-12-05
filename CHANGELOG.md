@@ -7,14 +7,19 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté / Added
-- **Simulations** (*Créer du matériel › Simulation*) : huit modèles de physique (masse-ressort, pendule simple
-  résolu exactement, onde progressive, onde stationnaire sur une corde ou dans un tuyau, battements, effet Doppler et
-  cône de Mach, interférence de deux sources, projectile). Chacun donne une **page HTML interactive** autonome
-  (curseurs, lecture/pause, valeurs calculées, aucune ressource externe : à déposer sur Moodle ou à projeter) et une
-  **vidéo manim** avec les mêmes paramètres (produite ici si manim est installé, sinon le script `.py`). Cadenas pour
-  empêcher l'élève de changer une valeur, consignes en haut de la page. Une simulation **sur mesure** est écrite par
-  l'IA locale ou par n'importe quelle IA (prompt à copier). Enregistrées dans `simulations/<cours>/`.
-  Interactive HTML simulations and manim videos from eight physics models, or written by an AI.
+- **Simulations** (*Créer du matériel › Simulation*) : décrivez une situation (ou importez une question de la banque)
+  et l'IA locale (Ollama) écrit soit une **page interactive** (Canvas / JSXGraph, KaTeX, curseurs, valeurs en unités SI,
+  Lecture/Pause/Réinitialiser, aucune ressource externe), soit une **vidéo manim** (scène `SimScene` de 8 à 18 s).
+  Le code est vérifié avant d'être gardé (liens CDN remplacés par les copies locales de `vendor/`, imports permis
+  seulement manim/numpy/scipy/math, rendu brouillon 480p en 45 s au plus) et l'IA corrige elle-même jusqu'à deux fois ;
+  une erreur JavaScript dans l'aperçu propose « Corriger avec l'IA ». Brouillon 480p, puis « Rendre en HD (1080p) »
+  dans une file (deux rendus à la fois). Tiroir de code avec « Tester / Recompiler ». Huit modèles sans IA pour
+  démarrer. Lien élève signé avec une CSP stricte. Les simulations se joignent aux séances de l'échéancier : lien dans
+  le calendrier .ics des élèves et page ou vidéo intégrée à la semaine dans la sauvegarde Moodle. Enregistrées dans
+  `simulations/<cours>/<nom>/` (`sim.yaml`, `sim.html`, `scene.py`, `preview.mp4`, `final.mp4`). L'image Docker
+  inclut manim et ffmpeg (`WITH_MANIM=0` pour s'en passer).
+  AI-generated interactive (Canvas/JSXGraph) or manim video simulations, validated and self-repaired, attachable to
+  calendar sessions and exported to Moodle.
 - **Menu regroupé** : cinq entrées au lieu de douze (*Mes cours*, *Planifier*, *Créer du matériel*, *Évaluer*,
   *Banque de questions*), chacune avec ses onglets en haut de l'écran. *Créer du matériel* : Examen, Quiz, Labo,
   Devoir, Simulation, Exercices. Les anciennes

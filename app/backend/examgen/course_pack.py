@@ -39,9 +39,9 @@ VERSION = 1
 EXTENSION = ".cours"
 # Per-course folders of the library packed as they are: <folder>/<course>/**. The lab bank, the quizzes and the
 # slides of the classes (PowerPoint and PDF, see slides.py) live there.
-COURSE_FOLDERS = ("labs", "quizzes", "slides")
+COURSE_FOLDERS = ("labs", "quizzes", "slides", "simulations")
 FILE_EXTS = {".yaml", ".yml", ".tex", ".png", ".jpg", ".jpeg", ".pdf", ".eps", ".svg", ".csv", ".txt", ".md", ".xml",
-             ".pptx", ".ppt", ".ppsx", ".pps", ".odp", ".key"}
+             ".pptx", ".ppt", ".ppsx", ".pps", ".odp", ".key", ".html", ".py"}   # .html, .py: simulations
 MAX_FILES = 5000
 MAX_FILE_BYTES = 100 * 1024 * 1024       # a presentation with videos can be large
 MAX_TOTAL_BYTES = 1024 * 1024 * 1024
