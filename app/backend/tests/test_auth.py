@@ -265,3 +265,30 @@ def test_desktop_mode_has_no_login(env, monkeypatch):
     assert c.put("/api/config", json={"school": "X"}).status_code == 200  # curl-style, no Origin
     assert c.put("/api/config", json={"school": "X"}, headers={"Origin": "https://evil.example"}).status_code == 403
     assert not c.get("/api/auth/state").json()["enabled"]
+
+
+def test_three_banks_and_branding_with_accounts(env):
+    """Ana's own question is « mine » for her and a colleague's question for Bob, filtered by teacher; the
+    branding is public to read and only the admin changes it."""
+    _, app = env
+    a = new_client(app)
+    login(a, *ADMIN)
+    ana, ana_id = _approved(app, a, "Ana", "ana@cegep.test")
+    bob, _ = _approved(app, a, "Bob", "bob@cegep.test")
+    q = {"course": "203-SN3-RE", "topic": "MHS", "name": "ana_pendule",
+         "meta": {"title": "Pendule d'Ana", "type": "developpement", "points": 20, "time_min": 10, "difficulty": 2,
+                  "solution": {"mode": "none"}}, "body": "Un pendule."}
+    assert ana.put("/api/questions", json=q, headers=csrf(ana)).status_code == 200
+    mine = ana.get("/api/questions", params={"course": "203-SN3-RE", "origin": "mine"}).json()["items"]
+    assert [x["name"] for x in mine] == ["ana_pendule"]
+    ana.put("/api/shares", json={"target": "203-SN3-RE/MHS/ana_pendule", "audience": "all", "user_ids": []}, headers=csrf(ana))
+    info = bob.get("/api/sources", params={"course": "203-SN3-RE"}).json()
+    assert [t["name"] for t in info["teachers"]] == ["Ana"] and info["sources"][2]["available"]
+    got = bob.get("/api/questions", params={"course": "203-SN3-RE", "origin": "colleagues", "teacher": ana_id}).json()["items"]
+    assert [x["title"] for x in got] == ["Pendule d'Ana"] and got[0]["origin"] == "colleagues"
+    assert not bob.get("/api/questions", params={"course": "203-SN3-RE", "origin": "colleagues", "teacher": 999}).json()["items"]
+    # branding
+    anon = new_client(app)
+    assert anon.get("/api/public/branding").status_code == 200
+    assert bob.put("/api/branding", json={"theme": "vert"}, headers=csrf(bob)).status_code == 403
+    assert a.put("/api/branding", json={"theme": "vert"}, headers=csrf(a)).json()["theme"] == "vert"

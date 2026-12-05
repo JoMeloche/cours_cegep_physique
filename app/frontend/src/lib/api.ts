@@ -18,6 +18,7 @@ export interface TopicCheck {
 export type ExamId = number | 'final'
 export interface Course { code: string; print_code?: string; title?: string; full_title?: string; group?: string; topics: Topic[]; exams: ExamId[]; exam_titles?: Record<string, string>; homework?: Partial<Record<Material, ExamId[]>> }
 /** What a structure of the bank makes: an exam, a homework (devoir) or extra exercises. */
+import type { Branding } from './theme'
 /** Importing a teacher's documents with an AI (local, or any AI through a copied prompt). */
 export type ImportKind = 'questions' | 'labo' | 'echeancier' | 'plan_de_cours'
 export interface ImportInfo { kinds: Record<ImportKind, string>; extensions: string[]; local_ai: boolean; model: string }
@@ -466,6 +467,9 @@ export const api = {
   open: (path: string, reveal = false) => req<{ ok: boolean }>('POST', '/api/open', { path, reveal }),
   figures: () => req<string[]>('GET', '/api/figures'),
   calendars: () => req<CalendarSummary[]>('GET', '/api/calendars'),
+  saveBranding: (b: Partial<{ theme: string; dark: 'light' | 'dark' | 'auto'; school: string; description: string }>) => req<Branding>('PUT', '/api/branding', b),
+  uploadBrandingLogo: (file: File) => upload<Branding>('/api/branding/logo', file),
+  deleteBrandingLogo: () => req<Branding>('DELETE', '/api/branding/logo'),
   importInfo: () => req<ImportInfo>('GET', '/api/import/info'),
   importPrompt: (p: { kind: ImportKind; course?: string; text?: string }) => req<{ prompt: string }>('POST', '/api/import/prompt', p),
   importExtract: (file: File) => upload<{ name: string; text: string; chars: number }>('/api/import/extract', file),

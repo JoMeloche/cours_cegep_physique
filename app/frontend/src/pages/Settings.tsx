@@ -7,6 +7,7 @@ import { LatexEditor } from '@/components/LatexEditor'
 import { CoursesEditor, LogoEditor, ProfessorsEditor, bankFoldersOf } from '@/components/ConfigEditors'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
+import { AppearanceCard, SchoolIdentityCard } from '@/components/AppearanceCards'
 import { Field, Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
@@ -63,6 +64,8 @@ export default function Settings() {
           <Button onClick={save} disabled={!dirty}><Save className="h-4 w-4" />Enregistrer</Button>
         </>} />
       <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 lg:p-8 xl:grid-cols-2">
+        <AppearanceCard />
+        {(!auth.enabled || auth.user?.role === 'admin') && <SchoolIdentityCard />}
         <Card>
           <CardHeader title="Établissement et professeurs" />
           <CardBody className="space-y-4">
