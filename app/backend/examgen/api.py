@@ -2384,7 +2384,7 @@ async def import_template(file: UploadFile = File(...)) -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------ static UI
-_STATIC = Path(os.environ.get("EXAMGEN_STATIC", Path(__file__).parent / "static"))
+_STATIC = Path(os.environ.get("EXAMGEN_STATIC", Path(__file__).parent / "static")).resolve()
 if (_STATIC / "index.html").exists():
     app.mount("/assets", StaticFiles(directory=_STATIC / "assets"), name="assets")
 
@@ -2392,6 +2392,8 @@ if (_STATIC / "index.html").exists():
     def spa(full_path: str):
         if full_path == "api" or full_path.startswith("api/"):
             raise HTTPException(404, "Adresse inconnue")
+        if full_path.startswith("static/vendor/"):  # the bundled JSXGraph and KaTeX, under either name
+            full_path = full_path.removeprefix("static/")
         f = _STATIC / full_path
         if full_path and f.is_file() and _STATIC in f.resolve().parents:
             return FileResponse(f)
