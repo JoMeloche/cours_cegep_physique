@@ -73,10 +73,9 @@ function nextExamDate() {
 
 export default function Generate({ material = 'examen' }: { material?: Material }) {
   const isExam = material === 'examen'
-  const examLayout = isExam || material === 'simulation'   // cover page, answer space, a duration
-  const word = { examen: 'Examen', simulation: 'Simulation', devoir: 'Devoir', exercices: 'Exercices' }[material]
-  const numbered = (n: ExamId, title?: string) => (isExam ? examLabel(n, title) : title || (material === 'simulation'
-    ? `Simulation de l'examen ${n === 'final' ? 'final' : n}` : `${word} ${n === 'final' ? 'de fin de session' : n}`))
+  const examLayout = isExam   // cover page, answer space, a duration
+  const word = { examen: 'Examen', devoir: 'Devoir', exercices: 'Exercices' }[material]
+  const numbered = (n: ExamId, title?: string) => (isExam ? examLabel(n, title) : title || `${word} ${n === 'final' ? 'de fin de session' : n}`)
   const [config, setConfig] = useState<Config | null>(null)
   const [courses, setCourses] = useState<Course[]>([])
   const [professors, setProfessors] = useState<string[]>([])
@@ -307,8 +306,7 @@ export default function Generate({ material = 'examen' }: { material?: Material 
     return [...new Set(plan.versions.flatMap((v) => v.placed.map((p) => p.topic ?? '')).filter(Boolean))]
   }, [plan, examDef])
 
-  const savedExams = (isExam ? courseObj?.exams : material === 'simulation'
-    ? [...new Set([...(courseObj?.exams ?? []), ...(courseObj?.homework?.simulation ?? [])])] : courseObj?.homework?.[material]) ?? []
+  const savedExams = (isExam ? courseObj?.exams : courseObj?.homework?.[material]) ?? []
   const examIds = useMemo(() => {
     // exams 1 to 3 are always offered; teachers add more and the final exam as needed
     const ids = new Set<ExamId>([1, 2, 3, ...savedExams])
@@ -332,9 +330,8 @@ export default function Generate({ material = 'examen' }: { material?: Material 
 
   return (
     <div>
-      <PageHeader title={{ examen: 'Générer un examen', simulation: 'Créer une simulation d\'examen', devoir: 'Créer un devoir', exercices: 'Créer des exercices supplémentaires' }[material]}
+      <PageHeader title={{ examen: 'Générer un examen', devoir: 'Créer un devoir', exercices: 'Créer des exercices supplémentaires' }[material]}
         subtitle={isExam ? 'Choisissez les paramètres, vérifiez la sélection, puis exportez les PDF.'
-          : material === 'simulation' ? 'Un examen de pratique : la mise en page de l\'examen, une seule version, avec son solutionnaire.'
           : 'Une seule version, un en-tête simple et les questions à la suite, sans espace pour répondre. Le solutionnaire suit.'}
         actions={plan && (
           <Button size="lg" onClick={doExport} disabled={!!busy}>

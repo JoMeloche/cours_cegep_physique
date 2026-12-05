@@ -48,7 +48,7 @@ L'application s'ouvre sur **Mes cours** : les étapes d'une session et une carte
 |---|---|---|
 | **Mes cours** | | Les étapes d'une session et l'état de chaque cours |
 | **Planifier** | Échéancier · Plan de cours | Calendrier, horaire de chaque groupe, séances datées (labos en local de labo), PDF, agenda, Moodle ; compétence, évaluations, politiques |
-| **Créer du matériel** | Examen · Quiz · Labo · Devoir · Simulation · Exercices | Examens en versions, quiz Moodle, labos LaTeX, devoirs et exercices sans espace de réponse, examens de pratique |
+| **Créer du matériel** | Examen · Quiz · Labo · Devoir · Simulation · Exercices | Examens en versions, quiz Moodle, labos LaTeX, devoirs et exercices sans espace de réponse, simulations (à venir) |
 | **Évaluer** | Documents produits · Correction assistée · Notes · Statistiques | Tous les PDF et **Refaire**, correction avec une IA locale, notes et export Omnivox |
 | **Banque de questions** | Questions · Nouvelle question · Importer | Banque intégrée, ma banque, banque des collègues ; éditeur LaTeX ; import de .pdf/.docx avec une IA |
 | **Paramètres** | | Apparence, identité du cégep, serveur du cégep (app de bureau), cours, page couverture |

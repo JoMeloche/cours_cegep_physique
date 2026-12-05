@@ -9,14 +9,14 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ### Ajouté / Added
 - **Menu regroupé** : cinq entrées au lieu de douze (*Mes cours*, *Planifier*, *Créer du matériel*, *Évaluer*,
   *Banque de questions*), chacune avec ses onglets en haut de l'écran. *Créer du matériel* : Examen, Quiz, Labo,
-  Devoir, Simulation, Exercices. Les anciennes adresses fonctionnent toujours.
+  Devoir, Simulation (réservé aux simulations interactives et Manim de la version 3), Exercices. Les anciennes
+  adresses fonctionnent toujours.
   The menu now has five sections with tabs instead of twelve entries.
-- **Devoirs, exercices supplémentaires et simulations d'examen** tirés de la banque comme un examen. Le devoir et les
+- **Devoirs et exercices supplémentaires** tirés de la banque comme un examen. Le devoir et les
   exercices : une seule version, un en-tête simple (cours, titre, date de remise), les questions à la suite sans saut
   de page ni espace pour répondre (les lignes « Justification » deviennent « Justifiez votre réponse »), sans points,
-  et leur solutionnaire. La simulation est un examen de pratique : la mise en page de l'examen, une version, sans clé.
-  Leurs structures sont gardées à part (`exams/<cours>/devoir_<n>.yaml`, `exercices_<n>.yaml`, `simulation_<n>.yaml`).
-  Homework, extra exercises and practice exams from the question bank.
+  et leur solutionnaire. Leurs structures sont gardées à part (`exams/<cours>/devoir_<n>.yaml`, `exercices_<n>.yaml`).
+  Homework and extra exercises from the question bank.
 - **Trois banques de questions** : la *banque intégrée* (les questions fournies, inchangées, dont une partie rédigée
   avec l'aide d'une IA), *ma banque* (les questions créées, importées ou modifiées : une question intégrée modifiée
   devient la vôtre) et la *banque des collègues* (questions partagées, avec un filtre par enseignant). L'examen, le

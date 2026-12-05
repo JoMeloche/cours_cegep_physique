@@ -214,7 +214,7 @@ def courses() -> list[dict[str, Any]]:
         exams = L.exam_numbers(c)
         titles = {str(n): t for n in exams if (t := L.exam_def(c, n).title)}
         out.append({**info, "code": c, "topics": topics, "exams": exams, "exam_titles": titles,
-                    "homework": {m: L.exam_numbers(c, m) for m in ("simulation", "devoir", "exercices")}})
+                    "homework": {m: L.exam_numbers(c, m) for m in ("devoir", "exercices")}})
     return out
 
 

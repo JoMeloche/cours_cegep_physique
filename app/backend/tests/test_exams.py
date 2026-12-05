@@ -126,17 +126,9 @@ def test_homework_exports_without_key(tmp_path):
     assert names == ["203-SN3-RE_Exercices_1_A26.pdf", "203-SN3-RE_Exercices_1_A26_solution.pdf"], names
 
 
-def test_simulation_is_a_practice_exam(tmp_path):
-    from conftest import copy_library
-    from examgen.generate import ExamRequest, build_document, plan_exam, version_basename
-    from examgen.library import Library
-    L = Library(copy_library(tmp_path / "lib"))
-    req = ExamRequest.from_dict({"course": "203-SN3-RE", "exam_number": 1, "date": "2026-10-05", "n_versions": 3,
-                                 "material": "simulation"})
-    assert req.n_versions == 1 and req.is_exam
-    p = plan_exam(L, req)
-    assert p.exam_def.material == "simulation"
-    tex, _ = build_document(L, p, p.versions[0], with_solutions=False)
-    assert "Simulation de l'examen 1" in tex and "Version" not in tex.split(r"\begin{document}")[1][:900]
-    assert r"\newpage" in tex   # the exam's layout, answer space included
-    assert version_basename(req, 1, L.config).endswith("_Simulation_1_A26")
+def test_simulation_is_not_a_bank_document():
+    """Simulations are the interactive / Manim feature, not a document drawn from the bank."""
+    import pytest
+    from examgen.library import check_material
+    with pytest.raises(ValueError):
+        check_material("simulation")
