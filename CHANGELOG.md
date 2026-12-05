@@ -7,6 +7,41 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté / Added
+- **Menu regroupé** : cinq entrées au lieu de douze (*Mes cours*, *Planifier*, *Créer du matériel*, *Évaluer*,
+  *Banque de questions*), chacune avec ses onglets en haut de l'écran. *Créer du matériel* : Examen, Quiz, Labo,
+  Devoir, Simulation, Exercices. Les anciennes adresses fonctionnent toujours.
+  The menu now has five sections with tabs instead of twelve entries.
+- **Devoirs, exercices supplémentaires et simulations d'examen** tirés de la banque comme un examen. Le devoir et les
+  exercices : une seule version, un en-tête simple (cours, titre, date de remise), les questions à la suite sans saut
+  de page ni espace pour répondre (les lignes « Justification » deviennent « Justifiez votre réponse »), sans points,
+  et leur solutionnaire. La simulation est un examen de pratique : la mise en page de l'examen, une version, sans clé.
+  Leurs structures sont gardées à part (`exams/<cours>/devoir_<n>.yaml`, `exercices_<n>.yaml`, `simulation_<n>.yaml`).
+  Homework, extra exercises and practice exams from the question bank.
+- **Trois banques de questions** : la *banque intégrée* (les questions fournies, inchangées, dont une partie rédigée
+  avec l'aide d'une IA), *ma banque* (les questions créées, importées ou modifiées : une question intégrée modifiée
+  devient la vôtre) et la *banque des collègues* (questions partagées, avec un filtre par enseignant). L'examen, le
+  devoir et les quiz choisissent leurs banques dans trois cases ; la Bibliothèque a un onglet par banque.
+  Three question banks (integrated, mine, colleagues') to draw from and browse.
+- **Importer des documents** (*Banque de questions → Importer*, et un lien dans Labos, Échéancier et Plan de cours) :
+  un .pdf, .docx, .doc ou .odt devient des questions, un labo, un échéancier ou un plan de cours. Avec l'IA locale
+  (serveur Ollama de *Correction assistée*) ou, toujours offert, en copiant un prompt pour ChatGPT, Claude, Copilot
+  ou Gemini et en collant sa réponse. Tout passe par un aperçu ; les questions importées arrivent « à vérifier ».
+  Import .pdf/.docx/.doc documents with a local AI or any AI through a copied prompt.
+- **Échéancier : labos pas chaque semaine.** Nouveau placement « Dans l'ordre » (par défaut pour un nouvel
+  échéancier) : les séances gardent leur ordre, le type d'une période devient son local, un labo ne va que dans un
+  local de labo et la théorie va partout. La durée d'un labo de la banque sert seulement à avertir quand il ne tient
+  pas dans sa période (un labo de 2 h dans une période de 1 h 30). Les échéanciers existants gardent leur placement.
+  Labs are no longer assumed weekly: séances keep their order, labs go to lab rooms only, lab length is checked.
+- **Apparence** : chaque enseignant choisit sa couleur (*Paramètres → Apparence*). L'administrateur (ou l'app de
+  bureau) règle l'*Identité du cégep* : nom et logo dans le menu et sur la connexion, couleur et mode par défaut, et
+  le texte d'accueil de la page de connexion, qui décrit maintenant l'application.
+  Per-user color theme; admin default theme, cégep logo and sign-in welcome text.
+- **App de bureau reliée au serveur du cégep** (*Paramètres → Serveur du cégep*) : connexion avec son compte de la
+  version web ; le travail est gardé sur l'ordinateur et sur le serveur (synchronisation dans les deux sens, à la
+  demande ou toutes les 15 minutes, sans jamais rien effacer ; la version la plus récente l'emporte et l'autre reste
+  dans l'historique), et les questions que les collègues partagent forment la banque des collègues hors ligne. Dans
+  la version web, *Paramètres → Ma sauvegarde* télécharge tout son travail en .zip.
+  The desktop app can sign in to the cégep's server to sync both ways and receive colleagues' shared questions.
 - **Sous-thèmes** : les grands thèmes des banques sont découpés en sous-thèmes (ex. *Optique géométrique* →
   Réflexion et miroirs plans, Miroirs courbes, Réfraction, Réflexion totale interne, Lentilles). 44 thèmes sur 73
   sont découpés et leurs 682 questions ont reçu un sous-thème ; les petits thèmes déjà précis restent entiers.

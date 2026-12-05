@@ -28,6 +28,7 @@ from .backup_routes import router as backup_router, start_auto as start_auto_bac
 from .correction_routes import router as correction_router
 from .import_routes import router as import_router
 from .branding import admin_router as branding_admin_router, router as branding_router
+from .remote import client_router as remote_router, server_router as sync_router, start_auto as start_auto_sync
 from .correction_phone import router as phone_router
 from .results_routes import router as results_router
 from .generate import (ExamRequest, alternatives, exam_basename, export_dir, export_exam, plan_exam,
@@ -37,7 +38,7 @@ from .library import ExamDef, Library, check_material, exam_id
 from .model import NAME_RE, VREF_RE, Question, QuestionError, label_key
 from .opener import open_with_os
 from . import course_pack as CP, labs as LB, pdc_templates as PT, plan_cours as PC, planner as PL, slides as SL
-from . import sources as SRC, topic_status as TS
+from . import sources as SRC, sync as SY, topic_status as TS
 from . import update_check as UC
 from .solve import SolveError, solve_parts
 from .validate import validate_question
@@ -48,6 +49,8 @@ async def _lifespan(_app):
     if auth.enabled():
         auth.store().purge_expired()  # also creates the first admin or prints the setup code
     start_auto_backup()   # desktop app: automatic backups of the marks and corrections, when a folder is chosen
+    if auth.desktop_mode():
+        start_auto_sync()  # desktop app connected to the cégep's server: synchronise in the background
     yield
 
 
@@ -65,6 +68,8 @@ app.include_router(backup_router)       # sauvegarde des notes et des correction
 app.include_router(import_router)       # importer des documents (.pdf, .docx…) avec une IA
 app.include_router(branding_router)     # nom et logo du cégep, thème par défaut, accueil de la connexion (public)
 app.include_router(branding_admin_router)
+app.include_router(sync_router)         # serveur : sauvegarde et banque des collègues pour l'app de bureau
+app.include_router(remote_router)       # app de bureau : connexion au serveur du cégep
 
 _PREVIEWS = Path(tempfile.gettempdir()) / "examgen-previews"
 _PREVIEWS.mkdir(exist_ok=True)
@@ -96,7 +101,14 @@ def lib(include_shared: bool = False) -> Library:
     L = own_lib()
     if include_shared and sharing_on():
         return sharing.SharedLibrary(L, auth.current_user.get())  # type: ignore[arg-type]
+    if include_shared and not auth.enabled() and (cached := SY.cached_colleagues(L.root)):
+        return sharing.CachedColleaguesLibrary(L, cached)   # desktop app connected to a server
     return L
+
+
+def colleagues_available() -> bool:
+    """A colleagues' bank exists: accounts with sharing (web app), or the copy a synchronisation brought."""
+    return sharing_on() or (not auth.enabled() and bool(SY.cached_colleagues(own_lib().root)))
 
 
 def draw_lib(payload: dict[str, Any]) -> Library:
@@ -244,7 +256,7 @@ def question_sources(course: str | None = None) -> dict[str, Any]:
             t = teachers.setdefault(o.owner_id, {"id": o.owner_id, "name": o.owner_name, "count": 0})
             t["count"] += 1
     return {"sources": [{"key": k, "label": SRC.LABELS[k], "description": SRC.DESCRIPTIONS[k], "count": n[k],
-                         "available": k != "colleagues" or sharing_on()} for k in SRC.ORIGINS],
+                         "available": k != "colleagues" or colleagues_available()} for k in SRC.ORIGINS],
             "teachers": sorted(teachers.values(), key=lambda t: t["name"].casefold())}
 
 

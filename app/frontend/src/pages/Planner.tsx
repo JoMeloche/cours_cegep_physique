@@ -588,9 +588,11 @@ function ScheduleEditor({ plan, categories, teachers, group, onGroup, edit, cale
               ? 'Les jours de cours, leur durée et leur local. Un labo ne se place que dans un local de labo ; la théorie va partout, y compris dans un local de labo les semaines sans labo.'
               : 'Les jours de cours, leur durée et leur type. Une séance de labo se place sur une période de labo.')} />
         <CardBody className="space-y-2">
-          <Field label="Placement des séances">
+          <Field label="Placement des séances" hint={inOrder
+            ? 'Les séances suivent leur ordre ; un labo attend la prochaine période en local de labo. La durée d\'un labo de la banque est vérifiée.'
+            : 'Chaque séance de labo prend la période de labo suivante, chaque semaine.'}>
             <Segmented aria-label="Placement des séances" value={plan.placement ?? 'type'} onChange={(v) => edit((p) => ({ ...p, placement: v }))}
-              options={[{ value: 'ordre', label: 'Dans l\'ordre (labos pas chaque semaine)' }, { value: 'type', label: 'Labo chaque semaine' }]} />
+              options={[{ value: 'ordre', label: 'Dans l\'ordre' }, { value: 'type', label: 'Labo chaque semaine' }]} />
           </Field>
           {g.meetings.map((m, i) => (
             <div key={i} className="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-2 border-b pb-3 last-of-type:border-0">

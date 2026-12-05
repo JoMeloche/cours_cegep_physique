@@ -236,6 +236,36 @@ class SharedLibrary(Library):
         self.own.delete_question(qid, **kw)
 
 
+class CachedColleaguesLibrary(SharedLibrary):
+    """Desktop app connected to a server: my library plus the colleagues' questions the last synchronisation
+    brought (sync.cached_colleagues), read-only like on the server."""
+
+    def __init__(self, own: Library, folders: list[tuple[int, str, Path]]):
+        super().__init__(own, None)  # type: ignore[arg-type]
+        self.folders = folders
+
+    def _load_all(self) -> dict[str, Question]:
+        if self._cache is not None:
+            return self._cache
+        own = self.own._load_all()
+        qs: dict[str, Question] = dict(own)
+        seen = {_signature(q) for q in own.values()}
+        origins: dict[str, Origin] = {}
+        for owner_id, name, folder in self.folders:
+            olib = _owner_lib(folder)
+            for q in olib._load_all().values():
+                if _signature(q) in seen:
+                    continue
+                seen.add(_signature(q))
+                nid = shared_id(q.id, owner_id)
+                qs[nid] = dataclasses.replace(q, id=nid, name=f"{q.name}{SUFFIX}{owner_id}", history=[])
+                origins[nid] = Origin(owner_id, name, q.id, olib)
+        self.origins = origins
+        self._errors = self.own._errors
+        self._cache = qs
+        return qs
+
+
 def copy_to_own(view: SharedLibrary, qid: str) -> str:
     """Copy a shared question (and its figures) into the viewer's bank. Returns the new id."""
     view._load_all()

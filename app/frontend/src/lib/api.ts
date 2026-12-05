@@ -19,6 +19,12 @@ export type ExamId = number | 'final'
 export interface Course { code: string; print_code?: string; title?: string; full_title?: string; group?: string; topics: Topic[]; exams: ExamId[]; exam_titles?: Record<string, string>; homework?: Partial<Record<Material, ExamId[]>> }
 /** What a structure of the bank makes: an exam, a homework (devoir) or extra exercises. */
 import type { Branding } from './theme'
+/** The desktop app connected to the cégep's server: synchronisation both ways and the colleagues' bank. */
+export interface RemoteState {
+  connected: boolean; url: string; email: string; user: string; auto: boolean; last_sync: string | null; last_error: string
+  last_report: { pull?: Record<string, number>; push?: Record<string, number>; colleagues?: { questions: number; colleagues: number } | null } | null
+  colleagues: { id: number; name: string }[]
+}
 /** Importing a teacher's documents with an AI (local, or any AI through a copied prompt). */
 export type ImportKind = 'questions' | 'labo' | 'echeancier' | 'plan_de_cours'
 export interface ImportInfo { kinds: Record<ImportKind, string>; extensions: string[]; local_ai: boolean; model: string }
@@ -119,7 +125,7 @@ export interface Plan {
 export interface ExamRequest {
   course: string; exam_number: ExamId; date: string; professors: string[]; duration_min: number; n_versions: number
   mode: 'same' | 'different'; seed?: number; locks?: Record<string, string>; exam_def?: ExamDef
-  shuffle_conceptual?: boolean; shuffle_choices?: boolean; include_shared?: boolean; sources?: BankSources; material?: Material
+  shuffle_conceptual?: boolean; shuffle_choices?: boolean; sources?: BankSources; material?: Material
   swaps?: Record<string, string>
   /** examen de reprise: no question of the regular exam of this session */
   makeup?: boolean
@@ -470,6 +476,11 @@ export const api = {
   saveBranding: (b: Partial<{ theme: string; dark: 'light' | 'dark' | 'auto'; school: string; description: string }>) => req<Branding>('PUT', '/api/branding', b),
   uploadBrandingLogo: (file: File) => upload<Branding>('/api/branding/logo', file),
   deleteBrandingLogo: () => req<Branding>('DELETE', '/api/branding/logo'),
+  remote: () => req<RemoteState>('GET', '/api/remote'),
+  remoteSettings: (p: { auto: boolean }) => req<RemoteState>('PUT', '/api/remote', p),
+  remoteConnect: (p: { url: string; email: string; password: string }) => req<RemoteState>('POST', '/api/remote/connect', p),
+  remoteSync: (direction: 'both' | 'pull' | 'push' = 'both') => req<RemoteState>('POST', '/api/remote/sync', { direction }),
+  remoteDisconnect: () => req<RemoteState>('POST', '/api/remote/disconnect', {}),
   importInfo: () => req<ImportInfo>('GET', '/api/import/info'),
   importPrompt: (p: { kind: ImportKind; course?: string; text?: string }) => req<{ prompt: string }>('POST', '/api/import/prompt', p),
   importExtract: (file: File) => upload<{ name: string; text: string; chars: number }>('/api/import/extract', file),

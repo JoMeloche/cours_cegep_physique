@@ -50,6 +50,21 @@ répétées quand une banque entière est partagée.
 
 Pour une seule banque commune à tous (département), mettez `EXAMGEN_LIBRARY_MODE=shared` dans `.env`.
 
+## App de bureau reliée au serveur
+
+Dans l'application de bureau, *Paramètres → Serveur du cégep* se connecte à ce serveur avec le compte de
+l'enseignant. Le mot de passe sert une fois ; l'ordinateur garde seulement le cookie de session (fichier
+`.serveur.json` de la bibliothèque, lisible par l'utilisateur seulement), comme un navigateur. Les échanges passent
+par `GET/POST /api/sync/archive` (le travail de l'enseignant connecté, jamais celui d'un autre) et
+`GET /api/sync/colleagues` (seulement les questions que des collègues lui partagent). La synchronisation n'efface
+rien. Les routes `/api/remote/*`, qui font appeler une adresse choisie par l'utilisateur, n'existent que sans
+comptes (application de bureau) : sur un serveur avec comptes, elles répondent 404.
+
+## Identité du cégep
+
+`/api/public/branding` (nom, logo, thème par défaut, texte d'accueil) se lit sans connexion, pour la page de
+connexion ; seul un administrateur le modifie. Un logo SVG avec du script est refusé.
+
 ## Ce qui protège l'application
 
 | Sujet | Mesure |
