@@ -1,0 +1,16 @@
+title: 'Direction de l''accélération d''une rondelle freinée'
+subtopic: 'Deuxième loi : un seul objet'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$\vec{a} = \sum\vec{F}/m$ a toujours la direction de la force résultante, ici vers l''ouest, peu importe le sens de la vitesse : la rondelle ralentit.'
+choices:
+  - 'Vers l''est, dans le sens du mouvement'
+  - 'Vers l''ouest'
+  - 'Elle est nulle tant que la rondelle avance vers l''est'
+  - 'Vers le haut'

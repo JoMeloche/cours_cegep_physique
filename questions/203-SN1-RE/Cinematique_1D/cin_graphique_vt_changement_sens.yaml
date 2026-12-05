@@ -1,0 +1,20 @@
+title: Graphique vitesse-temps avec changement de sens
+subtopic: Graphiques et concepts
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+variables:
+  v0: {type: decimal, min: 4.0, max: 12.0, step: 0.5, unit: m/s, label: Vitesse initiale}
+  v1: {type: decimal, min: 2.0, max: 10.0, step: 0.5, unit: m/s, label: Module de la vitesse finale (vers les x négatifs)}
+  T: {type: integer, min: 4, max: 12, step: 1, unit: s, label: Durée}
+constraints:
+  - abs(v0 - v1) > 0.4
+solution:
+  mode: manual
+  parts:
+    a: {expr: -(v0 + v1)/T, unit: m/s^2, label: Accélération}
+    b: {expr: v0*T/(v0 + v1), unit: s, label: Instant du changement de sens}
+    c: {expr: (v0 - v1)*T/2, unit: m, label: Déplacement}
+    d: {expr: (v0**2 + v1**2)*T/(2*(v0 + v1)), unit: m, label: Distance parcourue}

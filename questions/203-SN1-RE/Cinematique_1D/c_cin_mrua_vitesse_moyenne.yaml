@@ -1,0 +1,17 @@
+title: 'Vitesse moyenne en accélération constante'
+subtopic: MRUA
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Avec une accélération constante, la vitesse varie linéairement : $v_{\text{moy}} = (v_0 + v)/2 = \qty{20}{m/s}$, quelle que soit la durée.'
+choices:
+  - '\qty{20}{m/s}'
+  - '\qty{40}{m/s}'
+  - '\qty{30}{m/s}'
+  - 'Impossible à déterminer sans connaître la durée'
+pin_last: 1

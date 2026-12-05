@@ -1,0 +1,65 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse à la fin de la première phase}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_{0x} = \qty{\v{v0}}{m/s}$, $a_1 = \qty{\v{a1}}{m/s^2}$, $t_1 = \qty{\v{t1}}{s}$
+        \item Variable recherchée : $v_1$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ v_x = v_{0x} + a_x t \quad \text{(ou : } \Delta v_x = \text{aire sous } a_x(t)\text{)} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v_1 = v_{0x} + a_1 t_1 \]
+    \item \textbf{Résolution numérique :}
+    \[ v_1 = \num{\v{v0}} + \num{\v{a1}}\cdot\num{\v{t1}} = \Res{(\vsi{v0}+\vsi{a1}*\vsi{t1})}{m/s} \]
+    \item \textbf{Réponse :} à la fin de la première phase, $v_1 = $ \textbf{\Res{(\vsi{v0}+\vsi{a1}*\vsi{t1})}{m/s}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Vitesse finale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_1 = \Res{(\vsi{v0}+\vsi{a1}*\vsi{t1})}{m/s}$, $a_2 = \qty{-\v{a2}}{m/s^2}$, $t_2 = \qty{\v{t2}}{s}$
+        \item Variable recherchée : $v_2$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ v_x = v_{0x} + a_x t \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v_2 = v_1 - a_2 t_2 \]
+    \item \textbf{Résolution numérique :}
+    \[ v_2 = \Val{(\vsi{v0}+\vsi{a1}*\vsi{t1})} - \num{\v{a2}}\cdot\num{\v{t2}} = \Res{(\vsi{v0}+\vsi{a1}*\vsi{t1})-\vsi{a2}*\vsi{t2}}{m/s} \]
+    \item \textbf{Réponse :} à la fin de la deuxième phase, $v_2 = $ \textbf{\Res{(\vsi{v0}+\vsi{a1}*\vsi{t1})-\vsi{a2}*\vsi{t2}}{m/s}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Déplacement total}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_{0x} = \qty{\v{v0}}{m/s}$, $v_1 = \Res{(\vsi{v0}+\vsi{a1}*\vsi{t1})}{m/s}$, $a_1$, $a_2$, $t_1$, $t_2$
+        \item Variable recherchée : $\Delta x$ (m)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta x = v_{0x} t + \tfrac{1}{2} a_x t^2 \quad \text{(appliquée à chaque phase)} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \Delta x = \left(v_{0x} t_1 + \tfrac{1}{2} a_1 t_1^2\right) + \left(v_1 t_2 - \tfrac{1}{2} a_2 t_2^2\right) \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta x = \Res{\vsi{v0}*\vsi{t1} + \vsi{a1}*\vsi{t1}^2/2}{m} + \Res{(\vsi{v0}+\vsi{a1}*\vsi{t1})*\vsi{t2} - \vsi{a2}*\vsi{t2}^2/2}{m} = \Res{(\vsi{v0}*\vsi{t1} + \vsi{a1}*\vsi{t1}^2/2 + (\vsi{v0}+\vsi{a1}*\vsi{t1})*\vsi{t2} - \vsi{a2}*\vsi{t2}^2/2)}{m} \]
+    \item \textbf{Réponse :} le déplacement total est de \textbf{\Res{(\vsi{v0}*\vsi{t1} + \vsi{a1}*\vsi{t1}^2/2 + (\vsi{v0}+\vsi{a1}*\vsi{t1})*\vsi{t2} - \vsi{a2}*\vsi{t2}^2/2)}{m}}.
+\end{enumerate}
+
+\subsubsection*{Question d) Vitesse moyenne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $\Delta x = \Res{(\vsi{v0}*\vsi{t1} + \vsi{a1}*\vsi{t1}^2/2 + (\vsi{v0}+\vsi{a1}*\vsi{t1})*\vsi{t2} - \vsi{a2}*\vsi{t2}^2/2)}{m}$, $\Delta t = t_1 + t_2 = \qty{\fpeval{\v{t1}+\v{t2}}}{s}$
+        \item Variable recherchée : $v_{\text{moy}}$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ v_{\text{moy}} = \frac{\Delta x}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v_{\text{moy}} = \frac{\Val{(\vsi{v0}*\vsi{t1} + \vsi{a1}*\vsi{t1}^2/2 + (\vsi{v0}+\vsi{a1}*\vsi{t1})*\vsi{t2} - \vsi{a2}*\vsi{t2}^2/2)}}{\num{\fpeval{\v{t1}+\v{t2}}}} = \Res{(\vsi{v0}*\vsi{t1} + \vsi{a1}*\vsi{t1}^2/2 + (\vsi{v0}+\vsi{a1}*\vsi{t1})*\vsi{t2} - \vsi{a2}*\vsi{t2}^2/2)/(\vsi{t1}+\vsi{t2})}{m/s} \]
+    \item \textbf{Réponse :} la vitesse moyenne est de \textbf{\Res{(\vsi{v0}*\vsi{t1} + \vsi{a1}*\vsi{t1}^2/2 + (\vsi{v0}+\vsi{a1}*\vsi{t1})*\vsi{t2} - \vsi{a2}*\vsi{t2}^2/2)/(\vsi{t1}+\vsi{t2})}{m/s}}.
+\end{enumerate}

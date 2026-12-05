@@ -1,0 +1,16 @@
+title: 'Énergie perdue quand deux voitures identiques s''accrochent'
+subtopic: Collisions
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Conservation de $p$ : $mv = 2mv''$, donc $v'' = v/2$. $K_f = \tfrac{1}{2}(2m)(v/2)^2 = \tfrac{1}{2}K_i$ : la moitié est perdue.'
+choices:
+  - 'Aucune'
+  - 'Le quart'
+  - 'La moitié'
+  - 'Toute l''énergie cinétique'

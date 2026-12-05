@@ -1,0 +1,50 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Résistance de l'air à vitesse limite}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $m = \qty{\v{m}}{kg}$, $v = v_L$ constante
+        \item Variable recherchée : $F_R$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \text{Vitesse constante} \implies \sum F_y = F_R - mg = 0 \quad \text{(première loi de Newton)} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ F_R = mg \]
+    \item \textbf{Résolution numérique :}
+    \[ F_R = \num{\v{m}}\cdot\num{9.81} = \Res{\vsi{m}*9.81}{N} \]
+    \item \textbf{Réponse :} la résistance de l'air vaut \textbf{\Res{\vsi{m}*9.81}{N}} vers le haut : elle équilibre exactement le poids.
+\end{enumerate}
+
+\subsubsection*{Question b) Constante $b$}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F_R = \Res{\vsi{m}*9.81}{N}$, $v_L = \qty{\v{vl}}{m/s}$
+        \item Variable recherchée : $b$ (kg/m)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ F_R = b v_L^2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ b = \frac{F_R}{v_L^2} = \frac{mg}{v_L^2} \]
+    \item \textbf{Résolution numérique :}
+    \[ b = \frac{\Val{\vsi{m}*9.81}}{(\num{\v{vl}})^2} = \Res{(\vsi{m}*9.81/\vsi{vl}^2)}{kg/m} \]
+    \item \textbf{Réponse :} $b = $ \textbf{\Res{(\vsi{m}*9.81/\vsi{vl}^2)}{kg/m}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Accélération peu après l'ouverture}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $b = \Res{(\vsi{m}*9.81/\vsi{vl}^2)}{kg/m}$, $v_1 = \qty{\v{v1}}{m/s}$, $m = \qty{\v{m}}{kg}$
+        \item Axe $y$ positif vers le haut
+        \item Variable recherchée : $a_y$ (m/s$^2$)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \sum F_y = b v_1^2 - mg = m a_y \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ a_y = \frac{b v_1^2 - mg}{m} \]
+    \item \textbf{Résolution numérique :}
+    \[ a_y = \frac{\Val{(\vsi{m}*9.81/\vsi{vl}^2)}\cdot(\num{\v{v1}})^2 - \Val{\vsi{m}*9.81}}{\num{\v{m}}} = \Res{((\vsi{m}*9.81/\vsi{vl}^2)*\vsi{v1}^2-\vsi{m}*9.81)/\vsi{m}}{m/s^2} \]
+    \item \textbf{Réponse :} l'accélération est de \textbf{\Res{((\vsi{m}*9.81/\vsi{vl}^2)*\vsi{v1}^2-\vsi{m}*9.81)/\vsi{m}}{m/s^2}} vers le haut : le parachutiste descend encore, mais il ralentit fortement.
+\end{enumerate}

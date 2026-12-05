@@ -1,0 +1,19 @@
+title: Impulsion d'une force représentée par un graphique triangulaire
+subtopic: Impulsion
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  m: {type: decimal, min: 0.15, max: 0.50, step: 0.01, unit: kg, label: Masse de la rondelle}
+  v0: {type: decimal, min: 1.0, max: 5.0, step: 0.5, unit: m/s, label: Vitesse initiale}
+  F: {type: integer, min: 20, max: 100, step: 5, unit: N, label: Force maximale}
+  T: {type: integer, min: 5, max: 20, step: 1, unit: ms, si: 0.001, label: Durée du contact}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: F*T/2, unit: N*s, label: Impulsion}
+    b: {expr: v0 + F*T/(2*m), unit: m/s, label: Vitesse finale}
+    c: {expr: F/2, unit: N, label: Force moyenne}

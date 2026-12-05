@@ -1,0 +1,24 @@
+title: Vitesse moyenne et vitesse scalaire moyenne d'un joggeur
+subtopic: Graphiques et concepts
+type: developpement
+points: 20
+time_min: 10
+difficulty: 1
+figures: []
+variables:
+  d1: {type: integer, min: 600, max: 1500, step: 50, unit: m, label: Distance vers l'est}
+  t1: {type: integer, min: 150, max: 400, step: 10, unit: s, label: Durée de l'aller}
+  d2: {type: integer, min: 200, max: 1000, step: 50, unit: m, label: Distance vers l'ouest}
+  t2: {type: integer, min: 60, max: 300, step: 10, unit: s, label: Durée du retour partiel}
+  t3: {type: integer, min: 60, max: 300, step: 10, unit: s, label: Durée pour revenir au départ}
+constraints:
+  - d2 < d1 - 100
+  - 2 < d1/t1 < 5.5
+  - 2 < d2/t2 < 5.5
+  - 1 < (d1 - d2)/t3 < 5.5
+solution:
+  mode: manual
+  parts:
+    a: {expr: (d1 + d2)/(t1 + t2), unit: m/s, label: Vitesse scalaire moyenne}
+    b: {expr: (d1 - d2)/(t1 + t2), unit: m/s, label: Vitesse moyenne (vers l'est)}
+    c: {expr: (d1 - d2)/t3, unit: m/s, label: Vitesse pour revenir au départ}

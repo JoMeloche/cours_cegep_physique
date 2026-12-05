@@ -1,0 +1,65 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse au sol}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $h = \qty{\v{h}}{m}$, $v_0 = 0$
+        \item Variable recherchée : $v$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ v^2 = v_0^2 + 2 g h \quad \text{(ou conservation de l'énergie)} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v = \sqrt{2gh} \]
+    \item \textbf{Résolution numérique :}
+    \[ v = \sqrt{2\cdot\num{9.81}\cdot\num{\v{h}}} = \Res{sqrt(2*9.81*\vsi{h})}{m/s} \]
+    \item \textbf{Réponse :} la personne touche le sol à \textbf{\Res{sqrt(2*9.81*\vsi{h})}{m/s}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Variation de quantité de mouvement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $m = \qty{\v{m}}{kg}$, $v_i = \Res{sqrt(2*9.81*\vsi{h})}{m/s}$ (vers le bas), $v_f = 0$
+        \item Variable recherchée : $|\Delta p|$ (kg$\cdot$m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta p = m v_f - m v_i \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ |\Delta p| = m v_i \]
+    \item \textbf{Résolution numérique :}
+    \[ |\Delta p| = \num{\v{m}}\cdot\Val{sqrt(2*9.81*\vsi{h})} = \Res{\vsi{m}*sqrt(2*9.81*\vsi{h})}{kg.m/s} \]
+    \item \textbf{Réponse :} $|\Delta p| = $ \textbf{\Res{\vsi{m}*sqrt(2*9.81*\vsi{h})}{kg.m/s}}, la même dans les deux façons d'atterrir.
+\end{enumerate}
+
+\subsubsection*{Question c) Force du sol, jambes raides}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $|\Delta p| = \Res{\vsi{m}*sqrt(2*9.81*\vsi{h})}{kg.m/s}$, $\Delta t_1 = \qty{\fpeval{\vsi{dt1}}}{s}$, $mg = \Res{\vsi{m}*9.81}{N}$
+        \item Axe $y$ vers le haut ; variable recherchée : $F_{\text{sol}}$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ (F_{\text{sol}} - mg)\,\Delta t = \Delta p_y \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ F_{\text{sol}} = \frac{|\Delta p|}{\Delta t_1} + mg \]
+    \item \textbf{Résolution numérique :}
+    \[ F_{\text{sol}} = \frac{\Val{\vsi{m}*sqrt(2*9.81*\vsi{h})}}{\num{\fpeval{\vsi{dt1}}}} + \Val{\vsi{m}*9.81} = \Res{\vsi{m}*sqrt(2*9.81*\vsi{h})/\vsi{dt1}+\vsi{m}*9.81}{N} \]
+    \item \textbf{Réponse :} le sol exerce en moyenne \textbf{\Res{\vsi{m}*sqrt(2*9.81*\vsi{h})/\vsi{dt1}+\vsi{m}*9.81}{N}}, environ \Val{(sqrt(2*9.81*\vsi{h})/\vsi{dt1}+9.81)/9.81} fois le poids : risque de blessure.
+\end{enumerate}
+
+\subsubsection*{Question d) Force du sol, genoux fléchis}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $|\Delta p| = \Res{\vsi{m}*sqrt(2*9.81*\vsi{h})}{kg.m/s}$, $\Delta t_2 = \qty{\v{dt2}}{s}$
+        \item Variable recherchée : $F_{\text{sol}}'$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ (F_{\text{sol}}' - mg)\,\Delta t = \Delta p_y \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ F_{\text{sol}}' = \frac{|\Delta p|}{\Delta t_2} + mg \]
+    \item \textbf{Résolution numérique :}
+    \[ F_{\text{sol}}' = \frac{\Val{\vsi{m}*sqrt(2*9.81*\vsi{h})}}{\num{\v{dt2}}} + \Val{\vsi{m}*9.81} = \Res{\vsi{m}*sqrt(2*9.81*\vsi{h})/\vsi{dt2}+\vsi{m}*9.81}{N} \]
+    \item \textbf{Réponse :} en fléchissant les genoux, la force moyenne tombe à \textbf{\Res{\vsi{m}*sqrt(2*9.81*\vsi{h})/\vsi{dt2}+\vsi{m}*9.81}{N}} : allonger la durée de l'arrêt réduit la force pour une même impulsion.
+\end{enumerate}

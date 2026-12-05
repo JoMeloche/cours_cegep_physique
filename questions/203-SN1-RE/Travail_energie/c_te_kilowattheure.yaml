@@ -1,0 +1,16 @@
+title: 'Ce que mesure le kilowattheure'
+subtopic: Puissance
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Une puissance multipliée par un temps donne une énergie : \qty{1}{kWh} = \qty{1000}{W} $\times$ \qty{3600}{s} = \qty{3.6e6}{J}.'
+choices:
+  - 'D''une puissance'
+  - 'D''une énergie'
+  - 'D''une puissance par heure'
+  - 'D''une force'

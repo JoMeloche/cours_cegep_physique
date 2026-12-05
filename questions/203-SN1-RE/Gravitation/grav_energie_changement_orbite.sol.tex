@@ -1,0 +1,51 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Énergie mécanique initiale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $m = \qty{\v{m}}{kg}$, $r_1 = R_T + h_1 = \ResSci{6.37e6+\vsi{h1}}{m}$
+        \item Variable recherchée : $E_1$ (J)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ E = K + U = \tfrac{1}{2}mv^2 - \frac{GM_Tm}{r} \qquad \frac{GM_Tm}{r^2} = \frac{mv^2}{r} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \tfrac{1}{2}mv^2 = \frac{GM_Tm}{2r} \implies E_1 = -\frac{GM_Tm}{2r_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ E_1 = -\frac{\num{6.67e-11}\cdot\num{5.97e24}\cdot\num{\v{m}}}{2\cdot\ValSci{6.37e6+\vsi{h1}}} = \ResSci{(-6.67e-11*5.97e24*\vsi{m}/(2*(6.37e6+\vsi{h1})))}{J} \]
+    \item \textbf{Réponse :} $E_1 = $ \textbf{\ResSci{(-6.67e-11*5.97e24*\vsi{m}/(2*(6.37e6+\vsi{h1})))}{J}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Énergie mécanique finale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $m = \qty{\v{m}}{kg}$, $r_2 = R_T + h_2 = \ResSci{6.37e6+\vsi{h2}}{m}$
+        \item Variable recherchée : $E_2$ (J)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ E = -\frac{GM_Tm}{2r} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ E_2 = -\frac{GM_Tm}{2r_2} \]
+    \item \textbf{Résolution numérique :}
+    \[ E_2 = -\frac{\num{6.67e-11}\cdot\num{5.97e24}\cdot\num{\v{m}}}{2\cdot\ValSci{6.37e6+\vsi{h2}}} = \ResSci{(-6.67e-11*5.97e24*\vsi{m}/(2*(6.37e6+\vsi{h2})))}{J} \]
+    \item \textbf{Réponse :} $E_2 = $ \textbf{\ResSci{(-6.67e-11*5.97e24*\vsi{m}/(2*(6.37e6+\vsi{h2})))}{J}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Énergie à fournir}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $E_1 = \ResSci{(-6.67e-11*5.97e24*\vsi{m}/(2*(6.37e6+\vsi{h1})))}{J}$, $E_2 = \ResSci{(-6.67e-11*5.97e24*\vsi{m}/(2*(6.37e6+\vsi{h2})))}{J}$
+        \item Variable recherchée : $W$ (J)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ W_{\text{moteurs}} = \Delta E = E_2 - E_1 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ W = \ValSci{(-6.67e-11*5.97e24*\vsi{m}/(2*(6.37e6+\vsi{h2})))} - (\ValSci{(-6.67e-11*5.97e24*\vsi{m}/(2*(6.37e6+\vsi{h1})))}) = \ResSci{(-6.67e-11*5.97e24*\vsi{m}/(2*(6.37e6+\vsi{h2})))-(-6.67e-11*5.97e24*\vsi{m}/(2*(6.37e6+\vsi{h1})))}{J} \]
+    \item \textbf{Réponse :} les moteurs doivent fournir au moins \textbf{\ResSci{(-6.67e-11*5.97e24*\vsi{m}/(2*(6.37e6+\vsi{h2})))-(-6.67e-11*5.97e24*\vsi{m}/(2*(6.37e6+\vsi{h1})))}{J}}. Le satellite est plus rapide sur l'orbite initiale ($v = \sqrt{GM_T/r}$ diminue quand $r$ augmente) : son énergie cinétique diminue, mais son énergie potentielle augmente davantage.
+\end{enumerate}

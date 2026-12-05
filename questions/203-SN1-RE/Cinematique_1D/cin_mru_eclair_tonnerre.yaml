@@ -1,0 +1,24 @@
+title: Distance et vitesse d'un orage
+subtopic: MRU
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  dt1: {type: decimal, min: 8.0, max: 20.0, step: 0.5, unit: s, label: Délai éclair-tonnerre (premier éclair)}
+  dt2: {type: decimal, min: 2.0, max: 7.0, step: 0.5, unit: s, label: Délai éclair-tonnerre (deuxième éclair)}
+  T: {type: integer, min: 2, max: 6, step: 1, unit: min, si: 60, label: Temps entre les deux éclairs}
+  vs:
+    type: choice
+    values: [340, 343]
+    unit: m/s
+    label: Vitesse du son
+constraints:
+  - 3 < vs*(dt1 - dt2)/T < 25
+solution:
+  mode: manual
+  parts:
+    a: {expr: vs*dt1, unit: m, label: Distance du premier éclair}
+    b: {expr: vs*(dt1 - dt2)/T, unit: m/s, label: Vitesse de l'orage}
+    c: {expr: dt2*T/(dt1 - dt2), unit: s, label: Temps avant que l'orage soit au-dessus}

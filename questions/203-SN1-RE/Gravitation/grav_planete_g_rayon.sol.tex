@@ -1,0 +1,51 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Champ gravitationnel en surface}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $h = \qty{\v{h}}{m}$, $t = \qty{\v{t}}{s}$, $v_0 = 0$
+        \item Variable recherchée : $g_p$ (m/s$^2$)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ h = v_0 t + \tfrac{1}{2} g_p t^2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ g_p = \frac{2h}{t^2} \]
+    \item \textbf{Résolution numérique :}
+    \[ g_p = \frac{2\cdot\num{\v{h}}}{(\num{\v{t}})^2} = \Res{(2*\vsi{h}/\vsi{t}^2)}{m/s^2} \]
+    \item \textbf{Réponse :} le champ en surface est de \textbf{\Res{(2*\vsi{h}/\vsi{t}^2)}{m/s^2}} (ou N/kg).
+\end{enumerate}
+
+\subsubsection*{Question b) Masse de la planète}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $g_p = \Res{(2*\vsi{h}/\vsi{t}^2)}{m/s^2}$, $R = \qty{\v{R}}{km} = \ResSci{\vsi{R}}{m}$
+        \item Variable recherchée : $M$ (kg)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ g_p = \frac{GM}{R^2} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ M = \frac{g_p R^2}{G} \]
+    \item \textbf{Résolution numérique :}
+    \[ M = \frac{\Val{(2*\vsi{h}/\vsi{t}^2)}\cdot(\ValSci{\vsi{R}})^2}{\num{6.67e-11}} = \ResSci{((2*\vsi{h}/\vsi{t}^2)*\vsi{R}^2/6.67e-11)}{kg} \]
+    \item \textbf{Réponse :} la masse de la planète est de \textbf{\ResSci{((2*\vsi{h}/\vsi{t}^2)*\vsi{R}^2/6.67e-11)}{kg}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Masse volumique moyenne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $M = \ResSci{((2*\vsi{h}/\vsi{t}^2)*\vsi{R}^2/6.67e-11)}{kg}$, $R = \ResSci{\vsi{R}}{m}$
+        \item Variable recherchée : $\rho$ (kg/m$^3$)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \rho = \frac{M}{V} \qquad V = \tfrac{4}{3}\pi R^3 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \rho = \frac{M}{\tfrac{4}{3}\pi R^3} \]
+    \item \textbf{Résolution numérique :}
+    \[ \rho = \frac{\ValSci{((2*\vsi{h}/\vsi{t}^2)*\vsi{R}^2/6.67e-11)}}{\tfrac{4}{3}\pi(\ValSci{\vsi{R}})^3} = \Res{((2*\vsi{h}/\vsi{t}^2)*\vsi{R}^2/6.67e-11)/(4/3*pi*\vsi{R}^3)}{kg/m^3} \]
+    \item \textbf{Réponse :} la masse volumique moyenne est de \textbf{\Res{((2*\vsi{h}/\vsi{t}^2)*\vsi{R}^2/6.67e-11)/(4/3*pi*\vsi{R}^3)}{kg/m^3}}, à comparer à l'intervalle typique des planètes rocheuses.
+\end{enumerate}

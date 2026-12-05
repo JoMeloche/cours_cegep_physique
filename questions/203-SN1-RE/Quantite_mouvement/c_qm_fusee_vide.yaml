@@ -1,0 +1,16 @@
+title: 'Propulsion d''une fusée dans le vide'
+subtopic: Explosions et recul
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Le système fusée + gaz est isolé : les gaz éjectés vers l''arrière emportent une quantité de mouvement, et la fusée gagne une quantité de mouvement égale vers l''avant (comme un recul).'
+choices:
+  - 'Les gaz poussent sur l''air qui reste derrière elle'
+  - 'Elle ne peut pas accélérer dans le vide ; elle conserve sa vitesse'
+  - 'Elle éjecte des gaz vers l''arrière et gagne, par conservation de la quantité de mouvement, une quantité de mouvement vers l''avant'
+  - 'La gravité terrestre la tire vers l''avant'

@@ -1,0 +1,16 @@
+title: 'Deux forces perpendiculaires sur un objet'
+subtopic: 'Deuxième loi : un seul objet'
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'La force résultante est la somme vectorielle : $\sqrt{3^2 + 4^2} = \qty{5}{N}$, donc $a = 5/2 = \qty{2.5}{m/s^2}$.'
+choices:
+  - '\qty{3.5}{m/s^2}'
+  - '\qty{0.5}{m/s^2}'
+  - '\qty{2.5}{m/s^2}'
+  - '\qty{12.5}{m/s^2}'

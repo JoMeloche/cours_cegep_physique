@@ -1,0 +1,49 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Impulsion}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $F_{\max} = \qty{\v{F}}{N}$, $\Delta t = \qty{\v{T}}{ms} = \qty{\fpeval{\vsi{T}}}{s}$
+        \item Variable recherchée : $J_x$ (N$\cdot$s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ J_x = \text{aire sous la courbe } F_x(t) = \tfrac{1}{2} F_{\max}\,\Delta t \quad\text{(triangle)} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ J_x = \tfrac{1}{2}\cdot\num{\v{F}}\cdot\num{\fpeval{\vsi{T}}} = \Res{(\vsi{F}*\vsi{T}/2)}{N.s} \]
+    \item \textbf{Réponse :} l'impulsion est de \textbf{\Res{(\vsi{F}*\vsi{T}/2)}{N.s}} selon $+x$.
+\end{enumerate}
+
+\subsubsection*{Question b) Vitesse finale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $J_x = \Res{(\vsi{F}*\vsi{T}/2)}{N.s}$, $m = \qty{\v{m}}{kg}$, $v_{0x} = \qty{\v{v0}}{m/s}$
+        \item Variable recherchée : $v_x$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ J_x = \Delta p_x = m v_x - m v_{0x} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v_x = v_{0x} + \frac{J_x}{m} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_x = \num{\v{v0}} + \frac{\Val{(\vsi{F}*\vsi{T}/2)}}{\num{\v{m}}} = \Res{\vsi{v0}+(\vsi{F}*\vsi{T}/2)/\vsi{m}}{m/s} \]
+    \item \textbf{Réponse :} la rondelle repart à \textbf{\Res{\vsi{v0}+(\vsi{F}*\vsi{T}/2)/\vsi{m}}{m/s}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Force moyenne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $J_x = \Res{(\vsi{F}*\vsi{T}/2)}{N.s}$, $\Delta t = \qty{\fpeval{\vsi{T}}}{s}$
+        \item Variable recherchée : $F_{\text{moy}}$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ J_x = F_{\text{moy}}\,\Delta t \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ F_{\text{moy}} = \frac{J_x}{\Delta t} \]
+    \item \textbf{Résolution numérique :}
+    \[ F_{\text{moy}} = \frac{\Val{(\vsi{F}*\vsi{T}/2)}}{\num{\fpeval{\vsi{T}}}} = \Res{(\vsi{F}*\vsi{T}/2)/\vsi{T}}{N} \]
+    \item \textbf{Réponse :} la force moyenne est de \textbf{\Res{(\vsi{F}*\vsi{T}/2)/\vsi{T}}{N}}, soit la moitié de la force maximale.
+\end{enumerate}

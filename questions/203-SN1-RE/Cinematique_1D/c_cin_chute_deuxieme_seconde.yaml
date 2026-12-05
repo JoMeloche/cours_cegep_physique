@@ -1,0 +1,16 @@
+title: 'Distance parcourue pendant la deuxième seconde de chute'
+subtopic: Chute libre
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: '$y \propto t^2$ : après \qty{1}{s} la pierre a parcouru $\tfrac{1}{2}g$, après \qty{2}{s} elle a parcouru $2g$. Pendant la deuxième seconde : $2g - \tfrac{1}{2}g = \tfrac{3}{2}g$, soit 3 fois plus.'
+choices:
+  - 'La même distance'
+  - '2 fois'
+  - '3 fois'
+  - '4 fois'

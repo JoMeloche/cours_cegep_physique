@@ -1,0 +1,18 @@
+title: Énergie pour faire passer un satellite à une orbite plus haute
+subtopic: Énergie et vitesse de libération
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+variables:
+  m: {type: integer, min: 500, max: 3000, step: 100, unit: kg, label: Masse du satellite}
+  h1: {type: integer, min: 300, max: 800, step: 50, unit: km, si: 1000, label: Altitude de l'orbite initiale}
+  h2: {type: integer, min: 2000, max: 20000, step: 500, unit: km, si: 1000, label: Altitude de l'orbite finale}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: -6.67e-11*5.97e24*m/(2*(6.37e6 + h1)), unit: J, label: Énergie mécanique initiale}
+    b: {expr: -6.67e-11*5.97e24*m/(2*(6.37e6 + h2)), unit: J, label: Énergie mécanique finale}
+    c: {expr: 6.67e-11*5.97e24*m/2*(1/(6.37e6 + h1) - 1/(6.37e6 + h2)), unit: J, label: Énergie à fournir}

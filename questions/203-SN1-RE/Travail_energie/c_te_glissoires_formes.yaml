@@ -1,0 +1,16 @@
+title: 'Glissoires de formes différentes'
+subtopic: Conservation de l'énergie
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Sans frottement, l''énergie mécanique est conservée : $v = \sqrt{2gh}$ ne dépend que de la hauteur de chute, pas de la forme du trajet (les durées, elles, diffèrent).'
+choices:
+  - 'L''enfant de la glissoire la plus raide va le plus vite'
+  - 'L''enfant de la glissoire la plus longue va le plus vite'
+  - 'Ils ont tous la même vitesse'
+  - 'L''enfant de la glissoire courbée va le plus vite'

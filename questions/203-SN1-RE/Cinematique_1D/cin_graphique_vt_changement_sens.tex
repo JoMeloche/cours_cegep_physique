@@ -1,0 +1,21 @@
+Le graphique ci-dessous représente la vitesse $v_x$ d'un objet qui se déplace en ligne droite selon l'axe des $x$. Sa vitesse varie linéairement de \qty{\v{v0}}{m/s} à $t = 0$ jusqu'à \qty{-\v{v1}}{m/s} à $t = \qty{\v{T}}{s}$.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \pgfmathsetmacro{\figS}{2/max(\v{v0},\v{v1})}
+    \draw[-{Stealth[length=2.5mm]}] (0,0) -- (6.8,0) node[right] {\small$t$ (s)};
+    \draw[-{Stealth[length=2.5mm]}] (0,{-\v{v1}*\figS-0.4}) -- (0,2.6) node[above] {\small$v_x$ (m/s)};
+    \draw[very thick] (0,{\v{v0}*\figS}) -- (6,{-\v{v1}*\figS});
+    \draw[thin,dashed] (6,0) -- (6,{-\v{v1}*\figS}) -- (0,{-\v{v1}*\figS});
+    \node[left] at (0,{\v{v0}*\figS}) {\small\num{\v{v0}}};
+    \node[left] at (0,{-\v{v1}*\figS}) {\small\num{-\v{v1}}};
+    \node[above] at (6,0) {\small\num{\v{T}}};
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Quelle est l'accélération de l'objet ?
+    \item À quel instant l'objet change-t-il de sens ?
+    \item Quel est le déplacement de l'objet entre $t = 0$ et $t = \qty{\v{T}}{s}$ ?
+    \item Quelle distance totale l'objet parcourt-il pendant ce temps ?
+\end{enumerate}

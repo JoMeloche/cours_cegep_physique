@@ -1,0 +1,68 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Accélération}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item Vitesse initiale : $v_{0x} = \qty{\v{v0}}{m/s}$
+        \item Vitesse finale : $v_x = \qty{-\v{v1}}{m/s}$
+        \item Durée : $\Delta t = \qty{\v{T}}{s}$
+        \item Variable recherchée : $a_x$ (m/s$^2$)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ a_x = \frac{\Delta v_x}{\Delta t} \quad \text{(pente du graphique } v_x(t)\text{)} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ a_x = \frac{\num{-\v{v1}} - \num{\v{v0}}}{\num{\v{T}}} = \Res{-(\vsi{v0}+\vsi{v1})/\vsi{T}}{m/s^2} \]
+    \item \textbf{Réponse :} l'accélération est de \textbf{\Res{-(\vsi{v0}+\vsi{v1})/\vsi{T}}{m/s^2}} (vers les $x$ négatifs).
+\end{enumerate}
+
+\subsubsection*{Question b) Instant du changement de sens}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_{0x} = \qty{\v{v0}}{m/s}$, $a_x = \Res{-(\vsi{v0}+\vsi{v1})/\vsi{T}}{m/s^2}$
+        \item L'objet change de sens quand $v_x = 0$
+        \item Variable recherchée : $t_r$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ v_x = v_{0x} + a_x t \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ 0 = v_{0x} + a_x t_r \implies t_r = -\frac{v_{0x}}{a_x} \]
+    \item \textbf{Résolution numérique :}
+    \[ t_r = -\frac{\num{\v{v0}}}{\Val{-(\vsi{v0}+\vsi{v1})/\vsi{T}}} = \Res{\vsi{v0}*\vsi{T}/(\vsi{v0}+\vsi{v1})}{s} \]
+    \item \textbf{Réponse :} l'objet change de sens à \textbf{\Res{\vsi{v0}*\vsi{T}/(\vsi{v0}+\vsi{v1})}{s}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Déplacement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_{0x} = \qty{\v{v0}}{m/s}$, $v_x = \qty{-\v{v1}}{m/s}$, $\Delta t = \qty{\v{T}}{s}$
+        \item Variable recherchée : $\Delta x$ (m)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta x = \text{aire algébrique sous } v_x(t) = \frac{v_{0x} + v_x}{2}\,\Delta t \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \Delta x = \frac{\num{\v{v0}} + (\num{-\v{v1}})}{2} \cdot \num{\v{T}} = \Res{(\vsi{v0}-\vsi{v1})*\vsi{T}/2}{m} \]
+    \item \textbf{Réponse :} le déplacement est de \textbf{\Res{(\vsi{v0}-\vsi{v1})*\vsi{T}/2}{m}}.
+\end{enumerate}
+
+\subsubsection*{Question d) Distance parcourue}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $t_r = \Res{\vsi{v0}*\vsi{T}/(\vsi{v0}+\vsi{v1})}{s}$, $\Delta t = \qty{\v{T}}{s}$
+        \item Variable recherchée : $d$ (m)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ d = |A_1| + |A_2| = \tfrac{1}{2} v_{0x} t_r + \tfrac{1}{2} |v_x| (\Delta t - t_r) \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée (on additionne les aires des deux triangles sans tenir compte du signe).
+    \item \textbf{Résolution numérique :}
+    \[ d = \tfrac{1}{2}\cdot\num{\v{v0}}\cdot\Val{\vsi{v0}*\vsi{T}/(\vsi{v0}+\vsi{v1})} + \tfrac{1}{2}\cdot\num{\v{v1}}\cdot\Val{\vsi{T}-\vsi{v0}*\vsi{T}/(\vsi{v0}+\vsi{v1})} = \Res{(\vsi{v0}^2+\vsi{v1}^2)*\vsi{T}/(2*(\vsi{v0}+\vsi{v1}))}{m} \]
+    \item \textbf{Réponse :} l'objet parcourt \textbf{\Res{(\vsi{v0}^2+\vsi{v1}^2)*\vsi{T}/(2*(\vsi{v0}+\vsi{v1}))}{m}}.
+\end{enumerate}

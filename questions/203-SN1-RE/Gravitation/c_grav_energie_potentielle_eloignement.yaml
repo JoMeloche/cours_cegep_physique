@@ -1,0 +1,16 @@
+title: 'Énergie potentielle gravitationnelle qui s''éloigne'
+subtopic: Énergie et vitesse de libération
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$U$ est négative et tend vers 0 quand $r$ augmente : elle augmente (devient moins négative), comme pour $U = mgy$ près du sol.'
+choices:
+  - 'Elle diminue, car $r$ augmente au dénominateur'
+  - 'Elle augmente en se rapprochant de zéro'
+  - 'Elle reste constante'
+  - 'Elle devient positive dès que $r > 2R_T$'

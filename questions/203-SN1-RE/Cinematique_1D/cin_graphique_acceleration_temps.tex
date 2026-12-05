@@ -1,0 +1,26 @@
+Un chariot se déplace en ligne droite selon l'axe des $x$. À $t = 0$, sa vitesse est de \qty{\v{v0}}{m/s}. Son accélération est donnée par le graphique ci-dessous : $a_x = \qty{\v{a1}}{m/s^2}$ pendant \qty{\v{t1}}{s}, puis $a_x = \qty{-\v{a2}}{m/s^2}$ pendant les \qty{\v{t2}}{s} suivantes.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \pgfmathsetmacro{\figS}{1.2/max(\v{a1},\v{a2})}
+    \pgfmathsetmacro{\figX}{6/(\v{t1}+\v{t2})}
+    \draw[-{Stealth[length=2.5mm]}] (0,0) -- (6.8,0) node[right] {\small$t$ (s)};
+    \draw[-{Stealth[length=2.5mm]}] (0,-1.6) -- (0,1.8) node[above] {\small$a_x$ (m/s$^2$)};
+    \draw[very thick] (0,{\v{a1}*\figS}) -- ({\v{t1}*\figX},{\v{a1}*\figS});
+    \draw[very thick] ({\v{t1}*\figX},{-\v{a2}*\figS}) -- (6,{-\v{a2}*\figS});
+    \draw[thin,dashed] ({\v{t1}*\figX},{\v{a1}*\figS}) -- ({\v{t1}*\figX},{-\v{a2}*\figS});
+    \draw[thin,dashed] (6,0) -- (6,{-\v{a2}*\figS});
+    \draw[thin,dashed] (0,{-\v{a2}*\figS}) -- ({\v{t1}*\figX},{-\v{a2}*\figS});
+    \node[left] at (0,{\v{a1}*\figS}) {\small\num{\v{a1}}};
+    \node[left] at (0,{-\v{a2}*\figS}) {\small\num{-\v{a2}}};
+    \node[below left] at ({\v{t1}*\figX},0) {\small\num{\v{t1}}};
+    \node[above] at (6,0) {\small\num{\fpeval{\v{t1}+\v{t2}}}};
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Quelle est la vitesse du chariot à la fin de la première phase ?
+    \item Quelle est sa vitesse à la fin de la deuxième phase ?
+    \item Quel est son déplacement total pendant les deux phases ?
+    \item Quelle est sa vitesse moyenne pendant les deux phases ?
+\end{enumerate}

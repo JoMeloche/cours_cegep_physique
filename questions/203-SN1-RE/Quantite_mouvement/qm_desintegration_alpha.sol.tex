@@ -1,0 +1,52 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\providecommand{\ValSci}[1]{\num[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse de la particule alpha}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $K_\alpha = \qty{\v{K}}{MeV} = \ResSci{\vsi{K}*1.602e-13}{J}$, $m_\alpha = \qty{6.64e-27}{kg}$
+        \item Variable recherchée : $v_\alpha$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ K_\alpha = \tfrac{1}{2} m_\alpha v_\alpha^2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v_\alpha = \sqrt{\frac{2K_\alpha}{m_\alpha}} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_\alpha = \sqrt{\frac{2\cdot\ValSci{\vsi{K}*1.602e-13}}{\num{6.64e-27}}} = \ResSci{sqrt(2*\vsi{K}*1.602e-13/6.64e-27)}{m/s} \]
+    \item \textbf{Réponse :} la particule alpha file à \textbf{\ResSci{sqrt(2*\vsi{K}*1.602e-13/6.64e-27)}{m/s}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Vitesse de recul}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_\alpha = \ResSci{sqrt(2*\vsi{K}*1.602e-13/6.64e-27)}{m/s}$, $m_D = (\num{\v{A}} - 4)\cdot\num{1.66e-27} = \ResSci{(\vsi{A}-4)*1.66e-27}{kg}$
+        \item Noyau initial au repos : $p_{\text{tot}} = 0$
+        \item Variable recherchée : $v_D$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ 0 = m_\alpha \vec{v}_\alpha + m_D \vec{v}_D \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v_D = \frac{m_\alpha v_\alpha}{m_D} \quad \text{(sens opposé à la particule alpha)} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_D = \frac{\num{6.64e-27}\cdot\ValSci{sqrt(2*\vsi{K}*1.602e-13/6.64e-27)}}{\ValSci{(\vsi{A}-4)*1.66e-27}} = \ResSci{(6.64e-27*sqrt(2*\vsi{K}*1.602e-13/6.64e-27)/((\vsi{A}-4)*1.66e-27))}{m/s} \]
+    \item \textbf{Réponse :} le noyau fils recule à \textbf{\ResSci{(6.64e-27*sqrt(2*\vsi{K}*1.602e-13/6.64e-27)/((\vsi{A}-4)*1.66e-27))}{m/s}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Énergie cinétique de recul}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $m_D = \ResSci{(\vsi{A}-4)*1.66e-27}{kg}$, $v_D = \ResSci{(6.64e-27*sqrt(2*\vsi{K}*1.602e-13/6.64e-27)/((\vsi{A}-4)*1.66e-27))}{m/s}$
+        \item Variable recherchée : $K_D$ (J)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ K_D = \tfrac{1}{2} m_D v_D^2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ K_D = \tfrac{1}{2}\cdot\ValSci{(\vsi{A}-4)*1.66e-27}\cdot(\ValSci{(6.64e-27*sqrt(2*\vsi{K}*1.602e-13/6.64e-27)/((\vsi{A}-4)*1.66e-27))})^2 = \ResSci{((\vsi{A}-4)*1.66e-27*(6.64e-27*sqrt(2*\vsi{K}*1.602e-13/6.64e-27)/((\vsi{A}-4)*1.66e-27))^2/2)}{J} \]
+    \item \textbf{Réponse :} $K_D = $ \textbf{\ResSci{((\vsi{A}-4)*1.66e-27*(6.64e-27*sqrt(2*\vsi{K}*1.602e-13/6.64e-27)/((\vsi{A}-4)*1.66e-27))^2/2)}{J}}, soit \Res{((\vsi{A}-4)*1.66e-27*(6.64e-27*sqrt(2*\vsi{K}*1.602e-13/6.64e-27)/((\vsi{A}-4)*1.66e-27))^2/2)/1.602e-16}{keV} : environ \Res{100*((\vsi{A}-4)*1.66e-27*(6.64e-27*sqrt(2*\vsi{K}*1.602e-13/6.64e-27)/((\vsi{A}-4)*1.66e-27))^2/2)/(\vsi{K}*1.602e-13)}{\percent} de l'énergie de la particule alpha. Les quantités de mouvement ont le même module, mais le noyau, beaucoup plus massif, emporte très peu d'énergie ($K = p^2/2m$).
+\end{enumerate}

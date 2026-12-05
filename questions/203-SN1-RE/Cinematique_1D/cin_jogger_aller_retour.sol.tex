@@ -1,0 +1,52 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse scalaire moyenne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item Distances : $d_1 = \qty{\v{d1}}{m}$, $d_2 = \qty{\v{d2}}{m}$
+        \item Durées : $t_1 = \qty{\v{t1}}{s}$, $t_2 = \qty{\v{t2}}{s}$
+        \item Variable recherchée : $v_{\text{s,moy}}$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ v_{\text{s,moy}} = \frac{\text{distance parcourue}}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v_{\text{s,moy}} = \frac{d_1 + d_2}{t_1 + t_2} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_{\text{s,moy}} = \frac{\num{\v{d1}} + \num{\v{d2}}}{\num{\v{t1}} + \num{\v{t2}}} = \Res{(\vsi{d1}+\vsi{d2})/(\vsi{t1}+\vsi{t2})}{m/s} \]
+    \item \textbf{Réponse :} la vitesse scalaire moyenne est de \textbf{\Res{(\vsi{d1}+\vsi{d2})/(\vsi{t1}+\vsi{t2})}{m/s}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Vitesse moyenne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item Axe des $x$ positif vers l'est : $\Delta x = d_1 - d_2 = \qty{\fpeval{\v{d1}-\v{d2}}}{m}$
+        \item $\Delta t = t_1 + t_2 = \qty{\fpeval{\v{t1}+\v{t2}}}{s}$
+        \item Variable recherchée : $v_{\text{moy}}$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ v_{\text{moy}} = \frac{\Delta x}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v_{\text{moy}} = \frac{d_1 - d_2}{t_1 + t_2} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_{\text{moy}} = \frac{\num{\fpeval{\v{d1}-\v{d2}}}}{\num{\fpeval{\v{t1}+\v{t2}}}} = \Res{(\vsi{d1}-\vsi{d2})/(\vsi{t1}+\vsi{t2})}{m/s} \]
+    \item \textbf{Réponse :} la vitesse moyenne est de \textbf{\Res{(\vsi{d1}-\vsi{d2})/(\vsi{t1}+\vsi{t2})}{m/s}} vers l'est ; elle est plus petite que la vitesse scalaire moyenne, car le joggeur a rebroussé chemin.
+\end{enumerate}
+
+\subsubsection*{Question c) Vitesse pour revenir au départ}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item Distance qui le sépare du départ : $d_1 - d_2 = \qty{\fpeval{\v{d1}-\v{d2}}}{m}$
+        \item Durée : $t_3 = \qty{\v{t3}}{s}$
+        \item Variable recherchée : $v$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ \Delta x = v\,\Delta t \quad \text{(MRU)} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v = \frac{d_1 - d_2}{t_3} \]
+    \item \textbf{Résolution numérique :}
+    \[ v = \frac{\num{\fpeval{\v{d1}-\v{d2}}}}{\num{\v{t3}}} = \Res{(\vsi{d1}-\vsi{d2})/\vsi{t3}}{m/s} \]
+    \item \textbf{Réponse :} il doit courir à \textbf{\Res{(\vsi{d1}-\vsi{d2})/\vsi{t3}}{m/s}} vers l'ouest.
+\end{enumerate}

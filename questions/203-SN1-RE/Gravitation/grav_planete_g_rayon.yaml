@@ -1,0 +1,19 @@
+title: Masse et masse volumique d'une planète à partir d'une chute
+subtopic: Force et champ gravitationnels
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+variables:
+  h: {type: decimal, min: 1.0, max: 2.0, step: 0.1, unit: m, label: Hauteur de chute}
+  t: {type: decimal, min: 0.50, max: 1.50, step: 0.05, unit: s, label: Durée de la chute}
+  R: {type: integer, min: 2000, max: 8000, step: 100, unit: km, si: 1000, label: Rayon de la planète}
+constraints:
+  - 2000 < 3*(2*h/t**2)/(4*pi*6.67e-11*R) < 8000
+solution:
+  mode: manual
+  parts:
+    a: {expr: 2*h/t**2, unit: m/s^2, label: Champ gravitationnel en surface}
+    b: {expr: 2*h/t**2*R**2/6.67e-11, unit: kg, label: Masse de la planète}
+    c: {expr: 3*(2*h/t**2)/(4*pi*6.67e-11*R), unit: kg/m^3, label: Masse volumique moyenne}

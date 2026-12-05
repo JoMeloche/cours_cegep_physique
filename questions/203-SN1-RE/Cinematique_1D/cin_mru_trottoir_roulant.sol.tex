@@ -1,0 +1,49 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Voyageur immobile}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item Longueur : $L = \qty{\v{L}}{m}$, vitesse du trottoir : $v_t = \qty{\v{vt}}{m/s}$
+        \item Variable recherchée : $t_a$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ L = v t \quad \text{(MRU)} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ t_a = \frac{L}{v_t} \]
+    \item \textbf{Résolution numérique :}
+    \[ t_a = \frac{\num{\v{L}}}{\num{\v{vt}}} = \Res{\vsi{L}/\vsi{vt}}{s} \]
+    \item \textbf{Réponse :} il faut \textbf{\Res{\vsi{L}/\vsi{vt}}{s}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Voyageur qui marche dans le sens du trottoir}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $L = \qty{\v{L}}{m}$, $v_t = \qty{\v{vt}}{m/s}$, $v_p = \qty{\v{vp}}{m/s}$
+        \item Variable recherchée : $t_b$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ v = v_t + v_p \quad \text{(vitesse par rapport au sol)} \qquad L = v t \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ t_b = \frac{L}{v_t + v_p} \]
+    \item \textbf{Résolution numérique :}
+    \[ t_b = \frac{\num{\v{L}}}{\num{\v{vt}} + \num{\v{vp}}} = \Res{\vsi{L}/(\vsi{vt}+\vsi{vp})}{s} \]
+    \item \textbf{Réponse :} il faut \textbf{\Res{\vsi{L}/(\vsi{vt}+\vsi{vp})}{s}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Enfant qui marche à contresens}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $L = \qty{\v{L}}{m}$, $v_t = \qty{\v{vt}}{m/s}$, $v_p = \qty{\v{vp}}{m/s}$ (à contresens)
+        \item Variable recherchée : $t_c$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :}
+    \[ v = v_p - v_t \quad \text{(vitesse par rapport au sol, dans le sens de la marche)} \qquad L = v t \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ t_c = \frac{L}{v_p - v_t} \]
+    \item \textbf{Résolution numérique :}
+    \[ t_c = \frac{\num{\v{L}}}{\num{\v{vp}} - \num{\v{vt}}} = \Res{\vsi{L}/(\vsi{vp}-\vsi{vt})}{s} \]
+    \item \textbf{Réponse :} il faut \textbf{\Res{\vsi{L}/(\vsi{vp}-\vsi{vt})}{s}}.
+\end{enumerate}
