@@ -26,16 +26,19 @@ from . import __version__, auth, latex as LX, sharing, values as V
 from .auth_routes import AuthMiddleware, router as auth_router
 from .backup_routes import router as backup_router, start_auto as start_auto_backup
 from .correction_routes import router as correction_router
+from .import_routes import router as import_router
+from .branding import admin_router as branding_admin_router, router as branding_router
+from .remote import client_router as remote_router, server_router as sync_router, start_auto as start_auto_sync
 from .correction_phone import router as phone_router
 from .results_routes import router as results_router
 from .generate import (ExamRequest, alternatives, exam_basename, export_dir, export_exam, plan_exam,
                        preview_question, session_code, load_usage)
 from .latex import LatexError, find_engine
-from .library import ExamDef, Library, exam_id
+from .library import ExamDef, Library, check_material, exam_id
 from .model import NAME_RE, VREF_RE, Question, QuestionError, label_key
 from .opener import open_with_os
 from . import course_pack as CP, labs as LB, pdc_templates as PT, plan_cours as PC, planner as PL, slides as SL
-from . import topic_status as TS
+from . import sources as SRC, sync as SY, topic_status as TS
 from . import update_check as UC
 from .solve import SolveError, solve_parts
 from .validate import validate_question
@@ -46,6 +49,8 @@ async def _lifespan(_app):
     if auth.enabled():
         auth.store().purge_expired()  # also creates the first admin or prints the setup code
     start_auto_backup()   # desktop app: automatic backups of the marks and corrections, when a folder is chosen
+    if auth.desktop_mode():
+        start_auto_sync()  # desktop app connected to the cégep's server: synchronise in the background
     yield
 
 
@@ -60,6 +65,11 @@ app.include_router(correction_router)   # correction assistée (local AI), off u
 app.include_router(phone_router)        # /m/<token>: the phone page that sends copies (token, no account)
 app.include_router(results_router)      # résultats et statistiques
 app.include_router(backup_router)       # sauvegarde des notes et des corrections
+app.include_router(import_router)       # importer des documents (.pdf, .docx…) avec une IA
+app.include_router(branding_router)     # nom et logo du cégep, thème par défaut, accueil de la connexion (public)
+app.include_router(branding_admin_router)
+app.include_router(sync_router)         # serveur : sauvegarde et banque des collègues pour l'app de bureau
+app.include_router(remote_router)       # app de bureau : connexion au serveur du cégep
 
 _PREVIEWS = Path(tempfile.gettempdir()) / "examgen-previews"
 _PREVIEWS.mkdir(exist_ok=True)
@@ -91,7 +101,24 @@ def lib(include_shared: bool = False) -> Library:
     L = own_lib()
     if include_shared and sharing_on():
         return sharing.SharedLibrary(L, auth.current_user.get())  # type: ignore[arg-type]
+    if include_shared and not auth.enabled() and (cached := SY.cached_colleagues(L.root)):
+        return sharing.CachedColleaguesLibrary(L, cached)   # desktop app connected to a server
     return L
+
+
+def colleagues_available() -> bool:
+    """A colleagues' bank exists: accounts with sharing (web app), or the copy a synchronisation brought."""
+    return sharing_on() or (not auth.enabled() and bool(SY.cached_colleagues(own_lib().root)))
+
+
+def draw_lib(payload: dict[str, Any]) -> Library:
+    """The library an exam, a homework or a quiz draws from: the banks chosen in `sources` (integrated, mine,
+    colleagues, with a teacher filter). Older clients send `include_shared` instead."""
+    src = SRC.Sources.from_dict(payload.get("sources"), include_shared=bool(payload.get("include_shared")))
+    base = lib(include_shared=src.colleagues)
+    if src.everything_own and (not src.colleagues or not src.teachers):
+        return base
+    return SRC.SourceView(base, src)
 
 
 def desktop_mode() -> bool:
@@ -186,16 +213,18 @@ def courses() -> list[dict[str, Any]]:
                                          for st in subs]})
         exams = L.exam_numbers(c)
         titles = {str(n): t for n in exams if (t := L.exam_def(c, n).title)}
-        out.append({**info, "code": c, "topics": topics, "exams": exams, "exam_titles": titles})
+        out.append({**info, "code": c, "topics": topics, "exams": exams, "exam_titles": titles,
+                    "homework": {m: L.exam_numbers(c, m) for m in ("devoir", "exercices")}})
     return out
 
 
 # ------------------------------------------------------------------ questions
 def _share_info(L: Library, qid: str) -> dict[str, Any]:
     """Who shared it (questions from colleagues), or how I share it (my own questions)."""
-    if isinstance(L, sharing.SharedLibrary) and qid in L.origins:
-        o = L.origins[qid]
-        return {"shared_by": o.owner_name, "read_only": True}
+    origins = getattr(L, "origins", None) or {}
+    if qid in origins:
+        o = origins[qid]
+        return {"shared_by": o.owner_name, "shared_by_id": o.owner_id, "read_only": True}
     return {}
 
 
@@ -214,17 +243,44 @@ def _full(q: Question, L: Library | None = None) -> dict[str, Any]:
             "my_share": shares.get(q.id) or shares.get("*")}
 
 
+@app.get("/api/sources")
+def question_sources(course: str | None = None) -> dict[str, Any]:
+    """The three banks (integrated, mine, colleagues) with their question counts, and the colleagues who share."""
+    L = lib(include_shared=True)
+    qs = L.questions(course)
+    n = SRC.counts(L, qs)
+    teachers: dict[int, dict[str, Any]] = {}
+    for qq in qs:
+        o = (getattr(L, "origins", None) or {}).get(qq.id)
+        if o is not None:
+            t = teachers.setdefault(o.owner_id, {"id": o.owner_id, "name": o.owner_name, "count": 0})
+            t["count"] += 1
+    return {"sources": [{"key": k, "label": SRC.LABELS[k], "description": SRC.DESCRIPTIONS[k], "count": n[k],
+                         "available": k != "colleagues" or colleagues_available()} for k in SRC.ORIGINS],
+            "teachers": sorted(teachers.values(), key=lambda t: t["name"].casefold())}
+
+
 @app.get("/api/questions")
 def list_questions(course: str | None = None, topic: str | None = None, type: str | None = None,
-                   q: str | None = None, scope: str = "mine", subtopic: str | None = None) -> dict[str, Any]:
-    """scope: mine (default) | shared (colleagues' questions shared with me) | all."""
+                   q: str | None = None, scope: str = "mine", subtopic: str | None = None,
+                   origin: str | None = None, teacher: int | None = None) -> dict[str, Any]:
+    """scope: mine (default: my library, integrated and own) | shared (colleagues' questions shared with me) | all.
+    origin: integrated | mine | colleagues, one of the three banks (overrides scope)."""
+    if origin in SRC.ORIGINS:
+        scope = "shared" if origin == "colleagues" else "mine"
     L = lib(include_shared=scope in {"shared", "all"})
     usage = load_usage(L)
     shares = _my_share_map()
+    seed = SRC.seed_root()
     items = []
     needle = (q or "").lower()
     for qq in L.questions(course, topic, type, subtopic=subtopic):
         if scope == "shared" and not _share_info(L, qq.id):
+            continue
+        qo = SRC.origin_of(L, qq, seed)
+        if origin in SRC.ORIGINS and qo != origin:
+            continue
+        if teacher is not None and getattr(L, "origins", {}).get(qq.id) and L.origins[qq.id].owner_id != teacher:  # type: ignore[attr-defined]
             continue
         if needle and needle not in (qq.title + " " + qq.subtopic + " " + qq.body + " " + qq.name).lower():
             continue
@@ -237,6 +293,7 @@ def list_questions(course: str | None = None, topic: str | None = None, type: st
         txt = re.sub(r"Justification\s*:|Réponse\s*:", " ", txt)
         s["excerpt"] = re.sub(r"\s+", " ", re.sub(r"\\[a-zA-Z]+|[{}$\\]", " ", txt))[:180].strip()
         s["answer"] = qq.answer
+        s["origin"] = qo
         s.update(_share_info(L, qq.id))
         if not s.get("shared_by"):
             s["my_share"] = shares.get(qq.id) or shares.get("*")
@@ -426,11 +483,20 @@ def _date_param(date: str | None) -> dt.date | None:
 
 
 @app.get("/api/exams/{course}/{number}")
-def get_exam_def(course: str, number: str, date: str | None = None) -> dict[str, Any]:
-    """The saved structure, or a proposed one (topics of the échéancier before the exam on `date`)."""
+def get_exam_def(course: str, number: str, date: str | None = None, material: str = "examen") -> dict[str, Any]:
+    """The saved structure, or a proposed one (topics of the échéancier before the exam on `date`).
+    `material`: examen (default), devoir or exercices."""
     L = lib()
     n = _exam_id(number)
-    return {**L.exam_def(course, n, _date_param(date)).to_dict(), "saved": L.exam_path(course, n).exists()}
+    m = _material(material)
+    return {**L.exam_def(course, n, _date_param(date), m).to_dict(), "saved": L.exam_path(course, n, m).exists()}
+
+
+def _material(v: Any) -> str:
+    try:
+        return check_material(v)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 # ------------------------------------------------------------------ topic status (DM / C / NE)
@@ -484,23 +550,25 @@ def topic_check(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
 
 
 @app.put("/api/exams/{course}/{number}")
-def put_exam_def(course: str, number: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+def put_exam_def(course: str, number: str, payload: dict[str, Any] = Body(...), material: str | None = None) -> dict[str, Any]:
     L = lib()
-    ed = ExamDef.from_dict({**payload, "course": course, "number": _exam_id(number)})
+    ed = ExamDef.from_dict({**payload, "course": course, "number": _exam_id(number),
+                            "material": _material(material or payload.get("material"))})
     L.save_exam_def(ed)
     return ed.to_dict()
 
 
 @app.delete("/api/exams/{course}/{number}")
-def delete_exam_def(course: str, number: str) -> dict[str, Any]:
+def delete_exam_def(course: str, number: str, material: str = "examen") -> dict[str, Any]:
     """Forget a saved exam structure (generated PDFs are kept)."""
     L = lib()
-    return {"deleted": L.delete_exam_def(course, _exam_id(number)), "exams": L.exam_numbers(course)}
+    m = _material(material)
+    return {"deleted": L.delete_exam_def(course, _exam_id(number), m), "exams": L.exam_numbers(course, m)}
 
 
 @app.post("/api/exams/plan")
 def plan(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
-    L = lib(include_shared=bool(payload.get("include_shared")))
+    L = draw_lib(payload)
     req = ExamRequest.from_dict(payload)
     p = plan_exam(L, req)
     out = p.to_dict(L)
@@ -560,16 +628,16 @@ def _coverage(L: Library, p) -> dict[str, Any] | None:
 
 @app.post("/api/exams/alternatives")
 def exam_alternatives(payload: dict[str, Any] = Body(...)) -> list[dict[str, Any]]:
-    L = lib(include_shared=bool(payload.get("include_shared")))
+    L = draw_lib(payload)
     req = ExamRequest.from_dict(payload)
-    ed = req.exam_def or L.exam_def(req.course, req.exam_number, req.date)
+    ed = req.exam_def or L.exam_def(req.course, req.exam_number, req.date, req.material)
     exclude = set(payload.get("exclude") or [])
     return [{**q.summary(), **_share_info(L, q.id)} for q in alternatives(L, ed, req.course, payload["slot"], exclude)]
 
 
 @app.post("/api/exams/export")
 def export(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
-    L = lib(include_shared=bool(payload.get("include_shared")))
+    L = draw_lib(payload)
     req = ExamRequest.from_dict(payload)
     p = plan_exam(L, req)
     root = _exam_course_folder(req)
@@ -1508,7 +1576,8 @@ def delete_quiz(course: str, name: str) -> dict[str, bool]:
 @app.post("/api/quizzes/suggest")
 def suggest_questions(payload: dict[str, Any] = Body(...)) -> list[dict[str, Any]]:
     kinds = ("conceptuel", "developpement") if payload.get("numeric") else ("conceptuel",)
-    qs = QZ.suggest(lib(include_shared=True), str(payload.get("course") or ""), [str(t) for t in payload.get("topics") or []],
+    L = draw_lib(payload) if payload.get("sources") else lib(include_shared=True)
+    qs = QZ.suggest(L, str(payload.get("course") or ""), [str(t) for t in payload.get("topics") or []],
                     int(payload.get("n") or 4), kinds=kinds, exclude=set(payload.get("exclude") or []))
     return [q.summary() for q in qs]
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { AlertTriangle, Download, Eye, LayoutTemplate, Loader2, Plus, Save, Sparkles, Trash2 } from 'lucide-react'
+import { AlertTriangle, Download, Eye, FileUp, LayoutTemplate, Loader2, Plus, Save, Sparkles, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
@@ -81,6 +81,7 @@ export default function CourseOutline() {
       <PageHeader title="Plan de cours" subtitle="Compétence, évaluations et politiques : le PDF prend ses dates dans l'échéancier choisi."
         actions={<>
           {dirty && <span className="text-sm text-warning" role="status">Modifications non enregistrées</span>}
+          <Link to={`/importer?kind=plan_de_cours&course=${encodeURIComponent(course)}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"><FileUp className="h-4 w-4" />Importer</Link>
           <Button variant="outline" onClick={makePdf} disabled={!o || !planName || !!busy} title={planName ? undefined : "Créez d'abord un échéancier pour ce cours"}>
             {busy === 'pdf' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}PDF du plan de cours</Button>
           <Button onClick={save} disabled={!o || !dirty || !!busy}>{busy === 'save' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Enregistrer</Button>

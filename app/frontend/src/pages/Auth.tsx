@@ -6,6 +6,7 @@ import { Field, Input, Textarea } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/switch'
 import { authApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { useBranding } from '@/lib/theme'
 
 type Mode = 'login' | 'signup'
 
@@ -29,21 +30,24 @@ export function passwordHint(pw: string): { ok: boolean; text: string } {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
+  const b = useBranding()
   return (
     <div className="grid min-h-full lg:grid-cols-[1.05fr_1fr]">
       <div className="relative hidden overflow-hidden bg-primary p-12 text-primary-foreground lg:flex lg:flex-col">
         <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/10 blur-2xl" />
         <div className="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-black/10 blur-2xl" />
         <div className="relative flex items-center gap-3">
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-white/15"><GraduationCap className="h-5 w-5" /></div>
-          <div className="text-lg font-semibold">CourseGen</div>
+          {b?.logo ? <img src={b.logo} alt="" className="h-10 w-10 rounded-xl bg-white/90 object-contain p-1" />
+            : <div className="grid h-10 w-10 place-items-center rounded-xl bg-white/15"><GraduationCap className="h-5 w-5" /></div>}
+          <div className="leading-tight"><div className="text-lg font-semibold">CourseGen</div>{b?.school && <div className="text-sm opacity-80">{b.school}</div>}</div>
         </div>
         <div className="relative mt-auto max-w-md space-y-5">
-          <h2 className="text-3xl font-semibold leading-tight">Des examens en LaTeX, plusieurs versions, solutions comprises.</h2>
+          <h2 className="text-3xl font-semibold leading-tight">Toute la session d'un cours, au même endroit.</h2>
+          <p className="text-sm leading-relaxed opacity-90">{b?.description}</p>
           <ul className="space-y-3 text-sm opacity-90">
-            {['Votre propre banque de questions, à partir de la banque de départ',
-              'Des valeurs différentes pour chaque version, solutions calculées',
-              'Partagez vos questions avec les collègues de votre choix'].map((t) => (
+            {['Examens, devoirs et exercices tirés de votre banque de questions LaTeX',
+              'Échéancier daté, plan de cours, laboratoires et quiz Moodle liés entre eux',
+              'Votre banque, la banque intégrée et celle de vos collègues'].map((t) => (
               <li key={t} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />{t}</li>
             ))}
           </ul>
@@ -57,6 +61,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
+  const branding = useBranding()
   const [mode, setMode] = useState<Mode>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -87,9 +92,13 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
 
   return (
     <Shell>
-      <div className="mb-8 lg:hidden flex items-center gap-3">
-        <div className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-primary-foreground"><GraduationCap className="h-5 w-5" /></div>
-        <div className="text-lg font-semibold">CourseGen</div>
+      <div className="mb-8 space-y-3 lg:hidden">
+        <div className="flex items-center gap-3">
+          {branding?.logo ? <img src={branding.logo} alt="" className="h-10 w-10 rounded-xl object-contain" />
+            : <div className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-primary-foreground"><GraduationCap className="h-5 w-5" /></div>}
+          <div className="leading-tight"><div className="text-lg font-semibold">CourseGen</div>{branding?.school && <div className="text-sm text-muted-foreground">{branding.school}</div>}</div>
+        </div>
+        <p className="text-sm text-muted-foreground">{branding?.description}</p>
       </div>
       <h1 className="text-2xl font-semibold tracking-tight">{mode === 'login' ? 'Connexion' : 'Demander un compte'}</h1>
       <p className="mt-1 mb-6 text-sm text-muted-foreground">

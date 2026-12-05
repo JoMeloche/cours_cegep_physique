@@ -16,7 +16,28 @@ export interface TopicCheck {
 }
 /** An exam of a course: 1, 2, 3, … or the end-of-term exam. */
 export type ExamId = number | 'final'
-export interface Course { code: string; print_code?: string; title?: string; full_title?: string; group?: string; topics: Topic[]; exams: ExamId[]; exam_titles?: Record<string, string> }
+export interface Course { code: string; print_code?: string; title?: string; full_title?: string; group?: string; topics: Topic[]; exams: ExamId[]; exam_titles?: Record<string, string>; homework?: Partial<Record<Material, ExamId[]>> }
+/** What a structure of the bank makes: an exam, a homework (devoir) or extra exercises. */
+import type { Branding } from './theme'
+/** The desktop app connected to the cégep's server: synchronisation both ways and the colleagues' bank. */
+export interface RemoteState {
+  connected: boolean; url: string; email: string; user: string; auto: boolean; last_sync: string | null; last_error: string
+  last_report: { pull?: Record<string, number>; push?: Record<string, number>; colleagues?: { questions: number; colleagues: number } | null } | null
+  colleagues: { id: number; name: string }[]
+}
+/** Importing a teacher's documents with an AI (local, or any AI through a copied prompt). */
+export type ImportKind = 'questions' | 'labo' | 'echeancier' | 'plan_de_cours'
+export interface ImportInfo { kinds: Record<ImportKind, string>; extensions: string[]; local_ai: boolean; model: string }
+export interface ImportRequest { kind: ImportKind; course: string; reply: string; name?: string; calendar?: string }
+export interface ImportQuestionDraft { index: number; id?: string; title?: string; type?: QType; topic?: string; problems?: string[]; error?: string }
+export interface ImportPreview {
+  questions?: ImportQuestionDraft[]
+  lab?: { name: string; title: string; duration_h: number | null; grid_total: number | null }
+  plan?: CoursePlan
+  course_info?: Record<string, unknown>
+}
+export type Material = 'examen' | 'devoir' | 'exercices'
+export const MATERIAL_LABEL: Record<Material, string> = { examen: 'Examen', devoir: 'Devoir', exercices: 'Exercices supplémentaires' }
 export interface CourseInfo { print_code?: string; title?: string; full_title?: string; group?: string; questions_from?: string[] }
 export interface Config {
   setup_done: boolean
@@ -56,7 +77,16 @@ export interface QuestionSummary {
   id: string; course: string; topic: string; subtopic?: string; name: string; title: string; type: QType; points: number
   time_min: number; difficulty: number; solution_mode: string; n_variables: number; tags: string[]
   last_used: string; times_used: number; needs_review: boolean; excerpt?: string; answer?: string
-  shared_by?: string; read_only?: boolean; my_share?: 'all' | 'users' | null; has_bareme?: boolean
+  shared_by?: string; shared_by_id?: number; read_only?: boolean; my_share?: 'all' | 'users' | null; has_bareme?: boolean
+  /** Which bank it belongs to: the integrated starter bank (unchanged), my own, or a colleague's. */
+  origin?: BankOrigin
+}
+export type BankOrigin = 'integrated' | 'mine' | 'colleagues'
+/** The banks an exam, a homework or a quiz draws from. `teachers`: colleague ids (empty = every colleague). */
+export interface BankSources { integrated: boolean; mine: boolean; colleagues: boolean; teachers: number[] }
+export interface BankInfo {
+  sources: { key: BankOrigin; label: string; description: string; count: number; available: boolean }[]
+  teachers: { id: number; name: string; count: number }[]
 }
 /** One line of a question's grading scale: a part and its points. */
 export interface GradeItem { part: string; points: number; note?: string }
@@ -78,7 +108,7 @@ export interface QuestionFull extends QuestionSummary {
 /** A slot draws from its topics; an entry « Topic/Subtopic » narrows a topic to one of its subtopics. */
 export interface ExamSlot { topic?: string; topics?: string[]; count: number; points?: number | null }
 export interface ExamSection { title: string; type: QType; points?: number | null; slots: ExamSlot[] }
-export interface ExamDef { course: string; number: ExamId; title?: string; duration_min: number; sections: ExamSection[]; saved?: boolean; formula_sheet?: boolean }
+export interface ExamDef { course: string; number: ExamId; title?: string; duration_min: number; sections: ExamSection[]; saved?: boolean; formula_sheet?: boolean; material?: Material }
 export interface Placed {
   slot: string; section: number; question_id: string; points: number; values: Record<string, unknown>
   answer: string; title?: string; time_min?: number; difficulty?: number; type?: QType; topic?: string; subtopic?: string; shared_by?: string
@@ -95,7 +125,7 @@ export interface Plan {
 export interface ExamRequest {
   course: string; exam_number: ExamId; date: string; professors: string[]; duration_min: number; n_versions: number
   mode: 'same' | 'different'; seed?: number; locks?: Record<string, string>; exam_def?: ExamDef
-  shuffle_conceptual?: boolean; shuffle_choices?: boolean; include_shared?: boolean
+  shuffle_conceptual?: boolean; shuffle_choices?: boolean; sources?: BankSources; material?: Material
   swaps?: Record<string, string>
   /** examen de reprise: no question of the regular exam of this session */
   makeup?: boolean
@@ -184,8 +214,11 @@ export interface PlanSession {
 }
 /** One group of a course: its weekly schedule, and the days that differ from the semester calendar for it only. */
 export interface PlanGroup { code: string; title?: string; meetings: Meeting[]; days_off?: DayOff[]; swaps?: DaySwap[] }
+export type PlanPlacement = 'type' | 'ordre'
 export interface CoursePlan {
   course: string; name: string; calendar: string; title?: string; intro?: string
+  /** 'ordre': one list of séances in order, labs only in a lab room (labs are not every week). 'type' (older files): each kind in its own periods. */
+  placement?: PlanPlacement
   /** Names the course folder <course>/<session>/<first name>/ (default: the default teacher in Settings). */
   teacher?: string
   /** Read only: the course folder, relative to the exports folder, e.g. "203-SN3-RE/A26/Jo". */
@@ -226,6 +259,8 @@ export interface ScheduleRow {
   date: string; end: string | null; date_label: string; weekday: Weekday; week: number
   status: 'class' | 'off' | 'cancelled' | 'free' | 'final'; kind: MeetingKind | 'final' | ''; number: number
   slot_label: string; hours: number; hours_label: string; room: string; session: number | null; start: string | null
+  /** The period's room: a lab room ('labo') or a classroom ('theorie'); `kind` is the séance placed there. */
+  room_kind?: MeetingKind
   swap_label: string; label: string; topics: string[]; activity: string; due: string[]; exam: ExamId | null; note: string
   lab: string | null; lab_number: number | null; lab_missing: boolean; due_labs: string[]
   slides: string; slides_pdf: string
@@ -237,7 +272,7 @@ export interface SlidesUpload { slides: string | null; slides_pdf: string | null
 export const slidesUrl = (course: string, name: string) => `/api/slides/${encodeURIComponent(course)}/${encodeURIComponent(name)}`
 export interface PlanLabUse { number: number | null; sessions: number[]; lab_date: string | null; due_date: string | null; remettre: string }
 export interface Schedule {
-  rows: ScheduleRow[]; warnings: string[]; session: string
+  rows: ScheduleRow[]; warnings: string[]; session: string; placement?: PlanPlacement
   counts: Record<MeetingKind, { slots: number; sessions: number }>
   labs: Record<string, PlanLabUse>
   /** the color code, and each séance's category (chosen or found from its text) */
@@ -395,15 +430,16 @@ export const api = {
   config: () => req<Config>('GET', '/api/config'),
   saveConfig: (c: Partial<Config>) => req<Config>('PUT', '/api/config', c),
   courses: () => req<Course[]>('GET', '/api/courses'),
-  questions: (p: { course?: string; topic?: string; subtopic?: string; type?: string; q?: string; scope?: 'mine' | 'shared' | 'all' } = {}) => {
-    const s = new URLSearchParams(Object.entries(p).filter(([, v]) => v) as [string, string][])
+  sources: (course?: string) => req<BankInfo>('GET', `/api/sources${course ? `?course=${encodeURIComponent(course)}` : ''}`),
+  questions: (p: { course?: string; topic?: string; subtopic?: string; type?: string; q?: string; scope?: 'mine' | 'shared' | 'all'; origin?: BankOrigin; teacher?: number } = {}) => {
+    const s = new URLSearchParams(Object.entries(p).filter(([, v]) => v).map(([k, v]) => [k, String(v)]))
     return req<{ items: QuestionSummary[]; errors: Record<string, string> }>('GET', `/api/questions?${s}`)
   },
   question: (id: string) => req<QuestionFull>('GET', `/api/questions/${enc(id)}`),
   saveQuestion: (p: unknown) => req<QuestionFull>('PUT', '/api/questions', p),
   deleteQuestion: (id: string) => req<{ deleted: string }>('DELETE', `/api/questions/${enc(id)}`),
   testQuestion: (p: unknown) => req<TestResult>('POST', '/api/questions/test', p),
-  examDef: (course: string, n: ExamId, date?: string) => req<ExamDef>('GET', `/api/exams/${encodeURIComponent(course)}/${n}${date ? `?date=${date}` : ''}`),
+  examDef: (course: string, n: ExamId, date?: string, material: Material = 'examen') => req<ExamDef>('GET', `/api/exams/${encodeURIComponent(course)}/${n}?material=${material}${date ? `&date=${date}` : ''}`),
   topicStatus: (course: string) => req<{ statuses: Record<string, TopicStatus>; own: Record<string, TopicStatus> }>('GET', `/api/courses/${encodeURIComponent(course)}/topic-status`),
   saveTopicStatus: (course: string, statuses: Record<string, TopicStatus>) =>
     req<{ statuses: Record<string, TopicStatus>; own: Record<string, TopicStatus> }>('PUT', `/api/courses/${encodeURIComponent(course)}/topic-status`, { statuses }),
@@ -411,7 +447,7 @@ export const api = {
     req<{ exam_def: ExamDef; topics: string[]; taught: TaughtTopics }>('POST', '/api/exams/suggest', p),
   topicCheck: (p: { course: string; exam_number: ExamId; date: string; exam_def?: ExamDef; placed_topics?: string[] }) =>
     req<TopicCheck>('POST', '/api/exams/topic-check', p),
-  deleteExamDef: (course: string, n: ExamId) => req<{ deleted: boolean; exams: ExamId[] }>('DELETE', `/api/exams/${encodeURIComponent(course)}/${n}`),
+  deleteExamDef: (course: string, n: ExamId, material: Material = 'examen') => req<{ deleted: boolean; exams: ExamId[] }>('DELETE', `/api/exams/${encodeURIComponent(course)}/${n}?material=${material}`),
   saveExamDef: (e: ExamDef) => req<ExamDef>('PUT', `/api/exams/${encodeURIComponent(e.course)}/${e.number}`, e),
   plan: (r: ExamRequest) => req<Plan>('POST', '/api/exams/plan', r),
   alternatives: (r: ExamRequest & { slot: string; exclude: string[] }) => req<QuestionSummary[]>('POST', '/api/exams/alternatives', r),
@@ -437,6 +473,24 @@ export const api = {
   open: (path: string, reveal = false) => req<{ ok: boolean }>('POST', '/api/open', { path, reveal }),
   figures: () => req<string[]>('GET', '/api/figures'),
   calendars: () => req<CalendarSummary[]>('GET', '/api/calendars'),
+  saveBranding: (b: Partial<{ theme: string; dark: 'light' | 'dark' | 'auto'; school: string; description: string }>) => req<Branding>('PUT', '/api/branding', b),
+  uploadBrandingLogo: (file: File) => upload<Branding>('/api/branding/logo', file),
+  deleteBrandingLogo: () => req<Branding>('DELETE', '/api/branding/logo'),
+  remote: () => req<RemoteState>('GET', '/api/remote'),
+  remoteSettings: (p: { auto: boolean }) => req<RemoteState>('PUT', '/api/remote', p),
+  remoteConnect: (p: { url: string; email: string; password: string }) => req<RemoteState>('POST', '/api/remote/connect', p),
+  remoteSync: (direction: 'both' | 'pull' | 'push' = 'both') => req<RemoteState>('POST', '/api/remote/sync', { direction }),
+  remoteDisconnect: () => req<RemoteState>('POST', '/api/remote/disconnect', {}),
+  importInfo: () => req<ImportInfo>('GET', '/api/import/info'),
+  importPrompt: (p: { kind: ImportKind; course?: string; text?: string }) => req<{ prompt: string }>('POST', '/api/import/prompt', p),
+  importExtract: (file: File) => upload<{ name: string; text: string; chars: number }>('/api/import/extract', file),
+  importLocal: (p: { kind: ImportKind; course: string; file?: File; text?: string }) => {
+    const fields = { kind: p.kind, course: p.course, text: p.text ?? '' }
+    return p.file ? upload<ImportPreview & { reply: string }>('/api/import/local', p.file, fields)
+      : formPost<ImportPreview & { reply: string }>('/api/import/local', fields)
+  },
+  importParse: (p: ImportRequest) => req<ImportPreview>('POST', '/api/import/parse', p),
+  importSave: (p: ImportRequest & { keep?: number[] }) => req<{ saved: string[] }>('POST', '/api/import/save', p),
   calendar: (code: string) => req<SemesterCalendar>('GET', `/api/calendars/${encodeURIComponent(code)}`),
   saveCalendar: (c: SemesterCalendar) => req<SemesterCalendar>('PUT', `/api/calendars/${encodeURIComponent(c.code)}`, c),
   deleteCalendar: (code: string) => req<{ deleted: boolean }>('DELETE', `/api/calendars/${encodeURIComponent(code)}`),
@@ -474,7 +528,7 @@ export const api = {
     req<Quiz>('PUT', `/api/quizzes/${encodeURIComponent(q.course)}/${encodeURIComponent(q.name)}`, { ...q, attach }),
   deleteQuiz: (course: string, name: string) => req<{ deleted: boolean }>('DELETE', `/api/quizzes/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
   previewQuiz: (q: Quiz) => req<QuizPreview>('POST', '/api/quizzes/preview', q),
-  suggestQuestions: (p: { course: string; topics: string[]; n?: number; numeric?: boolean; exclude?: string[] }) => req<QuestionSummary[]>('POST', '/api/quizzes/suggest', p),
+  suggestQuestions: (p: { course: string; topics: string[]; n?: number; numeric?: boolean; exclude?: string[]; sources?: BankSources }) => req<QuestionSummary[]>('POST', '/api/quizzes/suggest', p),
   moodleReport: (course: string, o: { plan?: string; names?: string[]; group?: string } = {}) =>
     req<MoodleReport>('GET', moodleXmlUrl(course, o).replace('/export/moodle.xml?', '/export/report?')),
   autoQuizzes: (course: string, plan: string, o: { n_questions?: number; kinds?: MeetingKind[]; numeric?: boolean } = {}) =>

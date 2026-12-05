@@ -7,6 +7,7 @@ import {
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader, Difficulty } from '@/components/ui/card'
+import { BankSourcePicker, rememberedSources } from '@/components/BankSourcePicker'
 import { DatePicker } from '@/components/ui/datepicker'
 import { Dialog } from '@/components/ui/dialog'
 import { Field, Input } from '@/components/ui/input'
@@ -18,9 +19,8 @@ import {
 } from '@/lib/api'
 import { cn, durationText, examLabel, fileBaseName, frNumber, isoDate, sessionCode } from '@/lib/utils'
 import { Link, useLocation } from 'react-router-dom'
-import { useAuth } from '@/lib/auth'
 import { CopiesCard, CoverageView, DEFAULT_ADAPT, FormulaSheetRow, SeedBadge, SeedField } from '@/components/ExamExtras'
-import type { AdaptOptions } from '@/lib/api'
+import type { AdaptOptions, BankSources, Material } from '@/lib/api'
 import { ExamTopicsCard, statusSuffix } from '@/components/TopicStatus'
 import { MakeupStudentsCard, type MakeupStudent } from '@/components/MakeupStudents'
 
@@ -71,7 +71,11 @@ function nextExamDate() {
   const d = new Date(); d.setDate(d.getDate() + 7); return d
 }
 
-export default function Generate() {
+export default function Generate({ material = 'examen' }: { material?: Material }) {
+  const isExam = material === 'examen'
+  const examLayout = isExam   // cover page, answer space, a duration
+  const word = { examen: 'Examen', devoir: 'Devoir', exercices: 'Exercices' }[material]
+  const numbered = (n: ExamId, title?: string) => (isExam ? examLabel(n, title) : title || `${word} ${n === 'final' ? 'de fin de session' : n}`)
   const [config, setConfig] = useState<Config | null>(null)
   const [courses, setCourses] = useState<Course[]>([])
   const [professors, setProfessors] = useState<string[]>([])
@@ -93,8 +97,7 @@ export default function Generate() {
   const [swapSlot, setSwapSlot] = useState<{ key: string; version: number; current: string } | null>(null)
   const [addProfOpen, setAddProfOpen] = useState(false)
   const [desktop, setDesktop] = useState(false)
-  const { state: auth } = useAuth()
-  const [includeShared, setIncludeShared] = useState(false)
+  const [sources, setSources] = useState<BankSources>(rememberedSources)
   const [makeup, setMakeup] = useState(false)
   const [makeupWho, setMakeupWho] = useState<MakeupStudent[]>([])
   const [seedText, setSeedText] = useState('')
@@ -156,7 +159,7 @@ export default function Generate() {
     const c = rememberedCopies(course)
     setCopies(c.copies ?? 0); setDuplex(c.duplex !== false); setAdaptOn(!!c.adaptOn)
     if (c.adapt) setAdapt({ ...DEFAULT_ADAPT, ...c.adapt })
-    api.examDef(course, examNumber, isoDate(date)).then((d) => { setExamDef(d); setDuration(d.duration_min || 120) })
+    api.examDef(course, examNumber, isoDate(date), material).then((d) => { setExamDef(d); setDuration(examLayout ? d.duration_min || 120 : 600) })
   }, [course, examNumber]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function refreshSheet() {
@@ -176,8 +179,8 @@ export default function Generate() {
 
   function buildRequest(extra: Partial<ExamRequest> = {}): ExamRequest {
     return {
-      course, exam_number: examNumber, date: isoDate(date), professors, duration_min: duration, n_versions: nVersions,
-      mode, shuffle_conceptual: shuffle, shuffle_choices: shuffle, include_shared: auth.sharing && includeShared, exam_def: examDef ? { ...examDef, duration_min: duration } : undefined,
+      course, exam_number: examNumber, date: isoDate(date), professors, duration_min: duration, n_versions: isExam ? nVersions : 1, material,
+      mode, shuffle_conceptual: shuffle, shuffle_choices: shuffle, sources, exam_def: examDef ? { ...examDef, duration_min: duration } : undefined,
       makeup, makeup_students: makeup ? makeupWho : [], print_copies: copies, duplex, adapted: adaptOn ? { ...adapt, enabled: true } : null,
       seed: seedText ? Number(seedText) : undefined,
       ...extra,
@@ -238,8 +241,8 @@ export default function Generate() {
   async function saveStructure() {
     if (!examDef) return
     try {
-      await api.saveExamDef({ ...examDef, duration_min: duration })
-      toast.success(`Structure de « ${examLabel(examNumber, examDef.title)} » enregistrée`)
+      await api.saveExamDef({ ...examDef, duration_min: duration, material })
+      toast.success(`Structure de « ${numbered(examNumber, examDef.title)} » enregistrée`)
       await refreshCourses()
     } catch (e) { toast.error((e as Error).message) }
   }
@@ -251,24 +254,24 @@ export default function Generate() {
   /** Add the next numbered exam, or the final exam, with a starting structure saved right away. */
   async function addExam(n: ExamId) {
     try {
-      const d = await api.examDef(course, n, isoDate(date))
-      await api.saveExamDef(d)
+      const d = await api.examDef(course, n, isoDate(date), material)
+      await api.saveExamDef({ ...d, material })
       await refreshCourses()
       setExamNumber(n)
-      toast.success(`${examLabel(n)} ajouté`, { description: n === 'final' ? 'Il pige dans tous les thèmes du cours. Ajustez la structure au besoin.' : undefined })
+      toast.success(`${numbered(n)} ajouté`, { description: n === 'final' ? 'Il pige dans tous les thèmes du cours. Ajustez la structure au besoin.' : undefined })
     } catch (e) { toast.error((e as Error).message) }
   }
 
   async function removeExam() {
     try {
-      const { exams } = await api.deleteExamDef(course, examNumber)
+      const { exams } = await api.deleteExamDef(course, examNumber, material)
       await refreshCourses()
       setDeleteOpen(false)
       if (typeof examNumber === 'number' && examNumber <= 3) {
-        toast.success(`${examLabel(examNumber)} réinitialisé`)
-        const d = await api.examDef(course, examNumber, isoDate(date)); setExamDef(d); setDuration(d.duration_min || 120)
+        toast.success(`${numbered(examNumber)} réinitialisé`)
+        const d = await api.examDef(course, examNumber, isoDate(date), material); setExamDef(d); setDuration(examLayout ? d.duration_min || 120 : 600)
       } else {
-        toast.success(`${examLabel(examNumber, examDef?.title)} retiré`, { description: 'Les PDF déjà exportés sont conservés.' })
+        toast.success(`${numbered(examNumber, examDef?.title)} retiré`, { description: 'Les PDF déjà exportés sont conservés.' })
         setExamNumber(exams[0] ?? 1)
       }
     } catch (e) { toast.error((e as Error).message) }
@@ -303,7 +306,7 @@ export default function Generate() {
     return [...new Set(plan.versions.flatMap((v) => v.placed.map((p) => p.topic ?? '')).filter(Boolean))]
   }, [plan, examDef])
 
-  const savedExams = courseObj?.exams ?? []
+  const savedExams = (isExam ? courseObj?.exams : courseObj?.homework?.[material]) ?? []
   const examIds = useMemo(() => {
     // exams 1 to 3 are always offered; teachers add more and the final exam as needed
     const ids = new Set<ExamId>([1, 2, 3, ...savedExams])
@@ -312,22 +315,24 @@ export default function Generate() {
     return [...ids].sort((a, b) => key(a) - key(b))
   }, [savedExams, examNumber])
   const examOptions = examIds.map((n) => {
-    const title = n === examNumber && examDef?.number === n ? examDef.title : courseObj?.exam_titles?.[String(n)]
-    return { value: String(n), label: n === 'final' ? <span className="flex items-center gap-1.5"><GraduationCap className="h-3.5 w-3.5 text-primary" />{examLabel(n, title)}</span> : examLabel(n, title) }
+    const title = n === examNumber && examDef?.number === n ? examDef.title : isExam ? courseObj?.exam_titles?.[String(n)] : undefined
+    return { value: String(n), label: n === 'final' ? <span className="flex items-center gap-1.5"><GraduationCap className="h-3.5 w-3.5 text-primary" />{numbered(n, title)}</span> : numbered(n, title) }
   })
   const nextNumber = Math.max(0, ...examIds.filter((n): n is number => n !== 'final')) + 1
   const hasFinal = examIds.includes('final')
   const isBuiltIn = typeof examNumber === 'number' && examNumber <= 3
   const examFooter = (
     <>
-      <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-primary hover:bg-muted cursor-pointer" onClick={() => addExam(nextNumber)}><FilePlus2 className="h-4 w-4" />Ajouter l'examen {nextNumber}</button>
-      {!hasFinal && <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-primary hover:bg-muted cursor-pointer" onClick={() => addExam('final')}><GraduationCap className="h-4 w-4" />Ajouter l'examen final</button>}
+      <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-primary hover:bg-muted cursor-pointer" onClick={() => addExam(nextNumber)}><FilePlus2 className="h-4 w-4" />Ajouter : {numbered(nextNumber)}</button>
+      {isExam && !hasFinal && <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-primary hover:bg-muted cursor-pointer" onClick={() => addExam('final')}><GraduationCap className="h-4 w-4" />Ajouter l'examen final</button>}
     </>
   )
 
   return (
     <div>
-      <PageHeader title="Générer un examen" subtitle="Choisissez les paramètres, vérifiez la sélection, puis exportez les PDF."
+      <PageHeader title={{ examen: 'Générer un examen', devoir: 'Créer un devoir', exercices: 'Créer des exercices supplémentaires' }[material]}
+        subtitle={isExam ? 'Choisissez les paramètres, vérifiez la sélection, puis exportez les PDF.'
+          : 'Une seule version, un en-tête simple et les questions à la suite, sans espace pour répondre. Le solutionnaire suit.'}
         actions={plan && (
           <Button size="lg" onClick={doExport} disabled={!!busy}>
             {busy === 'export' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
@@ -338,7 +343,7 @@ export default function Generate() {
       <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 lg:p-8 xl:grid-cols-[400px_minmax(0,1fr)]">
         <div className="space-y-6">
           <Card>
-            <CardHeader title="Paramètres" description="Ce qui apparaît sur la page couverture" />
+            <CardHeader title="Paramètres" description={examLayout ? 'Ce qui apparaît sur la page couverture' : 'Ce qui apparaît dans l\'en-tête'} />
             <CardBody className="space-y-4">
               <Field label={professors.length > 1 ? 'Professeurs' : 'Professeur'} hint={professors.length > 1 ? 'Tous les noms sont imprimés sur la page couverture, dans cet ordre.' : undefined}>
                 <ProfessorsPicker value={professors} onChange={pickProfessors} options={config?.professors ?? []} onNew={() => setAddProfOpen(true)} />
@@ -347,18 +352,19 @@ export default function Generate() {
                 <Select value={course} onChange={setCourse}
                   options={courses.map((c) => ({ value: c.code, label: <span>{c.code} <span className="text-muted-foreground">· {c.full_title ?? c.title}</span></span> }))} />
               </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Examen">
+              <div className={cn('grid gap-3', examLayout && 'grid-cols-2')}>
+                <Field label={examLayout ? 'Examen' : material === 'devoir' ? 'Devoir' : 'Série'}>
                   <Select value={String(examNumber)} onChange={(v) => setExamNumber(v === 'final' ? 'final' : Number(v))} options={examOptions} footer={examFooter} />
                 </Field>
-                <Field label="Durée">
+                {examLayout && <Field label="Durée">
                   <Select value={String(duration)} onChange={(v) => setDuration(Number(v))}
                     options={DURATIONS.map((d) => ({ value: String(d), label: durationText(d) }))} />
-                </Field>
+                </Field>}
               </div>
-              <Field label="Date de l'examen" hint={<>Session <b>{session}</b> déduite de la date</>}>
+              <Field label={examLayout ? 'Date' : material === 'devoir' ? 'Date de remise' : 'Date'} hint={<>Session <b>{session}</b> déduite de la date</>}>
                 <DatePicker value={date} onChange={setDate} />
               </Field>
+              {isExam && <>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Versions">
                   <div className="flex h-9 items-center justify-between rounded-lg border bg-card px-1">
@@ -383,41 +389,42 @@ export default function Generate() {
                   { value: 'different', label: 'Questions différentes' },
                 ]} />
               </Field>
-              {auth.sharing && (
-                <Field label="Questions partagées" hint="Piger aussi dans les questions que vos collègues vous ont partagées.">
-                  <div className="flex h-9 items-center gap-2 text-sm"><Switch checked={includeShared} onChange={setIncludeShared} aria-label="Inclure les questions partagées" />{includeShared ? 'Incluses' : 'Ma banque seulement'}</div>
-                </Field>
-              )}
+              </>}
               <SeedField value={seedText} onChange={setSeedText} />
-              <div className="rounded-lg bg-muted px-3 py-2 font-mono text-xs text-muted-foreground">{makeup ? fileName.replace(/_v1\.pdf$/, '_reprise.pdf') : fileName}</div>
+              <div className="rounded-lg bg-muted px-3 py-2 font-mono text-xs text-muted-foreground">{!isExam ? `${courseObj?.print_code || course}_${word}_${examNumber}_${session}.pdf` : makeup ? fileName.replace(/_v1\.pdf$/, '_reprise.pdf') : fileName}</div>
             </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader title="Banques de questions" description="D'où viennent les questions tirées." />
+            <CardBody><BankSourcePicker course={course} value={sources} onChange={setSources} /></CardBody>
           </Card>
 
           {makeup && course && (
             <MakeupStudentsCard course={course} exam={examNumber} date={isoDate(date)} value={makeupWho} onChange={setMakeupWho} />
           )}
 
-          <CopiesCard copies={copies} onCopies={setCopies} duplex={duplex} onDuplex={setDuplex} adaptOn={adaptOn} onAdaptOn={setAdaptOn}
-            adapt={adapt} onAdapt={setAdapt} nVersions={nVersions} duration={duration} />
+          {isExam && <CopiesCard copies={copies} onCopies={setCopies} duplex={duplex} onDuplex={setDuplex} adaptOn={adaptOn} onAdaptOn={setAdaptOn}
+            adapt={adapt} onAdapt={setAdapt} nVersions={nVersions} duration={duration} />}
 
-          {examDef && course && (
+          {isExam && examDef && course && (
             <FormulaSheetRow course={course} exam={examNumber} enabled={examDef.formula_sheet !== false} available={sheetAvailable}
               onEnabled={(v) => setExamDef({ ...examDef, formula_sheet: v })} onChanged={refreshSheet} />
           )}
 
-          {examDef && courseObj && (
+          {isExam && examDef && courseObj && (
             <ExamTopicsCard course={course} exam={examNumber} date={isoDate(date)} def={examDef} placedTopics={placedTopics}
               topics={courseObj.topics} onApply={setExamDef} onStatusChanged={refreshCourses} />
           )}
 
           {examDef && courseObj && (
             <StructureEditor def={examDef} onChange={setExamDef} courseTopics={courseObj.topics} topics={courseObj.topics.map((t) => ({ value: t.name, label: t.label + statusSuffix(t.status) }))}
-              onSave={saveStructure} canDelete={savedExams.includes(examNumber)} deleteLabel={isBuiltIn ? 'Réinitialiser la structure' : 'Retirer cet examen'} onDelete={() => setDeleteOpen(true)} />
+              onSave={saveStructure} canDelete={savedExams.includes(examNumber)} deleteLabel={isBuiltIn ? 'Réinitialiser la structure' : `Retirer : ${numbered(examNumber)}`} onDelete={() => setDeleteOpen(true)} />
           )}
 
           <Button size="lg" className="w-full" onClick={generate} disabled={!!busy || !course}>
             {busy === 'plan' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            {plan ? 'Régénérer' : "Générer l'examen"}
+            {plan ? 'Régénérer' : examLayout ? "Générer l'examen" : 'Choisir les questions'}
           </Button>
         </div>
 
@@ -453,7 +460,7 @@ export default function Generate() {
                     ))}
                   </div>
                 )}
-                <TimeBar time={stats.time} duration={duration} margin={config?.time_margin ?? 0.2} points={stats.pts} diff={stats.diff} />
+                {examLayout && <TimeBar time={stats.time} duration={duration} margin={config?.time_margin ?? 0.2} points={stats.pts} diff={stats.diff} />}
                 {plan.exam_def.sections.map((sec, si) => {
                   const items = version.placed.filter((p) => p.section === si)
                   if (!items.length) return null

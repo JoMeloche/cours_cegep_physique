@@ -48,6 +48,20 @@ _EVAL_RE = re.compile(r"\b(présentations?\s+orales?|exposés?|évaluations?|ora
 _REVIEW_RE = re.compile(r"^\s*(révision|revision|retour sur|période de questions)", re.I)
 
 
+# How séances find their period.
+#   type  (files before 2.3): théorie séances take the théorie periods in order, labo séances the labo periods.
+#   ordre: one list, in order. A period's kind is its room: a labo séance only goes to a period in a lab room,
+#          a théorie séance goes anywhere. Labs are not every week: lab rooms also host theory.
+PLACEMENTS = {"type": "Chaque type dans ses périodes", "ordre": "Dans l'ordre, labos en local de labo"}
+
+
+def check_placement(v: Any) -> str:
+    p = str(v or "type").strip().lower()
+    if p not in PLACEMENTS:
+        raise PlanError(f"Placement des séances inconnu : {v!r} ({', '.join(PLACEMENTS)})")
+    return p
+
+
 def check_color(v: Any) -> str:
     m = COLOR_RE.match(str(v or "").strip())
     if not m:
@@ -459,6 +473,7 @@ class CoursePlan:
     sessions: list[Session] = field(default_factory=list)
     n_groups: int = 0             # in a view from for_group(): how many groups the whole plan has
     colors: dict[str, str] = field(default_factory=dict)   # category -> "#RRGGBB", only the changed ones
+    placement: str = "type"       # "type": each kind fills the periods of its kind; "ordre": see PLACEMENTS
 
     @classmethod
     def from_dict(cls, course: str, name: str, d: dict[str, Any]) -> "CoursePlan":
@@ -492,7 +507,8 @@ class CoursePlan:
         return cls(course=check_code(course, "Cours"), name=check_code(name), calendar=check_code(d.get("calendar"), "Calendrier"),
                    title=str(d.get("title") or "").strip(), intro=str(d.get("intro") or "").strip(),
                    teacher=str(d.get("teacher") or "").strip(), groups=groups,
-                   sessions=[Session.from_dict(s) for s in d.get("sessions") or []], colors=colors)
+                   sessions=[Session.from_dict(s) for s in d.get("sessions") or []], colors=colors,
+                   placement=check_placement(d.get("placement")))
 
     def to_dict(self, *, as_groups: bool = False) -> dict[str, Any]:
         """The file's content. One plain group keeps the one-group form (files stay readable by 1.x) unless
@@ -510,6 +526,8 @@ class CoursePlan:
             out["groups"] = [g.to_dict() for g in self.groups]
         if self.colors:
             out["colors"] = dict(self.colors)
+        if self.placement != "type":
+            out["placement"] = self.placement
         out["sessions"] = [s.to_dict() for s in self.sessions]
         return out
 
@@ -586,6 +604,7 @@ class Row:
     label: str = ""               # day-off label, or why the class is cancelled
     end: dt.date | None = None    # final-exam period
     start: dt.time | None = None  # the meeting's start time, when known
+    room_kind: str = ""           # the period's own kind (its room): theorie | labo; `kind` is the séance's
 
     def category(self, plan: CoursePlan) -> str:
         """The row's color category: the séance's, « conge » for a day without class, "" for a free period."""
@@ -606,6 +625,7 @@ class Row:
             "slot_label": (f"{KIND_SHORT[self.kind]} {self.number}" if self.kind in KIND_SHORT and self.number else
                            "Examen final" if self.kind == "final" else ""),
             "hours": self.hours, "hours_label": hours_text(self.hours), "room": self.room, "session": self.session,
+            "room_kind": self.room_kind or self.kind,
             "start": f"{self.start:%H:%M}" if self.start else None,
             "swap_label": self.swap_label, "label": self.label,
             "topics": s.topics if s else [], "activity": s.activity if s else "", "due": s.due if s else [],
@@ -649,24 +669,47 @@ def build_schedule(cal: Calendar, plan: CoursePlan) -> Schedule:
             follow_label = sw.label or f"Horaire du {WEEKDAYS[sw.follows]}"
             for m in runs:
                 r = Row(d, week_number(cal, d), "class", m.kind, hours=m.hours, room=m.room, swap_label=follow_label,
-                        start=m.start)
+                        start=m.start, room_kind=m.kind)
                 rows.append(r)
                 slots[m.kind].append(r)
             if own and not runs:
                 rows.append(Row(d, week_number(cal, d), "cancelled", label=f"{follow_label} : pas de cours"))
         else:
             for m in own:
-                r = Row(d, week_number(cal, d), "class", m.kind, hours=m.hours, room=m.room, start=m.start)
+                r = Row(d, week_number(cal, d), "class", m.kind, hours=m.hours, room=m.room, start=m.start, room_kind=m.kind)
                 rows.append(r)
                 slots[m.kind].append(r)
         d += dt.timedelta(days=1)
 
     warnings: list[str] = []
+    finals = [i for i, s in enumerate(plan.sessions) if s.kind == "final"]
+    if plan.placement == "ordre":
+        counts = _place_in_order(plan, sorted(slots["theorie"] + slots["labo"], key=lambda r: (r.date, r.start or dt.time(0),
+                                                                                                r.kind != "theorie")), warnings)
+    else:
+        counts = _place_by_type(plan, slots, warnings)
+
+    if finals:
+        if not cal.finals_start:
+            warnings.append("Le plan prévoit un examen final, mais le calendrier n'a pas de période d'examens finaux.")
+        else:
+            for i in finals:
+                rows.append(Row(cal.finals_start, week_number(cal, cal.finals_start), "final", "final",
+                                session=i, end=cal.finals_end))
+
+    rank = {"off": 0, "cancelled": 0, "class": 1, "free": 1, "final": 2}
+    rows.sort(key=lambda r: (r.date, rank[r.status], r.kind != "theorie"))
+    if not plan.meetings:
+        warnings.append("Ajoutez au moins une période à l'horaire de la semaine.")
+    return Schedule(rows, warnings, counts)
+
+
+def _place_by_type(plan: CoursePlan, slots: dict[str, list[Row]], warnings: list[str]) -> dict[str, dict[str, int]]:
     counts: dict[str, dict[str, int]] = {}
     queues: dict[str, list[int]] = {k: [] for k in KINDS}
-    finals: list[int] = []
     for i, s in enumerate(plan.sessions):
-        (finals if s.kind == "final" else queues[s.kind]).append(i)
+        if s.kind != "final":
+            queues[s.kind].append(i)
     for kind, label in KINDS.items():
         mine, q = slots[kind], queues[kind]
         counts[kind] = {"slots": len(mine), "sessions": len(q)}
@@ -684,20 +727,65 @@ def build_schedule(cal: Calendar, plan: CoursePlan) -> Schedule:
                             f"de {label.lower()} et le plan en prévoit {len(q)}.")
         elif len(mine) > len(q) and q:
             warnings.append(f"{label} : {len(mine) - len(q)} période(s) libre(s) en fin de session.")
+    return counts
 
-    if finals:
-        if not cal.finals_start:
-            warnings.append("Le plan prévoit un examen final, mais le calendrier n'a pas de période d'examens finaux.")
-        else:
-            for i in finals:
-                rows.append(Row(cal.finals_start, week_number(cal, cal.finals_start), "final", "final",
-                                session=i, end=cal.finals_end))
 
-    rank = {"off": 0, "cancelled": 0, "class": 1, "free": 1, "final": 2}
-    rows.sort(key=lambda r: (r.date, rank[r.status], r.kind != "theorie"))
-    if not plan.meetings:
-        warnings.append("Ajoutez au moins une période à l'horaire de la semaine.")
-    return Schedule(rows, warnings, counts)
+def _place_in_order(plan: CoursePlan, periods: list[Row], warnings: list[str]) -> dict[str, dict[str, int]]:
+    """Séances in their order, one per period. A labo séance waits for the next period in a lab room; the théorie
+    séances that follow it take the periods in between, so no period is left empty."""
+    pending = [i for i, s in enumerate(plan.sessions) if s.kind != "final"]
+    n_labs = sum(plan.sessions[i].kind == "labo" for i in pending)
+    numbers = {"theorie": 0, "labo": 0}
+    late: list[tuple[int, Row]] = []
+    for r in periods:
+        if not pending:
+            r.status = "free"
+            r.number = 0
+            continue
+        pick = next((p for p in pending if plan.sessions[p].kind == "theorie" or r.room_kind == "labo"), None)
+        if pick is None:   # only labs left and no lab room here
+            r.status = "free"
+            continue
+        if pick != pending[0]:
+            late.append((pending[0], r))
+        pending.remove(pick)
+        kind = plan.sessions[pick].kind
+        numbers[kind] += 1
+        r.kind, r.number, r.session = kind, numbers[kind], pick
+    lab_rooms = sum(r.room_kind == "labo" for r in periods)
+    counts = {"theorie": {"slots": len(periods), "sessions": sum(plan.sessions[i].kind != "final" for i in range(len(plan.sessions)))},
+              "labo": {"slots": lab_rooms, "sessions": n_labs}}
+    moved = sorted({i for i, _ in late})
+    for i in moved:
+        if i not in pending:
+            first = next(r for j, r in late if j == i)
+            warnings.append(f"Séance {i + 1} (labo) : le {date_short_fr(first.date)} n'est pas dans un local de labo, "
+                            "le labo est donc placé à la période suivante en local de labo.")
+    if pending:
+        labs_left = sum(plan.sessions[i].kind == "labo" for i in pending)
+        if n_labs and lab_rooms == 0:
+            warnings.append(f"{n_labs} labo(s) prévu(s), mais aucune période de l'horaire n'est dans un local de labo.")
+        warnings.append(f"{len(pending)} séance(s) de trop, dont {labs_left} labo(s). La session compte {len(periods)} période(s).")
+    elif periods and (free := sum(r.status == "free" for r in periods)):
+        warnings.append(f"{free} période(s) libre(s) en fin de session.")
+    return counts
+
+
+def lab_fit_warnings(plan: CoursePlan, sch: "Schedule", labs: dict[str, Any] | None) -> list[str]:
+    """A lab longer than the period it lands in (« labo de 2 h dans une période de 1,5 h »). Only a check: the
+    lab's duration never moves it."""
+    out: list[str] = []
+    for r in sch.rows:
+        if r.session is None or r.status != "class" or not r.hours:
+            continue
+        s = plan.sessions[r.session]
+        lab = (labs or {}).get(s.lab) if s.lab else None
+        need = getattr(lab, "duration_h", None)
+        if need and need > r.hours + 1e-9:
+            title = getattr(lab, "title", "") or s.lab
+            out.append(f"Le labo « {title} » dure {hours_text(need)} : il ne tient pas dans la période de "
+                       f"{hours_text(r.hours)} du {date_short_fr(r.date)}.")
+    return out
 
 
 # ------------------------------------------------------------------ labs of the bank in the plan
@@ -748,7 +836,11 @@ def lab_uses(plan: CoursePlan, sch: Schedule) -> dict[str, LabUse]:
             continue
         after = [j for j in range(last + 1, len(sch.rows))
                  if sch.rows[j].status in {"class", "free"} and sch.rows[j].date > sch.rows[last].date]
-        nxt = next((j for j in after if sch.rows[j].kind == "labo"), after[0] if after else None)
+        if plan.placement == "ordre":   # labs are not weekly: due a week later, at the first class from then
+            week = sch.rows[last].date + dt.timedelta(days=7)
+            nxt = next((j for j in after if sch.rows[j].date >= week), after[-1] if after else None)
+        else:
+            nxt = next((j for j in after if sch.rows[j].kind == "labo"), after[0] if after else None)
         if nxt is not None:
             u.due_row, u.due_date = nxt, sch.rows[nxt].date
     return uses
@@ -802,13 +894,13 @@ def schedule_payload(cal: Calendar, plan: CoursePlan, session_code: str,
             d["activity"] = lab_activity(s, u, labs)
         d["due_labs"] = extra_due.get(j, [])
         rows.append(d)
-    warnings = list(sch.warnings)
+    warnings = list(sch.warnings) + lab_fit_warnings(plan, sch, labs)
     for u in uses.values():
         if labs is not None and u.lab not in labs:
             warnings.append(f"Laboratoire introuvable dans la banque : {u.lab}")
         elif u.due_date is None and _lab_variant_name((labs or {}).get(u.lab), u.remettre):
             warnings.append(f"Laboratoire {u.number} : aucune période après le labo pour la remise ; indiquez une date de remise.")
-    return {"rows": rows, "warnings": warnings, "counts": sch.counts,
+    return {"rows": rows, "warnings": warnings, "counts": sch.counts, "placement": plan.placement,
             "categories": plan.categories(),
             "session_categories": [{"category": s.color_category, "auto": s.auto_category} for s in plan.sessions],
             "session": cal.session or session_code, "calendar": cal.to_dict(),

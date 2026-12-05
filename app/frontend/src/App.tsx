@@ -1,5 +1,5 @@
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { BarChart3, Bot, BookOpenCheck, ClipboardList, CalendarDays, FileText, FlaskConical, GraduationCap, Home as HomeIcon, ListChecks, Library as LibraryIcon, LogOut, Menu, Moon, PlusCircle, Settings as SettingsIcon, Sun, Sparkles, Users, X } from 'lucide-react'
+import { BarChart3, Bot, BookOpenCheck, Clapperboard, ClipboardList, CalendarDays, Dumbbell, FileText, FileUp, FlaskConical, GraduationCap, Home as HomeIcon, ListChecks, Library as LibraryIcon, LogOut, Menu, Moon, NotebookPen, PlusCircle, Settings as SettingsIcon, Sun, Sparkles, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/api'
@@ -19,36 +19,46 @@ import OutlineTemplates from '@/pages/OutlineTemplates'
 import Correction from '@/pages/Correction'
 import Results from '@/pages/Results'
 import Stats from '@/pages/Stats'
+import Importer from '@/pages/Importer'
+import Simulations from '@/pages/Simulations'
 import { correction } from '@/lib/correction'
 import { useAuth } from '@/lib/auth'
+import { setDarkMode, useBranding } from '@/lib/theme'
 import UpdateBanner from '@/components/UpdateBanner'
 
-type NavItem = { to: string; label: string; icon: typeof HomeIcon; end?: boolean }
-/** The menu follows a semester: plan it, prepare its content, evaluate, and keep the question bank. */
-const navGroups: { title?: string; items: NavItem[] }[] = [
-  { items: [{ to: '/', label: 'Mes cours', icon: HomeIcon, end: true }] },
-  { title: 'Planifier', items: [
+type NavItem = { to: string; label: string; icon: typeof HomeIcon; end?: boolean; also?: string[]; ai?: boolean }
+type Section = NavItem & { tabs?: NavItem[] }
+/** Few entries, each with its tabs: plan the semester, create material from the bank, evaluate, keep the bank. */
+export const sections: Section[] = [
+  { to: '/', label: 'Mes cours', icon: HomeIcon, end: true },
+  { to: '/echeancier', label: 'Planifier', icon: CalendarDays, tabs: [
     { to: '/echeancier', label: 'Échéancier', icon: CalendarDays },
     { to: '/plan-de-cours', label: 'Plan de cours', icon: BookOpenCheck },
   ] },
-  { title: 'Contenu', items: [
-    { to: '/labs', label: 'Laboratoires', icon: FlaskConical },
+  { to: '/examens', label: 'Créer du matériel', icon: Sparkles, tabs: [
+    { to: '/examens', label: 'Examen', icon: Sparkles },
     { to: '/quiz', label: 'Quiz', icon: ListChecks },
+    { to: '/labs', label: 'Labo', icon: FlaskConical },
+    { to: '/devoirs', label: 'Devoir', icon: NotebookPen },
+    { to: '/simulations', label: 'Simulation', icon: Clapperboard },
+    { to: '/exercices', label: 'Exercices', icon: Dumbbell },
   ] },
-  { title: 'Évaluations', items: [
-    { to: '/examens', label: 'Générer un examen', icon: Sparkles },
-    { to: '/exports', label: 'Examens produits', icon: FileText },
-    { to: '/resultats', label: 'Saisie des notes', icon: ClipboardList },
+  { to: '/exports', label: 'Évaluer', icon: ClipboardList, tabs: [
+    { to: '/exports', label: 'Documents produits', icon: FileText },
+    { to: '/correction', label: 'Correction assistée', icon: Bot, ai: true },
+    { to: '/resultats', label: 'Notes', icon: ClipboardList },
     { to: '/statistiques', label: 'Statistiques', icon: BarChart3 },
   ] },
-  { title: 'Banque de questions', items: [
+  { to: '/library', label: 'Banque de questions', icon: LibraryIcon, tabs: [
     { to: '/library', label: 'Questions', icon: LibraryIcon },
-    { to: '/question/new', label: 'Nouvelle question', icon: PlusCircle },
+    { to: '/question/new', label: 'Nouvelle question', icon: PlusCircle, also: ['/question/edit'] },
+    { to: '/importer', label: 'Importer', icon: FileUp },
   ] },
 ]
-/** Shown in Évaluations once an Ollama server is set in Paramètres. */
-const correctionItem: NavItem = { to: '/correction', label: 'Correction assistée', icon: Bot }
-const nav: NavItem[] = [...navGroups.flatMap((g) => g.items), correctionItem, { to: '/settings', label: 'Paramètres', icon: SettingsIcon }]
+const allTabs: NavItem[] = sections.flatMap((s) => s.tabs ?? [s])
+const nav: NavItem[] = [...allTabs, { to: '/settings', label: 'Paramètres', icon: SettingsIcon }]
+const matches = (n: NavItem, path: string) => (n.end ? path === n.to : [n.to, ...(n.also ?? [])].some((p) => path === p || path.startsWith(p + '/')))
+const sectionOf = (path: string) => sections.find((s) => (s.tabs ?? [s]).some((t) => matches(t, path)))
 const linkClass = ({ isActive }: { isActive: boolean }) => cn('flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
   isActive ? 'bg-accent text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground')
 
@@ -71,14 +81,12 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [menuOpen])
   useEffect(() => {
-    const page = nav.find((n) => (n.end ? location.pathname === n.to : location.pathname.startsWith(n.to)))?.label
+    const page = nav.find((n) => matches(n, location.pathname))?.label
       ?? (location.pathname.startsWith('/question/edit') ? 'Modifier une question' : location.pathname === '/admin' ? 'Utilisateurs' : '')
     document.title = page ? `${page} · CourseGen` : 'CourseGen'
   }, [location.pathname])
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', dark)
-    localStorage.setItem('theme', dark ? 'dark' : 'light')
-  }, [dark])
+  const branding = useBranding()
+  function toggleDark() { setDarkMode(!dark); setDark(!dark) }
   useEffect(() => { api.health().then((h) => { setLatexOk(!!h.latex); setVersion(h.version); setDesktop(!!h.desktop) }).catch(() => setLatexOk(false)) }, [])
   useEffect(() => { api.config().then((c) => setNeedsSetup(!c.setup_done)).catch(() => setNeedsSetup(false)) }, [])
   useEffect(() => {
@@ -94,25 +102,26 @@ export default function App() {
   const sidebar = (
     <>
       <div className="mb-8 flex items-center gap-2.5 px-2">
-        <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-          <GraduationCap className="h-5 w-5" />
-        </div>
-        <div className="leading-tight">
+        {branding?.logo
+          ? <img src={branding.logo} alt={branding.school || 'Logo'} className="h-9 w-9 shrink-0 rounded-lg object-contain" />
+          : <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm"><GraduationCap className="h-5 w-5" /></div>}
+        <div className="min-w-0 leading-tight">
           <div className="font-semibold">CourseGen</div>
-          <div className="text-xs text-muted-foreground">vos cours, de A à Z</div>
+          <div className="truncate text-xs text-muted-foreground">{branding?.school || 'vos cours, de A à Z'}</div>
         </div>
       </div>
       <nav className="flex flex-col gap-4" aria-label="Navigation principale">
-        {navGroups.map((g, i) => (
-          <div key={g.title ?? i} className="flex flex-col gap-1">
-            {g.title && <div className="px-3 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">{g.title}</div>}
-            {(aiOn && g.title === 'Évaluations' ? [...g.items.slice(0, 2), correctionItem, ...g.items.slice(2)] : g.items).map(({ to, label, icon: Icon, end }) => (
-              <NavLink key={to} to={to} end={end} className={linkClass}>
-                <Icon className="h-4 w-4" aria-hidden />{label}
+        <div className="flex flex-col gap-1">
+          {sections.map((sec) => {
+            const Icon = sec.icon
+            const active = sectionOf(location.pathname) === sec
+            return (
+              <NavLink key={sec.label} to={sec.to} end={sec.end} className={() => linkClass({ isActive: active })}>
+                <Icon className="h-4 w-4" aria-hidden />{sec.label}
               </NavLink>
-            ))}
-          </div>
-        ))}
+            )
+          })}
+        </div>
         <div className="flex flex-col gap-1 border-t pt-3">
         <NavLink to="/settings" className={linkClass}><SettingsIcon className="h-4 w-4" aria-hidden />Paramètres</NavLink>
         {isAdmin && (
@@ -127,7 +136,7 @@ export default function App() {
         {latexOk === false && (
           <NavLink to="/settings" className="block rounded-lg bg-warning/10 p-2.5 text-xs text-warning hover:bg-warning/15">LaTeX introuvable : les PDF ne peuvent pas être produits. Voir Paramètres.</NavLink>
         )}
-        <button onClick={() => setDark(!dark)} className="flex w-full items-center gap-2 rounded-lg px-1 py-1 text-sm text-muted-foreground hover:text-foreground cursor-pointer">
+        <button onClick={toggleDark} className="flex w-full items-center gap-2 rounded-lg px-1 py-1 text-sm text-muted-foreground hover:text-foreground cursor-pointer">
           {dark ? <Sun className="h-4 w-4" aria-hidden /> : <Moon className="h-4 w-4" aria-hidden />} {dark ? 'Mode clair' : 'Mode sombre'}
         </button>
         {auth.user && (
@@ -158,7 +167,7 @@ export default function App() {
           className="-ml-1.5 rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer">
           <Menu className="h-5 w-5" />
         </button>
-        <div className="grid h-7 w-7 place-items-center rounded-lg bg-primary text-primary-foreground"><GraduationCap className="h-4 w-4" /></div>
+        {branding?.logo ? <img src={branding.logo} alt="" className="h-7 w-7 rounded-md object-contain" /> : <div className="grid h-7 w-7 place-items-center rounded-lg bg-primary text-primary-foreground"><GraduationCap className="h-4 w-4" /></div>}
         <span className="font-semibold">CourseGen</span>
         {!!auth.pending && isAdmin && <NavLink to="/admin" className="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">{auth.pending} en attente</NavLink>}
       </header>
@@ -175,9 +184,14 @@ export default function App() {
         </div>
       )}
       <main className="min-h-0 min-w-0 flex-1 overflow-auto">
+        <SectionTabs path={location.pathname} aiOn={aiOn} />
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/examens" element={<Generate />} />
+          <Route path="/examens" element={<Generate key="examen" />} />
+          <Route path="/simulations" element={<Simulations />} />
+          <Route path="/devoirs" element={<Generate key="devoir" material="devoir" />} />
+          <Route path="/exercices" element={<Generate key="exercices" material="exercices" />} />
+          <Route path="/importer" element={<Importer />} />
           <Route path="/library" element={<Library />} />
           <Route path="/question/new" element={<QuestionEditor />} />
           <Route path="/question/edit/*" element={<QuestionEditor />} />
@@ -200,6 +214,28 @@ export default function App() {
       {/* On a shared server only the admin can update it, so only the admin hears about new versions. */}
       {version && (!auth.user || isAdmin) && <UpdateBanner desktop={desktop} />}
     </div>
+  )
+}
+
+/** The tabs of the current section (Créer du matériel › Examen, Quiz, Labo…), above the page. */
+function SectionTabs({ path, aiOn }: { path: string; aiOn: boolean }) {
+  const sec = sectionOf(path)
+  const tabs = (sec?.tabs ?? []).filter((t) => !t.ai || aiOn || path.startsWith(t.to))
+  if (tabs.length < 2) return null
+  return (
+    <nav aria-label={sec!.label} className="flex gap-1 overflow-x-auto border-b bg-card/60 px-4 pt-2 sm:px-6 lg:px-8">
+      {tabs.map((t) => {
+        const on = matches(t, path)
+        const Icon = t.icon
+        return (
+          <Link key={t.to} to={t.to} aria-current={on ? 'page' : undefined}
+            className={cn('-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition-colors',
+              on ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground')}>
+            <Icon className="h-3.5 w-3.5" aria-hidden />{t.label}
+          </Link>
+        )
+      })}
+    </nav>
   )
 }
 

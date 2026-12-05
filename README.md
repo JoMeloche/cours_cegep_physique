@@ -44,17 +44,14 @@ La version 1 ne faisait que les examens. Elle les fait toujours : vous choisisse
 
 L'application s'ouvre sur **Mes cours** : les étapes d'une session et une carte par cours qui mène à son échéancier, son plan de cours, ses labos, ses quiz, ses examens et sa banque de questions. Le menu suit la session :
 
-| Menu | Écran | Ce qu'il fait |
+| Menu | Onglets | Ce qu'il fait |
 |---|---|---|
-| | **Mes cours** | Les étapes d'une session et l'état de chaque cours |
-| Planifier | **Échéancier** | Calendrier de la session, horaire de chaque groupe, séances datées, PDF, agenda, cours Moodle |
-| | **Plan de cours** | Compétence, évaluations, politiques ; PDF daté d'après l'échéancier |
-| Contenu | **Laboratoires** | Banque de labos LaTeX, en-tête de session, « Travail à remettre », grille d'évaluation |
-| | **Quiz** | Quiz de préparation attachés aux séances, export XML Moodle |
-| Évaluations | **Générer un examen** | Versions, solutionnaires, clé de correction, reprise, copies adaptées, fichier d'impression |
-| | **Examens produits** | Tous les PDF, filtres, ZIP, bouton **Refaire** |
-| Banque de questions | **Questions** · **Nouvelle question** | Recherche, éditeur LaTeX, bouton **Tester**, historique et corbeille |
-| | **Paramètres** · **Utilisateurs** | Établissement, professeurs, cours ; comptes de la version web |
+| **Mes cours** | | Les étapes d'une session et l'état de chaque cours |
+| **Planifier** | Échéancier · Plan de cours | Calendrier, horaire de chaque groupe, séances datées (labos en local de labo), PDF, agenda, Moodle ; compétence, évaluations, politiques |
+| **Créer du matériel** | Examen · Quiz · Labo · Devoir · Simulation · Exercices | Examens en versions, quiz Moodle, labos LaTeX, devoirs et exercices sans espace de réponse, simulations (à venir) |
+| **Évaluer** | Documents produits · Correction assistée · Notes · Statistiques | Tous les PDF et **Refaire**, correction avec une IA locale, notes et export Omnivox |
+| **Banque de questions** | Questions · Nouvelle question · Importer | Banque intégrée, ma banque, banque des collègues ; éditeur LaTeX ; import de .pdf/.docx avec une IA |
+| **Paramètres** | | Apparence, identité du cégep, serveur du cégep (app de bureau), cours, page couverture |
 
 ### 📝 Examens
 
