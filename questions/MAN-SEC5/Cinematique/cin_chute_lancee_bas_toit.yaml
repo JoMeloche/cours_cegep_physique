@@ -1,0 +1,19 @@
+title: Balle lancée vers le bas du haut d'un toit
+subtopic: Chute libre
+type: developpement
+points: 20
+time_min: 15
+difficulty: 3
+figures: []
+tags: [chute libre, MRUA]
+variables:
+  h:  {type: integer, min: 12, max: 40, step: 2, unit: m, label: Hauteur du toit}
+  v0: {type: integer, min: 3, max: 10, step: 1, unit: m/s, label: Vitesse de lancement}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "sqrt(v0**2 + 2*g*h)", unit: m/s, label: Vitesse à l'impact}
+    b: {expr: "(sqrt(v0**2 + 2*g*h) - v0)/g", unit: s, label: Durée de la chute}
+    c: {expr: "sqrt(2*h/g)", unit: s, label: Durée si la balle était lâchée}
+    d: {expr: "sqrt(v0**2 + 2*g*h)", unit: m/s, label: Vitesse à l'impact si lancée vers le haut}

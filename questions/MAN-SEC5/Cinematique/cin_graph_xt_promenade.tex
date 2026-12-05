@@ -1,0 +1,28 @@
+Le graphique suivant donne la position de Léa en fonction du temps. Elle marche de chez elle jusqu'au dépanneur, y reste quelques minutes, puis revient chez elle en courant. Chaque partie du trajet se fait à vitesse constante.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \pgfmathsetmacro{\sx}{9/(\v{t1}+\v{tp}+\v{tr})}
+    \pgfmathsetmacro{\xa}{\v{t1}*\sx}
+    \pgfmathsetmacro{\xb}{(\v{t1}+\v{tp})*\sx}
+    \pgfmathsetmacro{\xc}{(\v{t1}+\v{tp}+\v{tr})*\sx}
+    \draw[-{Stealth[length=2mm]}] (0,0) -- (9.8,0) node[right] {\small $t$ (s)};
+    \draw[-{Stealth[length=2mm]}] (0,0) -- (0,3.6) node[above] {\small $x$ (m)};
+    \draw[very thick] (0,0) -- (\xa,2.8) -- (\xb,2.8) -- (\xc,0);
+    \draw[thin,dashed] (0,2.8) -- (\xa,2.8);
+    \draw[thin,dashed] (\xa,0) -- (\xa,2.8);
+    \draw[thin,dashed] (\xb,0) -- (\xb,2.8);
+    \node[left] at (0,2.8) {\small \v{x1}};
+    \node[below] at (0,0) {\small 0};
+    \node[below] at (\xa,0) {\small \v{t1}};
+    \node[below] at (\xb,0) {\small \fpeval{\v{t1}+\v{tp}}};
+    \node[below] at (\xc,0) {\small \fpeval{\v{t1}+\v{tp}+\v{tr}}};
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Quelle est la vitesse de Léa pendant l'aller ?
+    \item Quelle est sa vitesse pendant le retour ? Que signifie le signe de cette vitesse ?
+    \item Quelle distance totale a-t-elle parcourue ? Quel est son déplacement total ?
+    \item Quelle est sa vitesse moyenne (distance parcourue divisée par la durée totale) pour toute la sortie ?
+\end{enumerate}

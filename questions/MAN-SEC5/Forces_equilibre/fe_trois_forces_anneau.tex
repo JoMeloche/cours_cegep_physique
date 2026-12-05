@@ -1,0 +1,23 @@
+Trois cordes horizontales sont attachées à un anneau. Les orientations sont mesurées dans le sens antihoraire à partir de l'est ($x$ positif) : $\vec F_1$ = \qty{\v{F1}}{N} à \qty{0}{\degree}, $\vec F_2$ = \qty{\v{F2}}{N} à \qty{\v{a2}}{\degree} et $\vec F_3$ = \qty{\v{F3}}{N} à \qty{\v{a3}}{\degree}.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[thin,-{Stealth[length=2mm]}] (-2.6,0) -- (2.8,0) node[right] {\small $x$ (est)};
+    \draw[thin,-{Stealth[length=2mm]}] (0,-2.4) -- (0,2.4) node[above] {\small $y$ (nord)};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- (0:2.2) node[above left] {\small$\vec F_1$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- (\v{a2}:2.2) node[above] {\small$\vec F_2$};
+    \draw[-{Stealth[length=2.5mm]},very thick] (0,0) -- (\v{a3}:2.2) node[below] {\small$\vec F_3$};
+    \draw[thin] (0.6,0) arc (0:\v{a2}:0.6);
+    \path (0,0) ++({\v{a2}/2}:0.95) node {\small\ang{\v{a2}}};
+    \draw[thin,dashed] (0.35,0) arc (0:\v{a3}:0.35);
+    \path (0,0) ++({\v{a3}/2+8}:1.1) node {\small\ang{\v{a3}}};
+    \fill (0,0) circle (0.07);
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Déterminez la composante $x$ de la force résultante.
+    \item Déterminez la composante $y$ de la force résultante.
+    \item Quelle est la grandeur de la force résultante ?
+    \item Quelle est l'orientation de la force résultante (angle mesuré à partir de l'est) ? Décrivez la force équilibrante qu'il faudrait ajouter pour que l'anneau soit en équilibre.
+\end{enumerate}

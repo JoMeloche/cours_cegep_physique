@@ -1,0 +1,17 @@
+title: Rayon lumineux qui traverse une vitre
+subtopic: Réfraction
+type: developpement
+points: 20
+time_min: 13
+difficulty: 3
+figures: []
+variables:
+  th1: {type: integer, min: 20, max: 70, step: 5, unit: \degree, label: Angle d'incidence}
+  n:   {type: choice, values: [1.50, 1.52, 1.54], label: Indice de réfraction du verre}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "deg(asin(sin(rad(th1))/n))", unit: \degree, label: Angle de réfraction dans le verre}
+    b: {expr: "th1", unit: \degree, label: Angle à la sortie de la vitre}
+    c: {expr: "c/n", unit: m/s, label: Vitesse de la lumière dans le verre}

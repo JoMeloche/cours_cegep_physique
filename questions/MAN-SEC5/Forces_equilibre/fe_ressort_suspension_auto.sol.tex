@@ -1,0 +1,32 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Force sur chaque ressort}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{kg}$, $g = \qty{9.81}{N/kg}$, 4 ressorts ; variable recherchée : $F_r$
+    \item \textbf{Équations pertinentes :} équilibre vertical de la voiture : \[ 4F_r - mg = 0 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ F_r = \frac{mg}{4} \]
+    \item \textbf{Résolution numérique :}
+    \[ F_r = \frac{\qty{\v{m}}{kg} \cdot \qty{9.81}{N/kg}}{4} = \Res{\v{m}*9.81/4}{N} \]
+    \item \textbf{Réponse :} chaque ressort exerce \textbf{\Res{\v{m}*9.81/4}{N}} vers le haut.
+\end{enumerate}
+
+\subsubsection*{Question b) Constante de rappel}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F_r = \Res{\v{m}*9.81/4}{N}$, $\Delta x = \qty{\v{dx}}{cm} = \qty{\vsi{dx}}{m}$ ; variable recherchée : $k$
+    \item \textbf{Équations pertinentes :} loi de Hooke : \[ F_r = k\,\Delta x \]
+    \item \textbf{Isolation de la variable recherchée :} \[ k = \frac{F_r}{\Delta x} \]
+    \item \textbf{Résolution numérique :}
+    \[ k = \frac{\Val{\v{m}*9.81/4}\,\unit{N}}{\qty{\vsi{dx}}{m}} = \Res{\v{m}*9.81/(4*\vsi{dx})}{N/m} \]
+    \item \textbf{Réponse :} $k = $ \textbf{\Res{\v{m}*9.81/(4*\vsi{dx})}{N/m}}.
+\end{enumerate}
+
+\subsubsection*{Question c) Compression supplémentaire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m_p = \qty{\v{mp}}{kg}$, $k = \Res{\v{m}*9.81/(4*\vsi{dx})}{N/m}$ ; variable recherchée : $\Delta x_2$
+    \item \textbf{Équations pertinentes :} chaque ressort supporte le quart du poids ajouté : \[ \frac{m_p g}{4} = k\,\Delta x_2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \Delta x_2 = \frac{m_p g}{4k} \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta x_2 = \frac{\qty{\v{mp}}{kg} \cdot \qty{9.81}{N/kg}}{4 \cdot \Val{\v{m}*9.81/(4*\vsi{dx})}\,\unit{N/m}} = \Res{\v{mp}*\vsi{dx}/\v{m}}{m} = \Res{100*\v{mp}*\vsi{dx}/\v{m}}{cm} \]
+    \item \textbf{Réponse :} chaque ressort est comprimé de \textbf{\Res{100*\v{mp}*\vsi{dx}/\v{m}}{cm}} de plus.
+\end{enumerate}

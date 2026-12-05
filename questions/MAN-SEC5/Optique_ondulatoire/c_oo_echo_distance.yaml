@@ -1,0 +1,17 @@
+title: 'Distance d''une falaise à partir d''un écho'
+subtopic: Son et ultrasons
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+tags: [son, écho]
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Le son fait l''aller-retour jusqu''à la falaise : il parcourt $\qty{340}{m/s} \times \qty{2.0}{s} = \qty{680}{m}$, soit deux fois la distance. La falaise est donc à \qty{340}{m}.'
+choices:
+  - '\qty{340}{m}'
+  - '\qty{680}{m}'
+  - '\qty{170}{m}'
+  - '\qty{1360}{m}'

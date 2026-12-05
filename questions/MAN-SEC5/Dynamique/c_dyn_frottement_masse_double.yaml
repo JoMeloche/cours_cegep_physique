@@ -1,0 +1,17 @@
+title: 'Frottement cinétique quand on double la charge'
+subtopic: Frottement
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+tags: [frottement]
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$f_c = \mu_c N$ et, sur une surface horizontale, $N = mg$. Les surfaces en contact sont les mêmes (même $\mu_c$) et la force normale double : la force de frottement double aussi.'
+choices:
+  - 'Elle reste la même, car les surfaces en contact ne changent pas'
+  - 'Elle double'
+  - 'Elle diminue de moitié'
+  - 'Elle quadruple'

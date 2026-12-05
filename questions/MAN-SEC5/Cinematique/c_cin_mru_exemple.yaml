@@ -1,0 +1,17 @@
+title: 'Reconnaître un mouvement rectiligne uniforme'
+subtopic: MRU
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+tags: [MRU]
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Un MRU exige une vitesse constante en grandeur \emph{et} en direction, en ligne droite. La personne immobile sur l''escalier roulant se déplace en ligne droite à vitesse constante. La voiture dans la courbe change de direction, la bille et la balle changent de vitesse.'
+choices:
+  - 'Une voiture qui prend une courbe à \qty{50}{km/h} constants'
+  - 'Une personne immobile sur un escalier roulant en marche'
+  - 'Une bille qui descend une rampe droite'
+  - 'Une balle lâchée du haut d''un édifice'

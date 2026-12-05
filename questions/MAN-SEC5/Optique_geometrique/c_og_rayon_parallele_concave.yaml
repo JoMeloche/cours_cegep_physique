@@ -1,0 +1,17 @@
+title: 'Rayon parallèle à l''axe sur un miroir concave'
+subtopic: Miroirs courbes
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+tags: [miroir concave]
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'C''est la définition du foyer d''un miroir concave : tout rayon incident parallèle à l''axe principal est réfléchi en passant par le foyer $F$ (situé à mi-chemin entre le miroir et $C$).'
+choices:
+  - 'Il est réfléchi en passant par le foyer'
+  - 'Il est réfléchi en passant par le centre de courbure'
+  - 'Il revient sur lui-même'
+  - 'Il est réfléchi parallèlement à l''axe principal'

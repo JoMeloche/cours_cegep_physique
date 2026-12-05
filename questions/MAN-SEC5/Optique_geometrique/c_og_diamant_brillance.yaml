@@ -1,0 +1,17 @@
+title: 'Pourquoi un diamant brille-t-il autant ?'
+subtopic: Réflexion totale interne
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+tags: [réflexion totale]
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'L''indice de réfraction du diamant est très élevé (\num{2.42}), donc son angle critique est très petit (environ \ang{24}). La lumière qui entre dans un diamant taillé subit plusieurs réflexions totales internes avant de ressortir par le dessus, ce qui le fait scintiller.'
+choices:
+  - 'Le diamant produit sa propre lumière'
+  - 'Son indice de réfraction élevé lui donne un petit angle critique : la lumière subit plusieurs réflexions totales à l''intérieur'
+  - 'Le diamant absorbe toutes les couleurs sauf le blanc'
+  - 'La lumière va plus vite dans le diamant que dans l''air'

@@ -1,0 +1,18 @@
+title: Analyser les positions d'un chariot sur un rail incliné
+subtopic: Graphiques du mouvement
+type: developpement
+points: 20
+time_min: 16
+difficulty: 3
+figures: []
+tags: [graphiques, MRUA, laboratoire]
+variables:
+  a: {type: decimal, min: 0.20, max: 0.80, step: 0.05, unit: m/s^2, label: Accélération du chariot}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "0.5*a*(2.0**2 - 1.0**2)/1.0", unit: m/s, label: Vitesse moyenne entre 1,0 s et 2,0 s}
+    b: {expr: "a", unit: m/s^2, label: Accélération}
+    c: {expr: "2.0*a", unit: m/s, label: Vitesse à 2,0 s}
+    d: {expr: "100*0.5*a*3.0**2", unit: cm, label: Position prévue à 3,0 s}

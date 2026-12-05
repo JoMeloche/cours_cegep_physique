@@ -1,0 +1,57 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse moyenne entre 1,0 s et 2,0 s}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $x_1 = \qty{\fpeval{50*\v{a}}}{cm}$ à \qty{1.0}{s}, $x_2 = \qty{\fpeval{200*\v{a}}}{cm}$ à \qty{2.0}{s}
+        \item Variable recherchée : $v_{\text{moy}}$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v_{\text{moy}} = \frac{\Delta x}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v_{\text{moy}} = \frac{\qty{\fpeval{200*\v{a}}}{cm} - \qty{\fpeval{50*\v{a}}}{cm}}{\qty{1.0}{s}} = \qty{\fpeval{150*\v{a}}}{cm/s} = \Res{1.5*\v{a}}{m/s} \]
+    \item \textbf{Réponse :} entre \qty{1.0}{s} et \qty{2.0}{s}, la vitesse moyenne est de \textbf{\Res{1.5*\v{a}}{m/s}}.
+\end{enumerate}
+
+\subsubsection*{Question b) Type de mouvement et accélération}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \qty{0}{m/s}$, $x = \qty{\fpeval{200*\v{a}}}{cm} = \Res{2*\v{a}}{m}$ à $t = \qty{2.0}{s}$
+        \item Variable recherchée : $a$ (m/s²)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} les distances parcourues pendant chaque intervalle de \qty{0.5}{s} augmentent : la vitesse augmente, le graphique est une courbe (parabole) et le mouvement est un MRUA. \[ x = v_0 t + \tfrac{1}{2} a t^2 \]
+    \item \textbf{Isolation de la variable recherchée :} avec $v_0 = 0$ : \[ a = \frac{2x}{t^2} \]
+    \item \textbf{Résolution numérique :}
+    \[ a = \frac{2 \cdot \Val{2*\v{a}}}{(\num{2.0})^2} = \Res{\v{a}}{m/s^2} \]
+    \item \textbf{Réponse :} le mouvement est un MRUA d'accélération \textbf{\Res{\v{a}}{m/s^2}} (les autres points du tableau donnent la même valeur).
+\end{enumerate}
+
+\subsubsection*{Question c) Vitesse à 2,0 s}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \qty{0}{m/s}$, $a = \Res{\v{a}}{m/s^2}$, $t = \qty{2.0}{s}$
+        \item Variable recherchée : $v$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v = v_0 + a t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ v = 0 + \num{\v{a}} \cdot \num{2.0} = \Res{2*\v{a}}{m/s} \]
+    \item \textbf{Réponse :} à \qty{2.0}{s}, le chariot va à \textbf{\Res{2*\v{a}}{m/s}}. Sur le graphique de la position, c'est la pente de la tangente à la courbe à $t = \qty{2.0}{s}$.
+\end{enumerate}
+
+\subsubsection*{Question d) Position prévue à 3,0 s}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \qty{0}{m/s}$, $a = \Res{\v{a}}{m/s^2}$, $t = \qty{3.0}{s}$
+        \item Variable recherchée : $x$ (cm)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ x = v_0 t + \tfrac{1}{2} a t^2 \]
+    \item \textbf{Isolation de la variable recherchée :} avec $v_0 = 0$ : $x = \tfrac{1}{2} a t^2$
+    \item \textbf{Résolution numérique :}
+    \[ x = \tfrac{1}{2} \cdot \num{\v{a}} \cdot (\num{3.0})^2 = \Res{0.5*\v{a}*9}{m} = \Res{100*0.5*\v{a}*9}{cm} \]
+    \item \textbf{Réponse :} à \qty{3.0}{s}, le chariot sera à \textbf{\Res{100*0.5*\v{a}*9}{cm}} de son point de départ.
+\end{enumerate}

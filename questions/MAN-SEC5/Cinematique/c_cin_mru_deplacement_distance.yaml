@@ -1,0 +1,17 @@
+title: 'Distance parcourue et déplacement'
+subtopic: MRU
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+tags: [MRU]
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'La distance parcourue additionne les longueurs : $300 + 100 = \qty{400}{m}$. Le déplacement est le changement de position : $300 - 100 = \qty{200}{m}$ vers l''est.'
+choices:
+  - 'Distance de \qty{200}{m} et déplacement de \qty{200}{m} vers l''est'
+  - 'Distance de \qty{400}{m} et déplacement de \qty{400}{m} vers l''est'
+  - 'Distance de \qty{400}{m} et déplacement de \qty{200}{m} vers l''est'
+  - 'Distance de \qty{200}{m} et déplacement de \qty{400}{m} vers l''est'

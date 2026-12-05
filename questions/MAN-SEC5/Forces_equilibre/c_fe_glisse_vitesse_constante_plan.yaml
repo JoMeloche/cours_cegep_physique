@@ -1,0 +1,17 @@
+title: 'Frottement sur une caisse qui glisse à vitesse constante sur un plan incliné'
+subtopic: Frottement et plan incliné
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+tags: [frottement, plan incliné]
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'À vitesse constante, la caisse est en équilibre : la force résultante est nulle. Le long du plan, le frottement (vers le haut de la pente) compense exactement la composante du poids parallèle au plan, $mg\sin\theta$.'
+choices:
+  - 'Elle est égale au poids $mg$'
+  - 'Elle est égale à $mg\cos\theta$'
+  - 'Elle est égale à $mg\sin\theta$'
+  - 'Elle est nulle, puisque la caisse ne ralentit pas'

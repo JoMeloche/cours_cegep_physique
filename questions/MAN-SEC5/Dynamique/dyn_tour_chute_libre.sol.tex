@@ -1,0 +1,57 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Vitesse au début du freinage}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \qty{0}{m/s}$, $h_1 = \qty{\v{h1}}{m}$, $a = g = \qty{9.81}{m/s^2}$ vers le bas
+        \item Variable recherchée : $v$ (m/s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v^2 = v_0^2 + 2 g h_1 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v = \sqrt{2 g h_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ v = \sqrt{2 \cdot \num{9.81} \cdot \num{\v{h1}}} = \Res{sqrt(2*9.81*\v{h1})}{m/s} \]
+    \item \textbf{Réponse :} la nacelle descend à \textbf{\Res{sqrt(2*9.81*\v{h1})}{m/s}} au début du freinage.
+\end{enumerate}
+
+\subsubsection*{Question b) Accélération pendant le freinage}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \Res{sqrt(2*9.81*\v{h1})}{m/s}$, $v = \qty{0}{m/s}$, $d = \qty{\v{d}}{m}$
+        \item Variable recherchée : $a$ (m/s²)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v^2 = v_0^2 + 2 a d \]
+    \item \textbf{Isolation de la variable recherchée :} en grandeur : \[ a = \frac{v_0^2}{2d} = \frac{2 g h_1}{2 d} = \frac{g h_1}{d} \]
+    \item \textbf{Résolution numérique :}
+    \[ a = \frac{(\Val{sqrt(2*9.81*\v{h1})})^2}{2 \cdot \num{\v{d}}} = \Res{9.81*\v{h1}/\v{d}}{m/s^2} \]
+    \item \textbf{Réponse :} pendant le freinage, $a = \mathbf{\Res{9.81*\v{h1}/\v{d}}{m/s^2}}$, dirigée vers le haut (la nacelle descend en ralentissant).
+\end{enumerate}
+
+\subsubsection*{Question c) Poids apparent pendant le freinage}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $m = \qty{\v{m}}{kg}$, $a = \Res{9.81*\v{h1}/\v{d}}{m/s^2}$ vers le haut ; forces : poids $mg$ (bas), normale $N$ (haut)
+        \item Variable recherchée : $N$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} deuxième loi, axe positif vers le haut : \[ N - m g = m a \]
+    \item \textbf{Isolation de la variable recherchée :} \[ N = m (g + a) \]
+    \item \textbf{Résolution numérique :}
+    \[ N = \num{\v{m}} \cdot (\num{9.81} + \Val{9.81*\v{h1}/\v{d}}) = \Res{\v{m}*(9.81 + 9.81*\v{h1}/\v{d})}{N} \]
+    \item \textbf{Réponse :} le siège exerce \textbf{\Res{\v{m}*(9.81 + 9.81*\v{h1}/\v{d})}{N}} sur la passagère.
+\end{enumerate}
+
+\subsubsection*{Question d) Rapport au poids réel}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $N = \Res{\v{m}*(9.81 + 9.81*\v{h1}/\v{d})}{N}$, $mg = \Res{\v{m}*9.81}{N}$
+        \item Variable recherchée : $N/(mg)$
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ \frac{N}{mg} = \frac{m(g + a)}{mg} = 1 + \frac{a}{g} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \frac{N}{mg} = 1 + \frac{\Val{9.81*\v{h1}/\v{d}}}{\num{9.81}} = \Res{1 + \v{h1}/\v{d}}{} \]
+    \item \textbf{Réponse :} au freinage, la passagère se sent \textbf{\Res{1 + \v{h1}/\v{d}}{}} fois plus lourde. Pendant la chute libre, $a = g$ vers le bas, donc $N = m(g - g) = 0$ : son poids apparent est nul (impression d'apesanteur).
+\end{enumerate}

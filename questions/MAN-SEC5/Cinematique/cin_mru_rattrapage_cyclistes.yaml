@@ -1,0 +1,19 @@
+title: Une cycliste en rattrape une autre (MRU)
+subtopic: MRU
+type: developpement
+points: 20
+time_min: 14
+difficulty: 3
+figures: []
+tags: [MRU]
+variables:
+  vA: {type: integer, min: 14, max: 22, step: 1, unit: km/h, si: 0.277777777778, label: Vitesse de la première cycliste}
+  vB: {type: integer, min: 26, max: 36, step: 1, unit: km/h, si: 0.277777777778, label: Vitesse de la deuxième cycliste}
+  dt: {type: integer, min: 10, max: 30, step: 5, unit: min, si: 60, label: Retard de la deuxième cycliste}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "vA*dt/1000", unit: km, label: Avance de la première cycliste}
+    b: {expr: "vA*dt/(vB - vA)/60", unit: min, label: Durée de la poursuite}
+    c: {expr: "vB*vA*dt/(vB - vA)/1000", unit: km, label: Distance du point de départ}

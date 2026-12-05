@@ -1,0 +1,32 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Angle de réfraction dans le verre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n_1 = \num{1.00}$, $\theta_1 = \qty{\v{th1}}{\degree}$, $n_2 = \num{\v{n}}$ ; variable recherchée : $\theta_2$
+    \item \textbf{Équations pertinentes :} \[ n_1 \sin\theta_1 = n_2 \sin\theta_2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \theta_2 = \arcsin\left(\frac{n_1 \sin\theta_1}{n_2}\right) \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta_2 = \arcsin\left(\frac{\num{1.00} \cdot \sin(\qty{\v{th1}}{\degree})}{\num{\v{n}}}\right) = \Res{asind(sind(\v{th1})/\v{n})}{\degree} \]
+    \item \textbf{Réponse :} dans le verre, $\theta_2 = $ \textbf{\Res{asind(sind(\v{th1})/\v{n})}{\degree}} ; le rayon se rapproche de la normale.
+\end{enumerate}
+
+\subsubsection*{Question b) Angle à la sortie}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $n_2 = \num{\v{n}}$, $\theta_2 = \Res{asind(sind(\v{th1})/\v{n})}{\degree}$ (faces parallèles : même angle d'incidence sur la deuxième face), $n_3 = \num{1.00}$ ; variable recherchée : $\theta_3$
+    \item \textbf{Équations pertinentes :} \[ n_2 \sin\theta_2 = n_3 \sin\theta_3 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \theta_3 = \arcsin\left(\frac{n_2 \sin\theta_2}{n_3}\right) \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta_3 = \arcsin\left(\frac{\num{\v{n}} \cdot \sin(\Val{asind(sind(\v{th1})/\v{n})}\,\unit{\degree})}{\num{1.00}}\right) = \Res{\v{th1}}{\degree} \]
+    \item \textbf{Réponse :} le rayon ressort à \textbf{\Res{\v{th1}}{\degree}} : comme $n_1 = n_3$, il ressort parallèle au rayon incident, simplement décalé latéralement.
+\end{enumerate}
+
+\subsubsection*{Question c) Vitesse dans le verre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $c = \qty{3.00e8}{m/s}$, $n = \num{\v{n}}$ ; variable recherchée : $v$
+    \item \textbf{Équations pertinentes :} \[ n = \frac{c}{v} \]
+    \item \textbf{Isolation de la variable recherchée :} \[ v = \frac{c}{n} \]
+    \item \textbf{Résolution numérique :}
+    \[ v = \frac{\qty{3.00e8}{m/s}}{\num{\v{n}}} = \ResSci{3e8/\v{n}}{m/s} \]
+    \item \textbf{Réponse :} $v = $ \textbf{\ResSci{3e8/\v{n}}{m/s}}.
+\end{enumerate}

@@ -1,0 +1,57 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Instant où les vitesses sont égales}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \qty{0}{m/s}$, $a = \qty{\v{a}}{m/s^2}$ (voiture), $v_A = \qty{\v{vA}}{m/s}$ (camion)
+        \item Variable recherchée : $t_1$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v = v_0 + a t \]
+    \item \textbf{Isolation de la variable recherchée :} avec $v = v_A$ et $v_0 = 0$ : \[ t_1 = \frac{v_A}{a} \]
+    \item \textbf{Résolution numérique :}
+    \[ t_1 = \frac{\num{\v{vA}}}{\num{\v{a}}} = \Res{\v{vA}/\v{a}}{s} \]
+    \item \textbf{Réponse :} les deux véhicules ont la même vitesse à \textbf{\Res{\v{vA}/\v{a}}{s}} (point de croisement des deux droites).
+\end{enumerate}
+
+\subsubsection*{Question b) Écart entre les véhicules}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $t_1 = \Res{\v{vA}/\v{a}}{s}$, $v_A = \qty{\v{vA}}{m/s}$, $a = \qty{\v{a}}{m/s^2}$
+        \item Variable recherchée : $\Delta d$ (m)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} chaque distance est l'aire sous la droite correspondante : \[ d_{\text{camion}} = v_A t_1 \qquad d_{\text{voiture}} = \tfrac{1}{2} a t_1^2 \]
+    \item \textbf{Isolation de la variable recherchée :} \[ \Delta d = v_A t_1 - \tfrac{1}{2} a t_1^2 \]
+    \item \textbf{Résolution numérique :}
+    \[ \Delta d = \num{\v{vA}} \cdot \Val{\v{vA}/\v{a}} - \tfrac{1}{2} \cdot \num{\v{a}} \cdot (\Val{\v{vA}/\v{a}})^2 = \Res{\v{vA}^2/\v{a}}{m} - \Res{\v{vA}^2/(2*\v{a})}{m} = \Res{\v{vA}^2/(2*\v{a})}{m} \]
+    \item \textbf{Réponse :} le camion a \textbf{\Res{\v{vA}^2/(2*\v{a})}{m}} d'avance ; c'est l'aire du triangle compris entre les deux droites, de $t = 0$ à $t_1$. C'est l'écart maximal : ensuite la voiture va plus vite et se rapproche.
+\end{enumerate}
+
+\subsubsection*{Question c) Instant de la rencontre}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_A = \qty{\v{vA}}{m/s}$, $a = \qty{\v{a}}{m/s^2}$, même position de départ
+        \item Variable recherchée : $t_2$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ x_{\text{camion}} = v_A t \qquad x_{\text{voiture}} = \tfrac{1}{2} a t^2 \]
+    \item \textbf{Isolation de la variable recherchée :} on pose $x_{\text{camion}} = x_{\text{voiture}}$ avec $t \neq 0$ : \[ v_A t = \tfrac{1}{2} a t^2 \quad\Rightarrow\quad t_2 = \frac{2 v_A}{a} \]
+    \item \textbf{Résolution numérique :}
+    \[ t_2 = \frac{2 \cdot \num{\v{vA}}}{\num{\v{a}}} = \Res{2*\v{vA}/\v{a}}{s} \]
+    \item \textbf{Réponse :} la voiture rejoint le camion à \textbf{\Res{2*\v{vA}/\v{a}}{s}}.
+\end{enumerate}
+
+\subsubsection*{Question d) Distance parcourue}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $t_2 = \Res{2*\v{vA}/\v{a}}{s}$, $v_A = \qty{\v{vA}}{m/s}$
+        \item Variable recherchée : $d$ (m)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ d = v_A t_2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ d = \num{\v{vA}} \cdot \Val{2*\v{vA}/\v{a}} = \Res{2*\v{vA}^2/\v{a}}{m} \]
+    \item \textbf{Réponse :} les deux véhicules ont parcouru \textbf{\Res{2*\v{vA}^2/\v{a}}{m}} (vérification : $\tfrac{1}{2} a t_2^2$ donne la même valeur).
+\end{enumerate}

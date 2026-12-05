@@ -1,0 +1,17 @@
+title: 'Mot AMBULANCE écrit à l''envers'
+subtopic: Réflexion et miroirs plans
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+tags: [miroir plan]
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Dans un miroir plan, l''image est inversée de l''avant vers l''arrière, ce qui donne l''impression que la gauche et la droite sont permutées. Le mot écrit à l''envers apparaît donc à l''endroit dans le rétroviseur du conducteur qui précède.'
+choices:
+  - 'Pour qu''il soit lisible par les piétons qui sont devant l''ambulance'
+  - 'Parce que le miroir plan renverse l''image de haut en bas'
+  - 'Parce que la lumière est réfractée par le pare-brise'
+  - 'Parce que l''image dans un miroir plan paraît inversée de gauche à droite : le conducteur le lit à l''endroit dans son rétroviseur'

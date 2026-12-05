@@ -1,0 +1,19 @@
+Pour un examen de la vue, le patient doit lire un tableau de lettres situé à \qty{6.0}{m} de ses yeux. La salle de l'optométriste est trop petite : on accroche donc le tableau au mur, \qty{\v{d2}}{m} derrière la tête du patient, et le patient regarde l'image du tableau dans un miroir plan placé \qty{\v{d1}}{m} devant lui.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \draw[very thick] (0,0) -- (0,1.6) node[above] {\small tableau};
+    \fill (1.2,0.9) circle (0.15);
+    \node[below] at (1.2,0.6) {\small patient};
+    \fill[pattern=north east lines] (7,0) rectangle (7.25,1.6);
+    \draw[very thick] (7,0) -- (7,1.6) node[above] {\small miroir};
+    \draw[thin,|-|] (0,-0.5) -- node[below] {\small\qty{\v{d2}}{m}} (1.2,-0.5);
+    \draw[thin,|-|] (1.2,-0.5) -- node[below] {\small\qty{\v{d1}}{m}} (7,-0.5);
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item À quelle distance derrière le miroir se trouve l'image du tableau ?
+    \item À quelle distance des yeux du patient se trouve cette image ?
+    \item Le tableau reste à \qty{\v{d2}}{m} derrière le patient. À quelle distance du miroir faut-il asseoir le patient pour que l'image du tableau soit exactement à \qty{6.0}{m} de ses yeux ?
+\end{enumerate}

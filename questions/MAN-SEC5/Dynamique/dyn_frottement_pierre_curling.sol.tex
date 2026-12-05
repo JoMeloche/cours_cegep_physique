@@ -1,0 +1,57 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\subsubsection*{Question a) Force de frottement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $m = \qty{\v{m}}{kg}$, $\mu_c = \num{\v{mu}}$, $g = \qty{9.81}{m/s^2}$
+        \item Variable recherchée : $f_c$ (N)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} glace horizontale : \[ N = mg \qquad f_c = \mu_c N \]
+    \item \textbf{Isolation de la variable recherchée :} \[ f_c = \mu_c\, m g \]
+    \item \textbf{Résolution numérique :}
+    \[ f_c = \num{\v{mu}} \cdot \num{\v{m}} \cdot \num{9.81} = \Res{\v{mu}*\v{m}*9.81}{N} \]
+    \item \textbf{Réponse :} la force de frottement est de \textbf{\Res{\v{mu}*\v{m}*9.81}{N}}, opposée au mouvement.
+\end{enumerate}
+
+\subsubsection*{Question b) Accélération}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $f_c = \Res{\v{mu}*\v{m}*9.81}{N}$, $m = \qty{\v{m}}{kg}$ (sens positif : sens du mouvement)
+        \item Variable recherchée : $a$ (m/s²)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} deuxième loi : \[ -f_c = m a \]
+    \item \textbf{Isolation de la variable recherchée :} \[ a = -\frac{f_c}{m} = -\mu_c g \]
+    \item \textbf{Résolution numérique :}
+    \[ a = -\frac{\Val{\v{mu}*\v{m}*9.81}}{\num{\v{m}}} = \Res{-\v{mu}*9.81}{m/s^2} \]
+    \item \textbf{Réponse :} $a = \mathbf{\Res{-\v{mu}*9.81}{m/s^2}}$ : la pierre ralentit (l'accélération ne dépend pas de la masse).
+\end{enumerate}
+
+\subsubsection*{Question c) Distance parcourue}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \qty{\v{v0}}{m/s}$, $v = \qty{0}{m/s}$, $a = \Res{-\v{mu}*9.81}{m/s^2}$
+        \item Variable recherchée : $d$ (m)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v^2 = v_0^2 + 2 a d \]
+    \item \textbf{Isolation de la variable recherchée :} \[ d = \frac{v^2 - v_0^2}{2a} \]
+    \item \textbf{Résolution numérique :}
+    \[ d = \frac{0 - (\num{\v{v0}})^2}{2 \cdot (\Val{-\v{mu}*9.81})} = \Res{\v{v0}^2/(2*\v{mu}*9.81)}{m} \]
+    \item \textbf{Réponse :} la pierre glisse sur \textbf{\Res{\v{v0}^2/(2*\v{mu}*9.81)}{m}}.
+\end{enumerate}
+
+\subsubsection*{Question d) Durée de la glissade}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :}
+    \begin{itemize}[label= -]
+        \item $v_0 = \qty{\v{v0}}{m/s}$, $v = \qty{0}{m/s}$, $a = \Res{-\v{mu}*9.81}{m/s^2}$
+        \item Variable recherchée : $t$ (s)
+    \end{itemize}
+    \item \textbf{Équations pertinentes :} \[ v = v_0 + a t \]
+    \item \textbf{Isolation de la variable recherchée :} \[ t = \frac{v - v_0}{a} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{0 - \num{\v{v0}}}{\Val{-\v{mu}*9.81}} = \Res{\v{v0}/(\v{mu}*9.81)}{s} \]
+    \item \textbf{Réponse :} la glissade dure \textbf{\Res{\v{v0}/(\v{mu}*9.81)}{s}}.
+\end{enumerate}

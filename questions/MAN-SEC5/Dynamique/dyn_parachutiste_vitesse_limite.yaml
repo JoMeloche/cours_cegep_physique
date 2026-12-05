@@ -1,0 +1,19 @@
+title: Parachutiste à vitesse constante puis ouverture du parachute
+subtopic: Première et troisième lois
+type: developpement
+points: 20
+time_min: 13
+difficulty: 3
+figures: []
+tags: [première loi, deuxième loi]
+variables:
+  m: {type: integer, min: 70, max: 110, step: 5, unit: kg, label: Masse du parachutiste et de son équipement}
+  R: {type: integer, min: 1500, max: 3000, step: 100, unit: N, label: Résistance de l'air à l'ouverture}
+constraints:
+  - 'R > 1.6*m*g'
+solution:
+  mode: manual
+  parts:
+    a: {expr: "m*g", unit: N, label: Résistance de l'air à vitesse constante}
+    b: {expr: "R - m*g", unit: N, label: Force résultante à l'ouverture}
+    c: {expr: "(R - m*g)/m", unit: m/s^2, label: Accélération à l'ouverture}

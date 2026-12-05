@@ -1,0 +1,19 @@
+Un rayon laser frappe un miroir plan en faisant un angle de \qty{\v{al}}{\degree} avec la surface du miroir.
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[pattern=north east lines] (-3,-0.25) rectangle (3,0);
+    \draw[very thick] (-3,0) -- (3,0);
+    \draw[thin,dashed] (0,0) -- (0,2.5) node[above] {\small normale};
+    \draw[-{Stealth[length=3mm]}] (180-\v{al}:2.8) -- (180-\v{al}:1.3);
+    \draw (180-\v{al}:1.3) -- (0,0);
+    \draw[thin] (-1,0) arc (180:180-\v{al}:1);
+    \path (0,0) ++({180-\v{al}/2}:1.35) node {\small\ang{\v{al}}};
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Quel est l'angle d'incidence ? Quel est l'angle de réflexion ?
+    \item Quel angle le rayon réfléchi fait-il avec le rayon incident ?
+    \item Sans déplacer le laser, on fait pivoter le miroir de \qty{\v{be}}{\degree} de façon que l'angle d'incidence augmente. De combien de degrés le rayon réfléchi tourne-t-il ?
+\end{enumerate}
