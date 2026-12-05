@@ -1,0 +1,16 @@
+title: 'Charge par induction avec mise à la terre'
+subtopic: Électrisation et contact
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'La tige repousse des électrons de la sphère vers le sol ; une fois la liaison coupée, la sphère garde ce manque d''électrons : elle est chargée positivement.'
+choices:
+  - 'Négative'
+  - 'Positive'
+  - 'Nulle'
+  - 'Positive d''un côté et négative de l''autre, pour une charge totale nulle'

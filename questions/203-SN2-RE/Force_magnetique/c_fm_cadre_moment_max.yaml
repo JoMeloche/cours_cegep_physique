@@ -1,0 +1,16 @@
+title: 'Orientation qui maximise le moment de force sur une bobine'
+subtopic: Fils et cadres
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: '$\tau = NIAB\sin\theta$, où $\theta$ est l''angle entre la normale à la bobine et le champ : il est maximal pour $\theta = \ang{90}$, c''est-à-dire quand le plan de la bobine est parallèle au champ.'
+choices:
+  - 'Quand le plan de la bobine est perpendiculaire au champ'
+  - 'Quand le plan de la bobine est parallèle au champ'
+  - 'Quand le plan de la bobine fait \ang{45} avec le champ'
+  - 'Le moment de force est le même pour toutes les orientations'

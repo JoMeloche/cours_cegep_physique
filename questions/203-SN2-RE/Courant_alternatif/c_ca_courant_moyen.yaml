@@ -1,0 +1,16 @@
+title: 'Courant moyen d''un courant alternatif'
+subtopic: Valeurs efficaces et transport
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'Le courant est positif pendant une demi-période et négatif pendant l''autre : sa moyenne est nulle. L''effet thermique dépend de $I^2$, dont la moyenne n''est pas nulle.'
+choices:
+  - '\qty{10}{A}'
+  - '\qty{14.1}{A}'
+  - 'Zéro'
+  - '\qty{7.07}{A}'

@@ -1,0 +1,51 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\def\RLlcW{(1/sqrt(\vsi{L}*\vsi{C}))}
+\subsubsection*{Question a) Période}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $L = \qty{\vsi{L}}{H}$, $C = \qty{\v{C}e-6}{F}$ ; variable recherchée : $T$
+    \item \textbf{Équations pertinentes :}
+    \[ \omega = \frac{1}{\sqrt{LC}} \qquad T = \frac{2\pi}{\omega} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ T = 2\pi\sqrt{LC} \]
+    \item \textbf{Résolution numérique :}
+    \[ T = 2\pi\sqrt{\num{\vsi{L}} \cdot \num{\v{C}e-6}} = \ResSci{2*pi*sqrt(\vsi{L}*\vsi{C})}{s} \]
+    \item \textbf{Réponse :} $T = \mathbf{\Res{1000*2*pi*sqrt(\vsi{L}*\vsi{C})}{ms}}$ ($\omega = \Res{\RLlcW}{rad/s}$).
+\end{enumerate}
+
+\subsubsection*{Question b) Courant maximal}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $Q_0 = \qty{\v{Q0}e-6}{C}$, $L$, $C$ ; variable recherchée : $I_{\max}$
+    \item \textbf{Équations pertinentes :} conservation de l'énergie :
+    \[ \frac{Q_0^2}{2C} = \frac{1}{2}LI_{\max}^2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ I_{\max} = \frac{Q_0}{\sqrt{LC}} = \omega Q_0 \]
+    \item \textbf{Résolution numérique :}
+    \[ I_{\max} = \frac{\num{\v{Q0}e-6}}{\sqrt{\num{\vsi{L}} \cdot \num{\v{C}e-6}}} = \Res{\vsi{Q0}*\RLlcW}{A} \]
+    \item \textbf{Réponse :} $I_{\max} = \mathbf{\Res{\vsi{Q0}*\RLlcW}{A}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Partage égal de l'énergie}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $q(t) = Q_0\cos(\omega t)$, $\omega$ ; variable recherchée : $t$
+    \item \textbf{Équations pertinentes :} l'énergie du condensateur vaut la moitié de l'énergie totale :
+    \[ \frac{q^2}{2C} = \frac{1}{2}\cdot\frac{Q_0^2}{2C} \quad\Rightarrow\quad q = \frac{Q_0}{\sqrt{2}} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ \cos(\omega t) = \frac{1}{\sqrt{2}} \quad\Rightarrow\quad \omega t = \frac{\pi}{4} \quad\Rightarrow\quad t = \frac{\pi}{4\omega} = \frac{T}{8} \]
+    \item \textbf{Résolution numérique :}
+    \[ t = \frac{\pi}{4 \cdot \Val{\RLlcW}} = \ResSci{pi/(4*\RLlcW)}{s} \]
+    \item \textbf{Réponse :} $t = \mathbf{\Res{1000*pi/(4*\RLlcW)}{ms}}$.
+\end{enumerate}
+
+\subsubsection*{Question d) Courant à cet instant}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I_{\max}$ ; la bobine contient la moitié de l'énergie totale ; variable recherchée : $I$
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{1}{2}LI^2 = \frac{1}{2}\cdot\frac{1}{2}LI_{\max}^2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ I = \frac{I_{\max}}{\sqrt{2}} \]
+    \item \textbf{Résolution numérique :}
+    \[ I = \frac{\Val{\vsi{Q0}*\RLlcW}}{\sqrt{2}} = \Res{\vsi{Q0}*\RLlcW/sqrt(2)}{A} \]
+    \item \textbf{Réponse :} $I = \mathbf{\Res{\vsi{Q0}*\RLlcW/sqrt(2)}{A}}$.
+\end{enumerate}

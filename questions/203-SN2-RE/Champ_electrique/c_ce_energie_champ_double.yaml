@@ -1,0 +1,16 @@
+title: 'Énergie cinétique d''un proton quand le champ double'
+subtopic: Champ uniforme et particules
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Le travail de la force électrique est $W = eEd$ : doubler $E$ double le travail, donc l''énergie cinétique acquise sur la même distance.'
+choices:
+  - '$2K$'
+  - '$K$'
+  - '$4K$'
+  - '$\sqrt{2}\,K$'

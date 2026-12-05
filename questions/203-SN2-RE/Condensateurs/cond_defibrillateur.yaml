@@ -1,0 +1,20 @@
+title: Condensateur d'un défibrillateur
+subtopic: Énergie emmagasinée
+type: developpement
+points: 20
+time_min: 12
+difficulty: 2
+figures: []
+variables:
+  C: {type: integer, min: 50, max: 200, step: 10, unit: \micro\farad, si: 1e-6, label: Capacité}
+  U: {type: integer, min: 150, max: 360, step: 10, unit: J, label: Énergie visée}
+  t: {type: decimal, min: 2.0, max: 10.0, step: 0.5, unit: ms, si: 0.001, label: Durée de la décharge}
+constraints:
+  - sqrt(2*U/C) < 5000
+solution:
+  mode: manual
+  parts:
+    a: {expr: "sqrt(2*U/C)", unit: V, label: Tension de charge}
+    b: {expr: "sqrt(2*U*C)", unit: C, label: Charge emmagasinée}
+    c: {expr: "sqrt(2*U*C)/t", unit: A, label: Courant moyen pendant la décharge}
+    d: {expr: "U/t", unit: W, label: Puissance moyenne}

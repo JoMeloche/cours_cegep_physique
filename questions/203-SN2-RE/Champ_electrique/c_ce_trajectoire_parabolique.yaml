@@ -1,0 +1,16 @@
+title: 'Trajectoire d''un électron entre deux plaques'
+subtopic: Champ uniforme et particules
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: 'La force $-e\vec{E}$ est constante : l''accélération est constante et perpendiculaire à la vitesse initiale, comme pour un projectile. La trajectoire est une parabole.'
+choices:
+  - 'Une droite, car la force est constante'
+  - 'Un arc de cercle, car la force est perpendiculaire à la vitesse initiale'
+  - 'Une parabole'
+  - 'Une spirale'

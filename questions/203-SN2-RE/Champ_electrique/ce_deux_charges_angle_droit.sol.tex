@@ -1,0 +1,53 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\def\CEadR{sqrt(\vsi{a}^2 + \vsi{b}^2)}
+\def\CEadEun{(8.99e9*\vsi{q1}/\vsi{a}^2)}
+\def\CEadEdeux{(8.99e9*\vsi{q2}/(\vsi{a}^2 + \vsi{b}^2))}
+\def\CEadEx{(\CEadEun - \CEadEdeux*\vsi{a}/\CEadR)}
+\def\CEadEy{(\CEadEdeux*\vsi{b}/\CEadR)}
+\subsubsection*{Question a) Champ de $q_1$}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $q_1 = \qty{\v{q1}e-9}{C}$, $r_1 = a = \qty{\vsi{a}}{m}$ ; variable recherchée : $E_1$
+    \item \textbf{Équations pertinentes :}
+    \[ E = \frac{k|q|}{r^2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E_1 = \frac{\num{8.99e9} \cdot \num{\v{q1}e-9}}{(\num{\vsi{a}})^2} = \Res{\CEadEun}{N/C} \]
+    \item \textbf{Réponse :} $E_1 = \mathbf{\Res{\CEadEun}{N/C}}$, dirigé selon $+x$ (il s'éloigne de la charge positive).
+\end{enumerate}
+
+\subsubsection*{Question b) Champ de $q_2$}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $|q_2| = \qty{\v{q2}e-9}{C}$, $r_2 = \sqrt{a^2 + b^2} = \Res{\CEadR}{m}$ ; variable recherchée : $E_2$
+    \item \textbf{Équations pertinentes :}
+    \[ E = \frac{k|q|}{r^2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E_2 = \frac{\num{8.99e9} \cdot \num{\v{q2}e-9}}{(\Val{\CEadR})^2} = \Res{\CEadEdeux}{N/C} \]
+    \item \textbf{Réponse :} $E_2 = \mathbf{\Res{\CEadEdeux}{N/C}}$, dirigé de $P$ vers $q_2$ (la charge est négative).
+\end{enumerate}
+
+\subsubsection*{Question c) Module du champ résultant}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $E_1$, $E_2$, $\cos\alpha = a/r_2$, $\sin\alpha = b/r_2$ (direction de $P$ vers $q_2$) ; variable recherchée : $E$
+    \item \textbf{Équations pertinentes :} $\vec{E}_2$ pointe vers $q_2$, soit vers $-x$ et $+y$ :
+    \[ E_x = E_1 - E_2\frac{a}{r_2} \qquad E_y = E_2\frac{b}{r_2} \qquad E = \sqrt{E_x^2 + E_y^2} \]
+    \item \textbf{Isolation de la variable recherchée :} les équations sont déjà isolées.
+    \item \textbf{Résolution numérique :}
+    \[ E_x = \Res{\CEadEx}{N/C} \qquad E_y = \Res{\CEadEy}{N/C} \]
+    \[ E = \sqrt{(\Val{\CEadEx})^2 + (\Val{\CEadEy})^2} = \Res{sqrt(\CEadEx^2 + \CEadEy^2)}{N/C} \]
+    \item \textbf{Réponse :} $E = \mathbf{\Res{sqrt(\CEadEx^2 + \CEadEy^2)}{N/C}}$.
+\end{enumerate}
+
+\subsubsection*{Question d) Orientation du champ résultant}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $E_x$, $E_y > 0$, $E$ ; variable recherchée : $\theta$
+    \item \textbf{Équations pertinentes :}
+    \[ \cos\theta = \frac{E_x}{E} \]
+    \item \textbf{Isolation de la variable recherchée :} comme $E_y > 0$, l'angle est entre \ang{0} et \ang{180} :
+    \[ \theta = \arccos\!\left(\frac{E_x}{E}\right) \]
+    \item \textbf{Résolution numérique :}
+    \[ \theta = \arccos\!\left(\frac{\Val{\CEadEx}}{\Val{sqrt(\CEadEx^2 + \CEadEy^2)}}\right) = \Res{acosd(\CEadEx/sqrt(\CEadEx^2 + \CEadEy^2))}{\degree} \]
+    \item \textbf{Réponse :} $\theta = \mathbf{\Res{acosd(\CEadEx/sqrt(\CEadEx^2 + \CEadEy^2))}{\degree}}$ par rapport à l'axe des $x$ positifs.
+\end{enumerate}

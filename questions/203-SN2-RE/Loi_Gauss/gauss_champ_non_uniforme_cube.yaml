@@ -1,0 +1,19 @@
+title: Flux d'un champ non uniforme à travers un cube
+subtopic: Flux électrique
+type: developpement
+points: 20
+time_min: 15
+difficulty: 4
+figures: []
+variables:
+  c:  {type: integer, min: 100, max: 1000, step: 50, unit: N/(C.m), label: Coefficient du champ}
+  a:  {type: integer, min: 5, max: 30, step: 1, unit: cm, si: 0.01, label: Arête du cube}
+  x1: {type: integer, min: 5, max: 50, step: 5, unit: cm, si: 0.01, label: Position de la face gauche}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "-c*x1*a**2", unit: N*m**2/C, label: Flux à travers la face gauche}
+    b: {expr: "c*(x1 + a)*a**2", unit: N*m**2/C, label: Flux à travers la face droite}
+    c: {expr: "c*a**3", unit: N*m**2/C, label: Flux total}
+    d: {expr: "8.85e-12*c*a**3", unit: C, label: Charge à l'intérieur du cube}

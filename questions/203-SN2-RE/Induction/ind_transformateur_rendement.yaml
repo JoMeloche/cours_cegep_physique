@@ -1,0 +1,20 @@
+title: Transformateur réel d'un chargeur
+subtopic: Générateurs et transformateurs
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  N1:  {type: integer, min: 500, max: 2000, step: 50, unit: '', label: Spires au primaire}
+  V2:  {type: integer, min: 6, max: 24, step: 1, unit: V, label: Tension efficace au secondaire}
+  P2:  {type: integer, min: 5, max: 60, step: 5, unit: W, label: Puissance fournie à l'appareil}
+  eta: {type: integer, min: 80, max: 98, step: 2, unit: \percent, si: 0.01, label: Rendement}
+constraints: []
+solution:
+  mode: manual
+  parts:
+    a: {expr: "N1*V2/120", unit: '', label: Spires au secondaire}
+    b: {expr: "P2/V2", unit: A, label: Courant efficace au secondaire}
+    c: {expr: "P2/(eta*120)", unit: A, label: Courant efficace au primaire}
+    d: {expr: "P2*(1/eta - 1)", unit: W, label: Puissance perdue dans le transformateur}

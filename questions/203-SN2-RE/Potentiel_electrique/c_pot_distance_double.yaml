@@ -1,0 +1,16 @@
+title: 'Potentiel et champ d''une charge à distance double'
+subtopic: Charges ponctuelles et énergie potentielle
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: '$V = kq/r$ décroît en $1/r$, alors que $E = k|q|/r^2$ décroît en $1/r^2$.'
+choices:
+  - '$V/4$ et $E/2$'
+  - '$V/4$ et $E/4$'
+  - '$V/2$ et $E/2$'
+  - '$V/2$ et $E/4$'

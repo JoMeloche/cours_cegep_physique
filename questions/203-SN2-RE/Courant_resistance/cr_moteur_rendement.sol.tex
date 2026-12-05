@@ -1,0 +1,46 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Puissance électrique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $V = \qty{\v{V}}{V}$, $I = \qty{\v{I}}{A}$ ; variable recherchée : $P_{\text{élec}}$
+    \item \textbf{Équations pertinentes :}
+    \[ P_{\text{élec}} = VI \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ P_{\text{élec}} = \num{\v{V}} \cdot \num{\v{I}} = \Res{\v{V}*\v{I}}{W} \]
+    \item \textbf{Réponse :} $P_{\text{élec}} = \mathbf{\Res{\v{V}*\v{I}}{W}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Puissance mécanique}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $m = \qty{\v{m}}{kg}$, $v = \qty{\v{v}}{m/s}$, $g = \qty{9.81}{m/s^2}$ ; variable recherchée : $P_{\text{méc}}$
+    \item \textbf{Équations pertinentes :} à vitesse constante, la force de traction vaut $mg$ :
+    \[ P_{\text{méc}} = Fv = mgv \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ P_{\text{méc}} = \num{\v{m}} \cdot \num{9.81} \cdot \num{\v{v}} = \Res{\v{m}*9.81*\v{v}}{W} \]
+    \item \textbf{Réponse :} $P_{\text{méc}} = \mathbf{\Res{\v{m}*9.81*\v{v}}{W}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Rendement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P_{\text{élec}}$, $P_{\text{méc}}$ ; variable recherchée : $\eta$
+    \item \textbf{Équations pertinentes :}
+    \[ \eta = \frac{P_{\text{méc}}}{P_{\text{élec}}} \times 100 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \eta = \frac{\Val{\v{m}*9.81*\v{v}}}{\Val{\v{V}*\v{I}}} \times 100 = \Res{100*\v{m}*9.81*\v{v}/(\v{V}*\v{I})}{\percent} \]
+    \item \textbf{Réponse :} $\eta = \mathbf{\Res{100*\v{m}*9.81*\v{v}/(\v{V}*\v{I})}{\percent}}$.
+\end{enumerate}
+
+\subsubsection*{Question d) Énergie dissipée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P_{\text{élec}}$, $P_{\text{méc}}$, $\Delta t = \qty{\v{t}}{s}$ ; variable recherchée : $E_{\text{th}}$
+    \item \textbf{Équations pertinentes :}
+    \[ E_{\text{th}} = (P_{\text{élec}} - P_{\text{méc}})\,\Delta t \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ E_{\text{th}} = (\Val{\v{V}*\v{I}} - \Val{\v{m}*9.81*\v{v}}) \cdot \num{\v{t}} = \Res{(\v{V}*\v{I} - \v{m}*9.81*\v{v})*\v{t}}{J} \]
+    \item \textbf{Réponse :} $E_{\text{th}} = \mathbf{\Res{(\v{V}*\v{I} - \v{m}*9.81*\v{v})*\v{t}}{J}}$.
+\end{enumerate}

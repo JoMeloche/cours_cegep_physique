@@ -1,0 +1,20 @@
+title: Petite sphère chargée suspendue dans un champ horizontal
+subtopic: Champ uniforme et particules
+type: developpement
+points: 20
+time_min: 13
+difficulty: 3
+figures: []
+variables:
+  m: {type: decimal, min: 1.0, max: 5.0, step: 0.5, unit: g, si: 0.001, label: Masse de la sphère}
+  q: {type: integer, min: 20, max: 200, step: 10, unit: nC, si: 1e-9, label: Charge de la sphère}
+  E: {type: integer, min: 10, max: 200, step: 10, unit: kN/C, si: 1000, label: Champ électrique}
+constraints:
+  - q*E/(m*9.81) > 0.09
+  - q*E/(m*9.81) < 1.7
+solution:
+  mode: manual
+  parts:
+    a: {expr: "q*E", unit: N, label: Force électrique}
+    b: {expr: "deg(atan(q*E/(m*9.81)))", unit: °, label: Angle du fil avec la verticale}
+    c: {expr: "sqrt((m*9.81)**2 + (q*E)**2)", unit: N, label: Tension du fil}

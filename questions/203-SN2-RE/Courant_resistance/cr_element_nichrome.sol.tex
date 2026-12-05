@@ -1,0 +1,38 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Résistance}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P = \qty{\v{P}}{W}$, $V = \qty{\v{V}}{V}$ ; variable recherchée : $R$
+    \item \textbf{Équations pertinentes :}
+    \[ P = \frac{V^2}{R} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ R = \frac{V^2}{P} \]
+    \item \textbf{Résolution numérique :}
+    \[ R = \frac{(\num{\v{V}})^2}{\num{\v{P}}} = \Res{\v{V}^2/\v{P}}{\ohm} \]
+    \item \textbf{Réponse :} $R = \mathbf{\Res{\v{V}^2/\v{P}}{\ohm}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Longueur de fil}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $R$, $\rho = \qty{1.10e-6}{\ohm.m}$, $d = \qty{\vsi{d}}{m}$ ; variable recherchée : $L$
+    \item \textbf{Équations pertinentes :}
+    \[ R = \frac{\rho L}{A} \qquad A = \frac{\pi d^2}{4} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ L = \frac{RA}{\rho} \]
+    \item \textbf{Résolution numérique :} $A = \pi \cdot (\num{\vsi{d}})^2/4 = \ResSci{pi*\vsi{d}^2/4}{m^2}$
+    \[ L = \frac{\Val{\v{V}^2/\v{P}} \cdot \ResSci{pi*\vsi{d}^2/4}{}}{\num{1.10e-6}} = \Res{\v{V}^2/\v{P}*pi*\vsi{d}^2/4/1.10e-6}{m} \]
+    \item \textbf{Réponse :} $L = \mathbf{\Res{\v{V}^2/\v{P}*pi*\vsi{d}^2/4/1.10e-6}{m}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Courant}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $P$, $V$ ; variable recherchée : $I$
+    \item \textbf{Équations pertinentes :}
+    \[ P = VI \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ I = \frac{P}{V} \]
+    \item \textbf{Résolution numérique :}
+    \[ I = \frac{\num{\v{P}}}{\num{\v{V}}} = \Res{\v{P}/\v{V}}{A} \]
+    \item \textbf{Réponse :} $I = \mathbf{\Res{\v{P}/\v{V}}{A}}$.
+\end{enumerate}

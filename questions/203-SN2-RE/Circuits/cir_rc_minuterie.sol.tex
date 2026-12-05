@@ -1,0 +1,38 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\def\CIRmR{(-\v{T}/(\vsi{C}*ln(1 - \v{Vs}/\v{eps})))}
+\subsubsection*{Question a) Résistance nécessaire}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\mathcal{E} = \qty{\v{eps}}{V}$, $C = \qty{\v{C}e-6}{F}$, $V_C = \qty{\v{Vs}}{V}$ à $t = \qty{\v{T}}{s}$ ; variable recherchée : $R$
+    \item \textbf{Équations pertinentes :} charge d'un condensateur :
+    \[ V_C(t) = \mathcal{E}\left(1 - e^{-t/RC}\right) \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ e^{-t/RC} = 1 - \frac{V_C}{\mathcal{E}} \quad\Rightarrow\quad R = \frac{-t}{C\ln\!\left(1 - V_C/\mathcal{E}\right)} \]
+    \item \textbf{Résolution numérique :}
+    \[ R = \frac{-\num{\v{T}}}{\num{\v{C}e-6} \cdot \ln\!\left(1 - \num{\v{Vs}}/\num{\v{eps}}\right)} = \ResSci{\CIRmR}{\ohm} \]
+    \item \textbf{Réponse :} $R = \mathbf{\Res{\CIRmR/1000}{\kilo\ohm}}$ (constante de temps $\tau = RC = \Res{\CIRmR*\vsi{C}}{s}$).
+\end{enumerate}
+
+\subsubsection*{Question b) Courant au déclenchement}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\mathcal{E}$, $V_C = \qty{\v{Vs}}{V}$, $R$ ; variable recherchée : $I$
+    \item \textbf{Équations pertinentes :} loi des mailles :
+    \[ \mathcal{E} - RI - V_C = 0 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ I = \frac{\mathcal{E} - V_C}{R} \]
+    \item \textbf{Résolution numérique :}
+    \[ I = \frac{\num{\v{eps}} - \num{\v{Vs}}}{\Val{\CIRmR}} = \ResSci{(\v{eps} - \v{Vs})/\CIRmR}{A} \]
+    \item \textbf{Réponse :} $I = \mathbf{\ResSci{(\v{eps} - \v{Vs})/\CIRmR}{A}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Énergie emmagasinée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $C = \qty{\v{C}e-6}{F}$, $V_C = \qty{\v{Vs}}{V}$ ; variable recherchée : $U$
+    \item \textbf{Équations pertinentes :}
+    \[ U = \frac{1}{2}CV_C^2 \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ U = \frac{1}{2} \cdot \num{\v{C}e-6} \cdot (\num{\v{Vs}})^2 = \ResSci{0.5*\vsi{C}*\v{Vs}^2}{J} \]
+    \item \textbf{Réponse :} $U = \mathbf{\Res{1000*0.5*\vsi{C}*\v{Vs}^2}{mJ}}$.
+\end{enumerate}

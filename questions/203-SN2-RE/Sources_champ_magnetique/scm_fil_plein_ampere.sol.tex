@@ -1,0 +1,50 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Champ au point intérieur}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I = \qty{\v{I}}{A}$, $R = \qty{\vsi{R}}{m}$, $r_1 = \qty{\vsi{r1}}{m}$ ; variable recherchée : $B(r_1)$
+    \item \textbf{Équations pertinentes :} théorème d'Ampère sur un cercle de rayon $r < R$ ; le courant enlacé est proportionnel à l'aire enlacée :
+    \[ \oint\vec{B}\cdot d\vec{s} = \mu_0 I_{\text{enl}} \quad\Rightarrow\quad B(2\pi r) = \mu_0 I\frac{r^2}{R^2} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ B(r) = \frac{\mu_0 I r}{2\pi R^2} \]
+    \item \textbf{Résolution numérique :}
+    \[ B(r_1) = \frac{4\pi\times10^{-7} \cdot \num{\v{I}} \cdot \num{\vsi{r1}}}{2\pi \cdot (\num{\vsi{R}})^2} = \ResSci{2e-7*\v{I}*\vsi{r1}/\vsi{R}^2}{T} \]
+    \item \textbf{Réponse :} $B(r_1) = \mathbf{\Res{1000*2e-7*\v{I}*\vsi{r1}/\vsi{R}^2}{mT}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Champ à la surface}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I$, $R$ ; variable recherchée : $B(R)$
+    \item \textbf{Équations pertinentes :} avec $r = R$, tout le courant est enlacé :
+    \[ B(2\pi R) = \mu_0 I \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ B(R) = \frac{\mu_0 I}{2\pi R} \]
+    \item \textbf{Résolution numérique :}
+    \[ B(R) = \frac{4\pi\times10^{-7} \cdot \num{\v{I}}}{2\pi \cdot \num{\vsi{R}}} = \ResSci{2e-7*\v{I}/\vsi{R}}{T} \]
+    \item \textbf{Réponse :} $B(R) = \mathbf{\Res{1000*2e-7*\v{I}/\vsi{R}}{mT}}$ (champ maximal).
+\end{enumerate}
+
+\subsubsection*{Question c) Champ au point extérieur}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I$, $r_2 = \qty{\vsi{r2}}{m}$ ; variable recherchée : $B(r_2)$
+    \item \textbf{Équations pertinentes :} pour $r > R$, le courant enlacé est $I$ :
+    \[ B(2\pi r) = \mu_0 I \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ B(r) = \frac{\mu_0 I}{2\pi r} \]
+    \item \textbf{Résolution numérique :}
+    \[ B(r_2) = \frac{4\pi\times10^{-7} \cdot \num{\v{I}}}{2\pi \cdot \num{\vsi{r2}}} = \ResSci{2e-7*\v{I}/\vsi{r2}}{T} \]
+    \item \textbf{Réponse :} $B(r_2) = \mathbf{\Res{1000*2e-7*\v{I}/\vsi{r2}}{mT}}$.
+\end{enumerate}
+
+\subsubsection*{Question d) Point extérieur de même champ}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $B(r_1)$, $R$ ; variable recherchée : $r$ (avec $r > R$)
+    \item \textbf{Équations pertinentes :}
+    \[ \frac{\mu_0 I}{2\pi r} = \frac{\mu_0 I r_1}{2\pi R^2} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ r = \frac{R^2}{r_1} \]
+    \item \textbf{Résolution numérique :}
+    \[ r = \frac{(\num{\vsi{R}})^2}{\num{\vsi{r1}}} = \Res{\vsi{R}^2/\vsi{r1}}{m} \]
+    \item \textbf{Réponse :} $r = \mathbf{\Res{1000*\vsi{R}^2/\vsi{r1}}{mm}}$.
+\end{enumerate}

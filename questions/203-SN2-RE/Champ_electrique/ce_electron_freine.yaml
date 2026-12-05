@@ -1,0 +1,19 @@
+title: Électron freiné par un champ uniforme
+subtopic: Champ uniforme et particules
+type: developpement
+points: 20
+time_min: 12
+difficulty: 3
+figures: []
+variables:
+  v0: {type: decimal, min: 1.0, max: 6.0, step: 0.5, unit: m/s, si: 1e6, label: "Vitesse initiale (en 10^6 m/s)"}
+  E:  {type: integer, min: 100, max: 2000, step: 50, unit: N/C, label: Champ électrique}
+constraints:
+  - 9.109e-31*v0**2/(2*1.602e-19*E) < 0.5
+  - 9.109e-31*v0**2/(2*1.602e-19*E) > 0.005
+solution:
+  mode: manual
+  parts:
+    a: {expr: "1.602e-19*E/9.109e-31", unit: m/s^2, label: Module de l'accélération}
+    b: {expr: "9.109e-31*v0**2/(2*1.602e-19*E)", unit: m, label: Distance avant l'arrêt}
+    c: {expr: "2*v0*9.109e-31/(1.602e-19*E)", unit: s, label: Temps de retour au point de départ}

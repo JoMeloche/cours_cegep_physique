@@ -1,0 +1,16 @@
+title: 'Champ d''un dipôle à grande distance'
+subtopic: Charges ponctuelles et dipôles
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: D
+explanation: 'Les champs des deux charges opposées se compensent presque ; leur différence décroît plus vite que le champ d''une charge seule, en $1/r^3$.'
+choices:
+  - 'Comme $1/r^2$, comme pour une charge ponctuelle'
+  - 'Comme $1/r$'
+  - 'Il ne dépend pas de $r$'
+  - 'Comme $1/r^3$'

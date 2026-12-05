@@ -1,0 +1,16 @@
+title: 'Forme des lignes de champ autour d''un fil'
+subtopic: Fils rectilignes
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 1
+figures: []
+variables: {}
+solution: {mode: none}
+answer: A
+explanation: 'Le champ d''un long fil est tangent à des cercles centrés sur le fil, situés dans des plans perpendiculaires au fil ; son sens est donné par la règle de la main droite.'
+choices:
+  - 'Des cercles centrés sur le fil, dans des plans perpendiculaires au fil'
+  - 'Des droites qui partent radialement du fil'
+  - 'Des droites parallèles au fil'
+  - 'Des hélices qui s''enroulent autour du fil'

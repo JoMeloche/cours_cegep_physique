@@ -1,0 +1,47 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Tension de charge}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $C = \qty{\v{C}e-6}{F}$, $U = \qty{\v{U}}{J}$ ; variable recherchée : $V$
+    \item \textbf{Équations pertinentes :}
+    \[ U = \frac{1}{2}CV^2 \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ V = \sqrt{\frac{2U}{C}} \]
+    \item \textbf{Résolution numérique :}
+    \[ V = \sqrt{\frac{2 \cdot \num{\v{U}}}{\num{\v{C}e-6}}} = \Res{sqrt(2*\v{U}/\vsi{C})}{V} \]
+    \item \textbf{Réponse :} $V = \mathbf{\Res{sqrt(2*\v{U}/\vsi{C})}{V}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Charge emmagasinée}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $C$, $V$ ; variable recherchée : $Q$
+    \item \textbf{Équations pertinentes :}
+    \[ Q = CV \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ Q = \num{\v{C}e-6} \cdot \Val{sqrt(2*\v{U}/\vsi{C})} = \Res{sqrt(2*\v{U}*\vsi{C})}{C} \]
+    \item \textbf{Réponse :} $Q = \mathbf{\Res{sqrt(2*\v{U}*\vsi{C})}{C}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Courant moyen}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $Q$, $\Delta t = \qty{\vsi{t}}{s}$ ; variable recherchée : $I_{\text{moy}}$
+    \item \textbf{Équations pertinentes :}
+    \[ I_{\text{moy}} = \frac{\Delta Q}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ I_{\text{moy}} = \frac{\Val{sqrt(2*\v{U}*\vsi{C})}}{\num{\vsi{t}}} = \Res{sqrt(2*\v{U}*\vsi{C})/\vsi{t}}{A} \]
+    \item \textbf{Réponse :} $I_{\text{moy}} = \mathbf{\Res{sqrt(2*\v{U}*\vsi{C})/\vsi{t}}{A}}$.
+\end{enumerate}
+
+\subsubsection*{Question d) Puissance moyenne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $U = \qty{\v{U}}{J}$, $\Delta t$ ; variable recherchée : $P_{\text{moy}}$
+    \item \textbf{Équations pertinentes :}
+    \[ P_{\text{moy}} = \frac{U}{\Delta t} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ P_{\text{moy}} = \frac{\num{\v{U}}}{\num{\vsi{t}}} = \Res{\v{U}/\vsi{t}}{W} \]
+    \item \textbf{Réponse :} $P_{\text{moy}} = \mathbf{\Res{\v{U}/\vsi{t}/1000}{kW}}$.
+\end{enumerate}

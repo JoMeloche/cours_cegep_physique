@@ -1,0 +1,16 @@
+title: 'Temps de demi-décharge d''un condensateur'
+subtopic: Circuits RC
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 3
+figures: []
+variables: {}
+solution: {mode: none}
+answer: C
+explanation: '$q = Q_0 e^{-t/\tau} = Q_0/2$ donne $t = \tau\ln 2$. Après une durée $\tau$, il reste $e^{-1} \approx 37\,\%$ de la charge.'
+choices:
+  - '$\tau/2$'
+  - '$\tau$'
+  - '$\tau\ln 2 \approx 0{,}69\,\tau$'
+  - '$2\tau$'

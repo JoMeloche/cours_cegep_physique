@@ -1,0 +1,46 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) Tension efficace}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $V_{\max} = \qty{\v{Vm}}{V}$ ; variable recherchée : $V_{\text{eff}}$
+    \item \textbf{Équations pertinentes :}
+    \[ V_{\text{eff}} = \frac{V_{\max}}{\sqrt{2}} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ V_{\text{eff}} = \frac{\num{\v{Vm}}}{\sqrt{2}} = \Res{\v{Vm}/sqrt(2)}{V} \]
+    \item \textbf{Réponse :} $V_{\text{eff}} = \mathbf{\Res{\v{Vm}/sqrt(2)}{V}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Puissance moyenne}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $V_{\text{eff}}$, $R = \qty{\v{R}}{\ohm}$ ; variable recherchée : $P_{\text{moy}}$
+    \item \textbf{Équations pertinentes :}
+    \[ P_{\text{moy}} = \frac{V_{\text{eff}}^2}{R} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ P_{\text{moy}} = \frac{(\Val{\v{Vm}/sqrt(2)})^2}{\num{\v{R}}} = \Res{\v{Vm}^2/(2*\v{R})}{W} \]
+    \item \textbf{Réponse :} $P_{\text{moy}} = \mathbf{\Res{\v{Vm}^2/(2*\v{R})}{W}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Puissance maximale}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $V_{\max}$, $R$ ; variable recherchée : $P_{\max}$
+    \item \textbf{Équations pertinentes :} la puissance instantanée est $p(t) = v(t)^2/R$, maximale quand $|v| = V_{\max}$ :
+    \[ P_{\max} = \frac{V_{\max}^2}{R} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ P_{\max} = \frac{(\num{\v{Vm}})^2}{\num{\v{R}}} = \Res{\v{Vm}^2/\v{R}}{W} \]
+    \item \textbf{Réponse :} $P_{\max} = \mathbf{\Res{\v{Vm}^2/\v{R}}{W}}$, soit le double de la puissance moyenne.
+\end{enumerate}
+
+\subsubsection*{Question d) Courant à l'instant $t$}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $V_{\max}$, $f = \qty{\v{f}}{Hz}$, $t = \qty{\vsi{t}}{s}$, $R$ ; variable recherchée : $i(t)$
+    \item \textbf{Équations pertinentes :}
+    \[ i(t) = \frac{v(t)}{R} = \frac{V_{\max}}{R}\sin(2\pi f t) \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée (angle en radians).
+    \item \textbf{Résolution numérique :}
+    \[ i = \frac{\num{\v{Vm}}}{\num{\v{R}}}\sin(2\pi \cdot \num{\v{f}} \cdot \num{\vsi{t}}) = \frac{\num{\v{Vm}}}{\num{\v{R}}}\sin(\Res{2*pi*\v{f}*\vsi{t}}{rad}) = \Res{\v{Vm}/\v{R}*sin(2*pi*\v{f}*\vsi{t})}{A} \]
+    \item \textbf{Réponse :} $i = \mathbf{\Res{\v{Vm}/\v{R}*sin(2*pi*\v{f}*\vsi{t})}{A}}$.
+\end{enumerate}

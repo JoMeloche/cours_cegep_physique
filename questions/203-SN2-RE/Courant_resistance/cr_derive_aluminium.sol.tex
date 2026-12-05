@@ -1,0 +1,39 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\def\CRaN{(3*2700/0.02698*6.022e23)}
+\def\CRaJ{(\v{I}/(pi*(\vsi{d}/2)^2))}
+\subsubsection*{Question a) Densité d'électrons libres}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $\rho_m = \qty{2700}{kg/m^3}$, $M = \qty{0.02698}{kg/mol}$, $N_A$, 3 électrons par atome ; variable recherchée : $n$
+    \item \textbf{Équations pertinentes :} nombre d'atomes par mètre cube :
+    \[ n_{\text{at}} = \frac{\rho_m}{M}N_A \qquad n = 3\,n_{\text{at}} \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ n = \frac{3\rho_m N_A}{M} \]
+    \item \textbf{Résolution numérique :}
+    \[ n = \frac{3 \cdot \num{2700} \cdot \num{6.022e23}}{\num{0.02698}} = \ResSci{\CRaN}{m^{-3}} \]
+    \item \textbf{Réponse :} $n = \mathbf{\ResSci{\CRaN}{m^{-3}}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Densité de courant}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $I = \qty{\v{I}}{A}$, $d = \qty{\vsi{d}}{m}$ ; variable recherchée : $J$
+    \item \textbf{Équations pertinentes :}
+    \[ J = \frac{I}{A} = \frac{I}{\pi (d/2)^2} \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ J = \frac{\num{\v{I}}}{\pi \cdot (\num{\vsi{d}}/2)^2} = \ResSci{\CRaJ}{A/m^2} \]
+    \item \textbf{Réponse :} $J = \mathbf{\ResSci{\CRaJ}{A/m^2}}$.
+\end{enumerate}
+
+\subsubsection*{Question c) Vitesse de dérive}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $J$, $n$, $e$ ; variable recherchée : $v_d$
+    \item \textbf{Équations pertinentes :}
+    \[ J = nev_d \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ v_d = \frac{J}{ne} \]
+    \item \textbf{Résolution numérique :}
+    \[ v_d = \frac{\ResSci{\CRaJ}{}}{\ResSci{\CRaN}{} \cdot \num{1.602e-19}} = \ResSci{\CRaJ/(\CRaN*1.602e-19)}{m/s} \]
+    \item \textbf{Réponse :} $v_d = \mathbf{\Res{1000*\CRaJ/(\CRaN*1.602e-19)}{mm/s}}$.
+\end{enumerate}

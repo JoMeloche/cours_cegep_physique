@@ -1,0 +1,16 @@
+title: 'Courant juste après la fermeture d''un circuit RC'
+subtopic: Circuits RC
+type: conceptuel
+points: 4
+time_min: 4
+difficulty: 2
+figures: []
+variables: {}
+solution: {mode: none}
+answer: B
+explanation: 'Le condensateur déchargé n''a aucune tension à ses bornes : toute la f.é.m. se retrouve aux bornes de $R$, d''où $I_0 = \mathcal{E}/R$.'
+choices:
+  - 'Nul, car le condensateur bloque le courant'
+  - '$\mathcal{E}/R$'
+  - '$\mathcal{E}/(2R)$'
+  - 'Il dépend de la capacité $C$'

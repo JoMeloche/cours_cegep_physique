@@ -1,0 +1,36 @@
+\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}
+\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}
+\providecommand{\ResSci}[2]{\qty[round-mode=figures,round-precision=3,exponent-mode=scientific]{\fpeval{#1}}{#2}}
+\subsubsection*{Question a) F.é.m. induite}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $v = \qty{\v{v}}{m/s}$, $L = \qty{\v{L}}{m}$, $B_\perp = \qty{\v{B}e-6}{T}$ ; variable recherchée : $\mathcal{E}$
+    \item \textbf{Équations pertinentes :} f.é.m. de mouvement (aile, vitesse et champ vertical mutuellement perpendiculaires) :
+    \[ \mathcal{E} = vBL \]
+    \item \textbf{Isolation de la variable recherchée :} l'équation est déjà isolée.
+    \item \textbf{Résolution numérique :}
+    \[ \mathcal{E} = \num{\v{v}} \cdot \num{\v{B}e-6} \cdot \num{\v{L}} = \Res{\v{v}*\vsi{B}*\v{L}}{V} \]
+    \item \textbf{Réponse :} $\mathcal{E} = \mathbf{\Res{\v{v}*\vsi{B}*\v{L}}{V}}$.
+\end{enumerate}
+
+\subsubsection*{Question b) Force sur un électron}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $e$, $v$, $B_\perp$ ; variable recherchée : $F_B$
+    \item \textbf{Équations pertinentes :}
+    \[ F_B = |q|vB\sin\theta \]
+    \item \textbf{Isolation de la variable recherchée :} avec $\theta = \ang{90}$, $F_B = evB$.
+    \item \textbf{Résolution numérique :}
+    \[ F_B = \num{1.602e-19} \cdot \num{\v{v}} \cdot \num{\v{B}e-6} = \ResSci{1.602e-19*\v{v}*\vsi{B}}{N} \]
+    \item \textbf{Réponse :} $F_B = \mathbf{\ResSci{1.602e-19*\v{v}*\vsi{B}}{N}}$, dirigée le long de l'aile.
+\end{enumerate}
+
+\subsubsection*{Question c) Champ électrique dans l'aile}
+\begin{enumerate}[label=\arabic*)]
+    \item \textbf{Variables connues et recherchées :} $F_B$, $e$ ; variable recherchée : $E$
+    \item \textbf{Équations pertinentes :} à l'équilibre, la force électrique compense la force magnétique :
+    \[ eE = evB \]
+    \item \textbf{Isolation de la variable recherchée :}
+    \[ E = vB \quad\left(= \frac{\mathcal{E}}{L}\right) \]
+    \item \textbf{Résolution numérique :}
+    \[ E = \num{\v{v}} \cdot \num{\v{B}e-6} = \ResSci{\v{v}*\vsi{B}}{V/m} \]
+    \item \textbf{Réponse :} $E = \mathbf{\ResSci{\v{v}*\vsi{B}}{V/m}}$.
+\end{enumerate}

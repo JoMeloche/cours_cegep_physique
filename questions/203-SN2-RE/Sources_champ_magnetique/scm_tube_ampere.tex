@@ -1,0 +1,17 @@
+Un long tube conducteur a un rayon intérieur de \qty{\v{a}}{mm} et un rayon extérieur de \qty{\v{b}}{mm}. Il transporte un courant de \qty{\v{I}}{A} uniformément réparti dans la section du métal ($\mu_0 = 4\pi\times10^{-7}$~T.m/A).
+
+\begin{center}
+\begin{tikzpicture}[thick]
+    \fill[gray!30, even odd rule] (0,0) circle (1.6) (0,0) circle (0.8);
+    \draw (0,0) circle (1.6); \draw (0,0) circle (0.8);
+    \draw[-{Stealth[length=2mm]}] (0,0) -- (-0.8,0) node[midway,above] {\small$a$};
+    \draw[-{Stealth[length=2mm]}] (0,0) -- (1.13,-1.13) node[midway,right] {\small$b$};
+    \fill (0,0) circle (1pt);
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[label=\alph*)]
+    \item Déterminez la densité de courant dans le métal.
+    \item À l'aide du théorème d'Ampère, déterminez le module du champ magnétique à \qty{\v{r1}}{mm} de l'axe (dans le métal).
+    \item Déterminez le module du champ magnétique à \qty{\v{r2}}{mm} de l'axe.
+\end{enumerate}
