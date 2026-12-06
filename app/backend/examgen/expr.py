@@ -81,12 +81,68 @@ def parse(source: str, names: set[str]) -> ast.Expression:
     except SyntaxError as exc:  # pragma: no cover - message only
         raise ExprError(f"syntaxe invalide : {source!r}") from exc
     _check(tree, names)
+    _check_constant_powers(tree)
     return tree
+
+
+MAX_INT_BITS = 4096   # 2**4096 is far beyond any physical value; 9**9**9 would freeze the server for minutes
+
+
+def _pow(a: Any, b: Any) -> Any:
+    """`a ** b`, except an exact integer power so big it would take the server minutes (or all its memory)."""
+    if isinstance(a, int) and isinstance(b, int) and b > 0 and abs(a) > 1 and b * abs(a).bit_length() > MAX_INT_BITS:
+        raise OverflowError("nombre trop grand")
+    return a ** b
+
+
+class _SafePow(ast.NodeTransformer):
+    def visit_BinOp(self, node: ast.BinOp) -> ast.AST:  # noqa: N802
+        self.generic_visit(node)
+        if isinstance(node.op, ast.Pow):
+            return ast.copy_location(ast.Call(func=ast.Name(id="__pow", ctx=ast.Load()), args=[node.left, node.right],
+                                              keywords=[]), node)
+        return node
+
+
+def _check_constant_powers(tree: ast.AST) -> None:
+    """A power of numbers only (9**9**9) is refused before SymPy or eval try to compute it exactly."""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow) \
+                and not any(isinstance(n, ast.Name) for n in ast.walk(node)):
+            try:
+                _float_eval(node)
+            except OverflowError as exc:
+                raise ExprError("nombre trop grand") from exc
+            except (ZeroDivisionError, ValueError, TypeError):
+                pass
+
+
+def _float_eval(node: ast.AST) -> float:
+    """Evaluate a constant expression in floating point (cheap: never builds huge integers)."""
+    if isinstance(node, ast.Constant):
+        return float(node.value)
+    if isinstance(node, ast.UnaryOp):
+        v = _float_eval(node.operand)
+        return -v if isinstance(node.op, ast.USub) else v
+    if isinstance(node, ast.BinOp):
+        a, b = _float_eval(node.left), _float_eval(node.right)
+        if isinstance(node.op, ast.Pow):
+            return math.pow(a, b)
+        if isinstance(node.op, ast.Mult):
+            return a * b
+        if isinstance(node.op, ast.Add):
+            return a + b
+        if isinstance(node.op, ast.Sub):
+            return a - b
+        if isinstance(node.op, (ast.Div, ast.FloorDiv, ast.Mod)):
+            return a / b
+    raise ValueError("non numérique")
 
 
 def evaluate(source: str, values: Mapping[str, float]) -> Any:
     tree = parse(source, set(values))
-    env: dict[str, Any] = {**CONSTANTS, **FUNCTIONS, **values}
+    tree = ast.fix_missing_locations(_SafePow().visit(tree))
+    env: dict[str, Any] = {**CONSTANTS, **FUNCTIONS, **values, "__pow": _pow}
     code = compile(tree, "<expr>", "eval")
     try:
         return eval(code, {"__builtins__": {}}, env)  # noqa: S307 - AST whitelisted above

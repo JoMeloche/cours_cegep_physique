@@ -35,6 +35,8 @@ VERSION = 1
 FOLDERS = ("exams", "labs", "echeanciers", "calendars", "plans_de_cours", "quizzes", "formulas", "templates",
            "simulations")   # simulations: sim.yaml, sim.html, scene.py (the videos are rendered again)
 MAX_ARCHIVE = 300 * 1024 * 1024
+MAX_UNPACKED = 2 * 1024 ** 3      # once unpacked: a small ZIP must not fill the server's memory or disk (zip bomb)
+MAX_ENTRIES = 100_000
 COLLEAGUES_DIR = "colleagues"
 _QFILE_RE = re.compile(r"(\.sol)?\.(ya?ml|tex)$")
 _SEG_RE = re.compile(r"^[^\x00-\x1f<>:\"|?*\\/]{1,200}$")
@@ -114,7 +116,16 @@ def _open(data: bytes) -> tuple[zipfile.ZipFile, dict[str, Any]]:
         raise SyncError(f"Archive de synchronisation illisible : {exc}") from exc
     if man.get("format") != FORMAT:
         raise SyncError("Ce fichier n'est pas une archive de synchronisation CourseGen")
+    _check_size(z)
     return z, man
+
+
+def _check_size(z: zipfile.ZipFile) -> None:
+    """Refuse archives whose content is much bigger than the file (sizes are those the ZIP declares: zipfile never
+    reads more than that)."""
+    infos = z.infolist()
+    if len(infos) > MAX_ENTRIES or sum(i.file_size for i in infos) > MAX_UNPACKED:
+        raise SyncError("Archive trop grosse une fois décompressée")
 
 
 def merge_archive(L: Library, data: bytes) -> dict[str, int]:
@@ -204,6 +215,7 @@ def store_colleagues(L: Library, data: bytes) -> dict[str, Any]:
         man = json.loads(z.read("manifest.json"))
     except (zipfile.BadZipFile, KeyError, ValueError) as exc:
         raise SyncError(f"Banque des collègues illisible : {exc}") from exc
+    _check_size(z)
     owners = {int(k): str(v) for k, v in (man.get("owners") or {}).items()}
     base = L.root / COLLEAGUES_DIR
     tmp = L.root / f".{COLLEAGUES_DIR}-new"

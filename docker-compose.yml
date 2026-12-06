@@ -36,8 +36,51 @@ services:
       # the teacher's browser used). E.g. https://examens.moncegep.ca
       - EXAMGEN_PUBLIC_URL=${EXAMGEN_PUBLIC_URL:-}
       - FORWARDED_ALLOW_IPS=${FORWARDED_ALLOW_IPS:-127.0.0.1}   # address of your HTTPS proxy, if any
+      # manim videos and LibreOffice conversions run in the isolated « isolation » service below, never next to the data.
+      - EXAMGEN_SANDBOX_URL=http://isolation:8770
+    networks:
+      - default
+      - renders
     security_opt:
       - no-new-privileges:true
     tmpfs:
       - /tmp:size=512m
     restart: unless-stopped
+
+  # Runs what a teacher or an AI controls in a locked box: the manim videos (Python code) and the LibreOffice conversions
+  # of uploaded documents (.pptx, .odp, .doc, .odt). No network (only the app can reach it), none of the teachers'
+  # data, a read-only system, no privileges, limited memory, CPU and processes. Same image as the app. Without this
+  # service the video mode is unavailable and teachers upload their slides as PDF; everything else works.
+  isolation:
+    image: ghcr.io/jomeloche/exam_cegep_physique:${EXAMGEN_VERSION:-latest}
+    container_name: examgen-isolation
+    entrypoint: []
+    command: ["uvicorn", "examgen.sandbox_worker:app", "--host", "0.0.0.0", "--port", "8770", "--workers", "1",
+              "--no-server-header"]
+    user: examgen
+    environment:
+      - HOME=/tmp
+      - TEXMFVAR=/tmp/texmf-var
+      - EXAM_APP_HOME=/tmp/vide
+    networks:
+      - renders
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+      - /data:size=1m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 256
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8770/health')"]
+      interval: 30s
+      timeout: 5s
+    restart: unless-stopped
+
+networks:
+  renders:
+    internal: true   # no way out to the internet or the local network

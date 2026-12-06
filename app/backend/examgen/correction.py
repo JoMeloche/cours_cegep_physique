@@ -34,6 +34,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
+from . import csvsafe
+
 DEFAULTS: dict[str, Any] = {
     "url": "",                         # http://localhost:11434 ; empty = feature off
     "vision_model": "qwen2.5vl:7b",    # reads scans: handwriting, equations, tables
@@ -1001,7 +1003,7 @@ def _record_training(ctx: Context, job: dict, copy: dict) -> None:
 # ------------------------------------------------------------------ grades export
 def grades_csv(job: dict) -> str:
     buf = io.StringIO()
-    w = csv.writer(buf, delimiter=";")
+    w = csvsafe.writer(buf, delimiter=";")
     copies = [c for c in job.get("copies") or [] if c.get("result")]
     if job["kind"] == "exam":
         nums = []

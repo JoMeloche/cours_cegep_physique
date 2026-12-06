@@ -50,6 +50,7 @@ state = call("GET", "/api/auth/state")
 assert state["user"] and state["user"]["role"] == "admin", state
 health = call("GET", "/api/health")
 assert health["latex"], f"no LaTeX in the image: {health}"
+assert health["slides_converter"], f"no slide conversion (isolation service): {health}"
 courses = {c["code"]: c for c in call("GET", "/api/courses")}
 assert len(courses) >= 5 and all(courses[c]["topics"] for c in courses), sorted(courses)
 print(f"signed in, {len(courses)} courses, LaTeX at {health['latex']}")
@@ -66,3 +67,17 @@ assert pdf[:5] == b"%PDF-" and len(pdf) > 20_000, len(pdf)
 z = zipfile.ZipFile(io.BytesIO(call("GET", f"/api/exports/{res['course']}/{res['name']}.zip", raw=True)))
 assert sorted(z.namelist()) == sorted(names), z.namelist()
 print(f"exported {len(names)} PDFs in {time.time() - t0:.1f} s; ZIP ok")
+
+# Video simulation: the scene is rendered by the isolated « isolation » service, not by the app's own container.
+assert call("GET", "/api/simulations/info")["manim"], "video mode unavailable: is the isolation service up?"
+t0 = time.time()
+sim = call("POST", "/api/simulations/203-SN3-RE/generate", {"template": "mhs_ressort", "mode": "manim"})
+for _ in range(120):
+    draft = call("GET", f"/api/simulations/203-SN3-RE/{sim['slug']}")["videos"]["draft"]
+    if draft["state"] in ("done", "error"):
+        break
+    time.sleep(2)
+assert draft["state"] == "done" and draft["exists"], draft
+video = call("GET", f"/api/simulations/203-SN3-RE/{sim['slug']}/video/draft", raw=True)
+assert video[4:8] == b"ftyp", video[:16]
+print(f"manim draft rendered by the isolated service in {time.time() - t0:.1f} s ({len(video)} bytes)")

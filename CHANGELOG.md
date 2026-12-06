@@ -6,6 +6,35 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Sécurité / Security
+- **Code et documents non fiables isolés sur le serveur web** : les scènes manim (du code Python) et les conversions
+  LibreOffice des documents téléversés (.pptx, .odp, .doc, .odt) ne s'exécutent plus dans le conteneur de
+  l'application, qui voit les banques de tous les enseignants. Le nouveau service `isolation` de `docker-compose.yml`
+  s'en charge sans réseau, sans données, en lecture seule et avec des limites de mémoire, de processeur et de
+  processus. **Mise à jour :** récupérez le nouveau `docker-compose.yml`, sinon le mode Vidéo est indisponible et
+  les diapositives se téléversent en PDF. L'app de bureau traite toujours tout localement.
+  manim scenes and LibreOffice conversions now run in an isolated `isolation` compose service (no network, no data,
+  read-only, resource limits); update your `docker-compose.yml`.
+- **Les liens élèves expirent** après la dernière date de l'échéancier (examens finaux compris) ; la date fait
+  partie de la signature. Les liens déjà distribués (sans date) continuent de fonctionner : supprimez
+  `.slides-secret` pour les annuler. Student links now expire after the échéancier's last date.
+- App de bureau : un lien cliqué n'ouvre plus qu'une page web, un courriel ou un fichier de la bibliothèque
+  (plus de `file://` ailleurs, `smb://`, etc.). Desktop: links only open web pages, e-mail or library files.
+- Exports CSV (notes, Omnivox, correction) : une cellule qui commence par `=`, `+`, `-` ou `@` (sauf un nombre)
+  reçoit une apostrophe pour ne pas s'exécuter comme formule dans Excel. CSV exports are protected against formulas.
+- Le champ `solution.file` d'une question n'accepte plus qu'un nom de fichier : un chemin (`../`, absolu) permettait
+  de lire, d'écraser ou d'effacer des fichiers hors de la banque (celle d'un collègue, la clé des liens signés).
+  `solution.file` is a file name only: a path let a question read, overwrite or delete files outside the bank.
+- Serveur web : les réglages cachés `manim_path` et `libreoffice_path` sont ignorés (ils pouvaient nommer n'importe
+  quel programme du serveur). The server ignores `manim_path` / `libreoffice_path` (they could name any program).
+- Les figures et le logo SVG ne peuvent plus s'ouvrir comme une page qui exécute du script (types d'images seulement,
+  CSP `sandbox`, le reste en téléchargement). Figures and the SVG logo can no longer run scripts on the app's origin.
+- App de bureau : l'API locale refuse un nom d'hôte autre que 127.0.0.1 / localhost (attaque par *DNS rebinding*).
+  Desktop app: the local API refuses foreign Host headers (DNS rebinding).
+- Archives de synchronisation et .docx : taille décompressée plafonnée (bombes ZIP). Zip-bomb limits.
+- Expressions des questions : une puissance entière démesurée (`9**9**9`) est refusée au lieu de bloquer le serveur.
+  Huge integer powers in expressions are refused instead of freezing the server.
+
 ## [3.0.0] - 2026-12-06
 
 Version majeure : menu regroupé sous *Créer du matériel*, simulations, devoirs et exercices, trois banques de

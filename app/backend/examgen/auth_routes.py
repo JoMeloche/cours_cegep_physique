@@ -62,6 +62,10 @@ class AuthMiddleware:
 
         method = scope["method"].upper()
         unsafe = method not in auth.SAFE_METHODS
+        if auth.desktop_mode() and not auth.local_host_ok(request):
+            # DNS rebinding: a web page whose name now points to 127.0.0.1 would be "same origin" and could use
+            # the desktop app's API (no account there). The app itself always uses 127.0.0.1 / localhost.
+            return await _json(403, "Hôte refusé")(scope, receive, send_with_headers)
         if not auth.enabled():
             # Desktop / auth off: refuse cross-site writes (another web page posting to 127.0.0.1).
             if unsafe and not auth.origin_ok(request):

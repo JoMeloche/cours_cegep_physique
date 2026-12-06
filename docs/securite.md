@@ -76,6 +76,8 @@ connexion ; seul un administrateur le modifie. Un logo SVG avec du script est re
 | Découverte de comptes | Même réponse pour une adresse déjà inscrite ; temps de réponse identique pour un courriel inconnu |
 | Accès | Toute l'API exige une session approuvée ; l'écran Utilisateurs exige le rôle administrateur ; chaque enseignant n'accède qu'à sa banque et aux questions qu'on lui a partagées |
 | LaTeX | Le serveur choisit le moteur (le chemin LaTeX des Paramètres est ignoré), pas d'exécution de commandes arbitraires (`shell_escape=p`) et aucune lecture ni écriture hors du dossier de compilation (`openin_any=p`, `openout_any=p`) |
+| Code et documents non fiables | Une scène manim est du code Python (écrit par l'IA ou un enseignant) et un document Office téléversé (.pptx, .odp, .doc, .odt) peut être piégé : ni l'un ni l'autre n'est traité dans le conteneur de l'application. Le service `isolation` de `docker-compose.yml` rend les vidéos et fait les conversions LibreOffice dans un conteneur à part : aucun accès au réseau (réseau Docker interne que seule l'application joint), aucune donnée des enseignants ni des comptes, système en lecture seule, aucun privilège, mémoire (2 Go), processeurs (2) et processus (256) limités. Sans ce service, le mode Vidéo est indisponible et les diapositives se téléversent en PDF |
+| Liens élèves | Signés par le serveur ; ils cessent de fonctionner après la dernière date de l'échéancier (examens finaux compris). Un lien copié hors d'un échéancier suit le dernier échéancier du cours (6 mois s'il n'y en a aucun). Les liens faits avant cette mise à jour n'ont pas de date : supprimez `mes_examens/.slides-secret` pour les annuler tous (les nouveaux liens se régénèrent) |
 | En-têtes | Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, HSTS en HTTPS ; `Cache-Control: no-store` sur l'API |
 | Conteneur | Processus sans privilèges (utilisateur `examgen`), `no-new-privileges`, port ouvert sur `127.0.0.1` seulement par défaut |
 | Téléversements | Figures limitées à 20 Mo et aux formats png, jpg, pdf, eps |
@@ -120,6 +122,8 @@ utilisez HTTPS.
 | `EXAMGEN_TRUSTED_ORIGINS` | vide | Origines supplémentaires permises (si le proxy réécrit `Host`) |
 | `EXAMGEN_SESSION_IDLE_HOURS`, `EXAMGEN_SESSION_MAX_HOURS` | `24`, `168` | Durée des sessions |
 | `EXAMGEN_SEED` | `/app/seed` | Banque de départ copiée pour chaque nouvel enseignant |
+| `EXAMGEN_SANDBOX_URL` | `http://isolation:8770` (compose) | Service isolé des vidéos manim et des conversions LibreOffice ; vide = mode Vidéo et conversion en PDF indisponibles sur le serveur |
+| `EXAMGEN_SANDBOX_LOCAL` | vide | `1` permet quand même ces traitements dans le conteneur de l'application (déconseillé : tout enseignant approuvé pourrait lire les données des autres) |
 | `EXAMGEN_AUTH_DB` | `$EXAM_APP_HOME/.examgen/auth.sqlite3` | Base des comptes |
 
 ## Limites connues
@@ -129,3 +133,5 @@ utilisez HTTPS.
 - Les limites d'essais sont en mémoire : elles repartent à zéro au redémarrage du conteneur.
 - Une seule instance du serveur (un seul processus) est prévue.
 - Tout utilisateur approuvé voit le nom et le courriel des autres utilisateurs approuvés (liste de partage).
+- Les traitements de plusieurs enseignants partagent le même conteneur isolé : une scène ou un document malveillant
+  ne peut rien lire des banques, mais pourrait gêner un rendu ou une conversion lancé au même moment.

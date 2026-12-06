@@ -65,6 +65,7 @@ def extract_text(name: str, data: bytes) -> str:
     return _office_text(name, data)   # .doc, .odt
 
 
+MAX_DOCX_XML = 200 * 1024 * 1024
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 _M = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
 
@@ -73,6 +74,8 @@ def _docx_text(data: bytes) -> str:
     """Paragraphs of a Word document, numbered lists and equations (as their plain text) included."""
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
+            if z.getinfo("word/document.xml").file_size > MAX_DOCX_XML:   # zip bomb
+                raise ImportError_("Document Word trop gros une fois décompressé.")
             root = ET.fromstring(z.read("word/document.xml"))
     except (zipfile.BadZipFile, KeyError, ET.ParseError) as exc:
         raise ImportError_(f"Document Word illisible : {exc}") from exc
@@ -94,26 +97,27 @@ def _docx_text(data: bytes) -> str:
 
 
 def _office_text(name: str, data: bytes) -> str:
-    """Old Word (.doc) and OpenDocument: LibreOffice turns them into text."""
-    from .slides import find_converter
-    exe = find_converter()
-    if not exe:
-        raise ImportError_(f"Pour lire un fichier {Path(name).suffix}, enregistrez-le en .docx ou en .pdf "
-                           "(ou installez LibreOffice).")
-    with tempfile.TemporaryDirectory(prefix="examgen-import-") as tmp:
-        t = Path(tmp)
-        src = t / ("in" + Path(name).suffix.lower())
-        src.write_bytes(data)
-        cmd = [exe, f"-env:UserInstallation={(t / 'profile').as_uri()}", "--headless", "--norestore",
-               "--convert-to", "txt:Text (encoded):UTF8", "--outdir", str(t / "out"), str(src)]
+    """Old Word (.doc) and OpenDocument: LibreOffice turns them into text (in the isolated service on a server with
+    accounts, see sandbox.py)."""
+    from . import sandbox
+    from .slides import SlidesError, convert_locally, find_converter
+    ext = Path(name).suffix.lower()
+    if sandbox.url():
         try:
-            subprocess.run(cmd, capture_output=True, timeout=120, check=False, env={**os.environ, "HOME": tmp})
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            raise ImportError_(f"Conversion impossible : {exc}") from exc
-        made = t / "out" / "in.txt"
-        if not made.is_file():
-            raise ImportError_("Conversion impossible : enregistrez le fichier en .docx ou en .pdf.")
-        return made.read_text(encoding="utf-8", errors="replace")
+            return sandbox.post("/convert", data, ctype="application/octet-stream", timeout=180,
+                                params={"ext": ext, "to": "txt"}).decode("utf-8", "replace")
+        except sandbox.SandboxError as exc:
+            raise ImportError_(f"Conversion impossible : {exc}") from None
+    if not sandbox.local_allowed() or not find_converter():
+        raise ImportError_(f"Pour lire un fichier {ext}, enregistrez-le en .docx ou en .pdf"
+                           + ("." if not sandbox.local_allowed() else " (ou installez LibreOffice)."))
+    with tempfile.TemporaryDirectory(prefix="examgen-import-") as tmp:
+        src = Path(tmp) / ("in" + ext)
+        src.write_bytes(data)
+        try:
+            return convert_locally(src, Path(tmp) / "out.txt", to="txt").read_text(encoding="utf-8", errors="replace")
+        except SlidesError:
+            raise ImportError_("Conversion impossible : enregistrez le fichier en .docx ou en .pdf.") from None
 
 
 # ------------------------------------------------------------------ the prompt
