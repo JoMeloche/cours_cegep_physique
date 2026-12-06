@@ -6,7 +6,20 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [3.0.4] - 2026-12-06
+
+Corrections pour le mode Vidéo et la banque de questions dans Docker, et pour l'app Linux sur Fedora.
+La version 3.0.3 publiée plus tôt contenait le même code que 3.0.2 (elle affichait « 3.0.2 ») : passez à 3.0.4.
+Fixes for Video mode and the question bank in Docker, and for the Linux app on Fedora. Release 3.0.3 shipped the
+same code as 3.0.2; update to 3.0.4.
+
 ### Corrigé
+- **App Linux : fenêtre vide sur Fedora / Ultramarine** (`EGL not available`, `CXXABI_1.3.15 not found`).
+  L'AppImage n'embarque plus `libstdc++`, `libgcc_s`, `libgbm`, `libva`, les `libxcb-*`, `libX11`, zlib, zstd et
+  expat de la machine de build : celles du système sont utilisées, et les pilotes graphiques récents se chargent.
+  Si OpenGL reste indisponible, l'app passe d'elle-même au rendu logiciel au lieu d'afficher une fenêtre vide ;
+  `examgen --software` (ou `EXAMGEN_RENDER=software`) le force. Linux: blank window on Fedora fixed, with an
+  automatic software-rendering fallback.
 - **Mode Vidéo (manim) : « Le service isolé est injoignable : Name or service not known »**. Sur un serveur avec
   comptes, la vidéo n'est jamais rendue à côté des données : quand le conteneur `isolation` ne répond pas, le mode
   Vidéo l'indique tout de suite avec les commandes à lancer (`docker compose up -d`, `docker compose ps`,
@@ -458,7 +471,8 @@ Première version publique / First public release.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.2...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.4...HEAD
+[3.0.4]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.3...v3.0.4
 [3.0.2]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.1...v3.0.2
 [3.0.1]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.0...v3.0.1
 [3.0.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.5...v3.0.0
