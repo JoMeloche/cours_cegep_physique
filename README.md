@@ -199,7 +199,8 @@ tiroir montre le code, avec **Tester / Recompiler**. Huit modèles prêts à l'e
 Une simulation se joint à une séance de l'échéancier : lien dans l'agenda `.ics` des élèves et page ou vidéo
 intégrée à la semaine dans le cours Moodle. Les élèves l'ouvrent par un lien signé. Fichiers rangés dans
 `simulations/<cours>/<nom>/`. L'image Docker inclut manim et ffmpeg (`WITH_MANIM=0` pour une image plus légère) ;
-ailleurs, sans manim, seul le mode interactif est offert.
+sur le serveur, les vidéos sont rendues dans un conteneur isolé, le service `manim` de `docker-compose.yml`
+(voir [docs/securite.md](docs/securite.md)). Ailleurs, sans manim, seul le mode interactif est offert.
 
 ### 📄 Devoirs et exercices supplémentaires
 

@@ -435,40 +435,134 @@ def traceback_tail(text: str, lines: int = 25) -> str:
     return "\n".join(keep[-lines:])
 
 
+RENDERER_ENV = "EXAMGEN_MANIM_URL"     # the isolated render service (docker-compose: http://manim:8770)
+LOCAL_ENV = "EXAMGEN_MANIM_LOCAL"      # 1: a server with accounts may still render in its own container (unsafe)
+
+
+def renderer_url() -> str:
+    return os.environ.get(RENDERER_ENV, "").strip().rstrip("/")
+
+
+def local_render_allowed() -> bool:
+    """A manim scene is Python: the AST check is a guard, not a sandbox. On a server with accounts it must not run
+    next to every teacher's data, so it goes to the isolated render service; the desktop app renders locally."""
+    from . import latex as LX
+    return not LX.RESTRICTED or os.environ.get(LOCAL_ENV) == "1"
+
+
+def manim_available(cfg: dict[str, Any] | None = None) -> bool:
+    if renderer_url():
+        return True
+    return local_render_allowed() and find_manim(cfg) is not None
+
+
 def render(code: str, out: Path, *, quality: str = "draft", cfg: dict[str, Any] | None = None,
            timeout: int | None = None) -> Path:
-    """Render scene.py to `out` (MP4). The code is checked first; it runs in an empty temporary folder."""
+    """Render scene.py to `out` (MP4). The code is checked first; it runs in an empty temporary folder, in the
+    isolated render service when one is set ($EXAMGEN_MANIM_URL)."""
     errors = validate_scene(code)
     if errors:
         raise SimError("\n".join(errors))
+    if quality not in QUALITIES:
+        raise SimError(f"Qualité inconnue : {quality!r}")
+    timeout = timeout or (VALIDATE_TIMEOUT if quality == "draft" else HD_TIMEOUT)
+    if renderer_url():
+        with RENDER_SLOTS:
+            data = _remote_render(code, quality, timeout)
+        return _write_video(data, out)
+    if not local_render_allowed():
+        raise SimError("Sur ce serveur, les vidéos manim sont rendues dans un conteneur isolé qui n'est pas activé : "
+                       "demandez à l'administrateur d'ajouter le service « manim » (docker-compose.yml). "
+                       "Le mode Interactif fonctionne sans lui.")
+    return render_locally(code, out, quality=quality, cfg=cfg, timeout=timeout)
+
+
+def render_locally(code: str, out: Path, *, quality: str = "draft", cfg: dict[str, Any] | None = None,
+                   timeout: int | None = None) -> Path:
+    """Run manim on this machine (the desktop app, or the isolated render service itself)."""
+    errors = validate_scene(code)
+    if errors:
+        raise SimError("\n".join(errors))
+    if quality not in QUALITIES:
+        raise SimError(f"Qualité inconnue : {quality!r}")
+    timeout = timeout or (VALIDATE_TIMEOUT if quality == "draft" else HD_TIMEOUT)
     cmd = find_manim(cfg)
     if not cmd:
         raise SimError("manim n'est pas installé : le mode Vidéo n'est pas disponible ici "
                        "(le mode Interactif fonctionne sans lui).")
+    with RENDER_SLOTS:
+        return _write_video(_local_render(cmd, code, quality, timeout), out)
+
+
+def _write_video(data: bytes, out: Path) -> Path:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp_out = out.with_name(out.stem + ".tmp.mp4")
+    tmp_out.write_bytes(data)
+    os.replace(tmp_out, out)
+    return out
+
+
+def _local_render(cmd: list[str], code: str, quality: str, timeout: int) -> bytes:
     flag = QUALITIES[quality][0]
-    timeout = timeout or (VALIDATE_TIMEOUT if quality == "draft" else HD_TIMEOUT)
-    with RENDER_SLOTS, tempfile.TemporaryDirectory(prefix="coursegen-manim-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="coursegen-manim-") as tmp:
         t = Path(tmp)
         (t / "scene.py").write_text(code, encoding="utf-8")
         env = {k: v for k, v in os.environ.items()
                if k in ("PATH", "LANG", "LC_ALL", "SYSTEMROOT", "TEMP", "TMP", "TEXMFHOME", "TEXMFVAR", "PYTHONPATH")}
         env["HOME"] = tmp
+        posix = os.name == "posix"
         try:
-            r = subprocess.run([*cmd, f"-q{flag}", "--disable_caching", "--media_dir", str(t / "media"),
-                                "-o", "sim", "scene.py", SCENE], cwd=t, capture_output=True, text=True,
-                               timeout=timeout, env=env)
-        except subprocess.TimeoutExpired:
-            raise SimError(f"Le rendu a dépassé {timeout} secondes : raccourcissez ou simplifiez l'animation.") from None
+            proc = subprocess.Popen([*cmd, f"-q{flag}", "--disable_caching", "--media_dir", str(t / "media"),
+                                     "-o", "sim", "scene.py", SCENE], cwd=t, stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE, text=True, env=env, start_new_session=posix)
         except OSError as exc:
             raise SimError(f"manim n'a pas pu démarrer : {exc}") from None
+        try:
+            stdout, stderr = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            raise SimError(f"Le rendu a dépassé {timeout} secondes : raccourcissez ou simplifiez l'animation.") from None
+        finally:
+            _kill_group(proc, posix)   # nothing the scene started outlives its render
         found = sorted((t / "media").rglob("sim.mp4"))
-        if r.returncode != 0 or not found:
-            raise SimError(traceback_tail(r.stderr or r.stdout or "manim a échoué sans message"))
-        out.parent.mkdir(parents=True, exist_ok=True)
-        tmp_out = out.with_name(out.stem + ".tmp.mp4")
-        shutil.copyfile(found[0], tmp_out)
-        os.replace(tmp_out, out)
-    return out
+        if proc.returncode != 0 or not found:
+            raise SimError(traceback_tail(stderr or stdout or "manim a échoué sans message"))
+        return found[0].read_bytes()
+
+
+def _kill_group(proc: subprocess.Popen, posix: bool) -> None:
+    if posix:
+        import signal
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError, OSError):
+            pass
+    elif proc.poll() is None:
+        proc.kill()
+    try:
+        proc.communicate(timeout=5)
+    except (subprocess.TimeoutExpired, ValueError, OSError):
+        pass
+
+
+def _remote_render(code: str, quality: str, timeout: int) -> bytes:
+    """Ask the isolated render service (manim_worker.py) for the MP4."""
+    import urllib.error
+    import urllib.request
+    body = json.dumps({"code": code, "quality": quality, "timeout": timeout}).encode()
+    rq = urllib.request.Request(renderer_url() + "/render", data=body, method="POST",
+                                headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(rq, timeout=timeout + 60) as r:  # noqa: S310 - the server's own render service
+            return r.read()
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", "replace")
+        try:
+            detail = json.loads(detail).get("detail") or detail
+        except ValueError:
+            pass
+        raise SimError(str(detail)[:4000]) from None
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise SimError(f"Le service de rendu manim est injoignable : {getattr(exc, 'reason', exc)}") from None
 
 
 class RenderQueue:
@@ -696,7 +790,7 @@ def check(mode: str, code: str, *, cfg: dict[str, Any] | None = None, preview: P
     if mode == "interactive":
         return validate_html(code)
     errors = validate_scene(code)
-    if errors or preview is None or find_manim(cfg) is None:
+    if errors or preview is None or not manim_available(cfg):
         return code, errors
     try:
         render(code, preview, quality="draft", cfg=cfg)

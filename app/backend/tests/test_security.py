@@ -113,3 +113,61 @@ def test_ordinary_powers_still_work():
     assert expr.evaluate("2**10", {}) == 1024
     assert expr.evaluate("10**(L/10)", {"L": 60.0}) == pytest.approx(1e6)
     assert expr.evaluate("x^2", {"x": 3.0}) == 9.0
+
+
+# ------------------------------------------------------------------ manim: isolated renders on the server
+SCENE = "from manim import *\n\nclass SimScene(Scene):\n    def construct(self):\n        self.wait(1)\n"
+
+
+@pytest.fixture()
+def restricted(monkeypatch):
+    from examgen import latex as LX
+    monkeypatch.setattr(LX, "RESTRICTED", True)
+    monkeypatch.delenv("EXAMGEN_MANIM_URL", raising=False)
+    monkeypatch.delenv("EXAMGEN_MANIM_LOCAL", raising=False)
+
+
+def test_server_never_renders_manim_in_its_own_container(restricted, monkeypatch, tmp_path):
+    from examgen import simulations as SM
+    monkeypatch.setattr(SM, "find_manim", lambda cfg=None: ["manim"])
+    ran = []
+    monkeypatch.setattr(SM, "_local_render", lambda *a: ran.append(a) or b"video")
+    assert not SM.manim_available()
+    with pytest.raises(SM.SimError, match="conteneur isolé"):
+        SM.render(SCENE, tmp_path / "x.mp4")
+    assert not ran
+    monkeypatch.setenv("EXAMGEN_MANIM_LOCAL", "1")   # the administrator's explicit, documented choice
+    assert SM.manim_available() and SM.render(SCENE, tmp_path / "x.mp4").read_bytes() == b"video"
+
+
+def test_server_sends_scenes_to_the_render_service(restricted, monkeypatch, tmp_path):
+    """The app posts the scene to manim_worker (a real HTTP server here) and saves the MP4 it gets back."""
+    import socket
+    import threading
+    import time
+    import uvicorn
+    from examgen import manim_worker, simulations as SM
+    seen = []
+    monkeypatch.setattr(SM, "find_manim", lambda cfg=None: ["manim"])
+    monkeypatch.setattr(SM, "_local_render", lambda cmd, code, q, t: seen.append((code, q)) or b"\x00\x00\x00\x18ftypmp42")
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    server = uvicorn.Server(uvicorn.Config(manim_worker.app, host="127.0.0.1", port=port, log_level="warning"))
+    threading.Thread(target=server.run, daemon=True).start()
+    for _ in range(100):
+        if server.started:
+            break
+        time.sleep(0.05)
+    try:
+        monkeypatch.setenv("EXAMGEN_MANIM_URL", f"http://127.0.0.1:{port}")
+        assert SM.manim_available()
+        out = SM.render(SCENE, tmp_path / "v" / "preview.mp4")
+        assert out.read_bytes()[4:8] == b"ftyp" and seen == [(SCENE, "draft")]
+        with pytest.raises(SM.SimError, match="Import interdit"):   # checked before it leaves the app
+            SM.render("import os\n" + SCENE, tmp_path / "y.mp4")
+        monkeypatch.setattr(SM, "_local_render", lambda *a: (_ for _ in ()).throw(SM.SimError("NameError: Nope")))
+        with pytest.raises(SM.SimError, match="NameError: Nope"):  # the worker's error comes back to the teacher
+            SM.render(SCENE, tmp_path / "z.mp4")
+    finally:
+        server.should_exit = True

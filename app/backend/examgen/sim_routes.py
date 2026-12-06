@@ -120,7 +120,7 @@ def _summary(sim: SM.Simulation) -> dict[str, Any]:
 @router.get("/info")
 def info() -> dict[str, Any]:
     s = _ai()
-    return {"templates": SM.template_list(), "manim": SM.find_manim(_cfg()) is not None, "local_ai": bool(s),
+    return {"templates": SM.template_list(), "manim": SM.manim_available(_cfg()), "local_ai": bool(s),
             "model": (s or {}).get("text_model", ""), "vendor": SM.vendor_file("jsxgraph/jsxgraphcore.js") is not None}
 
 
@@ -182,7 +182,7 @@ def generate(course: str, request: Request, payload: dict[str, Any] = Body(...))
             sim.parameters = SM.template_params(template)
             st.save(sim, html=SM.template_html(template, title, accent=str(payload.get("accent") or "")),
                     scene=SM.template_scene(template, title))
-            if mode == "manim" and SM.find_manim(_cfg()):
+            if mode == "manim" and SM.manim_available(_cfg()):
                 SM.QUEUE.submit(_root(), course, sim.slug, "draft", st.read(course, sim.slug, "scene.py"), _cfg())
             return _full(sim, request)
         reply = payload.get("reply")
@@ -245,7 +245,7 @@ def render(course: str, slug: str, request: Request, payload: dict[str, Any] = B
         scene_errors = SM.validate_scene(code)
         if scene_errors:
             errors += [e for e in scene_errors if e not in errors]
-        elif not SM.find_manim(_cfg()):
+        elif not SM.manim_available(_cfg()):
             raise HTTPException(409, "manim n'est pas installé ici : seul le mode Interactif est disponible.")
         else:
             SM.QUEUE.submit(_root(), course, slug, quality, code, _cfg())

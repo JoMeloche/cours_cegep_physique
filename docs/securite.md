@@ -76,6 +76,7 @@ connexion ; seul un administrateur le modifie. Un logo SVG avec du script est re
 | Découverte de comptes | Même réponse pour une adresse déjà inscrite ; temps de réponse identique pour un courriel inconnu |
 | Accès | Toute l'API exige une session approuvée ; l'écran Utilisateurs exige le rôle administrateur ; chaque enseignant n'accède qu'à sa banque et aux questions qu'on lui a partagées |
 | LaTeX | Le serveur choisit le moteur (le chemin LaTeX des Paramètres est ignoré), pas d'exécution de commandes arbitraires (`shell_escape=p`) et aucune lecture ni écriture hors du dossier de compilation (`openin_any=p`, `openout_any=p`) |
+| Vidéos manim | Une scène manim est du code Python (écrit par l'IA ou un enseignant) : elle n'est jamais exécutée dans le conteneur de l'application. Le service `manim` de `docker-compose.yml` la rend dans un conteneur à part : aucun accès au réseau (réseau Docker interne que seule l'application joint), aucune donnée des enseignants ni des comptes, système en lecture seule, aucun privilège, mémoire (2 Go), processeurs (2) et processus (256) limités. Sans ce service, le mode Vidéo est indisponible sur le serveur |
 | En-têtes | Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, HSTS en HTTPS ; `Cache-Control: no-store` sur l'API |
 | Conteneur | Processus sans privilèges (utilisateur `examgen`), `no-new-privileges`, port ouvert sur `127.0.0.1` seulement par défaut |
 | Téléversements | Figures limitées à 20 Mo et aux formats png, jpg, pdf, eps |
@@ -120,6 +121,8 @@ utilisez HTTPS.
 | `EXAMGEN_TRUSTED_ORIGINS` | vide | Origines supplémentaires permises (si le proxy réécrit `Host`) |
 | `EXAMGEN_SESSION_IDLE_HOURS`, `EXAMGEN_SESSION_MAX_HOURS` | `24`, `168` | Durée des sessions |
 | `EXAMGEN_SEED` | `/app/seed` | Banque de départ copiée pour chaque nouvel enseignant |
+| `EXAMGEN_MANIM_URL` | `http://manim:8770` (compose) | Service isolé qui rend les vidéos manim ; vide = mode Vidéo indisponible sur le serveur |
+| `EXAMGEN_MANIM_LOCAL` | vide | `1` permet quand même le rendu manim dans le conteneur de l'application (déconseillé : tout enseignant approuvé pourrait lire les données des autres) |
 | `EXAMGEN_AUTH_DB` | `$EXAM_APP_HOME/.examgen/auth.sqlite3` | Base des comptes |
 
 ## Limites connues
@@ -129,3 +132,5 @@ utilisez HTTPS.
 - Les limites d'essais sont en mémoire : elles repartent à zéro au redémarrage du conteneur.
 - Une seule instance du serveur (un seul processus) est prévue.
 - Tout utilisateur approuvé voit le nom et le courriel des autres utilisateurs approuvés (liste de partage).
+- Les rendus manim de plusieurs enseignants partagent le même conteneur isolé : une scène malveillante ne peut
+  rien lire des banques, mais pourrait gêner un rendu lancé au même moment.
