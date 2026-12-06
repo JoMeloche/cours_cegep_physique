@@ -84,7 +84,7 @@ L'application s'ouvre sur **Mes cours** : les étapes d'une session et une carte
 | ♿ **Copies adaptées** | Même version avec temps supplémentaire, texte plus gros, police sans empattement, interligne ou une question par page. |
 | 🎯 **Compétences** | Chaque thème se relie aux éléments de la compétence ; l'écran montre la part de l'examen qui porte sur chaque élément et signale un élément absent du final. |
 
-<p align="center"><img src="docs/assets/generate.png" alt="Écran Générer un examen : deux professeurs, numéro de tirage, versions et questions choisies avec leurs valeurs" width="100%"></p>
+<p align="center"><img src="docs/assets/generate.png" alt="Créer du matériel › Examen : deux professeurs, numéro de tirage, versions et questions choisies avec leurs sous-thèmes et leurs valeurs" width="100%"></p>
 
 ### 📅 Échéancier
 
@@ -125,7 +125,7 @@ L'en-tête imprime le cours en haut à gauche, la session (**A26**) en haut à d
 
 <table>
   <tr>
-    <td width="60%"><img src="docs/assets/labs.png" alt="Écran Laboratoires : banque de labos et éditeur LaTeX"><p align="center"><sub>Banque de laboratoires</sub></p></td>
+    <td width="60%"><img src="docs/assets/labs.png" alt="Créer du matériel › Labo : banque de labos et éditeur LaTeX"><p align="center"><sub>Banque de laboratoires</sub></p></td>
     <td width="40%"><img src="docs/assets/lab-pdf.png" alt="Laboratoire 8 en PDF avec le cours en haut à gauche et A26 en haut à droite"><p align="center"><sub>Le labo imprimé, en-tête A26</sub></p></td>
   </tr>
 </table>
@@ -138,7 +138,7 @@ L'en-tête imprime le cours en haut à gauche, la session (**A26**) en haut à d
 
 <table>
   <tr>
-    <td width="60%"><img src="docs/assets/quiz.png" alt="Écran Quiz : quiz de préparation liés aux séances, dates d'ouverture et de fermeture"><p align="center"><sub>Quiz de préparation liés aux séances</sub></p></td>
+    <td width="60%"><img src="docs/assets/quiz.png" alt="Créer du matériel › Quiz : quiz de préparation liés aux séances, dates d'ouverture et de fermeture"><p align="center"><sub>Quiz de préparation liés aux séances</sub></p></td>
     <td width="40%"><img src="docs/assets/moodle.png" alt="Fenêtre Cours Moodle (.mbz) : organisation des sections, devoirs, calendrier .ics"><p align="center"><sub>Export du cours complet pour Moodle</sub></p></td>
   </tr>
 </table>
@@ -227,6 +227,8 @@ intégrée à la semaine dans le cours Moodle. Les élèves l'ouvrent par un lie
 `simulations/<cours>/<nom>/`. L'image Docker inclut manim et ffmpeg (`WITH_MANIM=0` pour une image plus légère) ;
 sur le serveur, les vidéos sont rendues dans un conteneur isolé, le service `isolation` de `docker-compose.yml`
 (voir [docs/securite.md](docs/securite.md)). Ailleurs, sans manim, seul le mode interactif est offert.
+
+<p align="center"><img src="docs/assets/simulations.png" alt="Créer du matériel › Simulation : simulation interactive masse-ressort avec ses paramètres, le bloc qui oscille et le graphique de la position" width="100%"></p>
 
 ### 📄 Devoirs et exercices supplémentaires
 
@@ -350,7 +352,7 @@ Tout se fait dans **Paramètres** :
 
 La structure de chaque examen (thèmes, nombre de questions, points, titre) se règle dans l'écran **Générer un examen** et s'enregistre pour la prochaine fois. Le calendrier de la session et l'horaire du cours se règlent dans **Échéancier**.
 
-<p align="center"><img src="docs/assets/settings.png" alt="Écran Paramètres : établissement, professeurs, noms des fichiers, sessions et cours" width="85%"></p>
+<p align="center"><img src="docs/assets/settings.png" alt="Écran Paramètres : apparence, identité du cégep, serveur du cégep, établissement et noms des fichiers" width="85%"></p>
 
 ## 📝 Ajouter des questions
 
