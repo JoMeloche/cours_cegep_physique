@@ -6,6 +6,16 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Corrections / Fixed
+
+- **App Linux : fenêtre vide sur Fedora et Ultramarine.** L'AppImage et le .deb n'embarquent plus `libstdc++`,
+  `libgcc_s`, `libgbm`, `libva`, les bibliothèques X/xcb, zlib, zstd et expat : les pilotes graphiques de la
+  machine (Mesa récent) en exigent les versions du système (`CXXABI_1.3.15 not found`, `EGL not available`). Si
+  OpenGL reste indisponible, la fenêtre passe automatiquement en rendu logiciel au lieu de rester vide ;
+  `EXAMGEN_RENDER=software` ou `examgen --software` pour le forcer.
+  Linux app: blank window on Fedora/Ultramarine fixed by using the host's C++ runtime and graphics libraries, with an
+  automatic software-rendering fallback when OpenGL is unavailable.
+
 ### Documentation
 
 - Captures d'écran du README reprises avec l'interface de la version 3.0 (menu en cinq sections, onglets
