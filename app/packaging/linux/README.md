@@ -23,3 +23,19 @@ Notes: the build runs on Ubuntu 22.04 so the AppImage also works on older system
 sandbox of the window is turned off because several distributions block the user namespaces it needs; the
 window only shows the app served on 127.0.0.1. If the AppImage complains about FUSE, run it with
 `--appimage-extract-and-run` or install `libfuse2`.
+
+## Blank window / graphics problems
+
+The C++ runtime, `libgbm`, the X/xcb libraries, zlib, zstd and expat are **not** bundled: the host's GPU drivers
+(Mesa, Intel VA-API, ...) are loaded into the app and need the host's own copies. Bundling older ones broke EGL on
+Fedora and Ultramarine (`CXXABI_1.3.15 not found`) and left the window blank.
+
+At start-up the app checks in a child process that Qt can create an OpenGL context on the display. If not (no
+usable EGL/GLX driver, virtual machine, remote desktop, ...), it draws the window in software instead and prints
+`OpenGL unavailable on this display, using software rendering`. To choose yourself:
+
+```sh
+EXAMGEN_RENDER=software examgen    # or: examgen --software   (always software, slower but always works)
+EXAMGEN_RENDER=gpu examgen         # skip the check, always try the GPU
+QT_QPA_PLATFORM=xcb examgen        # use XWayland instead of native Wayland
+```
