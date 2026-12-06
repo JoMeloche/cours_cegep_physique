@@ -6,6 +6,8 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [3.0.2] - 2026-12-06
+
 ### Ajouté
 - **Import de documents Word et PDF** : les images du document (.docx, .pdf) suivent les questions qui les
   utilisent et deviennent des figures de la banque ; les dessins WMF/EMF (souvent MathType) passent par LibreOffice
@@ -444,7 +446,8 @@ Première version publique / First public release.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.1...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.2...HEAD
+[3.0.2]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.1...v3.0.2
 [3.0.1]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.0...v3.0.1
 [3.0.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.5...v3.0.0
 [2.1.3]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.2...v2.1.3
