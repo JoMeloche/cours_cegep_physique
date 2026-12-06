@@ -11,20 +11,20 @@ wrong: every imported question is marked « à vérifier ».
 """
 from __future__ import annotations
 
+import hashlib
 import io
-import os
 import re
-import subprocess
 import tempfile
 import unicodedata
 import zipfile
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree as ET
 
 import yaml
 
-from . import labs as LB, plan_cours as PC, planner as PL
+from . import labs as LB, omml as OM, plan_cours as PC, planner as PL
 from .library import Library
 from .model import NAME_RE, Question, QuestionError
 
@@ -42,58 +42,235 @@ class ImportError_(ValueError):
     pass
 
 
-# ------------------------------------------------------------------ text of a document
+# ------------------------------------------------------------------ text (and images) of a document
+@dataclass
+class DocImage:
+    """An image of the document, numbered in reading order: [Image n] in the text, figure `name` once imported."""
+    n: int
+    name: str        # import_<hash>.png : the same image keeps the same name, imported twice or not
+    data: bytes
+
+
+@dataclass
+class Extracted:
+    text: str
+    images: list[DocImage] = field(default_factory=list)
+    skipped: list[str] = field(default_factory=list)   # images that could not be read (format), by « Image n »
+
+
+MAX_IMAGES = 80
+MIN_PDF_IMAGE = 48   # px: smaller images of a PDF are bullets, logos and rules
+
+
 def extract_text(name: str, data: bytes) -> str:
+    return extract(name, data).text
+
+
+_CACHE: dict[str, Extracted] = {}
+
+
+def extract(name: str, data: bytes) -> Extracted:
+    """Text of the document, its images marked [Image n] where they are, and the images themselves (.docx, .pdf)."""
     ext = Path(name).suffix.lower()
     if ext not in EXTENSIONS:
         raise ImportError_(f"Format non pris en charge : {ext or name} ({', '.join(sorted(EXTENSIONS))})")
+    key = ext + hashlib.sha1(data).hexdigest()
+    if key in _CACHE:
+        return _CACHE[key]
     if ext in {".txt", ".tex", ".md"}:
-        return data.decode("utf-8", "replace")
-    if ext == ".pdf":
-        from pypdf import PdfReader
+        out = Extracted(data.decode("utf-8", "replace"))
+    elif ext == ".pdf":
+        out = _pdf(data)
+    elif ext == ".docx":
+        out = _docx(data)
+    else:
+        out = Extracted(_office_text(name, data))   # .doc, .odt
+    if len(_CACHE) > 8:
+        _CACHE.clear()
+    _CACHE[key] = out
+    return out
+
+
+def _image_name(data: bytes, ext: str) -> str:
+    return f"import_{hashlib.sha1(data).hexdigest()[:12]}{ext}"
+
+
+def _usable_image(raw: bytes, ext: str) -> tuple[bytes, str] | None:
+    """The image as pdflatex reads it (png, jpg or pdf), or None. Word's drawings in WMF/EMF (often MathType
+    equations) go through LibreOffice when it is there."""
+    ext = ext.lower()
+    if ext in {".png", ".jpg", ".jpeg"}:
+        return raw, (".jpg" if ext == ".jpeg" else ext)
+    if ext in {".gif", ".bmp", ".tif", ".tiff", ".webp"}:
         try:
-            pages = [(p.extract_text() or "").strip() for p in PdfReader(io.BytesIO(data)).pages[:80]]
-        except Exception as exc:  # noqa: BLE001
-            raise ImportError_(f"PDF illisible : {exc}") from exc
-        text = "\n\n".join(pages).strip()
-        if len(text) < 40 * max(1, len(pages)):
-            raise ImportError_("Ce PDF semble numérisé (des images, pas de texte) : utilisez « Avec une autre IA » "
-                               "et joignez-y le fichier.")
-        return text
-    if ext == ".docx":
-        return _docx_text(data)
-    return _office_text(name, data)   # .doc, .odt
+            from PIL import Image
+            with Image.open(io.BytesIO(raw)) as im:
+                buf = io.BytesIO()
+                im.convert("RGBA" if im.mode in ("P", "RGBA", "LA") else "RGB").save(buf, "PNG")
+            return buf.getvalue(), ".png"
+        except Exception:  # noqa: BLE001
+            return None
+    if ext in {".wmf", ".emf"}:
+        pdf = _office_convert("image" + ext, raw, "pdf")
+        return (pdf, ".pdf") if pdf else None
+    return None
+
+
+def _office_convert(name: str, data: bytes, to: str) -> bytes | None:
+    """LibreOffice conversion (isolated service on a server with accounts), or None when it is not available."""
+    from . import sandbox
+    from .slides import SlidesError, convert_locally, find_converter
+    ext = Path(name).suffix.lower()
+    try:
+        if sandbox.url():
+            return sandbox.post("/convert", data, ctype="application/octet-stream", timeout=180,
+                                params={"ext": ext, "to": to})
+        if not sandbox.local_allowed() or not find_converter():
+            return None
+        with tempfile.TemporaryDirectory(prefix="examgen-import-") as tmp:
+            src = Path(tmp) / ("in" + ext)
+            src.write_bytes(data)
+            return convert_locally(src, Path(tmp) / f"out.{to}", to=to).read_bytes()
+    except (sandbox.SandboxError, SlidesError, OSError):
+        return None
+
+
+def _pdf(data: bytes) -> Extracted:
+    from pypdf import PdfReader
+    try:
+        reader = PdfReader(io.BytesIO(data))
+        pages = reader.pages[:80]
+        texts = [(p.extract_text() or "").strip() for p in pages]
+    except Exception as exc:  # noqa: BLE001
+        raise ImportError_(f"PDF illisible : {exc}") from exc
+    if len("".join(texts).strip()) < 40 * max(1, len(pages)):
+        raise ImportError_("Ce PDF semble numérisé (des images, pas de texte) : utilisez « Avec une autre IA » "
+                           "et joignez-y le fichier.")
+    images: list[DocImage] = []
+    seen: dict[str, int] = {}
+    out = []
+    for page, text in zip(pages, texts):
+        marks = []
+        try:
+            page_images = list(page.images)
+        except Exception:  # noqa: BLE001 - an odd image filter: keep the text
+            page_images = []
+        for img in page_images:
+            if len(images) >= MAX_IMAGES:
+                break
+            try:
+                pil = img.image
+                if pil is None or min(pil.size) < MIN_PDF_IMAGE:
+                    continue
+                buf = io.BytesIO()
+                pil.convert("RGBA" if pil.mode in ("P", "RGBA", "LA") else "RGB").save(buf, "PNG")
+            except Exception:  # noqa: BLE001
+                continue
+            raw = buf.getvalue()
+            fname = _image_name(raw, ".png")
+            if fname not in seen:
+                seen[fname] = len(images) + 1
+                images.append(DocImage(seen[fname], fname, raw))
+            marks.append(f"[Image {seen[fname]}]")
+        out.append(text + ("\n" + " ".join(marks) if marks else ""))
+    return Extracted("\n\n".join(out).strip(), images)
 
 
 MAX_DOCX_XML = 200 * 1024 * 1024
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
-_M = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
+_M = OM.M
+_R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+_A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+_V = "{urn:schemas-microsoft-com:vml}"
+_MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
+_SKIP = {_W + "pPr", _W + "rPr", _W + "delText", _W + "instrText", _W + "del", _MC + "Fallback"}
 
 
-def _docx_text(data: bytes) -> str:
-    """Paragraphs of a Word document, numbered lists and equations (as their plain text) included."""
+def _docx(data: bytes) -> Extracted:
+    """Paragraphs of a Word document: numbered lists, equations in LaTeX, and [Image n] where each image is."""
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             if z.getinfo("word/document.xml").file_size > MAX_DOCX_XML:   # zip bomb
                 raise ImportError_("Document Word trop gros une fois décompressé.")
             root = ET.fromstring(z.read("word/document.xml"))
+            rels: dict[str, str] = {}
+            if "word/_rels/document.xml.rels" in z.namelist():
+                for r in ET.fromstring(z.read("word/_rels/document.xml.rels")):
+                    if r.get("TargetMode") != "External" and r.get("Id") and r.get("Target"):
+                        t = r.get("Target", "").lstrip("/")
+                        rels[r.get("Id", "")] = t if t.startswith("word/") else "word/" + t
+            media = {}
+            for target in set(rels.values()):
+                if (target.startswith("word/media/") and target in z.namelist()
+                        and z.getinfo(target).file_size <= 30 * 1024 * 1024):
+                    media[target] = z.read(target)
     except (zipfile.BadZipFile, KeyError, ET.ParseError) as exc:
         raise ImportError_(f"Document Word illisible : {exc}") from exc
+
+    images: list[DocImage] = []
+    by_target: dict[str, int] = {}
+    skipped: list[str] = []
+    unreadable: dict[str, int] = {}
+
+    def image_mark(el: ET.Element) -> str:
+        rid = None
+        for x in el.iter():
+            if x.tag == _A + "blip":
+                rid = x.get(_R + "embed") or x.get(_R + "link")
+            elif x.tag == _V + "imagedata":
+                rid = x.get(_R + "id")
+            if rid:
+                break
+        target = rels.get(rid or "")
+        if not target or target not in media:
+            return ""
+        if target in by_target:
+            return f"[Image {by_target[target]}]"
+        if target in unreadable:
+            return f"[Image {unreadable[target]} : format non lu]"
+        n = len(images) + len(unreadable) + 1
+        usable = _usable_image(media[target], Path(target).suffix) if len(images) < MAX_IMAGES else None
+        if not usable:
+            unreadable[target] = n
+            skipped.append(f"Image {n} ({Path(target).suffix.lstrip('.').upper() or '?'})")
+            return f"[Image {n} : format non lu]"
+        raw, ext = usable
+        images.append(DocImage(n, _image_name(raw, ext), raw))
+        by_target[target] = n
+        return f"[Image {n}]"
+
+    def walk(el: ET.Element, parts: list[str]) -> None:
+        for c in el:
+            tag = c.tag
+            if tag in _SKIP:
+                continue
+            if tag in (_M + "oMath", _M + "oMathPara"):
+                parts.append(OM.to_latex(c))
+            elif tag == _W + "t" and c.text:
+                parts.append(c.text)
+            elif tag == _W + "tab":
+                parts.append("\t")
+            elif tag in (_W + "br", _W + "cr"):
+                parts.append("\n")
+            elif tag in (_W + "drawing", _W + "pict", _W + "object"):
+                mark = image_mark(c)
+                if mark:
+                    parts.append(" " + mark + " ")
+            elif tag == _W + "p":   # a paragraph inside a text box: read on its own
+                continue
+            else:
+                walk(c, parts)
+
     out: list[str] = []
     for p in root.iter(f"{_W}p"):
         parts: list[str] = []
-        for el in p.iter():
-            if el.tag in (f"{_W}t", f"{_M}t") and el.text:
-                parts.append(el.text)
-            elif el.tag == f"{_W}tab":
-                parts.append("\t")
-            elif el.tag == f"{_W}br":
-                parts.append("\n")
-        line = "".join(parts).strip()
+        walk(p, parts)
+        line = re.sub(r"[ ]{2,}", " ", "".join(parts)).strip()
         if p.find(f"{_W}pPr/{_W}numPr") is not None and line:
             line = "- " + line
         out.append(line)
-    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
+    return Extracted(text, images, skipped)
 
 
 def _office_text(name: str, data: bytes) -> str:
@@ -164,7 +341,12 @@ questions:
 LaTeX : \\qty{{valeur}}{{unité}} pour une valeur et son unité (siunitx), $...$ pour les maths.
 Une valeur numérique de l'énoncé peut devenir une variable \\v{{nom}} (lettres et chiffres, sans accent) décrite
 sous `variables` avec min, max, step et unit ; si tu n'es pas certain, laisse la valeur écrite telle quelle.
-N'écris pas d'espace pour répondre (pas de \\vfill ni de lignes) : l'application l'ajoute.""",
+N'écris pas d'espace pour répondre (pas de \\vfill ni de lignes) : l'application l'ajoute.
+Les équations déjà écrites en LaTeX dans le document ($…$ ou \\[…\\]) se gardent telles quelles.
+Images : les images du document sont numérotées dans l'ordre où elles apparaissent (1 pour la première) ; dans
+le texte fourni, chacune est marquée [Image N]. Quand une question a besoin d'une image (schéma, graphique, figure),
+écris [Image N] dans `body` à l'endroit où elle doit paraître et ajoute `figures: [N]` à la question.
+L'application y place l'image elle-même : n'écris pas de \\includegraphics.""",
     "labo": """Format attendu (un seul laboratoire) :
 ```yaml
 lab:
@@ -242,6 +424,36 @@ def build_prompt(kind: str, *, course: str = "", topics: list[str] | None = None
     return "\n\n".join(parts)
 
 
+def _yaml_of(reply: str) -> str:
+    m = re.search(r"```(?:ya?ml|json)?\s*\n(.*?)```", reply, re.S)
+    return (m.group(1) if m else reply).strip()
+
+
+def build_fix_prompt(reply: str, failures: list[dict[str, str]]) -> str:
+    """Ask the AI to correct the LaTeX of the questions that did not compile, and to send the whole YAML back."""
+    if not reply.strip():
+        raise ImportError_("Aucune réponse à corriger.")
+    if not failures:
+        raise ImportError_("Aucune question à corriger.")
+    lines = []
+    for f in failures:
+        line = f"- « {f.get('title') or '?'} » : {f.get('error') or 'erreur LaTeX'}"
+        if f.get("near"):
+            line += f" (près de : {f['near']})"
+        if f.get("hint"):
+            line += f". {f['hint']}"
+        lines.append(line)
+    return "\n\n".join([
+        _COMMON,
+        "Voici une conversion en YAML pour CourseGen. Les questions ci-dessous ne compilent pas avec pdflatex. "
+        "Corrige seulement le LaTeX qui cause ces erreurs (accolades, $…$, commandes inconnues, caractères spéciaux) "
+        "sans changer le sens ni les autres questions, et renvoie le bloc ```yaml complet, toutes les questions "
+        "comprises, dans le même ordre. Garde les marques [Image N] et les listes `figures`.",
+        "Erreurs :\n" + "\n".join(lines),
+        "YAML à corriger :\n```yaml\n" + _yaml_of(reply) + "\n```",
+    ])
+
+
 # ------------------------------------------------------------------ reading the answer
 def parse_reply(text: str) -> dict[str, Any]:
     """The AI's YAML (or JSON), even wrapped in ``` fences or preceded by a sentence."""
@@ -278,8 +490,59 @@ def _num(v: Any, default: float) -> float:
         return default
 
 
-def question_drafts(L: Library, course: str, data: dict[str, Any]) -> list[dict[str, Any]]:
-    """One draft per question: the payload the question editor saves, its problems, or why it was skipped."""
+_IMG_MARK = re.compile(r"\[\s*Image\s+(\d+)[^\]]*\]", re.I)
+_IMG_INCLUDE = re.compile(r"\\includegraphics\s*(?:\[[^\]]*\])?\s*\{\s*(?:Figures/)?image[-_ ]?(\d+)(?:\.\w+)?\s*\}", re.I)
+
+
+def _figure_tex(name: str) -> str:
+    width = "0.45" if not name.endswith(".pdf") else "0.6"
+    return f"\n\\begin{{center}}\n    \\includegraphics[width={width}\\linewidth]{{Figures/{name}}}\n\\end{{center}}\n"
+
+
+def place_figures(body: str, wanted: list[int], images: list[DocImage] | None) -> tuple[str, list[str], list[str]]:
+    """Put the document's images where the AI marked them ([Image N]) and the others it listed at the end.
+    Returns the body, the figure names it now uses, and what is missing."""
+    by_n = {im.n: im for im in images or []}
+    used: list[str] = []
+    missing: list[str] = []
+
+    def repl(m: re.Match) -> str:
+        n = int(m.group(1))
+        im = by_n.get(n)
+        if im is None:
+            if f"Image {n}" not in missing:
+                missing.append(f"Image {n}")
+            return f"\\fbox{{Image {n} manquante}}"
+        if im.name not in used:
+            used.append(im.name)
+        return _figure_tex(im.name)
+
+    body = _IMG_INCLUDE.sub(repl, _IMG_MARK.sub(repl, body))
+    for n in wanted:
+        im = by_n.get(n)
+        if im is None:
+            if f"Image {n}" not in missing:
+                missing.append(f"Image {n}")
+        elif im.name not in used:
+            used.append(im.name)
+            body = body.rstrip() + "\n" + _figure_tex(im.name)
+    return body, used, missing
+
+
+def _figure_numbers(v: Any) -> list[int]:
+    items = v if isinstance(v, list) else [v] if v not in (None, "") else []
+    out = []
+    for x in items:
+        m = re.search(r"\d+", str(x))
+        if m and int(m.group()) not in out:
+            out.append(int(m.group()))
+    return out
+
+
+def question_drafts(L: Library, course: str, data: dict[str, Any],
+                    images: list[DocImage] | None = None) -> list[dict[str, Any]]:
+    """One draft per question: the payload the question editor saves, its problems, or why it was skipped.
+    `images`: the document's images, placed where the AI asked for them (None: the document was not given)."""
     raw = data.get("questions")
     if not isinstance(raw, list) or not raw:
         raise ImportError_("Aucune question dans la réponse (une liste « questions: » est attendue).")
@@ -298,6 +561,7 @@ def question_drafts(L: Library, course: str, data: dict[str, Any]) -> list[dict[
             name = f"{base}_{n}"
         taken.add(f"{course}/{topic}/{name}")
         body = str(item.get("body") or item.get("enonce") or "").strip()
+        body, figures, missing = place_figures(body, _figure_numbers(item.get("figures")), images)
         meta: dict[str, Any] = {
             "title": str(item.get("title") or name.replace("_", " ")).strip(),
             "subtopic": str(item.get("subtopic") or "").strip(),
@@ -320,6 +584,11 @@ def question_drafts(L: Library, course: str, data: dict[str, Any]) -> list[dict[
             if choices and r"\choices" not in body:
                 body += "\n\n\\choices"
         sol = str(item.get("solution") or "").strip()
+        sol, sol_figures, sol_missing = place_figures(sol, [], images)
+        figures += [f for f in sol_figures if f not in figures]
+        missing += [m for m in sol_missing if m not in missing]
+        if figures:
+            meta["figures"] = figures
         meta["solution"] = {"mode": "manual", "file": f"{name}.sol.tex"} if sol else {"mode": "none"}
         payload = {"course": course, "topic": topic, "name": name, "meta": meta, "body": body + "\n", "solution_tex": sol}
         draft: dict[str, Any] = {"index": i, "id": f"{course}/{topic}/{name}", "title": meta["title"], "type": qtype,
@@ -329,14 +598,28 @@ def question_drafts(L: Library, course: str, data: dict[str, Any]) -> list[dict[
                 raise QuestionError("nom invalide")
             q = Question.from_dict(draft["id"], meta, payload["body"], solution_tex=sol)
             draft["problems"] = q.problems()
+            if missing:
+                draft["problems"].append(
+                    f"{', '.join(missing)} du document introuvable"
+                    + (" : choisissez le document (étape 2) pour importer ses images." if images is None else "."))
         except (QuestionError, ValueError, TypeError) as exc:
             draft["error"] = str(exc)
         out.append(draft)
     return out
 
 
-def save_questions(L: Library, drafts: list[dict[str, Any]], author: str = "") -> list[str]:
+def save_questions(L: Library, drafts: list[dict[str, Any]], author: str = "",
+                   images: list[DocImage] | None = None) -> list[str]:
+    """Save the drafts in my bank (« à réviser »), with the document's images they use as figures."""
+    by_name = {im.name: im for im in images or []}
     saved = []
+    for d in drafts:
+        for f in (d.get("payload") or d).get("meta", {}).get("figures") or []:
+            im = by_name.get(f)
+            dest = L.figures_dir / f
+            if im is not None and not dest.exists():
+                L.figures_dir.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(im.data)
     for d in drafts:
         p = d.get("payload") or d
         qid = f"{p['course']}/{p['topic']}/{p['name']}"
