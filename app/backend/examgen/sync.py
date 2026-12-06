@@ -32,7 +32,8 @@ from .library import Library
 
 FORMAT = "examgen-sync"
 VERSION = 1
-FOLDERS = ("exams", "labs", "echeanciers", "calendars", "plans_de_cours", "quizzes", "formulas", "templates")
+FOLDERS = ("exams", "labs", "echeanciers", "calendars", "plans_de_cours", "quizzes", "formulas", "templates",
+           "simulations")   # simulations: sim.yaml, sim.html, scene.py (the videos are rendered again)
 MAX_ARCHIVE = 300 * 1024 * 1024
 COLLEAGUES_DIR = "colleagues"
 _QFILE_RE = re.compile(r"(\.sol)?\.(ya?ml|tex)$")
@@ -88,7 +89,8 @@ def build_archive(L: Library) -> bytes:
     for folder in FOLDERS:
         d = root / folder
         if d.is_dir():
-            files += [p for p in sorted(d.rglob("*")) if p.is_file() and not any(s.startswith(".") for s in p.relative_to(root).parts)]
+            files += [p for p in sorted(d.rglob("*")) if p.is_file() and not any(s.startswith(".") for s in p.relative_to(root).parts)
+                      and not (folder == "simulations" and p.suffix == ".mp4")]
     if (root / "config.yaml").is_file():
         files.append(root / "config.yaml")
     buf = io.BytesIO()

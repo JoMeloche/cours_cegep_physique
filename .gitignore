@@ -33,3 +33,7 @@ app/packaging/linux/dist/
 # sauvegardes des notes et corrections (avant une restauration), and a restoration in progress
 .sauvegardes/
 .restauration-*/
+
+# simulations: rendered videos (sim.yaml, sim.html and scene.py stay in git)
+simulations/**/*.mp4
+simulations/.corbeille/

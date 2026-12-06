@@ -7,9 +7,22 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté / Added
+- **Simulations** (*Créer du matériel › Simulation*) : décrivez une situation (ou importez une question de la banque)
+  et l'IA locale (Ollama) écrit soit une **page interactive** (Canvas / JSXGraph, KaTeX, curseurs, valeurs en unités SI,
+  Lecture/Pause/Réinitialiser, aucune ressource externe), soit une **vidéo manim** (scène `SimScene` de 8 à 18 s).
+  Le code est vérifié avant d'être gardé (liens CDN remplacés par les copies locales de `vendor/`, imports permis
+  seulement manim/numpy/scipy/math, rendu brouillon 480p en 45 s au plus) et l'IA corrige elle-même jusqu'à deux fois ;
+  une erreur JavaScript dans l'aperçu propose « Corriger avec l'IA ». Brouillon 480p, puis « Rendre en HD (1080p) »
+  dans une file (deux rendus à la fois). Tiroir de code avec « Tester / Recompiler ». Huit modèles sans IA pour
+  démarrer. Lien élève signé avec une CSP stricte. Les simulations se joignent aux séances de l'échéancier : lien dans
+  le calendrier .ics des élèves et page ou vidéo intégrée à la semaine dans la sauvegarde Moodle. Enregistrées dans
+  `simulations/<cours>/<nom>/` (`sim.yaml`, `sim.html`, `scene.py`, `preview.mp4`, `final.mp4`). L'image Docker
+  inclut manim et ffmpeg (`WITH_MANIM=0` pour s'en passer).
+  AI-generated interactive (Canvas/JSXGraph) or manim video simulations, validated and self-repaired, attachable to
+  calendar sessions and exported to Moodle.
 - **Menu regroupé** : cinq entrées au lieu de douze (*Mes cours*, *Planifier*, *Créer du matériel*, *Évaluer*,
   *Banque de questions*), chacune avec ses onglets en haut de l'écran. *Créer du matériel* : Examen, Quiz, Labo,
-  Devoir, Simulation (réservé aux simulations interactives et Manim de la version 3), Exercices. Les anciennes
+  Devoir, Simulation, Exercices. Les anciennes
   adresses fonctionnent toujours.
   The menu now has five sections with tabs instead of twelve entries.
 - **Devoirs et exercices supplémentaires** tirés de la banque comme un examen. Le devoir et les

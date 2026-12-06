@@ -13,6 +13,9 @@ FROM ${REGISTRY}/python:3.12-slim
 # LibreOffice turns the slides teachers upload (.pptx) into the PDF students get. WITH_LIBREOFFICE=0 makes a smaller
 # image: teachers then upload the PDF themselves.
 ARG WITH_LIBREOFFICE=1
+# manim renders the video simulations (Simulations > Vidéo). WITH_MANIM=0 makes a smaller image: the interactive
+# simulations (HTML) still work, the video mode says manim is missing.
+ARG WITH_MANIM=1
 ENV DEBIAN_FRONTEND=noninteractive PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     EXAM_APP_HOME=/data EXAMGEN_AUTH=1 EXAMGEN_SEED=/app/seed FORWARDED_ALLOW_IPS=127.0.0.1
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -24,7 +27,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 COPY app/backend/ /app/
 COPY --from=ui /ui/dist/ /app/examgen/static/
-RUN pip install --no-cache-dir .
+RUN pip install --no-cache-dir . \
+    && if [ "$WITH_MANIM" = "1" ]; then \
+         apt-get update && apt-get install -y --no-install-recommends ffmpeg libcairo2 libpango-1.0-0 libpangocairo-1.0-0 \
+           dvisvgm build-essential pkg-config libcairo2-dev libpango1.0-dev \
+         && pip install --no-cache-dir "manim>=0.18" \
+         && apt-get purge -y build-essential pkg-config libcairo2-dev libpango1.0-dev && apt-get autoremove -y \
+         && rm -rf /var/lib/apt/lists/*; fi
 # Starter library: the question bank of this repository, copied into /data on first start.
 COPY questions/ /app/seed/questions/
 COPY figures/ /app/seed/figures/

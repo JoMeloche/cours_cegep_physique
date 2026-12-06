@@ -235,11 +235,12 @@ class CourseBackup:
             ("revision", 1), ("timemodified", self.now)], visible=visible, showdescription=bool(intro))
 
     def resource(self, sec: Section, name: str, filename: str, data: bytes, *, intro: str = "",
-                 visible: bool = True) -> Module:
-        """A file students open from the course page (a lab PDF, the échéancier…)."""
+                 visible: bool = True, embed: bool = False) -> Module:
+        """A file students open from the course page (a lab PDF, the échéancier…). `embed`: shown inside the
+        course page (a simulation's HTML page or its video) instead of downloaded."""
         m = self._module(sec, "resource", name, [
             ("name", name), ("intro", intro), ("introformat", 1), ("tobemigrated", 0), ("legacyfiles", 0),
-            ("legacyfileslast", None), ("display", 0),
+            ("legacyfileslast", None), ("display", 1 if embed else 0),
             ("displayoptions", 'a:2:{s:10:"printintro";i:1;s:12:"showsize";i:1;}' if intro else
                                'a:1:{s:10:"printintro";i:0;}'),
             ("filterfiles", 0), ("revision", 1), ("timemodified", self.now)],

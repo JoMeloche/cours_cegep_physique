@@ -58,6 +58,16 @@ class SlideItem:
 
 
 @dataclass
+class SimItem:
+    """A simulation of one class: its self-contained HTML page, or its video (MP4), embedded in the week."""
+    date: dt.date
+    title: str
+    filename: str
+    data: bytes
+    intro: str = ""
+
+
+@dataclass
 class QuizItem:
     name: str
     title: str
@@ -153,6 +163,7 @@ class Report:
     labs: int = 0
     lab_pdfs: int = 0
     slides: int = 0
+    simulations: int = 0
     assignments: int = 0
     exams: int = 0
     warnings: list[str] = field(default_factory=list)
@@ -173,7 +184,7 @@ def build_course(cal: PL.Calendar, plan: PL.CoursePlan, *, session: str, course_
                  teacher: str = "", school: str = "", labs: list[LabItem] | None = None,
                  quizzes: list[QuizItem] | None = None, plan_pdf: bytes | None = None,
                  options: Options | None = None, ics: tuple[str, bytes] | None = None,
-                 slides: list[SlideItem] | None = None) -> tuple[CourseBackup, Report]:
+                 slides: list[SlideItem] | None = None, sims: list[SimItem] | None = None) -> tuple[CourseBackup, Report]:
     o = options or Options()
     rep = Report()
     labs, quizzes = labs or [], quizzes or []
@@ -311,6 +322,17 @@ def build_course(cal: PL.Calendar, plan: PL.CoursePlan, *, session: str, course_
         b.resource(sec, f"Diapositives — {sl.title}", name, sl.pdf,
                    intro=f"<p>Les diapositives du cours du {_e(day_long(sl.date))}.</p>")
         rep.slides += 1
+
+    for si in sorted(sims or [], key=lambda x: x.date):
+        sec = week_sections.get(PL.week_number(cal, si.date)) or week_sections[max(week_sections)]
+        name, n = si.filename, 2
+        while name in used_names:
+            stem, _, ext = si.filename.rpartition(".")
+            name, n = f"{stem}_{n}.{ext}", n + 1
+        used_names.add(name)
+        b.resource(sec, f"Simulation — {si.title}", name, si.data, embed=True,
+                   intro=si.intro or f"<p>Simulation du cours du {_e(day_long(si.date))}.</p>")
+        rep.simulations += 1
 
     def sec_for(d: dt.date | None, theme):
         if o.layout == "weeks" and d is not None:
