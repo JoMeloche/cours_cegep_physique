@@ -170,7 +170,7 @@ function NewSimulation({ info, course, onDone }: { info: SimInfo; course: string
       <CardBody className="space-y-4">
         <Segmented value={mode} onChange={setMode} aria-label="Mode" className="w-full"
           options={[{ value: 'interactive', label: 'Interactif (Canvas / JSXGraph)' }, { value: 'manim', label: 'Vidéo (Manim)' }]} />
-        {mode === 'manim' && !info.manim && <p className="text-xs text-warning">manim n'est pas installé ici : la scène sera créée, mais la vidéo devra être rendue ailleurs.</p>}
+        {mode === 'manim' && !info.manim && <p className="text-xs text-warning">{info.manim_note || 'manim n\'est pas disponible ici.'} La scène sera créée ; la vidéo pourra être rendue quand ce sera réglé.</p>}
         <Field label="Situation à simuler">
           <Textarea rows={4} value={prompt} onChange={(e) => setPrompt(e.target.value)}
             placeholder="Ex. : bloc de masse m sur un plan incliné d'angle θ avec frottement cinétique μk ; vecteurs des forces ; énergie." />
@@ -315,7 +315,7 @@ function SimView({ sim, setSim, info, autoRepair, onDeleted, onChanged, ask }: {
               <span className="text-xs text-muted-foreground">
                 {rendering ? <><Loader2 className="mr-1 inline h-3.5 w-3.5 animate-spin" />{rendering.state === 'queued' ? 'En file d\'attente' : `Rendu ${rendering.label} en cours`}…</>
                   : video ? `Vidéo affichée : ${sim.videos[video].label}` : ''}
-                {!info?.manim && hasScene && 'manim n\'est pas installé ici : téléchargez scene.py pour la produire ailleurs.'}
+                {!info?.manim && hasScene && <span className="text-warning">{info?.manim_note || 'manim n\'est pas disponible ici.'} Vous pouvez aussi télécharger scene.py pour la produire ailleurs.</span>}
               </span>
             </div>
             {renderError && !rendering && <ErrorBox title={`Le rendu ${renderError.label} a échoué`} text={renderError.error} busy={busy === 'repair'} ai={!!info?.local_ai}

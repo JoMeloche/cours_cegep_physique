@@ -6,6 +6,18 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Corrigé
+- **Mode Vidéo (manim) : « Le service isolé est injoignable : Name or service not known »**. Sur un serveur avec
+  comptes, la vidéo n'est jamais rendue à côté des données : quand le conteneur `isolation` ne répond pas, le mode
+  Vidéo l'indique tout de suite avec les commandes à lancer (`docker compose up -d`, `docker compose ps`,
+  `docker compose logs isolation`) et l'IA n'essaie plus de « corriger » une scène qui n'a rien d'erroné. Sur l'app
+  de bureau ou un serveur sans comptes, la vidéo est alors rendue localement, avec la même vérification du code.
+  Même repli pour les conversions LibreOffice.
+- `docker-compose.yml` : démarrer `examgen` démarre aussi `isolation`, et ce dernier demande 1 processeur par défaut
+  (`EXAMGEN_ISOLATION_CPUS`) : Docker refusait de le lancer sur un serveur qui en a moins de 2.
+- **Banque de questions vide (erreur 500 sur /api/questions et /api/sources) dans l'image Docker** : la recherche
+  de la banque de départ plantait quand l'app est installée dans `/app` (IndexError).
+
 ## [3.0.2] - 2026-12-06
 
 ### Ajouté

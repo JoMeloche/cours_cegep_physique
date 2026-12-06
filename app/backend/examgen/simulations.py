@@ -435,9 +435,22 @@ def traceback_tail(text: str, lines: int = 25) -> str:
     return "\n".join(keep[-lines:])
 
 
+NO_MANIM = ("manim n'est pas installé : le mode Vidéo n'est pas disponible ici (le mode Interactif fonctionne sans "
+            "lui). Installez-le avec « pip install manim », ou indiquez son chemin dans Paramètres.")
+NO_SANDBOX = ("Sur ce serveur, les vidéos manim sont rendues dans un conteneur isolé qui n'est pas activé : "
+              "demandez à l'administrateur d'ajouter le service « isolation » (docker-compose.yml). "
+              "Le mode Interactif fonctionne sans lui.")
+
+
+class RenderUnavailable(SimError):
+    """Nothing can render the video here (no manim, isolated service down): not an error in the scene, so the AI is
+    not asked to fix it."""
+
+
 def renderer_url() -> str:
+    """The isolated service to render with, or "" to render on this machine (see sandbox.use_remote)."""
     from . import sandbox
-    return sandbox.url()
+    return sandbox.url() if sandbox.use_remote() else ""
 
 
 def local_render_allowed() -> bool:
@@ -448,9 +461,17 @@ def local_render_allowed() -> bool:
 
 
 def manim_available(cfg: dict[str, Any] | None = None) -> bool:
+    return not manim_unavailable_reason(cfg)
+
+
+def manim_unavailable_reason(cfg: dict[str, Any] | None = None) -> str:
+    """"" when videos can be rendered here, otherwise why not (in French, for the teacher)."""
+    from . import sandbox
     if renderer_url():
-        return True
-    return local_render_allowed() and find_manim(cfg) is not None
+        return "" if sandbox.reachable() else sandbox.unreachable_message()
+    if not local_render_allowed():
+        return NO_SANDBOX
+    return "" if find_manim(cfg) is not None else NO_MANIM
 
 
 def render(code: str, out: Path, *, quality: str = "draft", cfg: dict[str, Any] | None = None,
@@ -464,13 +485,16 @@ def render(code: str, out: Path, *, quality: str = "draft", cfg: dict[str, Any] 
         raise SimError(f"Qualité inconnue : {quality!r}")
     timeout = timeout or (VALIDATE_TIMEOUT if quality == "draft" else HD_TIMEOUT)
     if renderer_url():
-        with RENDER_SLOTS:
-            data = _remote_render(code, quality, timeout)
-        return _write_video(data, out)
+        try:
+            with RENDER_SLOTS:
+                data = _remote_render(code, quality, timeout)
+            return _write_video(data, out)
+        except RenderUnavailable:
+            if not local_render_allowed():
+                raise
+            # Desktop app or single-user server: the service went away, render here as without it.
     if not local_render_allowed():
-        raise SimError("Sur ce serveur, les vidéos manim sont rendues dans un conteneur isolé qui n'est pas activé : "
-                       "demandez à l'administrateur d'ajouter le service « isolation » (docker-compose.yml). "
-                       "Le mode Interactif fonctionne sans lui.")
+        raise RenderUnavailable(NO_SANDBOX)
     return render_locally(code, out, quality=quality, cfg=cfg, timeout=timeout)
 
 
@@ -485,8 +509,7 @@ def render_locally(code: str, out: Path, *, quality: str = "draft", cfg: dict[st
     timeout = timeout or (VALIDATE_TIMEOUT if quality == "draft" else HD_TIMEOUT)
     cmd = find_manim(cfg)
     if not cmd:
-        raise SimError("manim n'est pas installé : le mode Vidéo n'est pas disponible ici "
-                       "(le mode Interactif fonctionne sans lui).")
+        raise RenderUnavailable(NO_MANIM)
     with RENDER_SLOTS:
         return _write_video(_local_render(cmd, code, quality, timeout), out)
 
@@ -547,6 +570,8 @@ def _remote_render(code: str, quality: str, timeout: int) -> bytes:
     try:
         return sandbox.post("/render", json.dumps({"code": code, "quality": quality, "timeout": timeout}).encode(),
                             ctype="application/json", timeout=timeout + 60)
+    except sandbox.SandboxUnreachable as exc:
+        raise RenderUnavailable(str(exc)) from None
     except sandbox.SandboxError as exc:
         raise SimError(str(exc)) from None
 
@@ -780,6 +805,8 @@ def check(mode: str, code: str, *, cfg: dict[str, Any] | None = None, preview: P
         return code, errors
     try:
         render(code, preview, quality="draft", cfg=cfg)
+    except RenderUnavailable:
+        raise
     except SimError as exc:
         return code, [str(exc)]
     return code, []
@@ -802,7 +829,10 @@ def generate(ask: Callable[[str], str] | None, mode: str, prompt: str, *, cfg: d
     code, params = parse_reply(mode, reply)
     attempts, fixed = 1, []
     while True:
-        code, errors = check(mode, code, cfg=cfg, preview=preview)
+        try:
+            code, errors = check(mode, code, cfg=cfg, preview=preview)
+        except RenderUnavailable as exc:   # the scene may be fine: nothing here can render it, the AI cannot help
+            return Generated(code, params, [str(exc)], attempts, fixed)
         if not errors or ask is None or attempts > retries:
             return Generated(code, params, errors, attempts, fixed)
         fixed.append(errors[0][:300])

@@ -122,7 +122,7 @@ def _office_convert(name: str, data: bytes, to: str) -> bytes | None:
     from .slides import SlidesError, convert_locally, find_converter
     ext = Path(name).suffix.lower()
     try:
-        if sandbox.url():
+        if sandbox.use_remote():
             return sandbox.post("/convert", data, ctype="application/octet-stream", timeout=180,
                                 params={"ext": ext, "to": to})
         if not sandbox.local_allowed() or not find_converter():
@@ -279,7 +279,7 @@ def _office_text(name: str, data: bytes) -> str:
     from . import sandbox
     from .slides import SlidesError, convert_locally, find_converter
     ext = Path(name).suffix.lower()
-    if sandbox.url():
+    if sandbox.use_remote():
         try:
             return sandbox.post("/convert", data, ctype="application/octet-stream", timeout=180,
                                 params={"ext": ext, "to": "txt"}).decode("utf-8", "replace")

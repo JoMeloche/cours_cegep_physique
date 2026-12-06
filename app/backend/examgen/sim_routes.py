@@ -124,7 +124,8 @@ def _summary(sim: SM.Simulation) -> dict[str, Any]:
 @router.get("/info")
 def info() -> dict[str, Any]:
     s = _ai()
-    return {"templates": SM.template_list(), "manim": SM.manim_available(_cfg()), "local_ai": bool(s),
+    why = SM.manim_unavailable_reason(_cfg())
+    return {"templates": SM.template_list(), "manim": not why, "manim_note": why, "local_ai": bool(s),
             "model": (s or {}).get("text_model", ""), "vendor": SM.vendor_file("jsxgraph/jsxgraphcore.js") is not None}
 
 
@@ -249,8 +250,8 @@ def render(course: str, slug: str, request: Request, payload: dict[str, Any] = B
         scene_errors = SM.validate_scene(code)
         if scene_errors:
             errors += [e for e in scene_errors if e not in errors]
-        elif not SM.manim_available(_cfg()):
-            raise HTTPException(409, "manim n'est pas installé ici : seul le mode Interactif est disponible.")
+        elif why := SM.manim_unavailable_reason(_cfg()):
+            raise HTTPException(409, why)
         else:
             SM.QUEUE.submit(_root(), course, slug, quality, code, _cfg())
     sim.status, sim.errors = ("a_corriger", errors) if errors else ("ok", [])
