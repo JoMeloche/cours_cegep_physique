@@ -96,3 +96,134 @@ def test_import_lab_plan_and_outline(client):
     assert bad.status_code == 422
     assert client.get("/api/import/info").json()["local_ai"] is False
     assert client.post("/api/import/local", data={"kind": "questions", "text": "x"}).status_code == 409
+
+
+# ------------------------------------------------------------------ Word equations, images, compiled preview
+from xml.etree import ElementTree as ET  # noqa: E402
+
+from examgen import omml  # noqa: E402
+
+_NS = ('xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+       'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" '
+       'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
+       'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+       'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" '
+       'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"')
+
+
+def _r(t):
+    return f"<m:r><m:t>{t}</m:t></m:r>"
+
+
+def _math(inner):
+    return ET.fromstring(f"<m:oMath {_NS}>{inner}</m:oMath>")
+
+
+def test_omml_to_latex():
+    frac = f"<m:f><m:num>{_r('a')}</m:num><m:den>{_r('b')}</m:den></m:f>"
+    assert omml.to_latex(_math(frac)) == r"$\frac{a}{b}$"
+    sup = f"<m:sSup><m:e>{_r('x')}</m:e><m:sup>{_r('2')}</m:sup></m:sSup>"
+    assert omml.to_latex(_math(sup)) == "${x}^{2}$"
+    rad = f"<m:rad><m:radPr><m:degHide m:val='1'/></m:radPr><m:deg/><m:e>{_r('L/g')}</m:e></m:rad>"
+    assert omml.to_latex(_math(_r("T=2π") + rad)) == r"$T=2\pi \sqrt{L/g}$"
+    sub = f"<m:sSub><m:e>{_r('v')}</m:e><m:sub>{_r('max')}</m:sub></m:sSub>"
+    assert omml.to_latex(_math(sub)) == "${v}_{max}$"
+    d = f"<m:d><m:e>{_r('ω')}{_r('t+φ')}</m:e></m:d>"
+    assert omml.to_latex(_math(_r("cos") + d)) == r"$\cos \left( \omega t+\varphi \right)$"
+    nary = f"<m:nary><m:sub>{_r('0')}</m:sub><m:sup>{_r('T')}</m:sup><m:e>{_r('P dt')}</m:e></m:nary>"
+    assert omml.to_latex(_math(nary)) == r"$\int_{0}^{T} P dt$"
+    para = ET.fromstring(f"<m:oMathPara {_NS}><m:oMath>{_r('F=ma')}</m:oMath></m:oMathPara>")
+    assert omml.to_latex(para) == r"\[ F=ma \]"
+    acc = f"<m:acc><m:accPr><m:chr m:val='⃗'/></m:accPr><m:e>{_r('F')}</m:e></m:acc>"
+    assert omml.to_latex(_math(acc)) == r"$\vec{F}$"
+
+
+def _png(size=(60, 40)):
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", size, (200, 30, 30)).save(buf, "PNG")
+    return buf.getvalue()
+
+
+def _word_with_image_and_equation(png):
+    drawing = ('<w:r><w:drawing><wp:inline><a:graphic><a:graphicData><pic:pic><pic:blipFill>'
+               '<a:blip r:embed="rId5"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline>'
+               '</w:drawing></w:r>')
+    eq = f"<m:oMath><m:f><m:num>{_r('1')}</m:num><m:den>{_r('2')}</m:den></m:f>{_r('m')}<m:sSup><m:e>{_r('v')}</m:e><m:sup>{_r('2')}</m:sup></m:sSup></m:oMath>"
+    xml = (f'<?xml version="1.0"?><w:document {_NS}><w:body>'
+           '<w:p><w:r><w:t>Question 1 : le bloc ci-dessous a une énergie </w:t></w:r>' + eq + '</w:p>'
+           '<w:p>' + drawing + '</w:p>'
+           '<w:p><w:r><w:t>Trouvez sa vitesse.</w:t></w:r></w:p></w:body></w:document>')
+    rels = ('<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" '
+            'Target="media/image1.png"/></Relationships>')
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("word/document.xml", xml)
+        z.writestr("word/_rels/document.xml.rels", rels)
+        z.writestr("word/media/image1.png", png)
+    return buf.getvalue()
+
+
+def test_docx_equations_and_images():
+    png = _png()
+    ex = DI.extract("devoir.docx", _word_with_image_and_equation(png))
+    assert r"$\frac{1}{2}m{v}^{2}$" in ex.text
+    assert "[Image 1]" in ex.text
+    assert len(ex.images) == 1 and ex.images[0].n == 1 and ex.images[0].data == png
+    assert ex.images[0].name.startswith("import_") and ex.images[0].name.endswith(".png")
+    body, used, missing = DI.place_figures("Le bloc :\n[Image 1]\nTrouvez v.", [], ex.images)
+    assert used == [ex.images[0].name] and not missing
+    assert rf"\includegraphics[width=0.45\linewidth]{{Figures/{ex.images[0].name}}}" in body and "[Image" not in body
+    body, used, missing = DI.place_figures("Sans marque.", [1, 2], ex.images)
+    assert used == [ex.images[0].name] and missing == ["Image 2"] and body.rstrip().endswith(r"\end{center}")
+
+
+FIG_REPLY = r'''```yaml
+questions:
+  - title: Bloc et ressort
+    topic: MHS
+    type: developpement
+    points: 10
+    time_min: 10
+    body: |
+      Le bloc de la figure a une énergie $\frac{1}{2}mv^2$.
+      [Image 1]
+      Trouvez sa vitesse.
+    figures: [1]
+  - title: Question cassée
+    topic: MHS
+    type: developpement
+    points: 10
+    time_min: 10
+    body: |
+      Une vitesse de \vitesse{3} m/s.
+```
+'''
+
+
+def test_parse_with_document_compiles_and_saves_figures(client):
+    from examgen.latex import find_engine
+    doc = _word_with_image_and_equation(_png())
+    fields = {"kind": "questions", "course": "203-SN3-RE", "reply": FIG_REPLY}
+    r = client.post("/api/import/parse", data=fields, files={"file": ("devoir.docx", doc)})
+    assert r.status_code == 200, r.text
+    qs = r.json()["questions"]
+    assert r.json()["images"] == 1
+    name = qs[0]["payload"]["meta"]["figures"][0]
+    assert name.startswith("import_") and f"Figures/{name}" in qs[0]["payload"]["body"]
+    if find_engine():
+        assert qs[0].get("preview") and not qs[0].get("compile_error")
+        assert client.get(f"/api/previews/{qs[0]['preview']}.pdf").status_code == 200
+        assert "inconnue" in qs[1]["hint"] and qs[1]["compile_error"]
+        fp = client.post("/api/import/fix-prompt", json={"reply": FIG_REPLY, "failures": [
+            {"title": qs[1]["title"], "error": qs[1]["compile_error"], "hint": qs[1]["hint"]}]}).json()["prompt"]
+        assert "Question cassée" in fp and "vitesse" in fp
+    # without the document: the image is reported missing
+    r = client.post("/api/import/parse", json=fields)
+    assert any("Image 1" in p for p in r.json()["questions"][0]["problems"])
+    # save with the document: the figure lands in my bank
+    r = client.post("/api/import/save", data={**fields, "keep": "[1]"}, files={"file": ("devoir.docx", doc)})
+    assert r.status_code == 200, r.text
+    from examgen import api
+    assert (api.lib().figures_dir / name).is_file()

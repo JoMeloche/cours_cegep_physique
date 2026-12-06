@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Bot, Check, ClipboardCopy, Cpu, FileUp, Loader2, ShieldAlert, Wand2 } from 'lucide-react'
+import { AlertTriangle, Bot, Check, CheckCircle2, ClipboardCopy, Cpu, Eye, FileUp, ImageIcon, Loader2, ShieldAlert, Wand2 } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field, Input, Textarea } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Segmented } from '@/components/ui/switch'
-import { api, type CalendarSummary, type Course, type ImportInfo, type ImportKind, type ImportPreview } from '@/lib/api'
+import { Dialog } from '@/components/ui/dialog'
+import { PdfView } from '@/components/PdfView'
+import { api, type CalendarSummary, type Course, type ImportFailure, type ImportInfo, type ImportKind, type ImportPreview, type ImportQuestionDraft } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 const KINDS: { value: ImportKind; label: string; done: string; target: string }[] = [
@@ -34,7 +36,9 @@ export default function Importer() {
   const [reply, setReply] = useState('')
   const [preview, setPreview] = useState<ImportPreview | null>(null)
   const [keep, setKeep] = useState<Set<number>>(new Set())
-  const [busy, setBusy] = useState<'prompt' | 'local' | 'parse' | 'save' | null>(null)
+  const [busy, setBusy] = useState<'prompt' | 'local' | 'parse' | 'save' | 'fix' | null>(null)
+  const [found, setFound] = useState<{ images: number; skipped: string[] } | null>(null)
+  const [pdf, setPdf] = useState<{ url: string; title: string } | null>(null)
   const [copied, setCopied] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -46,6 +50,11 @@ export default function Importer() {
   useEffect(() => { setPreview(null) }, [kind, course])
   const k = KINDS.find((x) => x.value === kind)!
   const req = () => ({ kind, course, reply, name: planName, calendar })
+
+  function pickFile(f: File | null) {
+    setFile(f); setFound(null)
+    if (f && /\.(docx|pdf)$/i.test(f.name)) api.importExtract(f).then((r) => setFound({ images: r.images, skipped: r.skipped })).catch(() => { /* shown at conversion */ })
+  }
 
   async function copyPrompt(withText: boolean) {
     setBusy('prompt')
@@ -69,21 +78,41 @@ export default function Importer() {
 
   function show(p: ImportPreview) {
     setPreview(p)
-    setKeep(new Set((p.questions ?? []).filter((q) => !q.error).map((q) => q.index)))
+    // a question that does not compile would break the exam: left out until it is corrected
+    setKeep(new Set((p.questions ?? []).filter((q) => !q.error && !q.compile_error).map((q) => q.index)))
   }
 
   async function parse() {
     setBusy('parse')
-    try { show(await api.importParse(req())) } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
+    try { show(await api.importParse(req(), file)) } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
+  }
+
+  const failures: ImportFailure[] = (preview?.questions ?? []).filter((q) => q.compile_error)
+    .map((q) => ({ title: q.title ?? `Question ${q.index}`, error: q.compile_error!, hint: q.hint, near: q.near }))
+
+  async function fix() {
+    setBusy('fix')
+    try {
+      if (route === 'local' && info?.local_ai) {
+        const r = await api.importFix({ ...req(), failures }, file)
+        setReply(r.reply); show(r)
+        const left = (r.questions ?? []).filter((q) => q.compile_error).length
+        toast[left ? 'warning' : 'success'](left ? `${left} question${left > 1 ? 's' : ''} encore à corriger` : 'Toutes les questions compilent')
+      } else {
+        const { prompt } = await api.importFixPrompt(reply, failures)
+        await navigator.clipboard.writeText(prompt)
+        toast.success('Demande de correction copiée', { description: "Collez-la dans la même conversation avec l'IA, puis remplacez la réponse ci-dessus par la nouvelle et cliquez sur « Lire la réponse »." })
+      }
+    } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
   }
 
   async function save() {
     setBusy('save')
     try {
-      const r = await api.importSave({ ...req(), keep: [...keep] })
+      const r = await api.importSave({ ...req(), keep: [...keep] }, file)
       toast.success(kind === 'questions' ? `${r.saved.length} question${r.saved.length > 1 ? 's' : ''} ajoutée${r.saved.length > 1 ? 's' : ''} à ma banque` : 'Importé',
         { description: 'Relisez avant de les utiliser.', action: { label: 'Ouvrir', onClick: () => nav(`${k.target}?course=${encodeURIComponent(course)}`) } })
-      setPreview(null); setReply(''); setFile(null)
+      setPreview(null); setReply(''); setFile(null); setFound(null)
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
   }
 
@@ -113,10 +142,12 @@ export default function Importer() {
               { value: 'other', label: <span className="flex items-center gap-1.5"><Bot className="h-3.5 w-3.5" />Avec une autre IA</span> },
             ]} />
             <div className="flex flex-wrap items-center gap-2">
-              <input ref={fileInput} type="file" className="hidden" accept={(info?.extensions ?? ['.pdf', '.docx', '.doc']).join(',')} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              <input ref={fileInput} type="file" className="hidden" accept={(info?.extensions ?? ['.pdf', '.docx', '.doc']).join(',')} onChange={(e) => pickFile(e.target.files?.[0] ?? null)} />
               <Button variant="outline" onClick={() => fileInput.current?.click()}><FileUp className="h-4 w-4" />{file ? file.name : 'Choisir le document'}</Button>
               <span className="text-xs text-muted-foreground">.pdf, .docx, .doc, .odt, .txt ou .tex</span>
             </div>
+            {found && found.images > 0 && <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><ImageIcon className="h-3.5 w-3.5" />{found.images} image{found.images > 1 ? 's' : ''} trouvée{found.images > 1 ? 's' : ''} : elles seront ajoutées aux questions qui les utilisent. Les équations Word sont converties en LaTeX.</p>}
+            {found && found.skipped.length > 0 && <p className="flex items-center gap-1.5 text-xs text-warning"><AlertTriangle className="h-3.5 w-3.5" />Non lues : {found.skipped.join(', ')}. Ajoutez-les ensuite avec le bouton Figure de la question (enregistrées en .png depuis Word).</p>}
             {route === 'local' ? (
               info?.local_ai ? (
                 <div className="space-y-2">
@@ -134,7 +165,7 @@ export default function Importer() {
                   {file && <Button size="sm" variant="ghost" onClick={() => copyPrompt(true)} disabled={!!busy} title="Pour une IA qui n'accepte pas de fichier joint">Avec le texte du document</Button>}
                 </li>
                 <li>Collez-le dans ChatGPT, Claude, Copilot ou Gemini et joignez-y votre document.</li>
-                <li>Collez sa réponse ci-dessous.</li>
+                <li>Collez sa réponse ci-dessous{kind === 'questions' ? ' (gardez le document choisi ici : ses images iront avec les questions)' : ''}.</li>
               </ol>
             )}
             <Field label="Réponse de l'IA (format YAML, modifiable)">
@@ -152,22 +183,13 @@ export default function Importer() {
             <CardHeader title="3. Vérifier et ajouter" action={
               <Button onClick={save} disabled={!!busy || (kind === 'questions' && keep.size === 0)}>{busy === 'save' && <Loader2 className="h-4 w-4 animate-spin" />}{k.done}</Button>} />
             <CardBody>
-              {preview.questions && (
-                <div className="divide-y rounded-lg border">
-                  {preview.questions.map((q) => (
-                    <label key={q.index} className={cn('flex cursor-pointer items-start gap-3 px-3 py-2.5 hover:bg-muted/60', q.error && 'cursor-not-allowed opacity-60')}>
-                      <input type="checkbox" className="mt-1 accent-[var(--color-primary)]" disabled={!!q.error} checked={keep.has(q.index)}
-                        onChange={() => setKeep((s) => { const n = new Set(s); if (n.has(q.index)) n.delete(q.index); else n.add(q.index); return n })} />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2 text-sm font-medium">{q.title ?? `Question ${q.index}`}
-                          {q.type && <Badge tone={q.type === 'developpement' ? 'primary' : 'default'}>{q.type === 'developpement' ? 'Problème' : 'Choix multiple'}</Badge>}
-                          {q.topic && <span className="text-xs font-normal text-muted-foreground">{q.topic.replace(/_/g, ' ')}</span>}
-                        </div>
-                        {q.error && <p className="text-xs text-danger">{q.error}</p>}
-                        {!!q.problems?.length && <p className="text-xs text-warning">{q.problems.join(' · ')}</p>}
-                      </div>
-                    </label>
-                  ))}
+              {preview.questions && <QuestionDrafts questions={preview.questions} keep={keep} setKeep={setKeep}
+                onPreview={(q) => setPdf({ url: `/api/previews/${q.preview}.pdf`, title: q.title ?? `Question ${q.index}` })} />}
+              {failures.length > 0 && (
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-danger/10 px-3 py-2 text-sm">
+                  <span>{failures.length} question{failures.length > 1 ? 's ne compilent' : ' ne compile'} pas : laissée{failures.length > 1 ? 's' : ''} de côté.</span>
+                  <Button size="sm" variant="outline" onClick={fix} disabled={!!busy}>{busy === 'fix' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
+                    {route === 'local' && info?.local_ai ? "Faire corriger par l'IA" : 'Copier une demande de correction'}</Button>
                 </div>
               )}
               {preview.lab && <p className="text-sm"><b>{preview.lab.title}</b>{preview.lab.duration_h ? ` · ${preview.lab.duration_h} h` : ''}{preview.lab.grid_total ? ` · grille sur ${preview.lab.grid_total} points` : ''}</p>}
@@ -177,8 +199,54 @@ export default function Importer() {
           </Card>
         )}
 
+        <Dialog open={!!pdf} onOpenChange={(v) => !v && setPdf(null)} title={pdf?.title ?? ''} className="max-w-4xl"
+          description="La question telle qu'elle sera imprimée, avec un jeu de valeurs.">
+          {pdf && <PdfView title={`Aperçu PDF : ${pdf.title}`} url={pdf.url} />}
+        </Dialog>
+
         <p className="text-xs text-muted-foreground">Autres façons d'ajouter du contenu : écrire une <Link to="/question/new" className="text-primary hover:underline">nouvelle question</Link>, ou importer un ancien dossier d'examen LaTeX (commande <code>examgen import-folder</code>).</p>
       </div>
+    </div>
+  )
+}
+
+/** The imported questions, each compiled once: preview, or what is wrong in plain French. */
+function QuestionDrafts({ questions, keep, setKeep, onPreview }: {
+  questions: ImportQuestionDraft[]; keep: Set<number>; setKeep: (f: (s: Set<number>) => Set<number>) => void
+  onPreview: (q: ImportQuestionDraft) => void
+}) {
+  const [logOpen, setLogOpen] = useState<number | null>(null)
+  return (
+    <div className="divide-y rounded-lg border">
+      {questions.map((q) => {
+        const figs = q.payload?.meta?.figures?.length ?? 0
+        return (
+          <div key={q.index} className={cn('flex items-start gap-3 px-3 py-2.5 hover:bg-muted/60', q.error && 'opacity-60')}>
+            <input type="checkbox" aria-label={`Ajouter ${q.title ?? `la question ${q.index}`}`} className="mt-1 accent-[var(--color-primary)]" disabled={!!q.error} checked={keep.has(q.index)}
+              onChange={() => setKeep((s) => { const n = new Set(s); if (n.has(q.index)) n.delete(q.index); else n.add(q.index); return n })} />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                {q.preview && <CheckCircle2 className="h-4 w-4 text-success" aria-label="Compile" />}
+                {q.compile_error && <AlertTriangle className="h-4 w-4 text-danger" aria-label="Ne compile pas" />}
+                {q.title ?? `Question ${q.index}`}
+                {q.type && <Badge tone={q.type === 'developpement' ? 'primary' : 'default'}>{q.type === 'developpement' ? 'Problème' : 'Choix multiple'}</Badge>}
+                {figs > 0 && <Badge><ImageIcon className="h-3 w-3" />{figs} image{figs > 1 ? 's' : ''}</Badge>}
+                {q.topic && <span className="text-xs font-normal text-muted-foreground">{q.topic.replace(/_/g, ' ')}</span>}
+              </div>
+              {q.error && <p className="text-xs text-danger">{q.error}</p>}
+              {q.compile_error && (
+                <div className="mt-1 space-y-0.5 text-xs">
+                  <p className="text-danger">{q.hint || q.compile_error}{q.near && <> Près de : <code className="rounded bg-muted px-1">{q.near}</code></>}</p>
+                  {q.log && <button type="button" className="cursor-pointer text-muted-foreground underline" onClick={() => setLogOpen(logOpen === q.index ? null : q.index)}>{logOpen === q.index ? 'Masquer les détails techniques' : 'Détails techniques'}</button>}
+                  {logOpen === q.index && <pre className="max-h-40 overflow-auto rounded-lg bg-muted p-2 text-[11px]">{q.compile_error}{'\n\n'}{q.log}</pre>}
+                </div>
+              )}
+              {!!q.problems?.length && <p className="text-xs text-warning">{q.problems.join(' · ')}</p>}
+            </div>
+            {q.preview && <Button size="sm" variant="ghost" onClick={() => onPreview(q)}><Eye className="h-3.5 w-3.5" />Aperçu</Button>}
+          </div>
+        )
+      })}
     </div>
   )
 }
