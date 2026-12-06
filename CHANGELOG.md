@@ -6,6 +6,17 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté
+- **Import de documents Word et PDF** : les images du document (.docx, .pdf) suivent les questions qui les
+  utilisent et deviennent des figures de la banque ; les dessins WMF/EMF (souvent MathType) passent par LibreOffice
+  quand il est là.
+- Les **équations Word** (éditeur d'équations, OMML) arrivent en LaTeX : fractions, exposants, indices, racines,
+  sommes, intégrales, parenthèses, vecteurs, matrices.
+- **Chaque question importée est compilée** à « Lire la réponse » : aperçu PDF de la question telle qu'elle sera
+  imprimée, ou l'erreur expliquée en français (les détails techniques sont repliés). Une question qui ne compile pas
+  est laissée de côté, et un bouton la fait corriger par l'IA locale ou copie une demande de correction pour une
+  autre IA.
+
 ## [3.0.1] - 2026-12-06
 
 Mise à jour de sécurité, recommandée pour tous. Sur un serveur Docker, récupérez aussi le nouveau

@@ -3,14 +3,25 @@
 The local AI route needs the Ollama server of Paramètres › Correction assistée; the prompt route always works."""
 from __future__ import annotations
 
+import json
+import re
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Body, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Body, File, Form, HTTPException, Request, UploadFile
+from starlette.concurrency import run_in_threadpool
 
-from . import correction as CR, doc_import as DI, labs as LB, plan_cours as PC, planner as PL
+from . import correction as CR, doc_import as DI, labs as LB, latex as LX, plan_cours as PC, planner as PL
+from .generate import preview_question
+from .library import Library
+from .model import Question
+from .values import DrawError
 
 router = APIRouter(prefix="/api/import")
 MAX_FILE = 25 * 1024 * 1024
+MAX_COMPILED = 60   # questions compiled for the preview of one import
 
 
 def _api():
@@ -66,10 +77,10 @@ async def _read(file: UploadFile) -> tuple[str, bytes]:
 async def extract(file: UploadFile = File(...)) -> dict[str, Any]:
     name, data = await _read(file)
     try:
-        text = DI.extract_text(name, data)
+        ex = await run_in_threadpool(DI.extract, name, data)
     except DI.ImportError_ as exc:
         raise _err(exc) from exc
-    return {"name": name, "text": text, "chars": len(text)}
+    return {"name": name, "text": ex.text, "chars": len(ex.text), "images": len(ex.images), "skipped": ex.skipped}
 
 
 @router.post("/local")
@@ -80,26 +91,139 @@ async def local(kind: str = Form(...), course: str = Form(""), text: str = Form(
     if not s:
         raise HTTPException(409, "Aucune IA locale : entrez l'adresse du serveur Ollama dans Paramètres, "
                                  "ou utilisez « Avec une autre IA ».")
+    images = None
     try:
         if file is not None:
             name, data = await _read(file)
-            text = DI.extract_text(name, data)
+            ex = await run_in_threadpool(DI.extract, name, data)
+            text, images = ex.text, ex.images
         if not text.strip():
             raise DI.ImportError_("Le document est vide.")
         prompt = DI.build_prompt(kind, course=course, topics=_topics(course), text=text)
-        reply = CR.Ollama(s["url"], s.get("timeout_s", 600)).chat(s["text_model"], prompt, num_ctx=32768)
-    except (DI.ImportError_, CR.OllamaError) as exc:
+        reply = await run_in_threadpool(
+            CR.Ollama(s["url"], s.get("timeout_s", 600)).chat, s["text_model"], prompt, num_ctx=32768)
+        ctx = _context()
+        return {"reply": str(reply), **await run_in_threadpool(_preview, kind, course, str(reply), "", "", images, ctx)}
+    except (DI.ImportError_, CR.OllamaError, PL.PlanError, LB.LabError, PC.CourseInfoError, ValueError) as exc:
         raise _err(exc) from exc
-    return {"reply": str(reply), **_preview(kind, course, str(reply))}
 
 
-def _preview(kind: str, course: str, reply: str, name: str = "", calendar: str = "") -> dict[str, Any]:
+@router.post("/fix")
+async def fix(request: Request) -> dict[str, Any]:
+    """Ask the local AI to correct the questions that did not compile; the corrected answer is read again."""
+    s = _ai()
+    if not s:
+        raise HTTPException(409, "Aucune IA locale : copiez plutôt la demande de correction dans votre IA.")
+    payload, images = await _payload(request)
+    kind, course = str(payload.get("kind") or ""), str(payload.get("course") or "")
+    try:
+        prompt = DI.build_fix_prompt(str(payload.get("reply") or ""), _failures(payload))
+        reply = await run_in_threadpool(
+            CR.Ollama(s["url"], s.get("timeout_s", 600)).chat, s["text_model"], prompt, num_ctx=32768)
+        ctx = _context()
+        return {"reply": str(reply), **await run_in_threadpool(_preview, kind, course, str(reply), "", "", images, ctx)}
+    except (DI.ImportError_, CR.OllamaError, ValueError) as exc:
+        raise _err(exc) from exc
+
+
+@router.post("/fix-prompt")
+def fix_prompt(payload: dict[str, Any] = Body(...)) -> dict[str, str]:
+    """The same correction request, to copy into any AI."""
+    try:
+        return {"prompt": DI.build_fix_prompt(str(payload.get("reply") or ""), _failures(payload))}
+    except DI.ImportError_ as exc:
+        raise _err(exc) from exc
+
+
+def _failures(payload: dict[str, Any]) -> list[dict[str, str]]:
+    raw = payload.get("failures") or []
+    if isinstance(raw, str):
+        raw = json.loads(raw or "[]")
+    return [{k: str(f.get(k) or "") for k in ("title", "error", "hint", "near")} for f in raw if isinstance(f, dict)]
+
+
+async def _payload(request: Request) -> tuple[dict[str, Any], list[DI.DocImage] | None]:
+    """The fields of a JSON body, or of a form with the document (whose images the questions use)."""
+    if not request.headers.get("content-type", "").startswith("multipart/"):
+        return await request.json(), None
+    form = await request.form()
+    payload: dict[str, Any] = {k: v for k, v in form.items() if isinstance(v, str)}
+    for k in ("keep", "failures"):
+        if payload.get(k):
+            try:
+                payload[k] = json.loads(payload[k])
+            except ValueError:
+                raise HTTPException(422, f"Champ {k} illisible") from None
+    file = form.get("file")
+    if file is None or isinstance(file, str):
+        return payload, None
+    name, data = await _read(file)   # type: ignore[arg-type]
+    try:
+        ex = await run_in_threadpool(DI.extract, name, data)
+    except DI.ImportError_ as exc:
+        raise _err(exc) from exc
+    return payload, ex.images
+
+
+def _context() -> dict[str, Any]:
+    """What the preview needs from the request (the teacher's bank and preview folder), read before any thread."""
+    api = _api()
+    return {"lib": api.lib(), "previews": api._PREVIEWS / api._user_key(), "author": api._author()}
+
+
+_LINE = re.compile(r"^l\.\d+\s?(.*)$", re.M)
+
+
+def _compile_drafts(L: Library, drafts: list[dict[str, Any]], images: list[DI.DocImage] | None, base: Path) -> None:
+    """Compile each question once, as it will print: a preview PDF, or the error in plain French."""
+    by_name = {im.name: im for im in images or []}
+    todo = [d for d in drafts if not d.get("error")][:MAX_COMPILED]
+
+    def one(d: dict[str, Any]) -> None:
+        p = d["payload"]
+        try:
+            q = Question.from_dict(d["id"], p["meta"], p["body"], solution_tex=p.get("solution_tex") or "")
+            pid = uuid.uuid4().hex
+            wd = base / pid
+            (wd / "Figures").mkdir(parents=True, exist_ok=True)
+            for f in q.figures:
+                if f in by_name:
+                    (wd / "Figures" / f).write_bytes(by_name[f].data)
+            preview_question(L, q, seed=1, n=1, workdir=wd)
+            d["preview"] = pid
+        except LX.LatexError as exc:
+            msg = re.sub(r" ligne \d+", "", str(exc))
+            msg = re.sub(r"\s*\(question [^)]*\)\s*$", "", msg)
+            d["compile_error"] = msg
+            d["hint"] = LX.explain(str(exc), exc.log_excerpt)
+            near = _LINE.search(exc.log_excerpt or "")
+            if near and near.group(1).strip():
+                d["near"] = near.group(1).strip()[:120]
+            d["log"] = exc.log_excerpt
+        except DrawError as exc:
+            d["compile_error"] = f"Valeurs des variables : {exc}"
+        except Exception as exc:  # noqa: BLE001 - one bad question must not stop the others
+            d["compile_error"] = str(exc) or exc.__class__.__name__
+
+    if todo:
+        with ThreadPoolExecutor(max_workers=min(4, len(todo))) as pool:
+            list(pool.map(one, todo))
+
+
+def _preview(kind: str, course: str, reply: str, name: str = "", calendar: str = "",
+             images: list[DI.DocImage] | None = None, ctx: dict[str, Any] | None = None,
+             compile_: bool = True) -> dict[str, Any]:
     data = DI.parse_reply(reply)
-    L = _api().lib()
+    ctx = ctx or _context()
+    L = ctx["lib"]
     if kind == "questions":
         if not course:
             raise DI.ImportError_("Choisissez le cours qui recevra les questions.")
-        return {"questions": DI.question_drafts(L, course, data)}
+        drafts = DI.question_drafts(L, course, data, images)
+        lcfg = L.config.get("latex") or {}
+        if compile_ and LX.find_engine(lcfg.get("engine", "pdflatex"), lcfg.get("path", "")):
+            _compile_drafts(L, drafts, images, ctx["previews"])
+        return {"questions": drafts, "images": len(images) if images is not None else None}
     if kind == "labo":
         return {"lab": DI.lab_draft(course, data)}
     if kind == "echeancier":
@@ -112,33 +236,42 @@ def _preview(kind: str, course: str, reply: str, name: str = "", calendar: str =
 
 
 @router.post("/parse")
-def parse(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
-    """Read an AI's answer (pasted) into drafts to review. Nothing is saved."""
+async def parse(request: Request) -> dict[str, Any]:
+    """Read an AI's answer (pasted) into drafts to review, each question compiled once. Nothing is saved.
+    JSON, or a form with the document (`file`) so that its images go with the questions."""
+    payload, images = await _payload(request)
+    ctx = _context()
     try:
-        return _preview(str(payload.get("kind") or ""), str(payload.get("course") or ""), str(payload.get("reply") or ""),
-                        str(payload.get("name") or ""), str(payload.get("calendar") or ""))
+        return await run_in_threadpool(
+            _preview, str(payload.get("kind") or ""), str(payload.get("course") or ""), str(payload.get("reply") or ""),
+            str(payload.get("name") or ""), str(payload.get("calendar") or ""), images, ctx)
     except (DI.ImportError_, PL.PlanError, LB.LabError, PC.CourseInfoError, ValueError) as exc:
         raise _err(exc) from exc
 
 
 @router.post("/save")
-def save(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+async def save(request: Request) -> dict[str, Any]:
     """Save what the teacher kept: questions (in my bank, « à vérifier »), a lab, an échéancier or the plan de cours."""
+    payload, images = await _payload(request)
+    return await run_in_threadpool(_save, payload, images, _context())
+
+
+def _save(payload: dict[str, Any], images: list[DI.DocImage] | None, ctx: dict[str, Any]) -> dict[str, Any]:
     api = _api()
     kind, course = str(payload.get("kind") or ""), str(payload.get("course") or "")
     reply = str(payload.get("reply") or "")
     try:
         data = DI.parse_reply(reply)
         if kind == "questions":
-            L = api.lib()
-            drafts = DI.question_drafts(L, course, data)
+            L = ctx["lib"]
+            drafts = DI.question_drafts(L, course, data, images)
             keep = payload.get("keep")
             if isinstance(keep, list):
                 drafts = [d for d in drafts if d["index"] in {int(i) for i in keep}]
             drafts = [d for d in drafts if not d.get("error")]
             if not drafts:
                 raise DI.ImportError_("Aucune question à ajouter.")
-            saved = DI.save_questions(L, drafts, author=api._author())
+            saved = DI.save_questions(L, drafts, author=ctx["author"], images=images)
             return {"saved": saved}
         if kind == "labo":
             d = DI.lab_draft(course, data)

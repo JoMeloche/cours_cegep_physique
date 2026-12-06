@@ -29,9 +29,17 @@ export interface RemoteState {
 export type ImportKind = 'questions' | 'labo' | 'echeancier' | 'plan_de_cours'
 export interface ImportInfo { kinds: Record<ImportKind, string>; extensions: string[]; local_ai: boolean; model: string }
 export interface ImportRequest { kind: ImportKind; course: string; reply: string; name?: string; calendar?: string }
-export interface ImportQuestionDraft { index: number; id?: string; title?: string; type?: QType; topic?: string; problems?: string[]; error?: string }
+export interface ImportQuestionDraft {
+  index: number; id?: string; title?: string; type?: QType; topic?: string; problems?: string[]; error?: string
+  /** compiled once at reading: the preview PDF id, or the TeX error explained */
+  preview?: string; compile_error?: string; hint?: string; near?: string; log?: string
+  payload?: { meta?: { figures?: string[] } }
+}
+export interface ImportFailure { title: string; error: string; hint?: string; near?: string }
 export interface ImportPreview {
   questions?: ImportQuestionDraft[]
+  /** images of the document sent along (null: no document) */
+  images?: number | null
   lab?: { name: string; title: string; duration_h: number | null; grid_total: number | null }
   plan?: CoursePlan
   course_info?: Record<string, unknown>
@@ -412,6 +420,13 @@ async function upload<T>(url: string, file: File, fields: Record<string, string>
   return data as T
 }
 
+/** An import request as form fields (lists as JSON), to send with the document. */
+function importFields(p: object): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const [k, v] of Object.entries(p)) if (v !== undefined && v !== null) out[k] = typeof v === 'string' ? v : JSON.stringify(v)
+  return out
+}
+
 async function formPost<T>(url: string, fields: Record<string, string>): Promise<T> {
   const fd = new FormData()
   for (const [k, v] of Object.entries(fields)) fd.append(k, v)
@@ -505,14 +520,21 @@ export const api = {
   remoteDisconnect: () => req<RemoteState>('POST', '/api/remote/disconnect', {}),
   importInfo: () => req<ImportInfo>('GET', '/api/import/info'),
   importPrompt: (p: { kind: ImportKind; course?: string; text?: string }) => req<{ prompt: string }>('POST', '/api/import/prompt', p),
-  importExtract: (file: File) => upload<{ name: string; text: string; chars: number }>('/api/import/extract', file),
+  importExtract: (file: File) => upload<{ name: string; text: string; chars: number; images: number; skipped: string[] }>('/api/import/extract', file),
   importLocal: (p: { kind: ImportKind; course: string; file?: File; text?: string }) => {
     const fields = { kind: p.kind, course: p.course, text: p.text ?? '' }
     return p.file ? upload<ImportPreview & { reply: string }>('/api/import/local', p.file, fields)
       : formPost<ImportPreview & { reply: string }>('/api/import/local', fields)
   },
-  importParse: (p: ImportRequest) => req<ImportPreview>('POST', '/api/import/parse', p),
-  importSave: (p: ImportRequest & { keep?: number[] }) => req<{ saved: string[] }>('POST', '/api/import/save', p),
+  /** With the document, its images go with the questions that use them. */
+  importParse: (p: ImportRequest, file?: File | null) =>
+    file ? upload<ImportPreview>('/api/import/parse', file, importFields(p)) : req<ImportPreview>('POST', '/api/import/parse', p),
+  importSave: (p: ImportRequest & { keep?: number[] }, file?: File | null) =>
+    file ? upload<{ saved: string[] }>('/api/import/save', file, importFields(p)) : req<{ saved: string[] }>('POST', '/api/import/save', p),
+  importFixPrompt: (reply: string, failures: ImportFailure[]) => req<{ prompt: string }>('POST', '/api/import/fix-prompt', { reply, failures }),
+  importFix: (p: ImportRequest & { failures: ImportFailure[] }, file?: File | null) =>
+    file ? upload<ImportPreview & { reply: string }>('/api/import/fix', file, importFields(p))
+      : formPost<ImportPreview & { reply: string }>('/api/import/fix', importFields(p)),
   calendar: (code: string) => req<SemesterCalendar>('GET', `/api/calendars/${encodeURIComponent(code)}`),
   saveCalendar: (c: SemesterCalendar) => req<SemesterCalendar>('PUT', `/api/calendars/${encodeURIComponent(c.code)}`, c),
   deleteCalendar: (code: string) => req<{ deleted: boolean }>('DELETE', `/api/calendars/${encodeURIComponent(code)}`),

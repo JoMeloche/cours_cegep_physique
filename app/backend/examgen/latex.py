@@ -146,3 +146,52 @@ def compile_tex(tex: str, workdir: Path, jobname: str, *, engine: str = "pdflate
     if not pdf.exists():
         raise LatexError("La compilation n'a produit aucun PDF", log[-3000:])
     return CompileResult(pdf, log)
+
+
+# The usual TeX errors in plain French: what went wrong, for a teacher who does not read TeX logs.
+_EXPLAIN: list[tuple[str, str]] = [
+    (r"Undefined control sequence",
+     "Une commande inconnue : un mot qui suit une barre oblique \\ n'existe pas en LaTeX. Vérifiez son "
+     "orthographe ou retirez-la."),
+    (r"Missing \$ inserted|allowed only in math mode",
+     "Un symbole mathématique (^, _, \\frac, lettre grecque…) est en dehors des signes $…$ : entourez la formule "
+     "de $ … $."),
+    (r"Display math should end with \$\$|Bad math environment delimiter",
+     "Une formule est mal fermée : chaque $ ou \\[ doit avoir son $ ou \\] de fin."),
+    (r"Missing \} inserted|Extra \}|Runaway argument|File ended while scanning|Paragraph ended before|"
+     r"Missing \{ inserted|Too many \}'s",
+     "Les accolades { } ne vont pas par paires : il en manque une, ou il y en a une de trop."),
+    (r"Misplaced alignment tab character &|Extra alignment tab",
+     "Un & est en trop : pour afficher le symbole &, écrivez \\&."),
+    (r"File `[^']*' not found|Cannot find image|Unable to load picture",
+     "Une image ou un fichier est introuvable : ajoutez-le avec le bouton Figure."),
+    (r"Environment \S+ undefined",
+     "Un environnement \\begin{…} inconnu : vérifiez son nom."),
+    (r"\\begin\{[^}]*\} on input line \d+ ended by \\end",
+     "Un \\begin{…} et son \\end{…} ne correspondent pas (nom différent ou \\end manquant)."),
+    (r"Missing number|Illegal unit of measure",
+     "Un nombre était attendu : souvent une valeur vide ou du texte dans \\qty{nombre}{unité}."),
+    (r"Invalid number|Invalid unit|siunitx",
+     "Une valeur ou une unité de \\qty{…}{…} n'est pas comprise : écrivez le nombre avec un point ou une virgule "
+     "(ex. 9,8) et l'unité en symboles (ex. m/s^2)."),
+    (r"Double superscript|Double subscript",
+     "Deux exposants ^ (ou deux indices _) de suite : regroupez-les avec des accolades, ex. x^{2^3}."),
+    (r"Unicode character|Invalid UTF-8|not set up for use with LaTeX",
+     "Un caractère spécial (souvent copié de Word : symbole, flèche, espace insécable) que LaTeX ne connaît pas : "
+     "remplacez-le, ou écrivez-le dans une formule $…$."),
+    (r"There's no line here to end",
+     "Un saut de ligne \\\\ au début d'un paragraphe : retirez-le ou laissez plutôt une ligne vide."),
+    (r"Something's wrong--perhaps a missing \\item",
+     "Une liste sans \\item : chaque élément d'une liste commence par \\item."),
+    (r"Lonely \\item",
+     "Un \\item en dehors d'une liste : placez-le entre \\begin{enumerate} et \\end{enumerate}."),
+]
+
+
+def explain(message: str, log: str = "") -> str:
+    """What a TeX error means, in plain French (empty when it is not a usual one)."""
+    for text in (message, log):
+        for pattern, hint in _EXPLAIN:
+            if text and re.search(pattern, text):
+                return hint
+    return ""
