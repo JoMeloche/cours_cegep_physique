@@ -408,7 +408,11 @@ def validate_scene(code: str) -> list[str]:
 
 def find_manim(cfg: dict[str, Any] | None = None) -> list[str] | None:
     """The command that runs manim: the configured path, `manim` on the PATH, or `python -m manim`."""
-    custom = str((cfg or {}).get("manim_path") or os.environ.get("EXAMGEN_MANIM") or "").strip()
+    from . import latex as LX
+    # On a shared server (accounts) the server decides which program runs: a teacher's setting could name any
+    # program on the server.
+    configured = "" if LX.RESTRICTED else (cfg or {}).get("manim_path")
+    custom = str(configured or os.environ.get("EXAMGEN_MANIM") or "").strip()
     if custom:
         return [custom] if Path(custom).is_file() or shutil.which(custom) else None
     exe = shutil.which("manim")

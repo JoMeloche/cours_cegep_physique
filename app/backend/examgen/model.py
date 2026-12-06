@@ -15,6 +15,18 @@ VAR_TYPES = {"integer", "decimal", "sigfig", "choice", "text"}
 QUESTION_TYPES = {"developpement", "conceptuel"}
 SOLUTION_MODES = {"manual", "auto", "answers_only", "none"}
 NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+_PLAIN_FILE_RE = re.compile(r"^[^\x00-\x1f/\\:<>\"|?*]{1,200}$")
+
+
+def _plain_file(value: Any, default: str) -> str:
+    """A file name next to the question (solution.file): never a path. A name with a folder, « .. » or an absolute
+    path would let a question file read, write or delete files outside its folder (another teacher's bank)."""
+    v = str(value or "").strip()
+    if not v:
+        return ""
+    if v.startswith(".") or not _PLAIN_FILE_RE.match(v):
+        return default
+    return v
 VAR_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 VREF_RE = re.compile(r"\\(v|vsi)\{([^{}]*)\}")
 LEADING_SUBSECTION_RE = re.compile(r"^\s*\\subsection\*?\{\}\s*")
@@ -250,7 +262,7 @@ class Question:
         mode = sol.get("mode", "none")
         if mode not in SOLUTION_MODES:
             raise QuestionError(f"{qid}: solution.mode inconnu {mode!r}")
-        sol_file = sol.get("file", f"{name}.sol.tex" if mode == "manual" else "")
+        sol_file = _plain_file(sol.get("file", f"{name}.sol.tex" if mode == "manual" else ""), f"{name}.sol.tex")
         if solution_tex is None:
             solution_tex = ""
             if mode == "manual" and base_dir is not None:

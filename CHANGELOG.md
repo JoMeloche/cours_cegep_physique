@@ -6,6 +6,20 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Sécurité / Security
+- Le champ `solution.file` d'une question n'accepte plus qu'un nom de fichier : un chemin (`../`, absolu) permettait
+  de lire, d'écraser ou d'effacer des fichiers hors de la banque (celle d'un collègue, la clé des liens signés).
+  `solution.file` is a file name only: a path let a question read, overwrite or delete files outside the bank.
+- Serveur web : les réglages cachés `manim_path` et `libreoffice_path` sont ignorés (ils pouvaient nommer n'importe
+  quel programme du serveur). The server ignores `manim_path` / `libreoffice_path` (they could name any program).
+- Les figures et le logo SVG ne peuvent plus s'ouvrir comme une page qui exécute du script (types d'images seulement,
+  CSP `sandbox`, le reste en téléchargement). Figures and the SVG logo can no longer run scripts on the app's origin.
+- App de bureau : l'API locale refuse un nom d'hôte autre que 127.0.0.1 / localhost (attaque par *DNS rebinding*).
+  Desktop app: the local API refuses foreign Host headers (DNS rebinding).
+- Archives de synchronisation et .docx : taille décompressée plafonnée (bombes ZIP). Zip-bomb limits.
+- Expressions des questions : une puissance entière démesurée (`9**9**9`) est refusée au lieu de bloquer le serveur.
+  Huge integer powers in expressions are refused instead of freezing the server.
+
 ## [3.0.0] - 2026-12-06
 
 Version majeure : menu regroupé sous *Créer du matériel*, simulations, devoirs et exercices, trois banques de

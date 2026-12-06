@@ -95,7 +95,10 @@ def get_logo() -> FileResponse:
     p = _logo_file()
     if not p:
         raise HTTPException(404, "Aucun logo")
-    return FileResponse(p, media_type=LOGO_TYPES[p.suffix], headers={"Cache-Control": "public, max-age=86400"})
+    headers = {"Cache-Control": "public, max-age=86400"}
+    if p.suffix.lower() == ".svg":   # opened directly, an SVG must not run scripts on the app's origin
+        headers["Content-Security-Policy"] = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox"
+    return FileResponse(p, media_type=LOGO_TYPES[p.suffix.lower()], headers=headers)
 
 
 @admin_router.put("")

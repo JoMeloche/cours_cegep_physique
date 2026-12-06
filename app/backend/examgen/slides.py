@@ -113,7 +113,11 @@ _CANDIDATES = (
 
 
 def find_converter(configured: str = "") -> str | None:
-    """LibreOffice (soffice), from the settings, $EXAMGEN_SOFFICE, the PATH or its usual install folders."""
+    """LibreOffice (soffice), from the settings, $EXAMGEN_SOFFICE, the PATH or its usual install folders.
+    On a shared server (accounts) the setting is ignored: it could name any program on the server."""
+    from . import latex as LX
+    if LX.RESTRICTED:
+        configured = ""
     for c in (configured, os.environ.get("EXAMGEN_SOFFICE", ""), *_CANDIDATES):
         if not c:
             continue

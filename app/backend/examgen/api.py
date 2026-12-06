@@ -178,8 +178,8 @@ def get_config() -> dict[str, Any]:
 @app.put("/api/config")
 def put_config(cfg: dict[str, Any] = Body(...)) -> dict[str, Any]:
     L = lib()
-    if LX.RESTRICTED:
-        cfg = {k: v for k, v in cfg.items() if k != "latex"}  # the server decides which TeX runs
+    if LX.RESTRICTED:  # the server decides which programs run (TeX, manim, LibreOffice)
+        cfg = {k: v for k, v in cfg.items() if k not in {"latex", "manim_path", "libreoffice_path"}}
     cfg = {k: v for k, v in cfg.items() if k != "exports_folder"}  # changed with PUT /api/exports/location
     cfg.pop("backup", None)                                         # changed with PUT /api/sauvegarde
     if "folder_layout" in cfg and cfg["folder_layout"] not in PL.FOLDER_LAYOUTS:
@@ -465,7 +465,23 @@ def get_figure(name: str):
                 break
     if not p.exists():
         raise HTTPException(404)
-    return FileResponse(p)
+    return _figure_response(p)
+
+
+_FIGURE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
+                 ".webp": "image/webp", ".pdf": "application/pdf", ".svg": "image/svg+xml"}
+# An image never needs to run anything: an SVG (or a file of another kind that a synchronisation or an import put in
+# figures/) opened directly must not run scripts on the app's origin.
+_FIGURE_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox"
+
+
+def _figure_response(p: Path) -> FileResponse:
+    ctype = _FIGURE_TYPES.get(p.suffix.lower())
+    if ctype is None:   # .eps and anything else: a download, never rendered by the browser
+        return FileResponse(p, media_type="application/octet-stream", filename=p.name,
+                            headers={"Content-Security-Policy": _FIGURE_CSP})
+    headers = {"Content-Security-Policy": _FIGURE_CSP} if ctype == "image/svg+xml" else None
+    return FileResponse(p, media_type=ctype, headers=headers)
 
 
 # ------------------------------------------------------------------ exams

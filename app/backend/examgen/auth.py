@@ -519,6 +519,19 @@ def origin_ok(request) -> bool:
     return origin.rstrip("/").lower() in trusted
 
 
+_LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1", "testserver"}
+
+
+def local_host_ok(request) -> bool:
+    """Desktop app: the Host header must be the local machine (guards the local API against DNS rebinding)."""
+    host = request.headers.get("host", "").strip().lower()
+    if host.startswith("["):   # [::1]:port
+        host = host[1:].split("]", 1)[0]
+    elif host.count(":") == 1:
+        host = host.split(":", 1)[0]
+    return host in _LOCAL_HOSTS
+
+
 def require_admin() -> User:
     u = current_user.get()
     if not enabled():

@@ -65,6 +65,7 @@ def extract_text(name: str, data: bytes) -> str:
     return _office_text(name, data)   # .doc, .odt
 
 
+MAX_DOCX_XML = 200 * 1024 * 1024
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 _M = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
 
@@ -73,6 +74,8 @@ def _docx_text(data: bytes) -> str:
     """Paragraphs of a Word document, numbered lists and equations (as their plain text) included."""
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
+            if z.getinfo("word/document.xml").file_size > MAX_DOCX_XML:   # zip bomb
+                raise ImportError_("Document Word trop gros une fois décompressé.")
             root = ET.fromstring(z.read("word/document.xml"))
     except (zipfile.BadZipFile, KeyError, ET.ParseError) as exc:
         raise ImportError_(f"Document Word illisible : {exc}") from exc
