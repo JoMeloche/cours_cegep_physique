@@ -130,14 +130,14 @@ def find_converter(configured: str = "") -> str | None:
 
 def converter_available(configured: str = "") -> bool:
     from . import sandbox
-    return bool(sandbox.url()) or (sandbox.local_allowed() and find_converter(configured) is not None)
+    return sandbox.use_remote() or (sandbox.local_allowed() and find_converter(configured) is not None)
 
 
 def convert_to_pdf(src: Path, out: Path, *, converter: str | None = None) -> Path:
     """Convert a presentation to PDF with LibreOffice headless; `out` is the PDF to write. On a server with accounts
     the document is converted by the isolated service (sandbox.py), never next to the teachers' data."""
     from . import sandbox
-    if sandbox.url():
+    if sandbox.use_remote():
         try:
             data = sandbox.post("/convert", Path(src).read_bytes(), ctype="application/octet-stream",
                                 timeout=CONVERT_TIMEOUT + 60, params={"ext": Path(src).suffix.lower(), "to": "pdf"})

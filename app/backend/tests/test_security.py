@@ -125,6 +125,12 @@ def restricted(monkeypatch):
     monkeypatch.setattr(LX, "RESTRICTED", True)
     monkeypatch.delenv("EXAMGEN_SANDBOX_URL", raising=False)
     monkeypatch.delenv("EXAMGEN_SANDBOX_LOCAL", raising=False)
+    _forget_health(monkeypatch)
+
+
+def _forget_health(monkeypatch):
+    from examgen import sandbox
+    monkeypatch.setattr(sandbox, "_health", {"at": 0.0, "ok": False})
 
 
 def test_server_never_renders_manim_in_its_own_container(restricted, monkeypatch, tmp_path):
@@ -176,6 +182,51 @@ def test_server_sends_scenes_to_the_isolated_service(restricted, worker, monkeyp
     monkeypatch.setattr(SM, "_local_render", lambda *a: (_ for _ in ()).throw(SM.SimError("NameError: Nope")))
     with pytest.raises(SM.SimError, match="NameError: Nope"):  # the worker's error comes back to the teacher
         SM.render(SCENE, tmp_path / "z.mp4")
+
+
+def _dead_port() -> int:
+    import socket
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]   # closed when the block ends: nothing answers there
+
+
+def test_server_with_its_isolated_service_down_says_what_to_do(restricted, monkeypatch, tmp_path):
+    """« Name or service not known »: the isolation container is not running. The server never falls back to a
+    local render, says how to start it, and the AI is not asked to « fix » a scene that may be fine."""
+    from examgen import simulations as SM
+    monkeypatch.setenv("EXAMGEN_SANDBOX_URL", "http://isolation.invalid:8770")
+    monkeypatch.setattr(SM, "find_manim", lambda cfg=None: ["manim"])
+    ran = []
+    monkeypatch.setattr(SM, "_local_render", lambda *a: ran.append(a) or b"video")
+    why = SM.manim_unavailable_reason()
+    assert not SM.manim_available() and "docker compose up -d" in why and "isolation" in why
+    with pytest.raises(SM.RenderUnavailable, match="docker compose"):
+        SM.render(SCENE, tmp_path / "x.mp4")
+    assert not ran
+    asked = []
+    out = SM.generate(lambda p: asked.append(p) or f"```python\n{SCENE}```", "manim", "",
+                      first_reply=f"```python\n{SCENE}```", preview=tmp_path / "p.mp4")
+    assert not asked and out.attempts == 1 and not out.errors   # scene kept, no AI round trip; the UI says why
+    from examgen import sandbox
+    monkeypatch.setattr(sandbox, "_health", {"at": 1e18, "ok": True})   # answered /health, then went away
+    out = SM.generate(lambda p: asked.append(p) or "", "manim", "", first_reply=f"```python\n{SCENE}```",
+                      preview=tmp_path / "p.mp4")
+    assert not asked and "docker compose" in out.errors[0] and not ran
+
+
+def test_desktop_renders_locally_when_the_isolated_service_is_down(monkeypatch, tmp_path):
+    """The desktop app or a single-user server with EXAMGEN_SANDBOX_URL left over: render here instead."""
+    from examgen import latex as LX, simulations as SM
+    monkeypatch.setattr(LX, "RESTRICTED", False)
+    _forget_health(monkeypatch)
+    monkeypatch.setenv("EXAMGEN_SANDBOX_URL", f"http://127.0.0.1:{_dead_port()}")
+    monkeypatch.setattr(SM, "find_manim", lambda cfg=None: ["manim"])
+    monkeypatch.setattr(SM, "_local_render", lambda *a: b"video")
+    assert SM.manim_available() and SM.render(SCENE, tmp_path / "x.mp4").read_bytes() == b"video"
+    from examgen import sandbox
+    monkeypatch.setattr(sandbox, "_health", {"at": 1e18, "ok": True})   # it answered /health, then went away
+    assert SM.render(SCENE, tmp_path / "y.mp4").read_bytes() == b"video"
 
 
 # ------------------------------------------------------------------ LibreOffice: isolated conversions on the server
@@ -291,3 +342,14 @@ def test_omnivox_export_neutralises_a_formula_in_a_name(monkeypatch):
     monkeypatch.setattr(R, "omnivox_rows", lambda rs, **kw: rows)
     out = R.omnivox_csv({"kind": "exam"})
     assert "'=cmd" in out and "85,5" in out
+
+
+def test_seed_root_in_a_shallow_install(monkeypatch, tmp_path):
+    """Docker installs the package at /app/examgen: three parents only (IndexError made /api/questions fail)."""
+    from examgen import sources as SRC
+    (tmp_path / "questions").mkdir()
+    monkeypatch.setattr(SRC, "__file__", "/app/examgen/sources.py")
+    monkeypatch.setenv("EXAMGEN_SEED", str(tmp_path))
+    assert SRC.seed_root() == tmp_path
+    monkeypatch.delenv("EXAMGEN_SEED")
+    assert SRC.seed_root() is None or SRC.seed_root().is_dir()

@@ -42,7 +42,8 @@ def seed_root() -> Path | None:
         base = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
         candidates += [base / "seed", Path(sys.executable).parent / "seed"]
     here = Path(__file__).resolve()
-    candidates += [here.parents[2] / "seed", here.parents[3]]
+    up = here.parents   # Docker: /app/examgen/sources.py has only three parents, there is no parents[3]
+    candidates += [up[i] / sub for i, sub in ((2, "seed"), (3, "")) if i < len(up)]
     for c in candidates:
         if (c / "questions").is_dir():
             return c

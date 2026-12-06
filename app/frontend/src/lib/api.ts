@@ -446,7 +446,7 @@ const enc = (id: string) => id.split('/').map(encodeURIComponent).join('/')
 export type SimMode = 'interactive' | 'manim'
 export type SimQuality = 'draft' | 'hd'
 export interface SimParameter { name: string; label: string; min?: number; max?: number; step?: number; default?: number | string | boolean; unit?: string; type?: 'choice' | 'bool' }
-export interface SimInfo { templates: { key: string; title: string; topic: string; description: string }[]; manim: boolean; local_ai: boolean; model: string; vendor: boolean }
+export interface SimInfo { templates: { key: string; title: string; topic: string; description: string }[]; manim: boolean; manim_note?: string; local_ai: boolean; model: string; vendor: boolean }
 export interface SimSummary { id: string; slug: string; title: string; mode: SimMode; status: 'ok' | 'a_corriger'; created_at: string; template: string; source_question: string; has_video: boolean }
 export interface SimVideo { label: string; exists: boolean; mtime: number; state: 'idle' | 'queued' | 'running' | 'done' | 'error'; error: string }
 export interface SimFull {
