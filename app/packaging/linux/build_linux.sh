@@ -70,6 +70,10 @@ rm -rf "$WORK/ExamGen"
 "$WORK/venv/bin/pyinstaller" --noconfirm --log-level WARN --distpath "$WORK" --workpath "$WORK/pyi" \
   "$HERE/examgen-linux.spec"
 BUNDLE="$WORK/ExamGen"
+# Gate: libraries the host's GPU drivers load must come from the host (see examgen-linux.spec).
+# A bundled libstdc++/libgbm made Fedora's Mesa fail ("CXXABI_1.3.15 not found") and left the window blank.
+bad="$(find "$BUNDLE" -regextype posix-extended -regex '.*/(libstdc\+\+|libgcc_s|libgbm|libva[a-z-]*|libxcb[a-z0-9-]*|libX11(-xcb)?|libexpat|libz|libzstd)\.so(\..*)?' -printf '%f ')"
+[ -z "$bad" ] || { echo "host libraries were bundled: $bad"; exit 1; }
 cp -a "$TT" "$BUNDLE/tinytex"
 rm -rf "$BUNDLE/tinytex/texmf-var/web2c/tlmgr.log" "$BUNDLE/tinytex/tlpkg/backups"
 cp -a seed "$BUNDLE/seed"
@@ -110,7 +114,7 @@ Priority: optional
 Architecture: amd64
 Maintainer: ExamGen <noreply@example.com>
 Installed-Size: $(du -sk "$DD" | cut -f1)
-Depends: libc6 (>= 2.35), libgl1, libegl1, libxkbcommon0, libxkbcommon-x11-0, libfontconfig1, libdbus-1-3, libnss3, libxcomposite1, libxdamage1, libxrandr2, libxtst6, libasound2 | libasound2t64
+Depends: libc6 (>= 2.35), libstdc++6, libgcc-s1, libgl1, libegl1, libgbm1, libx11-6, libx11-xcb1, libxcb1, libxcb-glx0, libxcb-randr0, libxcb-render0, libxcb-shape0, libxcb-shm0, libxcb-sync1, libxcb-xfixes0, libexpat1, zlib1g, libzstd1, libxkbcommon0, libxkbcommon-x11-0, libfontconfig1, libdbus-1-3, libnss3, libxcomposite1, libxdamage1, libxrandr2, libxtst6, libasound2 | libasound2t64
 Description: Exam generator (question bank, versioned exams, LaTeX PDFs)
  Desktop app to manage a LaTeX question bank and generate versioned exams
  with solutions. Bundles TinyTeX, so no separate LaTeX install is needed.
