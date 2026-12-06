@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { AlertTriangle, Bot, Check, CheckCircle2, ClipboardCopy, Cpu, Eye, FileUp, ImageIcon, Loader2, ShieldAlert, Wand2 } from 'lucide-react'
+import { AlertTriangle, Bot, Check, CheckCircle2, ClipboardCopy, Cpu, Eye, FileUp, ImageIcon, Loader2, Pin, RefreshCw, ShieldAlert, Shuffle, Undo2, Variable, Wand2 } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field, Input, Textarea } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { Segmented } from '@/components/ui/switch'
+import { Segmented, Switch } from '@/components/ui/switch'
 import { Dialog } from '@/components/ui/dialog'
 import { PdfView } from '@/components/PdfView'
-import { api, type CalendarSummary, type Course, type ImportFailure, type ImportInfo, type ImportKind, type ImportPreview, type ImportQuestionDraft } from '@/lib/api'
+import { api, type CalendarSummary, type Course, type ImportFailure, type ImportInfo, type ImportKind, type ImportPreview, type ImportQuestionDraft, type ImportVarEdit, type ImportVarEdits, type ImportVariable } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 const KINDS: { value: ImportKind; label: string; done: string; target: string }[] = [
@@ -40,6 +40,9 @@ export default function Importer() {
   const [found, setFound] = useState<{ images: number; skipped: string[] } | null>(null)
   const [pdf, setPdf] = useState<{ url: string; title: string } | null>(null)
   const [copied, setCopied] = useState(false)
+  const [autoVars, setAutoVars] = useState(true)
+  const [edits, setEdits] = useState<ImportVarEdits>({})
+  const [applied, setApplied] = useState(true)   // the preview shows the edits
   const fileInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -49,7 +52,16 @@ export default function Importer() {
   }, [])
   useEffect(() => { setPreview(null) }, [kind, course])
   const k = KINDS.find((x) => x.value === kind)!
-  const req = () => ({ kind, course, reply, name: planName, calendar })
+  const req = (withEdits = true) => ({ kind, course, reply, name: planName, calendar, auto_variables: autoVars, ...(withEdits ? { variables: edits } : {}) })
+  function edit(index: number, name: string, change: ImportVarEdit | undefined) {
+    setEdits((e) => {
+      const q = { ...(e[index] ?? {}) }
+      if (change === undefined) delete q[name]
+      else q[name] = change === null ? null : { ...(q[name] ?? {}), ...change }
+      return { ...e, [index]: q }
+    })
+    setApplied(false)
+  }
 
   function pickFile(f: File | null) {
     setFile(f); setFound(null)
@@ -71,20 +83,28 @@ export default function Importer() {
     if (!file && !reply.trim()) return
     setBusy('local')
     try {
-      const r = await api.importLocal({ kind, course, file: file ?? undefined })
+      const r = await api.importLocal({ kind, course, file: file ?? undefined, auto_variables: autoVars })
       setReply(r.reply); show(r)
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
   }
 
-  function show(p: ImportPreview) {
+  function show(p: ImportPreview, keepEdits = false) {
     setPreview(p)
+    if (!keepEdits) setEdits({})
+    setApplied(true)
     // a question that does not compile would break the exam: left out until it is corrected
     setKeep(new Set((p.questions ?? []).filter((q) => !q.error && !q.compile_error).map((q) => q.index)))
   }
 
   async function parse() {
     setBusy('parse')
-    try { show(await api.importParse(req(), file)) } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
+    try { show(await api.importParse(req(false), file)) } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
+  }
+
+  /** Compile again with the teacher's changes to the variables. */
+  async function apply() {
+    setBusy('parse')
+    try { show(await api.importParse(req(), file), true) } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
   }
 
   const failures: ImportFailure[] = (preview?.questions ?? []).filter((q) => q.compile_error)
@@ -94,7 +114,7 @@ export default function Importer() {
     setBusy('fix')
     try {
       if (route === 'local' && info?.local_ai) {
-        const r = await api.importFix({ ...req(), failures }, file)
+        const r = await api.importFix({ ...req(false), failures }, file)
         setReply(r.reply); show(r)
         const left = (r.questions ?? []).filter((q) => q.compile_error).length
         toast[left ? 'warning' : 'success'](left ? `${left} question${left > 1 ? 's' : ''} encore à corriger` : 'Toutes les questions compilent')
@@ -168,6 +188,13 @@ export default function Importer() {
                 <li>Collez sa réponse ci-dessous{kind === 'questions' ? ' (gardez le document choisi ici : ses images iront avec les questions)' : ''}.</li>
               </ol>
             )}
+            {kind === 'questions' && (
+              <label className="flex items-start gap-3 rounded-lg border px-3 py-2.5 text-sm">
+                <Switch checked={autoVars} onChange={setAutoVars} aria-label="Rendre les données variables" className="mt-0.5" />
+                <span><span className="font-medium">Rendre les données variables</span>
+                  <span className="block text-xs text-muted-foreground">Chaque valeur avec une unité (2,5 m, 440 Hz…) devient une variable tirée dans une plage autour de la valeur du document, comme vos questions de la banque. L'IA écrit aussi les formules des réponses quand elle le peut. Vous ajustez les plages à l'étape 3.</span></span>
+              </label>
+            )}
             <Field label="Réponse de l'IA (format YAML, modifiable)">
               <Textarea rows={8} className="font-mono text-xs" value={reply} onChange={(e) => setReply(e.target.value)} placeholder={'questions:\n  - title: …'} />
             </Field>
@@ -183,7 +210,13 @@ export default function Importer() {
             <CardHeader title="3. Vérifier et ajouter" action={
               <Button onClick={save} disabled={!!busy || (kind === 'questions' && keep.size === 0)}>{busy === 'save' && <Loader2 className="h-4 w-4 animate-spin" />}{k.done}</Button>} />
             <CardBody>
-              {preview.questions && <QuestionDrafts questions={preview.questions} keep={keep} setKeep={setKeep}
+              {preview.questions && !applied && (
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary/10 px-3 py-2 text-sm">
+                  <span>Variables modifiées : elles seront enregistrées ainsi. Mettez l'aperçu à jour pour les voir compilées.</span>
+                  <Button size="sm" variant="outline" onClick={apply} disabled={!!busy}>{busy === 'parse' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}Mettre à jour l'aperçu</Button>
+                </div>
+              )}
+              {preview.questions && <QuestionDrafts questions={preview.questions} keep={keep} setKeep={setKeep} edits={edits} onEdit={edit}
                 onPreview={(q) => setPdf({ url: `/api/previews/${q.preview}.pdf`, title: q.title ?? `Question ${q.index}` })} />}
               {failures.length > 0 && (
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-danger/10 px-3 py-2 text-sm">
@@ -211,9 +244,10 @@ export default function Importer() {
 }
 
 /** The imported questions, each compiled once: preview, or what is wrong in plain French. */
-function QuestionDrafts({ questions, keep, setKeep, onPreview }: {
+function QuestionDrafts({ questions, keep, setKeep, onPreview, edits, onEdit }: {
   questions: ImportQuestionDraft[]; keep: Set<number>; setKeep: (f: (s: Set<number>) => Set<number>) => void
   onPreview: (q: ImportQuestionDraft) => void
+  edits: ImportVarEdits; onEdit: (index: number, name: string, change: ImportVarEdit | undefined) => void
 }) {
   const [logOpen, setLogOpen] = useState<number | null>(null)
   return (
@@ -242,11 +276,80 @@ function QuestionDrafts({ questions, keep, setKeep, onPreview }: {
                 </div>
               )}
               {!!q.problems?.length && <p className="text-xs text-warning">{q.problems.join(' · ')}</p>}
+              {!q.error && <DraftVariables q={q} edits={edits[q.index] ?? {}} onEdit={(name, c) => onEdit(q.index, name, c)} />}
             </div>
             {q.preview && <Button size="sm" variant="ghost" onClick={() => onPreview(q)}><Eye className="h-3.5 w-3.5" />Aperçu</Button>}
           </div>
         )
       })}
+    </div>
+  )
+}
+
+const fr = (x: number | undefined | null) => (x === undefined || x === null ? '' : String(x).replace('.', ','))
+const num = (s: string) => { const x = parseFloat(s.replace(',', '.')); return Number.isFinite(x) ? x : undefined }
+
+/** The variables of an imported question: the document's value, the range drawn from (editable), or kept as written. */
+function DraftVariables({ q, edits, onEdit }: {
+  q: ImportQuestionDraft; edits: Record<string, ImportVarEdit>
+  onEdit: (name: string, change: ImportVarEdit | undefined) => void
+}) {
+  const vars = (q.variables ?? []).filter((v) => edits[v.name] !== null)
+  // kept as written, in this preview or since the last update
+  const fixed = [...(q.fixed ?? []), ...(q.variables ?? []).filter((v) => edits[v.name] === null && v.value).map((v) => ({ name: v.name, value: v.value! }))]
+  const [open, setOpen] = useState(vars.some((v) => v.auto))
+  if (!vars.length && !fixed.length && !q.answers?.length) return null
+  const val = (v: ImportVariable, k: 'min' | 'max' | 'step') => { const e = edits[v.name]; return e && e[k] !== undefined ? e[k] : v[k] }
+  return (
+    <div className="mt-1.5 text-xs">
+      <button type="button" className="flex cursor-pointer items-center gap-1.5 text-muted-foreground hover:text-foreground" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <Variable className="h-3.5 w-3.5" />{vars.length} variable{vars.length > 1 ? 's' : ''}
+        {fixed.length > 0 && <> · {fixed.length} valeur{fixed.length > 1 ? 's' : ''} fixe{fixed.length > 1 ? 's' : ''}</>}
+        {!!q.answers?.length && <> · réponses calculées</>}
+        <span className="underline">{open ? 'masquer' : 'voir et ajuster'}</span>
+      </button>
+      {open && (
+        <div className="mt-1.5 space-y-2 rounded-lg border bg-card p-2">
+          {vars.length > 0 && (
+            <table className="w-full text-left">
+              <thead className="text-muted-foreground"><tr>
+                <th className="py-1 pr-2 font-medium">Variable</th><th className="pr-2 font-medium">Document</th>
+                <th className="pr-2 font-medium">Min</th><th className="pr-2 font-medium">Max</th><th className="pr-2 font-medium">Pas</th><th />
+              </tr></thead>
+              <tbody>
+                {vars.map((v) => (
+                  <tr key={v.name} className="border-t">
+                    <td className="py-1 pr-2"><code className="rounded bg-muted px-1">{v.name}</code> <span className="text-muted-foreground">{v.label}</span>
+                      {v.auto && <span className="ml-1 text-muted-foreground" title="Trouvée dans le document par l'application"><Shuffle className="inline h-3 w-3" /></span>}</td>
+                    <td className="pr-2 whitespace-nowrap">{v.value ? `${fr(num(v.value))} ${v.unit ?? ''}` : '—'}</td>
+                    {v.type === 'integer' || v.type === 'decimal' || v.type === 'sigfig' ? (['min', 'max', 'step'] as const).map((k) => (
+                      <td key={k} className="pr-2"><Input aria-label={`${k} de ${v.name}`} className="h-7 w-20 px-1.5 text-xs" inputMode="decimal" defaultValue={fr(val(v, k))}
+                        onBlur={(e) => { const x = num(e.target.value); if (x !== undefined && x !== v[k]) onEdit(v.name, { [k]: x, ...(v.type === 'integer' && !Number.isInteger(x) ? { type: 'decimal' as const } : {}) }) }} /></td>
+                    )) : <td colSpan={3} className="pr-2 text-muted-foreground">{(v.values ?? []).join(', ')}</td>}
+                    <td className="text-right">{v.value && <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => onEdit(v.name, null)} title="Garder la valeur du document, sans tirage">
+                      <Pin className="h-3 w-3" />Garder fixe</Button>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {fixed.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-muted-foreground">Fixes :</span>
+              {fixed.map((f) => (
+                <button key={f.name} type="button" className="flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 hover:bg-muted" onClick={() => onEdit(f.name, undefined)} title="Redevenir une variable">
+                  <code>{f.name}</code> = {fr(num(f.value))}<Undo2 className="h-3 w-3" />
+                </button>
+              ))}
+            </div>
+          )}
+          {!!q.answers?.length && (
+            <p><span className="text-muted-foreground">Réponses avec les valeurs du document : </span>
+              {q.answers.map((a) => `${a.key}) ${fr(a.value)}${a.unit ? ` ${a.unit}` : ''}`).join(' · ')}
+              <span className="text-muted-foreground"> (à comparer avec le document)</span></p>
+          )}
+        </div>
+      )}
     </div>
   )
 }

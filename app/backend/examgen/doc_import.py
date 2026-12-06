@@ -24,7 +24,7 @@ from xml.etree import ElementTree as ET
 
 import yaml
 
-from . import labs as LB, omml as OM, plan_cours as PC, planner as PL
+from . import import_vars as IV, labs as LB, omml as OM, plan_cours as PC, planner as PL
 from .library import Library
 from .model import NAME_RE, Question, QuestionError
 
@@ -321,8 +321,11 @@ questions:
           \\item sa période ;
           \\item sa fréquence.
       \\end{{enumerate}}
-    variables:                          # facultatif : les valeurs qui peuvent changer d'une version à l'autre
-      L: {{min: 0.5, max: 2.0, step: 0.1, unit: m, label: Longueur}}
+    variables:                          # les données numériques de l'énoncé, qui changeront d'une version à l'autre
+      L: {{value: 1.2, min: 0.5, max: 2.0, step: 0.1, unit: m, label: Longueur}}
+    answers:                            # les réponses, en formules des variables (unités SI)
+      a: {{expr: "2*pi*sqrt(L/1.62)", unit: s, label: Période}}
+      b: {{expr: "1/(2*pi*sqrt(L/1.62))", unit: Hz, label: Fréquence}}
     solution: |                         # solution rédigée en LaTeX, si le document en a une
       ...
   - title: Ce que transporte une onde
@@ -339,8 +342,17 @@ questions:
       ...
 ```
 LaTeX : \\qty{{valeur}}{{unité}} pour une valeur et son unité (siunitx), $...$ pour les maths.
-Une valeur numérique de l'énoncé peut devenir une variable \\v{{nom}} (lettres et chiffres, sans accent) décrite
-sous `variables` avec min, max, step et unit ; si tu n'es pas certain, laisse la valeur écrite telle quelle.
+Variables : chaque donnée numérique d'un problème (une valeur avec son unité, que l'élève utilise dans ses calculs)
+devient une variable \\v{{nom}} (nom court : lettres et chiffres, sans accent ; pas g, c, h, e, pi ni sigma, réservés
+aux constantes), écrite \\qty{{\\v{{nom}}}}{{unité}} dans `body`. Décris-la sous `variables` avec `value` (la valeur du
+document), un intervalle réaliste autour d'elle (`min`, `max`, `step` avec autant de décimales que le document) et
+`unit` ; ajoute `si: 0.01` (cm), `si: 0.001` (g, ms) ou `si: 1000` (km, kHz) quand l'unité n'est pas SI.
+Les constantes physiques (g, vitesse de la lumière, du son…) restent écrites telles quelles.
+Réponses : sous `answers`, une entrée par sous-question (a, b, c…) avec `expr`, la formule de la réponse en Python
+(variables en SI, **, sqrt, sin, cos, log, pi, g, c ; une réponse peut reprendre une précédente par sa lettre),
+`unit` (SI) et `label`. Vérifie que la formule redonne la réponse du document avec ses valeurs. Laisse `answers`
+vide si la réponse n'est pas un nombre. Dans `solution`, écris les valeurs données \\v{{nom}} et les résultats
+\\Res{{formule}}{{unité}} (ex. \\Res{{2*pi*sqrt(\\v{{L}}/1.62)}}{{s}}) pour qu'ils suivent les valeurs tirées.
 N'écris pas d'espace pour répondre (pas de \\vfill ni de lignes) : l'application l'ajoute.
 Les équations déjà écrites en LaTeX dans le document ($…$ ou \\[…\\]) se gardent telles quelles.
 Images : les images du document sont numérotées dans l'ordre où elles apparaissent (1 pour la première) ; dans
@@ -539,10 +551,62 @@ def _figure_numbers(v: Any) -> list[int]:
     return out
 
 
+_RES_MACROS = (r"\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}" "\n"
+               r"\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}" "\n")
+
+
+def _variables(item: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
+    """The AI's variables as the bank writes them, and the document's value of each (its `value`)."""
+    raw = item.get("variables")
+    out: dict[str, Any] = {}
+    values: dict[str, str] = {}
+    if not isinstance(raw, dict):
+        return out, values
+    for k, v in raw.items():
+        k = str(k)
+        if not isinstance(v, dict):
+            out[k] = {"type": "choice", "values": [v]}
+            continue
+        v = dict(v)
+        val = v.pop("value", None)
+        if val not in (None, ""):
+            try:
+                IV._number(str(val))
+                values[k] = str(val)
+            except ValueError:
+                pass
+        if "type" not in v and "values" not in v:
+            dec = max((IV._decimals(str(v.get(x))) for x in ("min", "max", "step") if v.get(x) is not None), default=0)
+            v["type"] = "decimal" if dec else "integer"
+            if dec:
+                v.setdefault("decimals", dec)
+        out[k] = v
+    return out, values
+
+
+def _answers(item: dict[str, Any]) -> dict[str, Any]:
+    """`answers` (a: {expr, unit, label}) as the parts of the solution, whose answers follow the drawn values."""
+    raw = item.get("answers") or item.get("reponses")
+    if isinstance(raw, list):
+        raw = {chr(97 + i): a for i, a in enumerate(raw)}
+    if not isinstance(raw, dict):
+        return {}
+    parts = {}
+    for k, a in raw.items():
+        if isinstance(a, str):
+            a = {"expr": a}
+        if isinstance(a, dict) and str(a.get("expr") or "").strip():
+            parts[str(k).strip(") ").lower()] = {x: str(a[x]) for x in ("expr", "unit", "label") if a.get(x) not in (None, "")}
+    return parts
+
+
 def question_drafts(L: Library, course: str, data: dict[str, Any],
-                    images: list[DocImage] | None = None) -> list[dict[str, Any]]:
+                    images: list[DocImage] | None = None, *, auto_vars: bool = True,
+                    edits: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     """One draft per question: the payload the question editor saves, its problems, or why it was skipped.
-    `images`: the document's images, placed where the AI asked for them (None: the document was not given)."""
+    `images`: the document's images, placed where the AI asked for them (None: the document was not given).
+    `auto_vars`: a problem without variables gets the document's values as variables (import_vars.detect).
+    `edits`: the teacher's changes to the variables in the preview, by question number (import_vars.apply_edits)."""
     raw = data.get("questions")
     if not isinstance(raw, list) or not raw:
         raise ImportError_("Aucune question dans la réponse (une liste « questions: » est attendue).")
@@ -572,9 +636,10 @@ def question_drafts(L: Library, course: str, data: dict[str, Any],
             "tags": ["importée"],
             "needs_review": True,
         }
-        variables = item.get("variables")
-        if isinstance(variables, dict) and variables:
-            meta["variables"] = {str(k): (v if isinstance(v, dict) else {"values": [v]}) for k, v in variables.items()}
+        variables, values = _variables(item)
+        if variables:
+            meta["variables"] = variables
+        parts = _answers(item)
         if qtype == "conceptuel":
             choices = [str(c).strip() for c in item.get("choices") or [] if str(c).strip()]
             meta["choices"] = choices
@@ -584,12 +649,30 @@ def question_drafts(L: Library, course: str, data: dict[str, Any],
             if choices and r"\choices" not in body:
                 body += "\n\n\\choices"
         sol = str(item.get("solution") or "").strip()
+        detected: list[IV.Found] = []
+        if auto_vars and qtype == "developpement" and not variables:
+            body, sol, detected = IV.detect(body, sol)
+            if detected:
+                meta["variables"] = {f.name: f.spec for f in detected}
+                values.update({f.name: f.text for f in detected})
+        meta["solution"] = {"mode": "manual", "file": f"{name}.sol.tex"} if sol else {"mode": "answers_only" if parts else "none"}
+        if parts:
+            names = set(meta.get("variables") or {})
+            for k, part in parts.items():   # a later answer may use this one by its letter
+                if k not in names and IV.valid_name(k):
+                    part["find"] = k
+            meta["solution"]["parts"] = parts
+        doc_values = dict(values)
+        mine = (edits or {}).get(str(i)) or {}
+        body, sol = IV.apply_edits(meta, body, sol, values, mine)
+        if "\\Res{" in sol and "\\providecommand{\\Res}" not in sol:
+            sol = _RES_MACROS + sol
         sol, sol_figures, sol_missing = place_figures(sol, [], images)
         figures += [f for f in sol_figures if f not in figures]
         missing += [m for m in sol_missing if m not in missing]
         if figures:
             meta["figures"] = figures
-        meta["solution"] = {"mode": "manual", "file": f"{name}.sol.tex"} if sol else {"mode": "none"}
+
         payload = {"course": course, "topic": topic, "name": name, "meta": meta, "body": body + "\n", "solution_tex": sol}
         draft: dict[str, Any] = {"index": i, "id": f"{course}/{topic}/{name}", "title": meta["title"], "type": qtype,
                                  "topic": topic, "payload": payload}
@@ -598,6 +681,16 @@ def question_drafts(L: Library, course: str, data: dict[str, Any],
                 raise QuestionError("nom invalide")
             q = Question.from_dict(draft["id"], meta, payload["body"], solution_tex=sol)
             draft["problems"] = q.problems()
+            draft["variables"] = [{"name": n, "value": values.get(n), "auto": any(f.name == n for f in detected),
+                                   **v.to_dict()} for n, v in q.variables.items()]
+            draft["fixed"] = [{"name": n, "value": doc_values[n]} for n, c in mine.items()
+                              if c is None and n in doc_values and n not in q.variables]
+            draft["answers"], why = IV.answers(q, values)
+            if why:
+                draft["problems"].append(why)
+            if detected and sol:
+                draft["problems"].append("Valeurs du document devenues variables : les résultats écrits dans la solution "
+                                         "restent ceux du document, à remplacer par \\Res{formule}{unité}.")
             if missing:
                 draft["problems"].append(
                     f"{', '.join(missing)} du document introuvable"

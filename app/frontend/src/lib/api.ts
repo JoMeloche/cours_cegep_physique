@@ -28,9 +28,31 @@ export interface RemoteState {
 /** Importing a teacher's documents with an AI (local, or any AI through a copied prompt). */
 export type ImportKind = 'questions' | 'labo' | 'echeancier' | 'plan_de_cours'
 export interface ImportInfo { kinds: Record<ImportKind, string>; extensions: string[]; local_ai: boolean; model: string }
-export interface ImportRequest { kind: ImportKind; course: string; reply: string; name?: string; calendar?: string }
+/** A change to an imported question's variable in the preview; null keeps the document's value as written. */
+export type ImportVarEdit = { type?: 'integer' | 'decimal'; min?: number; max?: number; step?: number; decimals?: number; unit?: string; label?: string } | null
+/** By question number, then variable name. */
+export type ImportVarEdits = Record<string, Record<string, ImportVarEdit>>
+export interface ImportRequest {
+  kind: ImportKind; course: string; reply: string; name?: string; calendar?: string
+  /** turn the document's values written with a unit into variables (on by default) */
+  auto_variables?: boolean
+  variables?: ImportVarEdits
+}
+export interface ImportVariable {
+  name: string; type: string; min?: number; max?: number; step?: number; decimals?: number; values?: unknown[]
+  unit?: string; label?: string; si?: number
+  /** the document's value, as written */
+  value?: string | null
+  /** found in the document by the app (not written by the AI) */
+  auto?: boolean
+}
 export interface ImportQuestionDraft {
   index: number; id?: string; title?: string; type?: QType; topic?: string; problems?: string[]; error?: string
+  variables?: ImportVariable[]
+  /** variables the teacher kept as written */
+  fixed?: { name: string; value: string }[]
+  /** the answers' formulas computed with the document's values */
+  answers?: { key: string; label: string; value: number; unit: string }[]
   /** compiled once at reading: the preview PDF id, or the TeX error explained */
   preview?: string; compile_error?: string; hint?: string; near?: string; log?: string
   payload?: { meta?: { figures?: string[] } }
@@ -521,8 +543,8 @@ export const api = {
   importInfo: () => req<ImportInfo>('GET', '/api/import/info'),
   importPrompt: (p: { kind: ImportKind; course?: string; text?: string }) => req<{ prompt: string }>('POST', '/api/import/prompt', p),
   importExtract: (file: File) => upload<{ name: string; text: string; chars: number; images: number; skipped: string[] }>('/api/import/extract', file),
-  importLocal: (p: { kind: ImportKind; course: string; file?: File; text?: string }) => {
-    const fields = { kind: p.kind, course: p.course, text: p.text ?? '' }
+  importLocal: (p: { kind: ImportKind; course: string; file?: File; text?: string; auto_variables?: boolean }) => {
+    const fields = { kind: p.kind, course: p.course, text: p.text ?? '', auto_variables: p.auto_variables === false ? 'false' : 'true' }
     return p.file ? upload<ImportPreview & { reply: string }>('/api/import/local', p.file, fields)
       : formPost<ImportPreview & { reply: string }>('/api/import/local', fields)
   },

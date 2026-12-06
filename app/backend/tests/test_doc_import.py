@@ -227,3 +227,76 @@ def test_parse_with_document_compiles_and_saves_figures(client):
     assert r.status_code == 200, r.text
     from examgen import api
     assert (api.lib().figures_dir / name).is_file()
+
+
+PLAIN = r'''questions:
+  - title: Corde de guitare
+    topic: Onde_progressive
+    type: developpement
+    body: |
+      Une corde de \qty{0,65}{m} et de masse linéique \qty{2,5}{g/m} est tendue avec une force de 80 N.
+      On prend $g = 9.8$ et le son à \qty{343}{m/s}. Trouvez la vitesse de l'onde.
+    solution: |
+      $v = \sqrt{F/\mu}$ avec \qty{80}{N} et \qty{2,5}{g/m}.
+'''
+
+AI = r'''questions:
+  - title: Pendule sur la Lune
+    topic: MHS
+    type: developpement
+    body: |
+      Un pendule de \qty{\v{L}}{cm} oscille sur la Lune. a) sa période ; b) sa fréquence.
+    variables:
+      L: {value: 120, min: 50, max: 200, step: 5, unit: cm, si: 0.01, label: Longueur}
+    answers:
+      a: {expr: "2*pi*sqrt(L/1.62)", unit: s, label: Période}
+      b: {expr: "1/a", unit: Hz, label: Fréquence}
+'''
+
+
+def test_document_values_become_variables():
+    """Without variables from the AI, each value written with a unit becomes one, with a range around it."""
+    from examgen import import_vars as IV
+    body, sol, found = IV.detect(r"Une corde de \qty{2,5}{g/m}, tendue avec 80 N, vibre à \qty{440}{Hz}. $x = 3$ m",
+                                 r"avec \qty{80}{N}")
+    by = {f.name: f for f in found}
+    assert set(by) == {"mu", "F", "f"} and r"\qty{\v{F}}{N}" in body and r"\qty{\v{F}}{N}" in sol
+    assert "$x = 3$" in body   # inside math: left as written
+    assert by["mu"].spec["si"] == 0.001 and by["mu"].spec["decimals"] == 1
+    assert by["f"].spec == {"type": "integer", "min": 220, "max": 660, "step": 10, "unit": "Hz", "label": "Fréquence"}
+    assert by["F"].spec["min"] <= 80 <= by["F"].spec["max"]
+
+
+def test_import_detects_variables_and_teacher_edits(client):
+    req = {"kind": "questions", "course": "203-SN3-RE", "reply": PLAIN}
+    q = client.post("/api/import/parse", json=req).json()["questions"][0]
+    names = {v["name"]: v for v in q["variables"]}
+    assert set(names) == {"d", "mu", "F"} and all(v["auto"] for v in names.values())
+    assert names["d"]["value"] == "0,65" and r"\qty{343}{m/s}" in q["payload"]["body"]
+    assert any("solution" in p for p in q["problems"])   # results written in the solution stay fixed
+    # off: the question stays as written
+    q0 = client.post("/api/import/parse", json={**req, "auto_variables": False}).json()["questions"][0]
+    assert not q0["variables"] and "80 N" in q0["payload"]["body"]
+    # the teacher keeps the length as written and changes the force's range
+    edits = {"1": {"d": None, "F": {"min": 50, "max": 150, "step": 10}}}
+    r = client.post("/api/import/save", json={**req, "variables": edits, "keep": [1]})
+    assert r.status_code == 200, r.text
+    saved = client.get(f"/api/questions/{r.json()['saved'][0]}").json()
+    assert set(saved["meta"]["variables"]) == {"mu", "F"}
+    assert saved["meta"]["variables"]["F"]["min"] == 50 and saved["meta"]["variables"]["F"]["step"] == 10
+    assert r"\qty{0.65}{m}" in saved["body"]
+
+
+def test_import_answers_from_formulas(client):
+    req = {"kind": "questions", "course": "203-SN3-RE", "reply": AI}
+    q = client.post("/api/import/parse", json=req).json()["questions"][0]
+    assert not q.get("error") and not q["problems"] and q["variables"][0]["value"] == "120"
+    a = {x["key"]: x for x in q["answers"]}
+    assert abs(a["a"]["value"] - 5.4) < 0.01 and abs(a["b"]["value"] - 0.185) < 0.001
+    meta = q["payload"]["meta"]
+    assert meta["solution"]["mode"] == "answers_only" and set(meta["solution"]["parts"]) == {"a", "b"}
+    # kept as written: the formula uses the document's value (in SI)
+    q = client.post("/api/import/parse", json={**req, "variables": {"1": {"L": None}}}).json()["questions"][0]
+    assert not q["variables"] and q["fixed"] == [{"name": "L", "value": "120"}]
+    assert "(1.2)" in q["payload"]["meta"]["solution"]["parts"]["a"]["expr"]
+    assert abs(q["answers"][0]["value"] - 5.4) < 0.01 and r"\qty{120}{cm}" in q["payload"]["body"]
