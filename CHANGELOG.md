@@ -6,6 +6,12 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [3.0.1] - 2026-12-06
+
+Mise à jour de sécurité, recommandée pour tous. Sur un serveur Docker, récupérez aussi le nouveau
+`docker-compose.yml` (service `isolation`).
+Security update, recommended for everyone. Docker servers: also download the new `docker-compose.yml`.
+
 ### Sécurité / Security
 - **Code et documents non fiables isolés sur le serveur web** : les scènes manim (du code Python) et les conversions
   LibreOffice des documents téléversés (.pptx, .odp, .doc, .odt) ne s'exécutent plus dans le conteneur de
@@ -421,7 +427,8 @@ Première version publique / First public release.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.0...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.1...HEAD
+[3.0.1]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.0...v3.0.1
 [3.0.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.5...v3.0.0
 [2.1.3]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.2...v2.1.3
 [2.1.2]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.1...v2.1.2

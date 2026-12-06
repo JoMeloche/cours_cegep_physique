@@ -176,6 +176,32 @@ L'en-tête imprime le cours en haut à gauche, la session (**A26**) en haut à d
   </tr>
 </table>
 
+## 🔒 Version 3.0.1 : mise à jour de sécurité
+
+Une révision de sécurité de toute l'application. Rien ne change dans votre façon de travailler, sauf ces points :
+
+- **Code et documents isolés sur le serveur web** : les vidéos manim (du code Python écrit par l'IA) et les
+  conversions LibreOffice (.pptx, .odp, .doc, .odt) se font dans un conteneur à part, sans réseau et sans accès aux
+  banques des enseignants ni aux comptes.
+- **Les liens élèves expirent** (PDF des diapositives, simulations) le lendemain de la dernière date de
+  l'échéancier, examens finaux compris. Les liens déjà distribués continuent de fonctionner.
+- **Banques mieux cloisonnées** : une question ne peut plus lire ni modifier un fichier hors de sa banque, et une
+  figure partagée ne peut plus exécuter de script dans l'application.
+- **App de bureau** : un lien cliqué n'ouvre qu'une page web, un courriel ou un fichier de votre bibliothèque, et
+  l'application locale refuse les pages web qui tentent de la piloter.
+- **Exports CSV** (notes, Omnivox, correction) protégés contre les formules Excel cachées dans un nom.
+- Protections contre les archives piégées (bombes ZIP) et les calculs démesurés qui pouvaient geler le serveur.
+
+> [!IMPORTANT]
+> **Serveur Docker** : téléchargez de nouveau `docker-compose.yml` avant de mettre à jour, il ajoute le service
+> `isolation` :
+> ```bash
+> curl -O https://raw.githubusercontent.com/JoMeloche/cours_cegep_physique/main/docker-compose.yml
+> docker compose pull && docker compose up -d
+> ```
+> Sans ce service, le mode Vidéo des simulations est indisponible et les diapositives se téléversent en PDF.
+> L'app de bureau se met à jour comme d'habitude. Détails : [CHANGELOG](CHANGELOG.md) et [docs/securite.md](docs/securite.md).
+
 ## ✨ Nouveautés de la version 3.0
 
 ### 🧭 Un menu épuré
@@ -298,8 +324,8 @@ Vos questions, échéanciers, labos, quiz, examens et PDF sont conservés dans l
 |---|---|
 | Arrêter | `docker compose down` |
 | Redémarrer | `docker compose up -d` |
-| Mettre à jour | `docker compose pull && docker compose up -d` |
-| Rester sur une version | `EXAMGEN_VERSION=3.0.0` dans `.env` (par défaut : `latest`) |
+| Mettre à jour | `docker compose pull && docker compose up -d` (3.0.1 : téléchargez d'abord le nouveau `docker-compose.yml`) |
+| Rester sur une version | `EXAMGEN_VERSION=3.0.1` dans `.env` (par défaut : `latest`) |
 | Construire depuis le code source | dans un clone du projet : `docker compose up -d --build` |
 | Changer le port ou le dossier de données | copiez `.env.example` en `.env` et modifiez-le |
 
@@ -391,6 +417,12 @@ The app opens on **Mes cours** (My courses): the steps of a semester and one car
 course outline, labs, quizzes, exams and question bank. The menu has five sections with tabs: *Mes cours*,
 *Planifier* (Échéancier, Plan de cours), *Créer du matériel* (Exam, Quiz, Lab, Homework, Simulation, Exercises),
 *Évaluer* (exported documents, AI-assisted grading, marks, statistics) and *Banque de questions*.
+
+**New in 3.0.1 (security update)**: manim videos and LibreOffice conversions run in an isolated `isolation`
+container on the web server (no network, no teachers' data); student links expire the day after the schedule's last
+date; question files can no longer reach outside their bank; shared figures cannot run scripts; the desktop app only
+opens web, e-mail and library links and refuses DNS-rebinding pages; CSV exports are protected against formulas.
+**Docker servers: download the new `docker-compose.yml`, then `docker compose pull && docker compose up -d`.**
 
 **New in 3.0**
 - 🎬 **Simulations**: describe a situation (or start from a bank question) and a local AI (Ollama) writes either an
@@ -510,7 +542,7 @@ screen then asks for your institution, professors and courses. Account requests 
 HTTPS deployment and the security model: [docs/securite.md](docs/securite.md) (French).
 Your data lives in the **`mes_examens`** folder next to `docker-compose.yml`.
 Stop: `docker compose down`. Update: `docker compose pull && docker compose up -d`. Pin a version with
-`EXAMGEN_VERSION=3.0.0` in `.env`; build from a source clone with `docker compose up -d --build`.
+`EXAMGEN_VERSION=3.0.1` in `.env`; build from a source clone with `docker compose up -d --build`.
 Port and data folder: copy `.env.example` to `.env`.
 
 **From source**: see [app/README.md](app/README.md). CLI: `examgen generate` (incl. `--exam final`, `--professor` repeated for several teachers), `validate`,
