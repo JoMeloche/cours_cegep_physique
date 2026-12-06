@@ -17,6 +17,12 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   est laissée de côté, et un bouton la fait corriger par l'IA locale ou copie une demande de correction pour une
   autre IA.
 
+### Documentation
+
+- Captures d'écran du README reprises avec l'interface de la version 3.0 (menu en cinq sections, onglets
+  *Créer du matériel* et *Évaluer*, échéancier en couleurs) et nouvelle capture des simulations.
+  README screenshots retaken with the v3.0 interface, plus a new simulations screenshot.
+
 ## [3.0.1] - 2026-12-06
 
 Mise à jour de sécurité, recommandée pour tous. Sur un serveur Docker, récupérez aussi le nouveau
