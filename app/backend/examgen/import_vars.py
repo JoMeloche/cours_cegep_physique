@@ -204,7 +204,8 @@ def apply_edits(meta: dict[str, Any], body: str, solution: str, values: dict[str
             text = values.pop(name)
             si = float(spec.get("si", 1) or 1) if isinstance(spec, dict) else 1.0
             ref = re.compile(r"\\v(si)?\{" + re.escape(name) + r"\}")
-            put = lambda m: _fmt(_number(text) * si) if m.group(1) else _norm(text)  # noqa: E731
+            def put(m: re.Match, text: str = text, si: float = si) -> str:
+                return _fmt(_number(text) * si) if m.group(1) else _norm(text)
             body, solution = ref.sub(put, body), ref.sub(put, solution)
             word = re.compile(r"(?<![\w.])" + re.escape(name) + r"(?![\w(])")
             sol = meta.get("solution") or {}
