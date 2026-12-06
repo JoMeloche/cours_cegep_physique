@@ -84,7 +84,7 @@ async def extract(file: UploadFile = File(...)) -> dict[str, Any]:
 
 
 @router.post("/local")
-async def local(kind: str = Form(...), course: str = Form(""), text: str = Form(""),
+async def local(kind: str = Form(...), course: str = Form(""), text: str = Form(""), auto_variables: str = Form("true"),
                 file: UploadFile | None = File(None)) -> dict[str, Any]:
     """Convert with the local AI: the document (or pasted text) goes to the Ollama server, the YAML comes back."""
     s = _ai()
@@ -103,7 +103,9 @@ async def local(kind: str = Form(...), course: str = Form(""), text: str = Form(
         reply = await run_in_threadpool(
             CR.Ollama(s["url"], s.get("timeout_s", 600)).chat, s["text_model"], prompt, num_ctx=32768)
         ctx = _context()
-        return {"reply": str(reply), **await run_in_threadpool(_preview, kind, course, str(reply), "", "", images, ctx)}
+        opts = _var_opts({"auto_variables": auto_variables})
+        return {"reply": str(reply),
+                **await run_in_threadpool(_preview, kind, course, str(reply), "", "", images, ctx, True, opts)}
     except (DI.ImportError_, CR.OllamaError, PL.PlanError, LB.LabError, PC.CourseInfoError, ValueError) as exc:
         raise _err(exc) from exc
 
@@ -121,7 +123,9 @@ async def fix(request: Request) -> dict[str, Any]:
         reply = await run_in_threadpool(
             CR.Ollama(s["url"], s.get("timeout_s", 600)).chat, s["text_model"], prompt, num_ctx=32768)
         ctx = _context()
-        return {"reply": str(reply), **await run_in_threadpool(_preview, kind, course, str(reply), "", "", images, ctx)}
+        opts = {**_var_opts(payload), "edits": None}   # a new answer: the earlier edits may not fit it
+        return {"reply": str(reply),
+                **await run_in_threadpool(_preview, kind, course, str(reply), "", "", images, ctx, True, opts)}
     except (DI.ImportError_, CR.OllamaError, ValueError) as exc:
         raise _err(exc) from exc
 
@@ -148,7 +152,7 @@ async def _payload(request: Request) -> tuple[dict[str, Any], list[DI.DocImage] 
         return await request.json(), None
     form = await request.form()
     payload: dict[str, Any] = {k: v for k, v in form.items() if isinstance(v, str)}
-    for k in ("keep", "failures"):
+    for k in ("keep", "failures", "variables"):
         if payload.get(k):
             try:
                 payload[k] = json.loads(payload[k])
@@ -210,16 +214,29 @@ def _compile_drafts(L: Library, drafts: list[dict[str, Any]], images: list[DI.Do
             list(pool.map(one, todo))
 
 
+def _var_opts(payload: dict[str, Any]) -> dict[str, Any]:
+    """The variables options of an import: detect the document's values (on unless « false »), the teacher's edits."""
+    edits = payload.get("variables")
+    if isinstance(edits, str):
+        try:
+            edits = json.loads(edits or "{}")
+        except ValueError:
+            raise HTTPException(422, "Champ variables illisible") from None
+    auto = payload.get("auto_variables", True)
+    return {"auto_vars": str(auto).lower() not in {"false", "0", "non"},
+            "edits": {str(k): v for k, v in edits.items() if isinstance(v, dict)} if isinstance(edits, dict) else None}
+
+
 def _preview(kind: str, course: str, reply: str, name: str = "", calendar: str = "",
              images: list[DI.DocImage] | None = None, ctx: dict[str, Any] | None = None,
-             compile_: bool = True) -> dict[str, Any]:
+             compile_: bool = True, opts: dict[str, Any] | None = None) -> dict[str, Any]:
     data = DI.parse_reply(reply)
     ctx = ctx or _context()
     L = ctx["lib"]
     if kind == "questions":
         if not course:
             raise DI.ImportError_("Choisissez le cours qui recevra les questions.")
-        drafts = DI.question_drafts(L, course, data, images)
+        drafts = DI.question_drafts(L, course, data, images, **(opts or {}))
         lcfg = L.config.get("latex") or {}
         if compile_ and LX.find_engine(lcfg.get("engine", "pdflatex"), lcfg.get("path", "")):
             _compile_drafts(L, drafts, images, ctx["previews"])
@@ -244,7 +261,7 @@ async def parse(request: Request) -> dict[str, Any]:
     try:
         return await run_in_threadpool(
             _preview, str(payload.get("kind") or ""), str(payload.get("course") or ""), str(payload.get("reply") or ""),
-            str(payload.get("name") or ""), str(payload.get("calendar") or ""), images, ctx)
+            str(payload.get("name") or ""), str(payload.get("calendar") or ""), images, ctx, True, _var_opts(payload))
     except (DI.ImportError_, PL.PlanError, LB.LabError, PC.CourseInfoError, ValueError) as exc:
         raise _err(exc) from exc
 
@@ -264,7 +281,7 @@ def _save(payload: dict[str, Any], images: list[DI.DocImage] | None, ctx: dict[s
         data = DI.parse_reply(reply)
         if kind == "questions":
             L = ctx["lib"]
-            drafts = DI.question_drafts(L, course, data, images)
+            drafts = DI.question_drafts(L, course, data, images, **_var_opts(payload))
             keep = payload.get("keep")
             if isinstance(keep, list):
                 drafts = [d for d in drafts if d["index"] in {int(i) for i in keep}]

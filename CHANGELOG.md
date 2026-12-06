@@ -6,6 +6,14 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté
+- **Import : les données deviennent des variables avec leur plage.** Les valeurs avec une unité d'un problème
+  importé (`\qty{2,5}{m}`, « 440 Hz »…) deviennent des variables `\v{…}` tirées dans une plage autour de la valeur
+  du document, même sans IA. L'IA (locale ou autre) est aussi invitée à écrire les variables et les formules des
+  réponses (`answers`), calculées avec les valeurs tirées. À l'étape 3, chaque question montre ses variables :
+  plages modifiables, « Garder fixe » pour une valeur à ne pas changer, et les réponses avec les valeurs du document.
+  Imported problems: values with a unit become randomized variables with a range; editable in the preview.
+
 ## [3.0.4] - 2026-12-06
 
 Corrections pour le mode Vidéo et la banque de questions dans Docker, et pour l'app Linux sur Fedora.
