@@ -6,6 +6,14 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [3.0.0] - 2026-12-06
+
+Version majeure : menu regroupé sous *Créer du matériel*, simulations, devoirs et exercices, trois banques de
+questions, import de documents, thèmes et logo du cégep, app de bureau synchronisée avec le serveur. Elle reprend
+aussi les ajouts publiés dans les versions 2.1.4 et 2.1.5 (sous-thèmes).
+Major release: grouped menu, simulations, homework and exercises, three question banks, document import, themes and
+cégep logo, desktop app synced with the server. Also includes what shipped in 2.1.4 and 2.1.5 (subtopics).
+
 ### Ajouté / Added
 - **Simulations** (*Créer du matériel › Simulation*) : décrivez une situation (ou importez une question de la banque)
   et l'IA locale (Ollama) écrit soit une **page interactive** (Canvas / JSXGraph, KaTeX, curseurs, valeurs en unités SI,
@@ -384,7 +392,8 @@ Première version publique / First public release.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.3...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.5...v3.0.0
 [2.1.3]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.2...v2.1.3
 [2.1.2]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/JoMeloche/cours_cegep_physique/compare/v2.1.0...v2.1.1
