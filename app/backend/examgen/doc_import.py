@@ -97,26 +97,27 @@ def _docx_text(data: bytes) -> str:
 
 
 def _office_text(name: str, data: bytes) -> str:
-    """Old Word (.doc) and OpenDocument: LibreOffice turns them into text."""
-    from .slides import find_converter
-    exe = find_converter()
-    if not exe:
-        raise ImportError_(f"Pour lire un fichier {Path(name).suffix}, enregistrez-le en .docx ou en .pdf "
-                           "(ou installez LibreOffice).")
-    with tempfile.TemporaryDirectory(prefix="examgen-import-") as tmp:
-        t = Path(tmp)
-        src = t / ("in" + Path(name).suffix.lower())
-        src.write_bytes(data)
-        cmd = [exe, f"-env:UserInstallation={(t / 'profile').as_uri()}", "--headless", "--norestore",
-               "--convert-to", "txt:Text (encoded):UTF8", "--outdir", str(t / "out"), str(src)]
+    """Old Word (.doc) and OpenDocument: LibreOffice turns them into text (in the isolated service on a server with
+    accounts, see sandbox.py)."""
+    from . import sandbox
+    from .slides import SlidesError, convert_locally, find_converter
+    ext = Path(name).suffix.lower()
+    if sandbox.url():
         try:
-            subprocess.run(cmd, capture_output=True, timeout=120, check=False, env={**os.environ, "HOME": tmp})
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            raise ImportError_(f"Conversion impossible : {exc}") from exc
-        made = t / "out" / "in.txt"
-        if not made.is_file():
-            raise ImportError_("Conversion impossible : enregistrez le fichier en .docx ou en .pdf.")
-        return made.read_text(encoding="utf-8", errors="replace")
+            return sandbox.post("/convert", data, ctype="application/octet-stream", timeout=180,
+                                params={"ext": ext, "to": "txt"}).decode("utf-8", "replace")
+        except sandbox.SandboxError as exc:
+            raise ImportError_(f"Conversion impossible : {exc}") from None
+    if not sandbox.local_allowed() or not find_converter():
+        raise ImportError_(f"Pour lire un fichier {ext}, enregistrez-le en .docx ou en .pdf"
+                           + ("." if not sandbox.local_allowed() else " (ou installez LibreOffice)."))
+    with tempfile.TemporaryDirectory(prefix="examgen-import-") as tmp:
+        src = Path(tmp) / ("in" + ext)
+        src.write_bytes(data)
+        try:
+            return convert_locally(src, Path(tmp) / "out.txt", to="txt").read_text(encoding="utf-8", errors="replace")
+        except SlidesError:
+            raise ImportError_("Conversion impossible : enregistrez le fichier en .docx ou en .pdf.") from None
 
 
 # ------------------------------------------------------------------ the prompt

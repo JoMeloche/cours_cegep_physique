@@ -36,8 +36,8 @@ services:
       # the teacher's browser used). E.g. https://examens.moncegep.ca
       - EXAMGEN_PUBLIC_URL=${EXAMGEN_PUBLIC_URL:-}
       - FORWARDED_ALLOW_IPS=${FORWARDED_ALLOW_IPS:-127.0.0.1}   # address of your HTTPS proxy, if any
-      # Video simulations (manim) are rendered in the isolated « manim » service below, never next to the data.
-      - EXAMGEN_MANIM_URL=http://manim:8770
+      # manim videos and LibreOffice conversions run in the isolated « isolation » service below, never next to the data.
+      - EXAMGEN_SANDBOX_URL=http://isolation:8770
     networks:
       - default
       - renders
@@ -47,14 +47,15 @@ services:
       - /tmp:size=512m
     restart: unless-stopped
 
-  # Renders the manim videos (Python code written by an AI or a teacher) in a locked box: no network (only the app can
-  # reach it), none of the teachers' data, a read-only system, no privileges, limited memory, CPU and processes.
-  # Same image as the app. Without this service the video mode says it is not available; the interactive mode works.
-  manim:
+  # Runs what a teacher or an AI controls in a locked box: the manim videos (Python code) and the LibreOffice conversions
+  # of uploaded documents (.pptx, .odp, .doc, .odt). No network (only the app can reach it), none of the teachers'
+  # data, a read-only system, no privileges, limited memory, CPU and processes. Same image as the app. Without this
+  # service the video mode is unavailable and teachers upload their slides as PDF; everything else works.
+  isolation:
     image: ghcr.io/jomeloche/exam_cegep_physique:${EXAMGEN_VERSION:-latest}
-    container_name: examgen-manim
+    container_name: examgen-isolation
     entrypoint: []
-    command: ["uvicorn", "examgen.manim_worker:app", "--host", "0.0.0.0", "--port", "8770", "--workers", "1",
+    command: ["uvicorn", "examgen.sandbox_worker:app", "--host", "0.0.0.0", "--port", "8770", "--workers", "1",
               "--no-server-header"]
     user: examgen
     environment:

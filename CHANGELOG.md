@@ -7,13 +7,21 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Sécurité / Security
-- **Vidéos manim isolées sur le serveur web** : les scènes (du code Python) ne s'exécutent plus dans le conteneur de
-  l'application, qui voit les banques de tous les enseignants. Le nouveau service `manim` de `docker-compose.yml`
-  les rend sans réseau, sans données, en lecture seule et avec des limites de mémoire, de processeur et de
-  processus. **Mise à jour :** récupérez le nouveau `docker-compose.yml`, sinon le mode Vidéo dit qu'il n'est pas
-  disponible (le mode Interactif fonctionne toujours). L'app de bureau rend toujours localement.
-  Manim scenes now render in an isolated `manim` compose service (no network, no data, read-only, resource limits);
-  update your `docker-compose.yml` or the video mode is unavailable on the server.
+- **Code et documents non fiables isolés sur le serveur web** : les scènes manim (du code Python) et les conversions
+  LibreOffice des documents téléversés (.pptx, .odp, .doc, .odt) ne s'exécutent plus dans le conteneur de
+  l'application, qui voit les banques de tous les enseignants. Le nouveau service `isolation` de `docker-compose.yml`
+  s'en charge sans réseau, sans données, en lecture seule et avec des limites de mémoire, de processeur et de
+  processus. **Mise à jour :** récupérez le nouveau `docker-compose.yml`, sinon le mode Vidéo est indisponible et
+  les diapositives se téléversent en PDF. L'app de bureau traite toujours tout localement.
+  manim scenes and LibreOffice conversions now run in an isolated `isolation` compose service (no network, no data,
+  read-only, resource limits); update your `docker-compose.yml`.
+- **Les liens élèves expirent** après la dernière date de l'échéancier (examens finaux compris) ; la date fait
+  partie de la signature. Les liens déjà distribués (sans date) continuent de fonctionner : supprimez
+  `.slides-secret` pour les annuler. Student links now expire after the échéancier's last date.
+- App de bureau : un lien cliqué n'ouvre plus qu'une page web, un courriel ou un fichier de la bibliothèque
+  (plus de `file://` ailleurs, `smb://`, etc.). Desktop: links only open web pages, e-mail or library files.
+- Exports CSV (notes, Omnivox, correction) : une cellule qui commence par `=`, `+`, `-` ou `@` (sauf un nombre)
+  reçoit une apostrophe pour ne pas s'exécuter comme formule dans Excel. CSV exports are protected against formulas.
 - Le champ `solution.file` d'une question n'accepte plus qu'un nom de fichier : un chemin (`../`, absolu) permettait
   de lire, d'écraser ou d'effacer des fichiers hors de la banque (celle d'un collègue, la clé des liens signés).
   `solution.file` is a file name only: a path let a question read, overwrite or delete files outside the bank.

@@ -18,6 +18,7 @@ link can read that one PDF, nothing else. The presentation itself is never publi
 """
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import hmac
 import os
@@ -127,8 +128,32 @@ def find_converter(configured: str = "") -> str | None:
     return None
 
 
+def converter_available(configured: str = "") -> bool:
+    from . import sandbox
+    return bool(sandbox.url()) or (sandbox.local_allowed() and find_converter(configured) is not None)
+
+
 def convert_to_pdf(src: Path, out: Path, *, converter: str | None = None) -> Path:
-    """Convert a presentation to PDF with LibreOffice headless; `out` is the PDF to write."""
+    """Convert a presentation to PDF with LibreOffice headless; `out` is the PDF to write. On a server with accounts
+    the document is converted by the isolated service (sandbox.py), never next to the teachers' data."""
+    from . import sandbox
+    if sandbox.url():
+        try:
+            data = sandbox.post("/convert", Path(src).read_bytes(), ctype="application/octet-stream",
+                                timeout=CONVERT_TIMEOUT + 60, params={"ext": Path(src).suffix.lower(), "to": "pdf"})
+        except sandbox.SandboxError as exc:
+            raise SlidesError(f"{exc} Téléversez le PDF vous-même.") from None
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(data)
+        return out
+    if not sandbox.local_allowed():
+        raise SlidesError("Sur ce serveur, la conversion en PDF se fait dans un conteneur isolé qui n'est pas activé "
+                          "(service « isolation » de docker-compose.yml) : téléversez le PDF vous-même.")
+    return convert_locally(src, out, converter=converter)
+
+
+def convert_locally(src: Path, out: Path, *, converter: str | None = None, to: str = "pdf") -> Path:
+    """LibreOffice on this machine (the desktop app, or the isolated service itself). `to`: pdf or txt."""
     exe = converter or find_converter()
     if not exe:
         raise SlidesError("LibreOffice est introuvable : la conversion en PDF n'est pas possible. "
@@ -140,7 +165,7 @@ def convert_to_pdf(src: Path, out: Path, *, converter: str | None = None) -> Pat
         work = t / ("in" + src.suffix.lower())
         shutil.copyfile(src, work)
         cmd = [exe, f"-env:UserInstallation={profile}", "--headless", "--norestore", "--nolockcheck",
-               "--convert-to", "pdf", "--outdir", str(t / "out"), str(work)]
+               "--convert-to", "txt:Text (encoded):UTF8" if to == "txt" else "pdf", "--outdir", str(t / "out"), str(work)]
         try:
             r = subprocess.run(cmd, capture_output=True, timeout=CONVERT_TIMEOUT, check=False,
                                env={**os.environ, "HOME": tmp})
@@ -148,7 +173,7 @@ def convert_to_pdf(src: Path, out: Path, *, converter: str | None = None) -> Pat
             raise SlidesError("La conversion en PDF a pris trop de temps : téléversez le PDF vous-même.") from None
         except OSError as exc:
             raise SlidesError(f"LibreOffice n'a pas pu démarrer : {exc}") from None
-        made = t / "out" / "in.pdf"
+        made = t / "out" / ("in.txt" if to == "txt" else "in.pdf")
         if r.returncode != 0 or not made.is_file() or made.stat().st_size == 0:
             msg = (r.stderr or r.stdout or b"").decode(errors="replace").strip().splitlines()
             raise SlidesError("La conversion en PDF a échoué" + (f" : {msg[-1]}" if msg else "")
@@ -176,10 +201,28 @@ def _secret(base: Path) -> bytes:
     return bytes.fromhex(key)
 
 
-def public_token(base: Path, owner: int, course: str, name: str) -> str:
-    msg = f"{owner}|{course}|{name}".encode()
-    return hmac.new(_secret(base), msg, hashlib.sha256).hexdigest()[:32]
+def _mac(base: Path, msg: str) -> str:
+    return hmac.new(_secret(base), msg.encode(), hashlib.sha256).hexdigest()[:32]
 
 
-def check_token(base: Path, owner: int, course: str, name: str, token: str) -> bool:
-    return hmac.compare_digest(public_token(base, owner, course, name), str(token))
+def public_token(base: Path, owner: int, course: str, name: str, expires: dt.date | None = None) -> str:
+    """The signature of a student link. With `expires` (the last date of the échéancier) the link stops working the
+    day after: « 20261220-<signature> », the date being part of what is signed."""
+    if expires is None:
+        return _mac(base, f"{owner}|{course}|{name}")
+    day = expires.strftime("%Y%m%d")
+    return f"{day}-{_mac(base, f'{owner}|{course}|{name}|{day}')}"
+
+
+def check_token(base: Path, owner: int, course: str, name: str, token: str, *, today: dt.date | None = None) -> bool:
+    token = str(token)
+    day, sep, _ = token.partition("-")
+    if not sep:   # a link made before links expired (3.0.0 and earlier): no date in it
+        return hmac.compare_digest(public_token(base, owner, course, name), token)
+    try:
+        expires = dt.datetime.strptime(day, "%Y%m%d").date()
+    except ValueError:
+        return False
+    if (today or dt.date.today()) > expires:
+        return False
+    return hmac.compare_digest(public_token(base, owner, course, name, expires), token)

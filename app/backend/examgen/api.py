@@ -159,7 +159,7 @@ def health() -> dict[str, Any]:
     return {"version": __version__, "root": str(L.root), "desktop": desktop_mode(), "auth": auth.enabled(),
             "latex_locked": LX.RESTRICTED,
             "latex": find_engine(cfg.get("engine", "pdflatex"), cfg.get("path", "")),
-            "slides_converter": SL.find_converter(str(L.config.get("libreoffice_path") or "")) is not None,
+            "slides_converter": SL.converter_available(str(L.config.get("libreoffice_path") or "")),
             "platform": platform.system()}
 
 
@@ -1111,7 +1111,7 @@ def plan_pdf(request: Request, payload: dict[str, Any] = Body(...)) -> dict[str,
     each class links its slides as a PDF) or « enseignant » (links the presentations)."""
     plan, cal = _plan_and_calendar(payload)
     version = "enseignant" if payload.get("version") == "enseignant" else "etudiant"
-    link = _slide_link(plan.course, version, request)
+    link = _slide_link(plan.course, version, request, link_expiry(cal))
     plan = _group_view(plan, payload)
     L = lib()
     cfg = L.config
@@ -1719,8 +1719,8 @@ def _plan_ics(plan: PL.CoursePlan, cal: PL.Calendar, version: str = "etudiant",
     try:
         body = ICS.plan_ics(cal, plan, quiz_titles=quizzes, version=version, code=code, labs=_lab_index(),
                             course_title=str(info.get("title") or ""), hand_in_time=hand_in_time,
-                            slide_link=_slide_link(plan.course, version, request),
-                            sim_links=_sim_links(plan.course, request))
+                            slide_link=_slide_link(plan.course, version, request, link_expiry(cal)),
+                            sim_links=_sim_links(plan.course, request, link_expiry(cal)))
     except PL.PlanError as exc:
         raise HTTPException(422, str(exc)) from None
     return body, ICS.filename(plan, version, code)
@@ -1776,7 +1776,33 @@ def _base_url(request: Request | None, *, public: bool) -> str | None:
     return base
 
 
-def _slides_url(course: str, name: str, request: Request | None, *, public: bool) -> str | None:
+def link_expiry(cal: PL.Calendar) -> dt.date:
+    """Student links stop working after the last date of the échéancier (its calendar, finals included)."""
+    return max(d for d in (cal.end, cal.finals_end) if d)
+
+
+def course_link_expiry(course: str, slug: str = "") -> dt.date:
+    """The expiry of a link made outside an échéancier (« Lien élèves » of a simulation): the last date of the
+    échéanciers of the course that show this simulation, else of any échéancier of the course, else in 6 months."""
+    st = _plans()
+    ends: list[tuple[bool, dt.date]] = []
+    for c, n in st.plan_ids():
+        if c != course:
+            continue
+        try:
+            plan = st.plan(c, n)
+            end = link_expiry(st.calendar(plan.calendar))
+        except (PL.PlanError, ValueError, OSError):
+            continue
+        ends.append((bool(slug) and any(slug in s.simulations for s in plan.sessions), end))
+    using = [e for u, e in ends if u]
+    if using or ends:
+        return max(using or [e for _, e in ends])
+    return dt.date.today() + dt.timedelta(days=183)
+
+
+def _slides_url(course: str, name: str, request: Request | None, *, public: bool,
+                expires: dt.date | None = None) -> str | None:
     if not public and desktop_mode():   # the teacher's own computer: the file itself
         return _slides().path(course, name).resolve().as_uri()
     base = _base_url(request, public=public)
@@ -1785,11 +1811,11 @@ def _slides_url(course: str, name: str, request: Request | None, *, public: bool
     if not public:
         return f"{base}/api/slides/{quote(course)}/{quote(name)}"
     owner = _owner_id()
-    token = SL.public_token(auth.base_root(), owner, course, name)
+    token = SL.public_token(auth.base_root(), owner, course, name, expires or course_link_expiry(course))
     return f"{base}/api/public/slides/{owner}/{quote(course)}/{token}/{quote(name)}"
 
 
-def _slide_link(course: str, version: str, request: Request | None) -> PL.SlideLink:
+def _slide_link(course: str, version: str, request: Request | None, expires: dt.date | None = None) -> PL.SlideLink:
     """What a séance links to: the presentation for the teacher (its PDF when there is none), the PDF for students."""
     st = _slides()
     teacher = version == "enseignant"
@@ -1799,13 +1825,13 @@ def _slide_link(course: str, version: str, request: Request | None) -> PL.SlideL
             url = _slides_url(course, s.slides, request, public=False)
             return (url, "Diapositives (PowerPoint)") if url else None
         if st.exists(course, s.slides_pdf):
-            url = _slides_url(course, s.slides_pdf, request, public=not teacher)
+            url = _slides_url(course, s.slides_pdf, request, public=not teacher, expires=expires)
             return (url, "Diapositives (PDF)") if url else None
         return None
     return link
 
 
-def _sim_links(course: str, request: Request | None) -> PL.SimLinks:
+def _sim_links(course: str, request: Request | None, expires: dt.date | None = None) -> PL.SimLinks:
     """The signed student links of a séance's simulations (its page, else its video), for the .ics."""
     from . import sim_routes as SR, simulations as SM
     st = SM.SimStore(own_lib().root)
@@ -1817,7 +1843,7 @@ def _sim_links(course: str, request: Request | None) -> PL.SimLinks:
                 sim = st.get(course, slug)
             except (FileNotFoundError, SM.SimError, ValueError):
                 continue
-            pub = SR._public_links(sim, request)
+            pub = SR._public_links(sim, request, expires)
             url = pub["page"] or pub["video"]
             if url:
                 out.append((url, f"Simulation « {sim.title} »"))
@@ -2036,7 +2062,7 @@ def _plan_pdf_bytes(plan: PL.CoursePlan, cal: PL.Calendar, wd: Path, request: Re
     plan_for_pdf = PL.CoursePlan(**{**plan.__dict__, "course": printed_code(plan.course, cfg)})
     tex = PL.plan_tex(cal, plan_for_pdf, session_code(cal.start, cfg.get("sessions")),
                       course_title=str(info.get("full_title") or info.get("title") or ""), labs=_lab_index(),
-                      slide_link=_slide_link(plan.course, "etudiant", request))
+                      slide_link=_slide_link(plan.course, "etudiant", request, link_expiry(cal)))
     lcfg = cfg.get("latex") or {}
     try:
         return LX.compile_tex(tex, wd, "echeancier", engine=lcfg.get("engine", "pdflatex"),

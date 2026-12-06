@@ -123,8 +123,8 @@ SCENE = "from manim import *\n\nclass SimScene(Scene):\n    def construct(self):
 def restricted(monkeypatch):
     from examgen import latex as LX
     monkeypatch.setattr(LX, "RESTRICTED", True)
-    monkeypatch.delenv("EXAMGEN_MANIM_URL", raising=False)
-    monkeypatch.delenv("EXAMGEN_MANIM_LOCAL", raising=False)
+    monkeypatch.delenv("EXAMGEN_SANDBOX_URL", raising=False)
+    monkeypatch.delenv("EXAMGEN_SANDBOX_LOCAL", raising=False)
 
 
 def test_server_never_renders_manim_in_its_own_container(restricted, monkeypatch, tmp_path):
@@ -136,38 +136,158 @@ def test_server_never_renders_manim_in_its_own_container(restricted, monkeypatch
     with pytest.raises(SM.SimError, match="conteneur isolé"):
         SM.render(SCENE, tmp_path / "x.mp4")
     assert not ran
-    monkeypatch.setenv("EXAMGEN_MANIM_LOCAL", "1")   # the administrator's explicit, documented choice
+    monkeypatch.setenv("EXAMGEN_SANDBOX_LOCAL", "1")   # the administrator's explicit, documented choice
     assert SM.manim_available() and SM.render(SCENE, tmp_path / "x.mp4").read_bytes() == b"video"
 
 
-def test_server_sends_scenes_to_the_render_service(restricted, monkeypatch, tmp_path):
-    """The app posts the scene to manim_worker (a real HTTP server here) and saves the MP4 it gets back."""
+@pytest.fixture()
+def worker(monkeypatch):
+    """sandbox_worker on a real HTTP port, and the app pointed at it."""
     import socket
     import threading
     import time
     import uvicorn
-    from examgen import manim_worker, simulations as SM
-    seen = []
-    monkeypatch.setattr(SM, "find_manim", lambda cfg=None: ["manim"])
-    monkeypatch.setattr(SM, "_local_render", lambda cmd, code, q, t: seen.append((code, q)) or b"\x00\x00\x00\x18ftypmp42")
+    from examgen import sandbox_worker
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    server = uvicorn.Server(uvicorn.Config(manim_worker.app, host="127.0.0.1", port=port, log_level="warning"))
+    server = uvicorn.Server(uvicorn.Config(sandbox_worker.app, host="127.0.0.1", port=port, log_level="warning"))
     threading.Thread(target=server.run, daemon=True).start()
     for _ in range(100):
         if server.started:
             break
         time.sleep(0.05)
+    monkeypatch.setenv("EXAMGEN_SANDBOX_URL", f"http://127.0.0.1:{port}")
+    yield port
+    server.should_exit = True
+
+
+def test_server_sends_scenes_to_the_isolated_service(restricted, worker, monkeypatch, tmp_path):
+    """The app posts the scene to sandbox_worker and saves the MP4 it gets back."""
+    from examgen import simulations as SM
+    seen = []
+    monkeypatch.setattr(SM, "find_manim", lambda cfg=None: ["manim"])
+    monkeypatch.setattr(SM, "_local_render", lambda cmd, code, q, t: seen.append((code, q)) or b"\x00\x00\x00\x18ftypmp42")
+    assert SM.manim_available()
+    out = SM.render(SCENE, tmp_path / "v" / "preview.mp4")
+    assert out.read_bytes()[4:8] == b"ftyp" and seen == [(SCENE, "draft")]
+    with pytest.raises(SM.SimError, match="Import interdit"):   # checked before it leaves the app
+        SM.render("import os\n" + SCENE, tmp_path / "y.mp4")
+    monkeypatch.setattr(SM, "_local_render", lambda *a: (_ for _ in ()).throw(SM.SimError("NameError: Nope")))
+    with pytest.raises(SM.SimError, match="NameError: Nope"):  # the worker's error comes back to the teacher
+        SM.render(SCENE, tmp_path / "z.mp4")
+
+
+# ------------------------------------------------------------------ LibreOffice: isolated conversions on the server
+def _odt(text: str) -> bytes:
+    import io as _io
+    buf = _io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr(zipfile.ZipInfo("mimetype"), "application/vnd.oasis.opendocument.text")
+        z.writestr("META-INF/manifest.xml", '<?xml version="1.0"?><manifest:manifest xmlns:manifest="urn:oasis:names:'
+                   'tc:opendocument:xmlns:manifest:1.0"><manifest:file-entry manifest:full-path="/" manifest:media-type='
+                   '"application/vnd.oasis.opendocument.text"/><manifest:file-entry manifest:full-path="content.xml" '
+                   'manifest:media-type="text/xml"/></manifest:manifest>')
+        z.writestr("content.xml", '<?xml version="1.0"?><office:document-content xmlns:office="urn:oasis:names:tc:'
+                   'opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" '
+                   f'office:version="1.2"><office:body><office:text><text:p>{text}</text:p></office:text></office:body>'
+                   '</office:document-content>')
+    return buf.getvalue()
+
+
+def test_server_never_runs_libreoffice_in_its_own_container(restricted, monkeypatch, tmp_path):
+    from examgen import doc_import as DI, slides as SL
+    called = []
+    monkeypatch.setattr(SL, "convert_locally", lambda *a, **k: called.append(a))
+    src = tmp_path / "cours.odp"
+    src.write_bytes(b"x")
+    assert not SL.converter_available()
+    with pytest.raises(SL.SlidesError, match="conteneur isolé"):
+        SL.convert_to_pdf(src, tmp_path / "cours.pdf")
+    with pytest.raises(DI.ImportError_):
+        DI._office_text("notes.odt", b"x")
+    assert not called
+
+
+@pytest.mark.skipif(not __import__("examgen.slides", fromlist=["x"]).find_converter(), reason="LibreOffice absent")
+def test_server_converts_documents_in_the_isolated_service(restricted, worker, tmp_path):
+    from examgen import doc_import as DI, slides as SL
+    assert SL.converter_available()
+    assert "Bonjour pendule" in DI._office_text("notes.odt", _odt("Bonjour pendule"))
+    src = tmp_path / "notes.odt"
+    src.write_bytes(_odt("Diapo"))
+    assert SL.convert_to_pdf(src, tmp_path / "notes.pdf").read_bytes()[:5] == b"%PDF-"
+
+
+# ------------------------------------------------------------------ student links expire with the échéancier
+def test_student_links_expire_after_the_last_date(tmp_path):
+    import datetime as dt
+    from examgen import slides as SL
+    end = dt.date(2026, 12, 20)
+    tok = SL.public_token(tmp_path, 3, "203-SN3-RE", "cours1.pdf", end)
+    assert tok.startswith("20261220-")
+    assert SL.check_token(tmp_path, 3, "203-SN3-RE", "cours1.pdf", tok, today=end)
+    assert not SL.check_token(tmp_path, 3, "203-SN3-RE", "cours1.pdf", tok, today=end + dt.timedelta(days=1))
+    forged = "20991231-" + tok.split("-", 1)[1]   # the date is signed: it cannot be pushed back
+    assert not SL.check_token(tmp_path, 3, "203-SN3-RE", "cours1.pdf", forged, today=end)
+    assert not SL.check_token(tmp_path, 3, "203-SN3-RE", "autre.pdf", tok, today=end)
+    legacy = SL.public_token(tmp_path, 3, "203-SN3-RE", "cours1.pdf")   # links handed out before this version
+    assert SL.check_token(tmp_path, 3, "203-SN3-RE", "cours1.pdf", legacy)
+
+
+def test_link_expiry_is_the_last_date_of_the_echeancier():
+    import datetime as dt
+    from examgen.api import link_expiry
+    from examgen.planner import Calendar
+    cal = Calendar(code="A26", title="A26", start=dt.date(2026, 8, 24), end=dt.date(2026, 12, 9),
+                   finals_start=dt.date(2026, 12, 10), finals_end=dt.date(2026, 12, 18))
+    assert link_expiry(cal) == dt.date(2026, 12, 18)
+    cal.finals_end = None
+    assert link_expiry(cal) == dt.date(2026, 12, 9)
+
+
+# ------------------------------------------------------------------ desktop: links opened outside the window
+def test_desktop_opens_only_safe_links(monkeypatch, tmp_path):
+    import sys
+    import webbrowser
+    from examgen import opener
+    lib = tmp_path / "lib"
+    (lib / "diapos").mkdir(parents=True)
+    monkeypatch.setenv("EXAM_APP_HOME", str(lib))
+    monkeypatch.setattr(opener, "_library_dirs", lambda: [str(lib.resolve())])
+    monkeypatch.setattr(opener.platform, "system", lambda: "Linux")
+    calls = []
+    monkeypatch.setattr(opener.subprocess, "Popen", lambda cmd, **kw: calls.append(cmd))
+    opener.install_webbrowser_hook()
     try:
-        monkeypatch.setenv("EXAMGEN_MANIM_URL", f"http://127.0.0.1:{port}")
-        assert SM.manim_available()
-        out = SM.render(SCENE, tmp_path / "v" / "preview.mp4")
-        assert out.read_bytes()[4:8] == b"ftyp" and seen == [(SCENE, "draft")]
-        with pytest.raises(SM.SimError, match="Import interdit"):   # checked before it leaves the app
-            SM.render("import os\n" + SCENE, tmp_path / "y.mp4")
-        monkeypatch.setattr(SM, "_local_render", lambda *a: (_ for _ in ()).throw(SM.SimError("NameError: Nope")))
-        with pytest.raises(SM.SimError, match="NameError: Nope"):  # the worker's error comes back to the teacher
-            SM.render(SCENE, tmp_path / "z.mp4")
+        slide = (lib / "diapos" / "cours 1.pdf").as_uri()
+        for ok in ("https://moodle.cegep.test/x", "http://127.0.0.1:9/api/previews/a.pdf", "mailto:a@b.c", slide):
+            assert webbrowser.open(ok), ok
+        for bad in ("file:///etc/passwd", (tmp_path / "x.desktop").as_uri(), "smb://evil/share",
+                    "javascript:alert(1)", "ms-msdt:/id", f"file://{lib}/../x.sh", "file://evil.example/x"):
+            assert not webbrowser.open(bad), bad
     finally:
-        server.should_exit = True
+        import importlib
+        importlib.reload(sys.modules["webbrowser"])
+    assert [c[1] for c in calls] == ["https://moodle.cegep.test/x", "http://127.0.0.1:9/api/previews/a.pdf",
+                                     "mailto:a@b.c", slide]
+
+
+# ------------------------------------------------------------------ CSV exports opened in Excel
+def test_csv_exports_never_carry_formulas():
+    import csv
+    import io
+    from examgen import csvsafe
+    buf = io.StringIO()
+    csvsafe.writer(buf, delimiter=";").writerow(['=HYPERLINK("http://x")', "+1+1", "@SUM(A1)", "-2,5", "-", "Tremblay"])
+    row = next(csv.reader(io.StringIO(buf.getvalue()), delimiter=";"))
+    assert row == ["'=HYPERLINK(\"http://x\")", "'+1+1", "'@SUM(A1)", "-2,5", "-", "Tremblay"]
+    assert [csvsafe.unquote(v) for v in row][:3] == ['=HYPERLINK("http://x")', "+1+1", "@SUM(A1)"]
+
+
+def test_omnivox_export_neutralises_a_formula_in_a_name(monkeypatch):
+    from examgen import results as R
+    rows = [{"da": "1234567", "last": "=cmd|' /C calc'!A0", "first": "Ana", "group": "01", "note": "85,5"}]
+    monkeypatch.setattr(R, "omnivox_rows", lambda rs, **kw: rows)
+    out = R.omnivox_csv({"kind": "exam"})
+    assert "'=cmd" in out and "85,5" in out

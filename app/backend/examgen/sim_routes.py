@@ -14,6 +14,8 @@
 """
 from __future__ import annotations
 
+import datetime as dt
+
 import os
 from pathlib import Path
 from typing import Any
@@ -85,13 +87,15 @@ def _get(course: str, slug: str) -> SM.Simulation:
         raise _err(exc) from exc
 
 
-def _public_links(sim: SM.Simulation, request: Request | None) -> dict[str, str | None]:
+def _public_links(sim: SM.Simulation, request: Request | None, expires: dt.date | None = None) -> dict[str, str | None]:
+    """The signed student links; they stop working after `expires` (the échéancier's last date, see api.link_expiry)."""
     api = _api()
     base = api._base_url(request, public=True)
     if not base:
         return {"page": None, "video": None}
     owner = api._owner_id()
-    token = SL.public_token(auth.base_root(), owner, sim.course, f"sim:{sim.slug}")
+    token = SL.public_token(auth.base_root(), owner, sim.course, f"sim:{sim.slug}",
+                            expires or api.course_link_expiry(sim.course, sim.slug))
     url = f"{base}/api/public/sim/{owner}/{sim.course}/{token}/{sim.slug}"
     st = _store()
     has_page = bool(st.read(sim.course, sim.slug, "sim.html").strip())

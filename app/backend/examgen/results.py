@@ -28,6 +28,8 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+from . import csvsafe
+
 PASS_PCT = 60.0                 # la note de passage au collégial
 _ID_RE = re.compile(r"^[a-f0-9]{12}$")
 NO_TEACHER = "Non précisé"
@@ -410,7 +412,7 @@ def parse_table(rs: dict[str, Any], text: str) -> tuple[list[dict[str, Any]], li
         raise ResultsError("Le tableau est vide")
     first = text.splitlines()[0]
     delim = "\t" if "\t" in first else ";" if first.count(";") >= first.count(",") else ","
-    rows = list(csv.reader(io.StringIO(text), delimiter=delim))
+    rows = [[csvsafe.unquote(v) for v in r] for r in csv.reader(io.StringIO(text), delimiter=delim)]
     header = [_head(h) for h in rows[0]]
     cols = columns(rs)
     by_short = {_head(c["short"]): c["key"] for c in cols}
@@ -492,7 +494,7 @@ def merge_rows(rs: dict[str, Any], rows: list[dict[str, Any]], replace: bool = F
 
 def template_csv(rs: dict[str, Any]) -> str:
     buf = io.StringIO()
-    w = csv.writer(buf, delimiter=";")
+    w = csvsafe.writer(buf, delimiter=";")
     cols = columns(rs)
     head = ["Étudiant", "No de DA", "Groupe", "Professeur"] + (["Version"] if rs["kind"] == "exam" else []) + ["Absent"]
     w.writerow(head + [c["short"] for c in cols])
@@ -544,7 +546,7 @@ def omnivox_csv(rs: dict[str, Any], **kw: Any) -> str:
     """A CSV (« ; », decimal comma, UTF-8 with BOM so Excel opens it with the accents) for the « Importer » step of
     an evaluation in Léa: No de DA, Nom, Prénom, Groupe, Note."""
     buf = io.StringIO()
-    w = csv.writer(buf, delimiter=";", lineterminator="\r\n")
+    w = csvsafe.writer(buf, delimiter=";", lineterminator="\r\n")
     w.writerow(["No de DA", "Nom", "Prénom", "Groupe", "Note"])
     for r in omnivox_rows(rs, **kw):
         w.writerow([r["da"], r["last"], r["first"], r["group"], r["note"]])

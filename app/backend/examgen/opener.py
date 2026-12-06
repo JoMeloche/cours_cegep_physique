@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import platform
+import re
 import subprocess
 import sys
 import webbrowser
@@ -88,14 +89,52 @@ def open_with_os(target: str) -> None:
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
+SAFE_SCHEMES = {"http", "https", "mailto"}
+
+
+def _library_dirs() -> list[str]:
+    """Folders whose files a link may open: the library and the folder of generated files."""
+    dirs: list[str] = []
+    try:
+        from .api import own_lib
+        L = own_lib()
+        dirs += [str(L.root), str(L.exports_dir)]
+    except Exception:  # noqa: BLE001 - before the app is up: the library folder from the environment
+        home = os.environ.get("EXAM_APP_HOME")
+        if home:
+            dirs.append(os.path.expanduser(home))
+    return [os.path.realpath(d) for d in dirs if d]
+
+
+def link_allowed(url: str) -> bool:
+    """A link clicked in the app may open a web page, an e-mail, or a file of the library (the slides of a class);
+    nothing else (file:// elsewhere, smb://, a .desktop file, ms-… handlers…), whatever the content shown links to."""
+    from urllib.parse import unquote, urlsplit
+    parts = urlsplit(str(url or "").strip())
+    scheme = parts.scheme.lower()
+    if scheme in SAFE_SCHEMES:
+        return True
+    if scheme != "file" or parts.netloc not in ("", "localhost"):
+        return False
+    path = unquote(parts.path)
+    if platform.system() == "Windows" and re.match(r"^/[A-Za-z]:", path):
+        path = path[1:]
+    return _inside(path, _library_dirs())
+
+
 def install_webbrowser_hook() -> None:
-    """pywebview opens target=_blank links with ``webbrowser.open``, which on Linux runs kde-open,
-    gio, firefox... with our environment. Route those links through :func:`open_with_os` instead."""
-    if platform.system() == "Windows":
-        return  # os.startfile does not pass our environment to the browser
+    """pywebview opens target=_blank links with ``webbrowser.open``. Only safe links are opened (:func:`link_allowed`);
+    on Linux and macOS they go through :func:`open_with_os`, which runs kde-open, gio, firefox... with the user's
+    environment instead of ours."""
+    windows = platform.system() == "Windows"
+    original = webbrowser.open   # Windows: os.startfile does not pass our environment to the browser
 
     def _open(url: str, new: int = 0, autoraise: bool = True) -> bool:  # noqa: ARG001
+        if not link_allowed(url):
+            return False
         try:
+            if windows:
+                return original(url, new, autoraise)
             open_with_os(url)
             return True
         except OSError:

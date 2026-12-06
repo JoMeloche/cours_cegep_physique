@@ -435,19 +435,16 @@ def traceback_tail(text: str, lines: int = 25) -> str:
     return "\n".join(keep[-lines:])
 
 
-RENDERER_ENV = "EXAMGEN_MANIM_URL"     # the isolated render service (docker-compose: http://manim:8770)
-LOCAL_ENV = "EXAMGEN_MANIM_LOCAL"      # 1: a server with accounts may still render in its own container (unsafe)
-
-
 def renderer_url() -> str:
-    return os.environ.get(RENDERER_ENV, "").strip().rstrip("/")
+    from . import sandbox
+    return sandbox.url()
 
 
 def local_render_allowed() -> bool:
     """A manim scene is Python: the AST check is a guard, not a sandbox. On a server with accounts it must not run
-    next to every teacher's data, so it goes to the isolated render service; the desktop app renders locally."""
-    from . import latex as LX
-    return not LX.RESTRICTED or os.environ.get(LOCAL_ENV) == "1"
+    next to every teacher's data, so it goes to the isolated service (sandbox.py); the desktop app renders locally."""
+    from . import sandbox
+    return sandbox.local_allowed()
 
 
 def manim_available(cfg: dict[str, Any] | None = None) -> bool:
@@ -459,7 +456,7 @@ def manim_available(cfg: dict[str, Any] | None = None) -> bool:
 def render(code: str, out: Path, *, quality: str = "draft", cfg: dict[str, Any] | None = None,
            timeout: int | None = None) -> Path:
     """Render scene.py to `out` (MP4). The code is checked first; it runs in an empty temporary folder, in the
-    isolated render service when one is set ($EXAMGEN_MANIM_URL)."""
+    isolated service when one is set ($EXAMGEN_SANDBOX_URL)."""
     errors = validate_scene(code)
     if errors:
         raise SimError("\n".join(errors))
@@ -472,7 +469,7 @@ def render(code: str, out: Path, *, quality: str = "draft", cfg: dict[str, Any] 
         return _write_video(data, out)
     if not local_render_allowed():
         raise SimError("Sur ce serveur, les vidéos manim sont rendues dans un conteneur isolé qui n'est pas activé : "
-                       "demandez à l'administrateur d'ajouter le service « manim » (docker-compose.yml). "
+                       "demandez à l'administrateur d'ajouter le service « isolation » (docker-compose.yml). "
                        "Le mode Interactif fonctionne sans lui.")
     return render_locally(code, out, quality=quality, cfg=cfg, timeout=timeout)
 
@@ -545,24 +542,13 @@ def _kill_group(proc: subprocess.Popen, posix: bool) -> None:
 
 
 def _remote_render(code: str, quality: str, timeout: int) -> bytes:
-    """Ask the isolated render service (manim_worker.py) for the MP4."""
-    import urllib.error
-    import urllib.request
-    body = json.dumps({"code": code, "quality": quality, "timeout": timeout}).encode()
-    rq = urllib.request.Request(renderer_url() + "/render", data=body, method="POST",
-                                headers={"Content-Type": "application/json"})
+    """Ask the isolated service (sandbox_worker.py) for the MP4."""
+    from . import sandbox
     try:
-        with urllib.request.urlopen(rq, timeout=timeout + 60) as r:  # noqa: S310 - the server's own render service
-            return r.read()
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", "replace")
-        try:
-            detail = json.loads(detail).get("detail") or detail
-        except ValueError:
-            pass
-        raise SimError(str(detail)[:4000]) from None
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise SimError(f"Le service de rendu manim est injoignable : {getattr(exc, 'reason', exc)}") from None
+        return sandbox.post("/render", json.dumps({"code": code, "quality": quality, "timeout": timeout}).encode(),
+                            ctype="application/json", timeout=timeout + 60)
+    except sandbox.SandboxError as exc:
+        raise SimError(str(exc)) from None
 
 
 class RenderQueue:

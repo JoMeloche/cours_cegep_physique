@@ -50,6 +50,7 @@ state = call("GET", "/api/auth/state")
 assert state["user"] and state["user"]["role"] == "admin", state
 health = call("GET", "/api/health")
 assert health["latex"], f"no LaTeX in the image: {health}"
+assert health["slides_converter"], f"no slide conversion (isolation service): {health}"
 courses = {c["code"]: c for c in call("GET", "/api/courses")}
 assert len(courses) >= 5 and all(courses[c]["topics"] for c in courses), sorted(courses)
 print(f"signed in, {len(courses)} courses, LaTeX at {health['latex']}")
@@ -67,8 +68,8 @@ z = zipfile.ZipFile(io.BytesIO(call("GET", f"/api/exports/{res['course']}/{res['
 assert sorted(z.namelist()) == sorted(names), z.namelist()
 print(f"exported {len(names)} PDFs in {time.time() - t0:.1f} s; ZIP ok")
 
-# Video simulation: the scene is rendered by the isolated « manim » service, not by the app's own container.
-assert call("GET", "/api/simulations/info")["manim"], "video mode unavailable: is the manim service up?"
+# Video simulation: the scene is rendered by the isolated « isolation » service, not by the app's own container.
+assert call("GET", "/api/simulations/info")["manim"], "video mode unavailable: is the isolation service up?"
 t0 = time.time()
 sim = call("POST", "/api/simulations/203-SN3-RE/generate", {"template": "mhs_ressort", "mode": "manim"})
 for _ in range(120):
