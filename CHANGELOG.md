@@ -14,6 +14,14 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   copie de l'enseignant : elle ne revient pas toute seule et reste récupérable dans la corbeille. Les questions des
   collègues ne se suppriment pas.
   Delete questions straight from the library: one at a time or several selected at once, to the trash, with undo.
+- Import par IA : plusieurs documents à la fois (jusqu'à 10), choisis ensemble ou glissés dans la page. Leurs images
+  sont numérotées à la suite ; l'IA locale convertit les documents de questions l'un après l'autre et réunit les
+  réponses dans un seul aperçu ; le prompt à copier donne l'ordre des documents joints.
+  AI import: several documents at once, converted one after the other into a single preview.
+- Import par IA : les figures TikZ s'écrivent directement dans l'énoncé, juste après la marque [Image N], au lieu
+  d'un bloc à part (l'ancien bloc `tikz:` reste lu). L'IA locale reçoit les images du document avec le prompt et
+  dessine les figures dans la même réponse ; le modèle de vision ne redessine plus que les images oubliées.
+  AI import: TikZ figures are written in the question itself; the local AI gets the images with the prompt.
 - Import par IA : l'IA définit toujours les variables (avec intervalles) et les équations des réponses, et résout
   elle-même un problème sans réponse. Elle peut inventer ce qui manque, mais le liste sous « invente: » ; la liste
   s'affiche dans l'aperçu d'import et dans l'éditeur jusqu'à l'enregistrement de la question.
@@ -21,6 +29,15 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   anything it made up for review.
 
 ### Corrigé
+- **Navigation : chaque menu rouvre la dernière page vue.** Un clic sur « Banque de questions » (ou tout autre menu ou
+  onglet) ramène à la page et aux filtres laissés là (cours, thème, type, recherche, tri), même après un rechargement.
+  Sans choix précédent, les pages s'ouvrent sur un cours qui a un échéancier dans la session en cours, plus jamais sur
+  SN3 par défaut. **Importer** passe dans « Créer du matériel » ; un bouton Importer reste dans la banque.
+  Navigation: each menu and tab reopens the last page and filters seen there; pages default to a course of the
+  current session; Import moves to « Créer du matériel ».
+- **Import par IA : plus d'erreur 504.** La conversion par l'IA locale, sa correction et l'aperçu d'une réponse
+  collée tournent en arrière-plan ; la page attend le résultat, sans qu'un proxy coupe la requête après une minute.
+  AI import no longer times out behind a proxy (504): long imports run as background jobs.
 - **Simulations interactives : l'IA n'invente plus l'API de JSXGraph.** Le prompt (création, « Modifier avec
   l'IA », correction) contient un aide-mémoire JSXGraph 1.14 et KaTeX (initBoard retourne le tableau, types
   d'éléments valides, parents corrects, animation sans recréer les objets) et un exemple minimal qui fonctionne,

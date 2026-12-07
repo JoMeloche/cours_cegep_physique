@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { AlertTriangle, CheckSquare, Clock, CopyPlus, Eye, Loader2, Plus, Search, Share2, Tags, Trash2, UserRound, X } from 'lucide-react'
+import { AlertTriangle, CheckSquare, Clock, CopyPlus, Eye, FileUp, Loader2, Plus, Search, Share2, Tags, Trash2, UserRound, X } from 'lucide-react'
 import { StatusBadge, TopicStatusDialog, statusSuffix } from '@/components/TopicStatus'
 import { TrashDialog } from '@/components/HistoryDialog'
 import { PageHeader } from '@/App'
@@ -17,6 +17,7 @@ import { useAuth } from '@/lib/auth'
 import { ShareDialog } from '@/components/ShareDialog'
 import { PdfView } from '@/components/PdfView'
 import { cn } from '@/lib/utils'
+import { pickCourse, useRememberCourse, useStoredState } from '@/lib/nav'
 
 const MODE_LABEL: Record<string, string> = { auto: 'Auto', manual: 'LaTeX', answers_only: 'Réponses', none: 'Aucune' }
 
@@ -24,17 +25,18 @@ export default function Library() {
   const nav = useNavigate()
   const [courses, setCourses] = useState<Course[]>([])
   const [course, setCourse] = useState<string>('')
-  const [topic, setTopic] = useState<string>('')
-  const [type, setType] = useState<'all' | 'developpement' | 'conceptuel'>('all')
-  const [search, setSearch] = useState('')
+  useRememberCourse(course)
+  const [topic, setTopic] = useStoredState<string>('library:topic', '')
+  const [type, setType] = useStoredState<'all' | 'developpement' | 'conceptuel'>('library:type', 'all')
+  const [search, setSearch] = useStoredState('library:search', '')
   const [review, setReview] = useState(false)
-  const [sort, setSort] = useState<'topic' | 'unused' | 'difficulty'>('topic')
-  const [subtopic, setSubtopic] = useState('')
+  const [sort, setSort] = useStoredState<'topic' | 'unused' | 'difficulty'>('library:sort', 'topic')
+  const [subtopic, setSubtopic] = useStoredState('library:subtopic', '')
   const [items, setItems] = useState<QuestionSummary[] | null>(null)
   const [previewing, setPreviewing] = useState<string | null>(null)
   const [pdf, setPdf] = useState<{ url: string; title: string } | null>(null)
   const { state: auth } = useAuth()
-  const [bank, setBank] = useState<'all' | BankOrigin>('all')
+  const [bank, setBank] = useStoredState<'all' | BankOrigin>('library:bank', 'all')
   const [teacher, setTeacher] = useState('')
   const [bankInfo, setBankInfo] = useState<BankInfo | null>(null)
   const scope = bank === 'colleagues' ? 'shared' : 'mine' 
@@ -48,7 +50,13 @@ export default function Library() {
   const [confirmDialog, ask] = useConfirm()
 
   const [params] = useSearchParams()
-  useEffect(() => { api.courses().then((cs) => { setCourses(cs); setCourse(cs.find((c) => c.code === params.get('course'))?.code ?? cs.find((c) => c.topics.length)?.code ?? cs[0]?.code ?? '') }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { api.courses().then(async (cs) => {
+    setCourses(cs)
+    const c = await pickCourse(cs, params.get('course'))
+    // the theme kept from last time belongs to another course: show all of this one
+    if (!cs.find((x) => x.code === c)?.topics.some((t) => t.name === topic)) { setTopic(''); setSubtopic('') }
+    setCourse(c)
+  }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!course) return
     setItems(null)
@@ -59,6 +67,8 @@ export default function Library() {
   useEffect(() => { setSelected(new Set()) }, [course, topic, subtopic, type, search, bank, teacher])
   useEffect(() => { if (bank === 'colleagues') setSelecting(false) }, [bank])
   useEffect(() => { if (course) api.sources(course).then(setBankInfo).catch(() => setBankInfo(null)) }, [course, reloadKey])
+  // a bank kept from last time that is no longer offered (no colleagues on this computer): show them all
+  useEffect(() => { if (bankInfo && bank !== 'all' && !bankInfo.sources.some((b) => b.key === bank && b.available)) setBank('all') }, [bankInfo]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function copyToMine(q: QuestionSummary) {
     try {
@@ -157,6 +167,7 @@ export default function Library() {
           {bank !== 'colleagues' && <Button variant={selecting ? 'default' : 'outline'} onClick={() => { setSelecting(!selecting); setSelected(new Set()) }} title="Cocher des questions pour les supprimer d'un coup">
             {selecting ? <X className="h-4 w-4" /> : <CheckSquare className="h-4 w-4" />}{selecting ? 'Terminer' : 'Sélectionner'}</Button>}
           <Button variant="ghost" onClick={() => setTrashOpen(true)} title="Questions supprimées, à remettre dans la banque"><Trash2 className="h-4 w-4" />Corbeille</Button>
+          <Button variant="outline" onClick={() => nav('/importer')} title="Importer des questions de vos documents (aussi dans Créer du matériel)"><FileUp className="h-4 w-4" />Importer</Button>
           <Button onClick={() => nav('/question/new')}><Plus className="h-4 w-4" />Nouvelle question</Button>
         </>} />
       <div className="space-y-6 p-4 sm:p-6 lg:p-8">

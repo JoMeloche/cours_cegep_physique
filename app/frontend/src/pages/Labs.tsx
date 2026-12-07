@@ -16,6 +16,7 @@ import { ShareDialog } from '@/components/ShareDialog'
 import { api, ApiError, type Config, type GridCriterion, type LabFull, type LabMeta, type LabSummary, type LabVariant } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { cn, sessionCode } from '@/lib/utils'
+import { pickCourse, useRememberCourse } from '@/lib/nav'
 
 const NO_BOX = 'aucun'
 const NAME_RE = /^[A-Za-z0-9_-]+$/
@@ -98,6 +99,7 @@ export default function Labs() {
   const [config, setConfig] = useState<Config | null>(null)
   const [courses, setCourses] = useState<string[]>([])
   const [course, setCourse] = useState('')
+  useRememberCourse(course)
   const [scope, setScope] = useState<'mine' | 'shared'>('mine')
   const [items, setItems] = useState<LabSummary[] | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -111,13 +113,14 @@ export default function Labs() {
   const selected = params.get('id')
 
   useEffect(() => {
-    Promise.all([api.config(), api.courses()]).then(([cfg, cs]) => {
+    Promise.all([api.config(), api.courses()]).then(async ([cfg, cs]) => {
       setConfig(cfg)
       const codes = cs.map((c) => c.code)
       setCourses(codes)
       const fromId = selected?.split('/')[0]
       const asked = params.get('course')
-      setCourse((c) => c || (asked && codes.includes(asked) ? asked : fromId && codes.includes(fromId) ? fromId : codes.find((x) => x.includes('SN3')) ?? codes[0] ?? ''))
+      const d = await pickCourse(cs, asked && codes.includes(asked) ? asked : fromId)
+      setCourse((c) => c || d)
     }).catch((e) => toast.error(e.message))
   }, [])
 

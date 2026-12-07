@@ -11,6 +11,7 @@ import { Select } from '@/components/ui/select'
 import { PdfView } from '@/components/PdfView'
 import { api, type Course, type CourseOutline as Outline, type Evaluation, type OutlineTemplates, type PlanSummary } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { pickCourse, useRememberCourse } from '@/lib/nav'
 
 const fr = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',')
 
@@ -18,6 +19,7 @@ export default function CourseOutline() {
   const [courses, setCourses] = useState<Course[]>([])
   const [plans, setPlans] = useState<PlanSummary[]>([])
   const [course, setCourse] = useState('')
+  useRememberCourse(course)
   const [planName, setPlanName] = useState('')
   const [o, setO] = useState<Outline | null>(null)
   const [saved, setSaved] = useState('')
@@ -28,10 +30,10 @@ export default function CourseOutline() {
   const [params] = useSearchParams()
   useEffect(() => {
     api.outlineTemplates().then(setTpls).catch(() => undefined)
-    Promise.all([api.courses(), api.plans()]).then(([cs, ps]) => {
+    Promise.all([api.courses(), api.plans()]).then(async ([cs, ps]) => {
       setCourses(cs); setPlans(ps)
-      const first = cs.find((c) => c.code === params.get('course')) ?? cs.find((c) => c.topics.length) ?? cs[0]
-      if (first) setCourse(first.code)
+      const first = await pickCourse(cs, params.get('course'))
+      if (first) setCourse(first)
     }).catch((e) => toast.error(e.message))
   }, [])
 

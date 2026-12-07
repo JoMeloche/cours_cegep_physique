@@ -91,6 +91,77 @@ def extract(name: str, data: bytes) -> Extracted:
     return out
 
 
+MAX_DOCS = 10   # documents imported together
+
+
+def shifted(ex: Extracted, offset: int) -> Extracted:
+    """The same document with its images numbered from offset + 1: the next document of an import continues the
+    numbering of the one before, so that [Image N] names one image in all of them."""
+    if not offset:
+        return ex
+    text = re.sub(r"\[Image (\d+)\]", lambda m: f"[Image {int(m.group(1)) + offset}]", ex.text)
+    skipped = [re.sub(r"^Image (\d+)", lambda m: f"Image {int(m.group(1)) + offset}", s) for s in ex.skipped]
+    return Extracted(text, [DocImage(im.n + offset, im.name, im.data) for im in ex.images], skipped)
+
+
+def extract_each(files: list[tuple[str, bytes]]) -> list[Extracted]:
+    """Each document of an import, its images numbered after those of the documents before it."""
+    if len(files) > MAX_DOCS:
+        raise ImportError_(f"Trop de documents : {MAX_DOCS} au plus à la fois.")
+    out: list[Extracted] = []
+    offset = 0
+    for name, data in files:
+        try:
+            ex = shifted(extract(name, data), offset)
+        except ImportError_ as exc:
+            if len(files) > 1:
+                raise ImportError_(f"{name} : {exc}") from exc
+            raise
+        out.append(ex)
+        offset += len(ex.images)
+    return out
+
+
+def extract_many(files: list[tuple[str, bytes]]) -> Extracted:
+    """Several documents as one: their texts one after the other, each under its name, and all their images."""
+    parts = extract_each(files)
+    if len(parts) == 1:
+        return parts[0]
+    text = "\n\n".join(f"===== Document {i} : {name} =====\n{ex.text}" for i, ((name, _), ex) in
+                        enumerate(zip(files, parts), 1))
+    return Extracted(text, [im for ex in parts for im in ex.images], [s for ex in parts for s in ex.skipped])
+
+
+class _Block(yaml.SafeDumper):
+    pass
+
+
+_Block.add_representer(str, lambda d, s: d.represent_scalar("tag:yaml.org,2002:str", s, style="|" if "\n" in s else None))
+
+
+def merge_replies(replies: list[str]) -> str:
+    """The answers of the AI for each document of an import, as one answer: all the questions, in order (and the
+    `tikz` blocks). Other kinds are converted in one answer."""
+    replies = [r for r in replies if r.strip()]
+    if len(replies) == 1:
+        return replies[0]
+    questions: list[Any] = []
+    tikz: dict[Any, Any] = {}
+    for i, r in enumerate(replies, 1):
+        try:
+            data = parse_reply(r)
+        except ImportError_ as exc:
+            raise ImportError_(f"Document {i} : {exc}") from exc
+        questions += [q for q in data.get("questions") or [] if q]
+        raw = data.get("tikz")
+        if isinstance(raw, dict):
+            tikz.update(raw)
+    out: dict[str, Any] = {"questions": questions}
+    if tikz:
+        out["tikz"] = tikz
+    return "```yaml\n" + yaml.dump(out, Dumper=_Block, allow_unicode=True, sort_keys=False, width=1000) + "```"
+
+
 def _image_name(data: bytes, ext: str) -> str:
     return f"import_{hashlib.sha1(data).hexdigest()[:12]}{ext}"
 
@@ -444,24 +515,27 @@ plan_de_cours:
 
 
 _TIKZ = """Figures en TikZ : redessine en TikZ chaque schéma du document utilisé par une question (masse-ressort, pendule,
-plan incliné, corde, tuyau, sources et observateur, circuit, graphique simple…) dans un bloc `tikz:` au premier
-niveau de la réponse, une entrée par numéro d'image, et garde [Image N] dans `body` à l'endroit de la figure :
+plan incliné, corde, tuyau, sources et observateur, circuit, graphique simple…). Écris le dessin directement dans
+`body`, à l'endroit de la figure : la marque [Image N] sur sa ligne, puis tout de suite le tikzpicture.
 ```yaml
-tikz:
-  2: |
-    \\begin{{tikzpicture}}
-      \\fill[pattern=north east lines] (0,-0.2) rectangle (6,0);
-      \\draw[decorate,decoration={{coil,segment length=4pt}}] (0,0.4) -- (3,0.4);
-      \\draw (3,0) rectangle (4,0.8) node[midway] {{$m$}};
-    \\end{{tikzpicture}}
+    body: |
+      Un bloc est attaché à un ressort.
+      [Image 2]
+      \\begin{{tikzpicture}}
+        \\fill[pattern=north east lines] (0,-0.2) rectangle (6,0);
+        \\draw[decorate,decoration={{coil,segment length=4pt}}] (0,0.4) -- (3,0.4);
+        \\draw (3,0) rectangle (4,0.8) node[midway] {{$m$}};
+      \\end{{tikzpicture}}
+      Trouvez la période.
+    figures: [2]
 ```
 Bibliothèques permises : patterns, decorations.pathmorphing, arrows.meta (pas de \\usetikzlibrary). Garde les
 étiquettes du schéma ; une valeur devenue variable s'y écrit \\qty{{\\v{{nom}}}}{{unité}}. Une photo ou une image
-trop complexe n'a pas d'entrée : l'application place l'image du document."""
+trop complexe garde seulement sa marque [Image N] : l'application place l'image du document."""
 
 
 def build_prompt(kind: str, *, course: str = "", topics: list[str] | None = None, text: str | None = None,
-                 tikz: bool = True) -> str:
+                 tikz: bool = True, names: list[str] | None = None) -> str:
     """The instructions for the AI. With `text`, the document is inside the prompt (local AI, or a copy with the
     text pasted); without it, the teacher attaches the file to their own AI."""
     if kind not in KINDS:
@@ -475,6 +549,11 @@ def build_prompt(kind: str, *, course: str = "", topics: list[str] | None = None
         parts.append(f"Cours : {course}.")
     if text is not None:
         parts.append("Document à convertir :\n<<<\n" + text[:MAX_TEXT] + "\n>>>")
+    elif names and len(names) > 1:
+        parts.append(f"Les {len(names)} documents à convertir sont joints à ce message, dans cet ordre : "
+                     + ", ".join(f"{i}. {n}" for i, n in enumerate(names, 1)) + ". Convertis-les tous dans une seule "
+                     "réponse. Numérote les images à la suite d'un document à l'autre : la première image du "
+                     "document 2 suit la dernière du document 1, et ainsi de suite.")
     else:
         parts.append("Le document à convertir est joint à ce message.")
     return "\n\n".join(parts)
@@ -504,7 +583,7 @@ def build_fix_prompt(reply: str, failures: list[dict[str, str]]) -> str:
         "Voici une conversion en YAML pour CourseGen. Les questions ci-dessous ne compilent pas avec pdflatex. "
         "Corrige seulement le LaTeX qui cause ces erreurs (accolades, $…$, commandes inconnues, caractères spéciaux) "
         "sans changer le sens ni les autres questions, et renvoie le bloc ```yaml complet, toutes les questions "
-        "comprises, dans le même ordre. Garde les marques [Image N], les listes `figures`, les listes `invente` et le bloc `tikz` (corrige aussi son TikZ s'il est en cause).",
+        "comprises, dans le même ordre. Garde les marques [Image N] et les tikzpicture qui les suivent, les listes `figures`, les listes `invente` et le bloc `tikz` s'il y en a un (corrige aussi le TikZ s'il est en cause).",
         "Erreurs :\n" + "\n".join(lines),
         "YAML à corriger :\n```yaml\n" + _yaml_of(reply) + "\n```",
     ])
@@ -750,7 +829,7 @@ def question_drafts(L: Library, course: str, data: dict[str, Any],
             n += 1
             name = f"{base}_{n}"
         taken.add(f"{course}/{topic}/{name}")
-        body = str(item.get("body") or item.get("enonce") or "").strip()
+        body = TZ.strip_inline(str(item.get("body") or item.get("enonce") or "")).strip()
         wanted = _figure_numbers(item.get("figures"))
         mine_tikz = {} if i in (images_for or set()) else drawings
         drawn: list[int] = []
@@ -782,7 +861,7 @@ def question_drafts(L: Library, course: str, data: dict[str, Any],
                 meta["explanation"] = str(item["explanation"]).strip()
             if choices and r"\choices" not in body:
                 body += "\n\n\\choices"
-        sol = str(item.get("solution") or "").strip()
+        sol = TZ.strip_inline(str(item.get("solution") or "")).strip()
         detected: list[IV.Found] = []
         if auto_vars and qtype == "developpement" and not variables:
             body, sol, detected = IV.detect(body, sol)

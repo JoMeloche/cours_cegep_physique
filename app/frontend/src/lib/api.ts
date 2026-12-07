@@ -446,8 +446,8 @@ async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
   return data as T
 }
 
-async function upload<T>(url: string, file: File, fields: Record<string, string> = {}): Promise<T> {
-  const fd = new FormData(); fd.append('file', file)
+async function upload<T>(url: string, file: File | File[], fields: Record<string, string> = {}): Promise<T> {
+  const fd = new FormData(); for (const f of Array.isArray(file) ? file : [file]) fd.append('file', f)
   for (const [k, v] of Object.entries(fields)) fd.append(k, v)
   const r = await fetch(url, { method: 'POST', body: fd, credentials: 'same-origin', headers: headersFor('POST', false) })
   let data = null
@@ -461,6 +461,25 @@ function importFields(p: object): Record<string, string> {
   const out: Record<string, string> = {}
   for (const [k, v] of Object.entries(p)) if (v !== undefined && v !== null) out[k] = typeof v === 'string' ? v : JSON.stringify(v)
   return out
+}
+
+/** A long import runs on the server as a job: ask about it every 2 s until it is done (no proxy timeout, 504). */
+async function inBackground<T>(start: Promise<{ job: string }>): Promise<T> {
+  const { job } = await start
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 2000))
+    let s: { status: string; result?: T; error?: unknown; code?: number }
+    try { s = await req('GET', `/api/import/jobs/${job}`) } catch (e) {
+      if (e instanceof ApiError && e.status >= 500) continue   // the proxy or a restart: ask again
+      throw e
+    }
+    if (s.status === 'done') return s.result as T
+    if (s.status === 'error') {
+      const d = s.error as { detail?: string; problems?: string[] } | string | undefined
+      const msg = typeof d === 'string' ? d : d?.detail ? d.detail + (d.problems ? ' : ' + d.problems.join(' · ') : '') : 'Erreur'
+      throw new ApiError(msg, s.code ?? 500, { detail: d })
+    }
+  }
 }
 
 async function formPost<T>(url: string, fields: Record<string, string>): Promise<T> {
@@ -560,22 +579,23 @@ export const api = {
   remoteSync: (direction: 'both' | 'pull' | 'push' = 'both') => req<RemoteState>('POST', '/api/remote/sync', { direction }),
   remoteDisconnect: () => req<RemoteState>('POST', '/api/remote/disconnect', {}),
   importInfo: () => req<ImportInfo>('GET', '/api/import/info'),
-  importPrompt: (p: { kind: ImportKind; course?: string; text?: string; tikz?: boolean }) => req<{ prompt: string }>('POST', '/api/import/prompt', p),
-  importExtract: (file: File) => upload<{ name: string; text: string; chars: number; images: number; skipped: string[] }>('/api/import/extract', file),
-  importLocal: (p: { kind: ImportKind; course: string; file?: File; text?: string; auto_variables?: boolean; tikz?: boolean }) => {
-    const fields = { kind: p.kind, course: p.course, text: p.text ?? '', auto_variables: p.auto_variables === false ? 'false' : 'true', tikz: p.tikz === false ? 'false' : 'true' }
-    return p.file ? upload<ImportPreview & { reply: string }>('/api/import/local', p.file, fields)
-      : formPost<ImportPreview & { reply: string }>('/api/import/local', fields)
+  importPrompt: (p: { kind: ImportKind; course?: string; text?: string; tikz?: boolean; names?: string[] }) => req<{ prompt: string }>('POST', '/api/import/prompt', p),
+  /** One document, or several read as one (their images numbered one after the other). */
+  importExtract: (file: File | File[]) => upload<{ name: string; text: string; chars: number; images: number; skipped: string[] }>('/api/import/extract', file),
+  importLocal: (p: { kind: ImportKind; course: string; file?: File | File[]; text?: string; auto_variables?: boolean; tikz?: boolean }) => {
+    const fields = { kind: p.kind, course: p.course, text: p.text ?? '', auto_variables: p.auto_variables === false ? 'false' : 'true', tikz: p.tikz === false ? 'false' : 'true', background: 'true' }
+    return inBackground<ImportPreview & { reply: string }>(p.file && (!Array.isArray(p.file) || p.file.length) ? upload('/api/import/local', p.file, fields) : formPost('/api/import/local', fields))
   },
   /** With the document, its images go with the questions that use them. */
-  importParse: (p: ImportRequest, file?: File | null) =>
-    file ? upload<ImportPreview>('/api/import/parse', file, importFields(p)) : req<ImportPreview>('POST', '/api/import/parse', p),
-  importSave: (p: ImportRequest & { keep?: number[] }, file?: File | null) =>
+  importParse: (p: ImportRequest, file?: File | File[] | null) =>
+    inBackground<ImportPreview>(file ? upload('/api/import/parse', file, importFields({ ...p, background: true }))
+      : req('POST', '/api/import/parse', { ...p, background: true })),
+  importSave: (p: ImportRequest & { keep?: number[] }, file?: File | File[] | null) =>
     file ? upload<{ saved: string[] }>('/api/import/save', file, importFields(p)) : req<{ saved: string[] }>('POST', '/api/import/save', p),
   importFixPrompt: (reply: string, failures: ImportFailure[]) => req<{ prompt: string }>('POST', '/api/import/fix-prompt', { reply, failures }),
-  importFix: (p: ImportRequest & { failures: ImportFailure[] }, file?: File | null) =>
-    file ? upload<ImportPreview & { reply: string }>('/api/import/fix', file, importFields(p))
-      : formPost<ImportPreview & { reply: string }>('/api/import/fix', importFields(p)),
+  importFix: (p: ImportRequest & { failures: ImportFailure[] }, file?: File | File[] | null) =>
+    inBackground<ImportPreview & { reply: string }>(file ? upload('/api/import/fix', file, importFields({ ...p, background: true }))
+      : formPost('/api/import/fix', importFields({ ...p, background: true }))),
   calendar: (code: string) => req<SemesterCalendar>('GET', `/api/calendars/${encodeURIComponent(code)}`),
   saveCalendar: (c: SemesterCalendar) => req<SemesterCalendar>('PUT', `/api/calendars/${encodeURIComponent(c.code)}`, c),
   deleteCalendar: (code: string) => req<{ deleted: boolean }>('DELETE', `/api/calendars/${encodeURIComponent(code)}`),

@@ -1,12 +1,12 @@
 """Figures of an imported question redrawn in TikZ, like the bank's own figures: crisp at any size, easy to change.
 
-The AI's answer carries them in a top-level `tikz:` block, one drawing per image of the document:
-    tikz:
-      2: |
-        \\begin{tikzpicture} … \\end{tikzpicture}
-Another AI (ChatGPT, Claude…) sees the document and writes them itself. The local AI's text model cannot see images,
-so the app asks the vision model of Paramètres for each image the questions use (`draw`) and adds the block to the
-answer. Where a drawing is missing, or does not compile, the document's image is used.
+The AI writes each drawing in the question itself, right after the mark of the image it redraws:
+    [Image 2]
+    \\begin{tikzpicture} … \\end{tikzpicture}
+(a top-level `tikz:` block by image number, the earlier format, is still read). Another AI (ChatGPT, Claude…) sees
+the document; the local AI gets the images with the prompt when its model reads images, and the vision model of
+Paramètres redraws any image still missing (`draw`). Where a drawing is missing, or does not compile, the
+document's image is used.
 """
 from __future__ import annotations
 
@@ -38,23 +38,51 @@ def clean(code: Any) -> str | None:
     return t
 
 
-def drawings(data: dict[str, Any]) -> dict[int, str]:
-    """The `tikz:` block of an answer, by image number."""
-    raw = data.get("tikz") or data.get("figures_tikz")
+# a drawing written in the question itself, right after the mark of the image it redraws:
+#   [Image 2]
+#   \begin{tikzpicture} … \end{tikzpicture}
+_INLINE = re.compile(r"(\[\s*Image\s+(\d+)[^\]]*\])[ \t]*\n?\s*(?:\\begin\{center\}\s*)?"
+                     r"(\\begin\{tikzpicture\}.*?\\end\{tikzpicture\})(?:\s*\\end\{center\})?", re.S | re.I)
+
+
+def inline(text: str) -> dict[int, str]:
+    """The drawings written in a question right after their [Image N] mark, by image number."""
     out: dict[int, str] = {}
+    for m in _INLINE.finditer(str(text or "")):
+        code = clean(m.group(3))
+        if code and int(m.group(2)) not in out:
+            out[int(m.group(2))] = code
+    return out
+
+
+def strip_inline(text: str) -> str:
+    """The text with each drawing written after its mark taken out: the mark stays, the app places the drawing."""
+    return _INLINE.sub(lambda m: m.group(1), str(text or ""))
+
+
+def drawings(data: dict[str, Any]) -> dict[int, str]:
+    """The drawings of an answer, by image number: those written in the questions after their [Image N] mark, and
+    those of a top-level `tikz:` block (the earlier format)."""
+    out: dict[int, str] = {}
+    for q in data.get("questions") or []:
+        if isinstance(q, dict):
+            for k in ("body", "enonce", "solution"):
+                for n, code in inline(q.get(k) or "").items():
+                    out.setdefault(n, code)
+    raw = data.get("tikz") or data.get("figures_tikz")
     if isinstance(raw, dict):
         for k, v in raw.items():
             m = re.search(r"\d+", str(k))
             code = clean(v)
             if m and code:
-                out[int(m.group())] = code
+                out.setdefault(int(m.group()), code)
     elif isinstance(raw, list):
         for item in raw:
             if isinstance(item, dict):
                 m = re.search(r"\d+", str(item.get("image") or item.get("n") or ""))
                 code = clean(item.get("code") or item.get("tikz"))
                 if m and code:
-                    out[int(m.group())] = code
+                    out.setdefault(int(m.group()), code)
     return out
 
 
