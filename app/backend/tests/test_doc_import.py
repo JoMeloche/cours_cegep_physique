@@ -493,3 +493,48 @@ def test_import_in_the_background(client, monkeypatch):
     assert s["status"] == "done", s
     assert len(calls) == 1 and calls[0][1] == 1 and "Images jointes" in calls[0][2]
     assert s["result"]["questions"][0]["tikz"] == [1]
+
+
+def test_several_documents_at_once(client, monkeypatch):
+    """Several documents in one import: images numbered one after the other, one AI answer per document of
+    questions (shorter prompts), merged into one answer and one preview."""
+    a = DI.DocImage(n=1, name="a.png", data=b"a")
+    b = DI.DocImage(n=1, name="b.png", data=b"b")
+    docs = {"un.docx": DI.Extracted("Bloc [Image 1]", [a]), "deux.docx": DI.Extracted("Corde [Image 1]", [b], ["Image 2 (WMF)"])}
+    monkeypatch.setattr(DI, "extract", lambda name, data: docs[name])
+    each = DI.extract_each([("un.docx", b""), ("deux.docx", b"")])
+    assert [im.n for ex in each for im in ex.images] == [1, 2] and each[1].text == "Corde [Image 2]"
+    assert each[1].skipped == ["Image 3 (WMF)"]
+    many = DI.extract_many([("un.docx", b""), ("deux.docx", b"")])
+    assert "Document 2 : deux.docx" in many.text and [im.name for im in many.images] == ["a.png", "b.png"]
+    with pytest.raises(DI.ImportError_):
+        DI.extract_many([("un.docx", b"")] * (DI.MAX_DOCS + 1))
+    p = DI.build_prompt("questions", names=["un.docx", "deux.docx"])
+    assert "2 documents" in p and "2. deux.docx" in p
+
+    r = client.post("/api/import/extract", files=[("file", ("un.docx", b"x")), ("file", ("deux.docx", b"y"))])
+    assert r.status_code == 200 and r.json()["images"] == 2
+
+    from examgen import correction as CR, import_routes as IR
+    prompts = []
+
+    def chat(self, model, prompt, *, images=None, **kw):
+        prompts.append(prompt)
+        n = len(prompts)
+        return (f"```yaml\nquestions:\n  - title: Question {n}\n    topic: MHS\n    type: developpement\n"
+                f"    body: |\n      Voir la figure.\n      [Image {n}]\n    figures: [{n}]\n```")
+    monkeypatch.setattr(IR, "_ai", lambda: {"url": "http://x", "text_model": "m", "enabled": True})
+    monkeypatch.setattr(CR.Ollama, "chat", chat)
+    r = client.post("/api/import/local", data={"kind": "questions", "course": "203-SN3-RE", "tikz": "false"},
+                    files=[("file", ("un.docx", b"x")), ("file", ("deux.docx", b"y"))])
+    assert r.status_code == 200, r.text
+    assert len(prompts) == 2 and "Bloc [Image 1]" in prompts[0] and "Corde [Image 2]" in prompts[1]
+    qs = r.json()["questions"]
+    assert [q["title"] for q in qs] == ["Question 1", "Question 2"]
+    assert [q["payload"]["meta"]["figures"] for q in qs] == [["a.png"], ["b.png"]]
+    reply = r.json()["reply"]
+    assert DI.parse_reply(reply)["questions"][1]["body"].startswith("Voir la figure.")
+    # the merged answer, read again with both documents: the same images
+    r = client.post("/api/import/parse", data={"kind": "questions", "course": "203-SN3-RE", "reply": reply},
+                    files=[("file", ("un.docx", b"x")), ("file", ("deux.docx", b"y"))])
+    assert [q["payload"]["meta"]["figures"] for q in r.json()["questions"]] == [["a.png"], ["b.png"]]
