@@ -6,6 +6,13 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [3.0.6] - 2026-12-06
+
+Un solutionnaire pour chaque question importée, l'autocomplétion dans les éditeurs de code, et « Ma banque » qui ne
+contient plus que vos propres questions.
+A solutionnaire for every imported question, autocompletion in code editors, and « Ma banque » holds only your own
+questions again.
+
 ### Ajouté
 - **Import : un solutionnaire pour chaque question.** L'IA écrit l'équation de chaque réponse (`answers` avec
   `find` et `equation`, et `constants` pour les valeurs fixes) ; sans solution rédigée dans le document,
@@ -515,7 +522,8 @@ Première version publique / First public release.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.5...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.6...HEAD
+[3.0.6]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.5...v3.0.6
 [3.0.5]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.4...v3.0.5
 [3.0.4]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.3...v3.0.4
 [3.0.2]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.1...v3.0.2
