@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { AlertTriangle, Bot, Check, CheckCircle2, ClipboardCopy, Cpu, Eye, FileUp, ImageIcon, Loader2, Pin, RefreshCw, ShieldAlert, Shuffle, Undo2, Variable, Wand2 } from 'lucide-react'
+import { AlertTriangle, Bot, Check, CheckCircle2, ClipboardCopy, Cpu, Eye, FileUp, ImageIcon, Loader2, PenTool, Pin, RefreshCw, ShieldAlert, Shuffle, Undo2, Variable, Wand2 } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
@@ -43,6 +43,8 @@ export default function Importer() {
   const [autoVars, setAutoVars] = useState(true)
   const [edits, setEdits] = useState<ImportVarEdits>({})
   const [applied, setApplied] = useState(true)   // the preview shows the edits
+  const [tikz, setTikz] = useState(true)
+  const [imagesFor, setImagesFor] = useState<Set<number>>(new Set())
   const fileInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -52,7 +54,12 @@ export default function Importer() {
   }, [])
   useEffect(() => { setPreview(null) }, [kind, course])
   const k = KINDS.find((x) => x.value === kind)!
-  const req = (withEdits = true) => ({ kind, course, reply, name: planName, calendar, auto_variables: autoVars, ...(withEdits ? { variables: edits } : {}) })
+  const req = (withEdits = true) => ({ kind, course, reply, name: planName, calendar, auto_variables: autoVars, tikz,
+    ...(withEdits ? { variables: edits, images_for: [...imagesFor] } : {}) })
+  function toggleImages(index: number) {
+    setImagesFor((s) => { const n = new Set(s); if (n.has(index)) n.delete(index); else n.add(index); return n })
+    setApplied(false)
+  }
   function edit(index: number, name: string, change: ImportVarEdit | undefined) {
     setEdits((e) => {
       const q = { ...(e[index] ?? {}) }
@@ -72,7 +79,7 @@ export default function Importer() {
     setBusy('prompt')
     try {
       const text = withText && file ? (await api.importExtract(file)).text : undefined
-      const { prompt } = await api.importPrompt({ kind, course, text })
+      const { prompt } = await api.importPrompt({ kind, course, text, tikz })
       await navigator.clipboard.writeText(prompt)
       setCopied(true); setTimeout(() => setCopied(false), 2500)
       toast.success('Prompt copié', { description: text ? 'Le texte du document est inclus : collez-le dans votre IA.' : 'Collez-le dans votre IA et joignez-y votre document.' })
@@ -83,14 +90,16 @@ export default function Importer() {
     if (!file && !reply.trim()) return
     setBusy('local')
     try {
-      const r = await api.importLocal({ kind, course, file: file ?? undefined, auto_variables: autoVars })
+      const r = await api.importLocal({ kind, course, file: file ?? undefined, auto_variables: autoVars, tikz })
       setReply(r.reply); show(r)
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
   }
 
   function show(p: ImportPreview, keepEdits = false) {
     setPreview(p)
-    if (!keepEdits) setEdits({})
+    // a drawing that did not compile: the question keeps the document's images, also when saved
+    const failed = (p.questions ?? []).filter((q) => q.tikz_failed).map((q) => q.index)
+    if (!keepEdits) { setEdits({}); setImagesFor(new Set(failed)) } else setImagesFor((s) => new Set([...s, ...failed]))
     setApplied(true)
     // a question that does not compile would break the exam: left out until it is corrected
     setKeep(new Set((p.questions ?? []).filter((q) => !q.error && !q.compile_error).map((q) => q.index)))
@@ -195,6 +204,13 @@ export default function Importer() {
                   <span className="block text-xs text-muted-foreground">Chaque valeur avec une unité (2,5 m, 440 Hz…) devient une variable tirée dans une plage autour de la valeur du document, comme vos questions de la banque. L'IA écrit aussi les formules des réponses quand elle le peut. Vous ajustez les plages à l'étape 3.</span></span>
               </label>
             )}
+            {kind === 'questions' && (
+              <label className="flex items-start gap-3 rounded-lg border px-3 py-2.5 text-sm">
+                <Switch checked={tikz} onChange={setTikz} aria-label="Redessiner les figures en TikZ" className="mt-0.5" />
+                <span><span className="font-medium">Redessiner les figures en TikZ</span>
+                  <span className="block text-xs text-muted-foreground">Les schémas du document (ressorts, plans inclinés, cordes, circuits…) sont redessinés en TikZ : nets à toute taille et modifiables. {route === 'local' && info?.local_ai ? "Avec l'IA locale, c'est son modèle de vision qui les dessine (une à deux minutes par image)." : "Recopiez le prompt après avoir changé ce choix."} Une figure qui ne compile pas reprend l'image du document.</span></span>
+              </label>
+            )}
             <Field label="Réponse de l'IA (format YAML, modifiable)">
               <Textarea rows={8} className="font-mono text-xs" value={reply} onChange={(e) => setReply(e.target.value)} placeholder={'questions:\n  - title: …'} />
             </Field>
@@ -212,11 +228,11 @@ export default function Importer() {
             <CardBody>
               {preview.questions && !applied && (
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary/10 px-3 py-2 text-sm">
-                  <span>Variables modifiées : elles seront enregistrées ainsi. Mettez l'aperçu à jour pour les voir compilées.</span>
+                  <span>Modifications non compilées : elles seront enregistrées ainsi. Mettez l'aperçu à jour pour les voir.</span>
                   <Button size="sm" variant="outline" onClick={apply} disabled={!!busy}>{busy === 'parse' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}Mettre à jour l'aperçu</Button>
                 </div>
               )}
-              {preview.questions && <QuestionDrafts questions={preview.questions} keep={keep} setKeep={setKeep} edits={edits} onEdit={edit}
+              {preview.questions && <QuestionDrafts questions={preview.questions} keep={keep} setKeep={setKeep} edits={edits} onEdit={edit} imagesFor={imagesFor} onToggleImages={toggleImages}
                 onPreview={(q) => setPdf({ url: `/api/previews/${q.preview}.pdf`, title: q.title ?? `Question ${q.index}` })} />}
               {failures.length > 0 && (
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-danger/10 px-3 py-2 text-sm">
@@ -244,10 +260,11 @@ export default function Importer() {
 }
 
 /** The imported questions, each compiled once: preview, or what is wrong in plain French. */
-function QuestionDrafts({ questions, keep, setKeep, onPreview, edits, onEdit }: {
+function QuestionDrafts({ questions, keep, setKeep, onPreview, edits, onEdit, imagesFor, onToggleImages }: {
   questions: ImportQuestionDraft[]; keep: Set<number>; setKeep: (f: (s: Set<number>) => Set<number>) => void
   onPreview: (q: ImportQuestionDraft) => void
   edits: ImportVarEdits; onEdit: (index: number, name: string, change: ImportVarEdit | undefined) => void
+  imagesFor: Set<number>; onToggleImages: (index: number) => void
 }) {
   const [logOpen, setLogOpen] = useState<number | null>(null)
   return (
@@ -265,6 +282,7 @@ function QuestionDrafts({ questions, keep, setKeep, onPreview, edits, onEdit }: 
                 {q.title ?? `Question ${q.index}`}
                 {q.type && <Badge tone={q.type === 'developpement' ? 'primary' : 'default'}>{q.type === 'developpement' ? 'Problème' : 'Choix multiple'}</Badge>}
                 {figs > 0 && <Badge><ImageIcon className="h-3 w-3" />{figs} image{figs > 1 ? 's' : ''}</Badge>}
+                {!!q.tikz?.length && <Badge tone="success"><PenTool className="h-3 w-3" />{q.tikz.length} figure{q.tikz.length > 1 ? 's' : ''} TikZ</Badge>}
                 {q.topic && <span className="text-xs font-normal text-muted-foreground">{q.topic.replace(/_/g, ' ')}</span>}
               </div>
               {q.error && <p className="text-xs text-danger">{q.error}</p>}
@@ -276,6 +294,12 @@ function QuestionDrafts({ questions, keep, setKeep, onPreview, edits, onEdit }: 
                 </div>
               )}
               {!!q.problems?.length && <p className="text-xs text-warning">{q.problems.join(' · ')}</p>}
+              {q.tikz_failed && <p className="text-xs text-warning" title={q.tikz_error}>Le dessin TikZ ne compile pas : l'image du document est utilisée.</p>}
+              {!q.error && (!!q.tikz?.length || q.tikz_available || (imagesFor.has(q.index) && !q.tikz_failed)) && (
+                <button type="button" className="mt-0.5 flex cursor-pointer items-center gap-1 text-xs text-muted-foreground underline hover:text-foreground" onClick={() => onToggleImages(q.index)}>
+                  {imagesFor.has(q.index) ? <><PenTool className="h-3 w-3" />Utiliser les figures TikZ</> : <><ImageIcon className="h-3 w-3" />Utiliser les images du document</>}
+                </button>
+              )}
               {!q.error && <DraftVariables q={q} edits={edits[q.index] ?? {}} onEdit={(name, c) => onEdit(q.index, name, c)} />}
             </div>
             {q.preview && <Button size="sm" variant="ghost" onClick={() => onPreview(q)}><Eye className="h-3.5 w-3.5" />Aperçu</Button>}

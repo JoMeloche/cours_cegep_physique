@@ -24,7 +24,7 @@ from xml.etree import ElementTree as ET
 
 import yaml
 
-from . import import_vars as IV, labs as LB, omml as OM, plan_cours as PC, planner as PL
+from . import import_tikz as TZ, import_vars as IV, labs as LB, omml as OM, plan_cours as PC, planner as PL
 from .library import Library
 from .model import NAME_RE, Question, QuestionError
 
@@ -419,7 +419,25 @@ plan_de_cours:
 }
 
 
-def build_prompt(kind: str, *, course: str = "", topics: list[str] | None = None, text: str | None = None) -> str:
+_TIKZ = """Figures en TikZ : redessine en TikZ chaque schéma du document utilisé par une question (masse-ressort, pendule,
+plan incliné, corde, tuyau, sources et observateur, circuit, graphique simple…) dans un bloc `tikz:` au premier
+niveau de la réponse, une entrée par numéro d'image, et garde [Image N] dans `body` à l'endroit de la figure :
+```yaml
+tikz:
+  2: |
+    \\begin{{tikzpicture}}
+      \\fill[pattern=north east lines] (0,-0.2) rectangle (6,0);
+      \\draw[decorate,decoration={{coil,segment length=4pt}}] (0,0.4) -- (3,0.4);
+      \\draw (3,0) rectangle (4,0.8) node[midway] {{$m$}};
+    \\end{{tikzpicture}}
+```
+Bibliothèques permises : patterns, decorations.pathmorphing, arrows.meta (pas de \\usetikzlibrary). Garde les
+étiquettes du schéma ; une valeur devenue variable s'y écrit \\qty{{\\v{{nom}}}}{{unité}}. Une photo ou une image
+trop complexe n'a pas d'entrée : l'application place l'image du document."""
+
+
+def build_prompt(kind: str, *, course: str = "", topics: list[str] | None = None, text: str | None = None,
+                 tikz: bool = True) -> str:
     """The instructions for the AI. With `text`, the document is inside the prompt (local AI, or a copy with the
     text pasted); without it, the teacher attaches the file to their own AI."""
     if kind not in KINDS:
@@ -427,6 +445,8 @@ def build_prompt(kind: str, *, course: str = "", topics: list[str] | None = None
     hint = ("MHS                           # un de ces thèmes du cours : " + ", ".join(topics[:40])) if topics else \
         "MHS                           # le thème (chapitre) de la question"
     parts = [_COMMON, _FORMATS[kind].format(topic_hint=hint)]
+    if kind == "questions" and tikz:
+        parts.append(_TIKZ.format())
     if course:
         parts.append(f"Cours : {course}.")
     if text is not None:
@@ -460,7 +480,7 @@ def build_fix_prompt(reply: str, failures: list[dict[str, str]]) -> str:
         "Voici une conversion en YAML pour CourseGen. Les questions ci-dessous ne compilent pas avec pdflatex. "
         "Corrige seulement le LaTeX qui cause ces erreurs (accolades, $…$, commandes inconnues, caractères spéciaux) "
         "sans changer le sens ni les autres questions, et renvoie le bloc ```yaml complet, toutes les questions "
-        "comprises, dans le même ordre. Garde les marques [Image N] et les listes `figures`.",
+        "comprises, dans le même ordre. Garde les marques [Image N], les listes `figures` et le bloc `tikz` (corrige aussi son TikZ s'il est en cause).",
         "Erreurs :\n" + "\n".join(lines),
         "YAML à corriger :\n```yaml\n" + _yaml_of(reply) + "\n```",
     ])
@@ -511,15 +531,22 @@ def _figure_tex(name: str) -> str:
     return f"\n\\begin{{center}}\n    \\includegraphics[width={width}\\linewidth]{{Figures/{name}}}\n\\end{{center}}\n"
 
 
-def place_figures(body: str, wanted: list[int], images: list[DocImage] | None) -> tuple[str, list[str], list[str]]:
-    """Put the document's images where the AI marked them ([Image N]) and the others it listed at the end.
+def place_figures(body: str, wanted: list[int], images: list[DocImage] | None,
+                  tikz: dict[int, str] | None = None, drawn: list[int] | None = None) -> tuple[str, list[str], list[str]]:
+    """Put the document's images where the AI marked them ([Image N]) and the others it listed at the end; an image
+    with a TikZ drawing in `tikz` is drawn instead (its number added to `drawn`).
     Returns the body, the figure names it now uses, and what is missing."""
     by_n = {im.n: im for im in images or []}
+    tikz = tikz or {}
     used: list[str] = []
     missing: list[str] = []
 
     def repl(m: re.Match) -> str:
         n = int(m.group(1))
+        if n in tikz:
+            if drawn is not None and n not in drawn:
+                drawn.append(n)
+            return TZ.block(tikz[n], n)
         im = by_n.get(n)
         if im is None:
             if f"Image {n}" not in missing:
@@ -532,7 +559,11 @@ def place_figures(body: str, wanted: list[int], images: list[DocImage] | None) -
     body = _IMG_INCLUDE.sub(repl, _IMG_MARK.sub(repl, body))
     for n in wanted:
         im = by_n.get(n)
-        if im is None:
+        if n in tikz:
+            if drawn is not None and n not in drawn:
+                drawn.append(n)
+                body = body.rstrip() + "\n" + TZ.block(tikz[n], n)
+        elif im is None:
             if f"Image {n}" not in missing:
                 missing.append(f"Image {n}")
         elif im.name not in used:
@@ -602,15 +633,19 @@ def _answers(item: dict[str, Any]) -> dict[str, Any]:
 
 def question_drafts(L: Library, course: str, data: dict[str, Any],
                     images: list[DocImage] | None = None, *, auto_vars: bool = True,
-                    edits: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+                    edits: dict[str, Any] | None = None, tikz: bool = True,
+                    images_for: set[int] | None = None) -> list[dict[str, Any]]:
     """One draft per question: the payload the question editor saves, its problems, or why it was skipped.
     `images`: the document's images, placed where the AI asked for them (None: the document was not given).
     `auto_vars`: a problem without variables gets the document's values as variables (import_vars.detect).
-    `edits`: the teacher's changes to the variables in the preview, by question number (import_vars.apply_edits)."""
+    `edits`: the teacher's changes to the variables in the preview, by question number (import_vars.apply_edits).
+    `tikz`: figures drawn in TikZ (the answer's `tikz:` block) instead of the document's images, except for the
+    questions in `images_for` (the teacher's choice, or a drawing that did not compile)."""
     raw = data.get("questions")
     if not isinstance(raw, list) or not raw:
         raise ImportError_("Aucune question dans la réponse (une liste « questions: » est attendue).")
     taken = {q.id for q in L.questions(course)}
+    drawings = TZ.drawings(data) if tikz else {}
     out = []
     for i, item in enumerate(raw, start=1):
         if not isinstance(item, dict):
@@ -625,7 +660,10 @@ def question_drafts(L: Library, course: str, data: dict[str, Any],
             name = f"{base}_{n}"
         taken.add(f"{course}/{topic}/{name}")
         body = str(item.get("body") or item.get("enonce") or "").strip()
-        body, figures, missing = place_figures(body, _figure_numbers(item.get("figures")), images)
+        wanted = _figure_numbers(item.get("figures"))
+        mine_tikz = {} if i in (images_for or set()) else drawings
+        drawn: list[int] = []
+        body, figures, missing = place_figures(body, wanted, images, mine_tikz, drawn)
         meta: dict[str, Any] = {
             "title": str(item.get("title") or name.replace("_", " ")).strip(),
             "subtopic": str(item.get("subtopic") or "").strip(),
@@ -667,7 +705,7 @@ def question_drafts(L: Library, course: str, data: dict[str, Any],
         body, sol = IV.apply_edits(meta, body, sol, values, mine)
         if "\\Res{" in sol and "\\providecommand{\\Res}" not in sol:
             sol = _RES_MACROS + sol
-        sol, sol_figures, sol_missing = place_figures(sol, [], images)
+        sol, sol_figures, sol_missing = place_figures(sol, [], images, mine_tikz, drawn)
         figures += [f for f in sol_figures if f not in figures]
         missing += [m for m in sol_missing if m not in missing]
         if figures:
@@ -675,7 +713,14 @@ def question_drafts(L: Library, course: str, data: dict[str, Any],
 
         payload = {"course": course, "topic": topic, "name": name, "meta": meta, "body": body + "\n", "solution_tex": sol}
         draft: dict[str, Any] = {"index": i, "id": f"{course}/{topic}/{name}", "title": meta["title"], "type": qtype,
-                                 "topic": topic, "payload": payload}
+                                 "topic": topic, "payload": payload, "tikz": drawn}
+        if drawn:   # the same question with the document's images, if a drawing does not compile
+            b2, f2, m2 = place_figures(TZ.as_images(body), [], images)
+            s2, sf2, sm2 = place_figures(TZ.as_images(sol), [], images)
+            draft["with_images"] = {"body": b2 + "\n", "solution_tex": s2, "figures": f2 + [f for f in sf2 if f not in f2],
+                                    "missing": m2 + [x for x in sm2 if x not in m2]}
+        elif i in (images_for or set()) and any(n in drawings for n in TZ.wanted({"questions": [item]})):
+            draft["tikz_available"] = True
         try:
             if not NAME_RE.match(topic) or not NAME_RE.match(name):
                 raise QuestionError("nom invalide")

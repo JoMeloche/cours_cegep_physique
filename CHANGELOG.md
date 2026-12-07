@@ -7,6 +7,11 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté
+- **Import : figures redessinées en TikZ.** Les schémas utilisés par les questions importées sont redessinés en
+  TikZ (bloc `tikz:` de la réponse) : l'autre IA les écrit à partir du document joint, et avec l'IA locale c'est
+  son modèle de vision qui dessine chaque image. Un dessin qui ne compile pas reprend l'image du document, et
+  l'enseignant peut choisir l'image ou le TikZ pour chaque question à l'étape 3.
+  Imported figures are redrawn in TikZ, with the document's image as fallback.
 - **Import : les données deviennent des variables avec leur plage.** Les valeurs avec une unité d'un problème
   importé (`\qty{2,5}{m}`, « 440 Hz »…) deviennent des variables `\v{…}` tirées dans une plage autour de la valeur
   du document, même sans IA. L'IA (locale ou autre) est aussi invitée à écrire les variables et les formules des
