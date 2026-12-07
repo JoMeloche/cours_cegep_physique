@@ -6,6 +6,14 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté
+- **Import : un solutionnaire pour chaque question.** L'IA écrit l'équation de chaque réponse (`answers` avec
+  `find` et `equation`, et `constants` pour les valeurs fixes) ; sans solution rédigée dans le document,
+  l'application en tire le solutionnaire en cinq étapes (variables connues, équation, isolation, résolution
+  numérique, réponse), recalculé pour chaque version. Une solution du document reste la solution, avec `\Res`.
+  À l'étape 3, un badge indique le solutionnaire (automatique ou rédigé) ou son absence.
+  Imported questions get a five-step solutionnaire computed for every version.
+
 ## [3.0.5] - 2026-12-06
 
 Importer des documents donne maintenant des questions comme celles de la banque : données en variables avec leur

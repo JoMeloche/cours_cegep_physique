@@ -198,9 +198,10 @@ def _solve_equation(q, p: Part, env, found, found_units, part_symbols, names, wi
             conv = ""
             if v.si != 1.0:
                 conv = " = " + _qty(fmt_plain(round_sig(env[n], 6)), v.si_unit or "")
-            lines.append(rf"        \item {v.label or n} : ${sym_names[s]} = {given}{conv}$")
+            name_txt = v.label or "Donnée"   # a bare name (g_L) would break LaTeX in text mode
+            lines.append(rf"        \item {name_txt} : ${sym_names[s]} = {given}{conv}$")
         elif n in found:
-            lines.append(rf"        \item {n} (trouvé précédemment) : ${sym_names[s]} = {_qty(fmt_sig(found[n], 4), found_units.get(n, ''))}$")
+            lines.append(rf"        \item Trouvé précédemment : ${sym_names[s]} = {_qty(fmt_sig(found[n], 4), found_units.get(n, ''))}$")
         elif n in CONSTANT_INFO:
             cl, _, cu = CONSTANT_INFO[n]
             lines.append(rf"        \item {cl} : ${sym_names[s]} = {_qty(fmt_sig(CONSTANTS[n], 4), cu)}$")
