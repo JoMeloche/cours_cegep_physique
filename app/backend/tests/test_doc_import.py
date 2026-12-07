@@ -393,3 +393,31 @@ def test_import_writes_the_solutionnaire(client):
     written = SOLVED + "    solution: |\n      Voir \\Res{2*pi*sqrt(\\v{L}/1.62)}{s}.\n"
     q = client.post("/api/import/parse", json={**req, "reply": written}).json()["questions"][0]
     assert q["solution"] == "manual" and r"\providecommand{\Res}" in q["payload"]["solution_tex"]
+
+
+def test_prompt_lets_the_ai_invent_and_list_it():
+    """Questions: the AI defines variables and solves alone, and lists what it made up; other imports invent nothing."""
+    p = DI.build_prompt("questions", text="Un pendule oscille.")
+    assert "invente:" in p and "sans poser de question" in p and "obligatoires" in p
+    assert "N'invente rien" not in p
+    assert "N'invente rien" in DI.build_prompt("labo") and "invente:" not in DI.build_prompt("labo")
+    assert "`invente`" in DI.build_fix_prompt("questions:\n  - title: x\n", [{"title": "x", "error": "e"}])
+    assert DI._invented({"invente": ["- Intervalle de L", "Intervalle de L", "rien"]}) == ["Intervalle de L"]
+    assert DI._invented({"invente": "Masse ajoutée ; Frottement négligé"}) == ["Masse ajoutée", "Frottement négligé"]
+    assert DI._invented({"invente": []}) == [] and DI._invented({}) == []
+
+
+def test_invented_shown_in_preview_kept_until_reviewed(client):
+    reply = SOLVED + "    invente:\n      - \"Réponses calculées : le document n'en donnait pas\"\n      - Constante g_L = 1,62 m/s²\n"
+    req = {"kind": "questions", "course": "203-SN3-RE", "reply": reply}
+    q = client.post("/api/import/parse", json=req).json()["questions"][0]
+    assert q["invented"] == ["Réponses calculées : le document n'en donnait pas", "Constante g_L = 1,62 m/s²"]
+    assert q["payload"]["meta"]["invented"] == q["invented"] and q["solution"] == "auto"
+    qid = client.post("/api/import/save", json={**req, "keep": [1]}).json()["saved"][0]
+    full = client.get(f"/api/questions/{qid}").json()
+    assert full["meta"]["invented"] == q["invented"] and full["needs_review"]
+    course, topic, name = qid.split("/")
+    r = client.put("/api/questions", json={"course": course, "topic": topic, "name": name, "meta": full["meta"],
+                                           "body": full["body"], "solution_tex": "", "original_id": qid, "reviewed": True})
+    assert r.status_code == 200, r.text
+    assert "invented" not in r.json()["meta"] and not r.json()["needs_review"]

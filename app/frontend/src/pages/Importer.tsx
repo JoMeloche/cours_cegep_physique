@@ -295,6 +295,12 @@ function QuestionDrafts({ questions, keep, setKeep, onPreview, edits, onEdit, im
                 </div>
               )}
               {!!q.problems?.length && <p className="text-xs text-warning">{q.problems.join(' · ')}</p>}
+              {!!q.invented?.length && (
+                <div className="mt-1 rounded-md border border-warning/40 bg-warning/10 px-2 py-1.5 text-xs">
+                  <p className="font-medium">Inventé par l'IA (à vérifier) :</p>
+                  <ul className="list-disc pl-5">{q.invented.map((x, k) => <li key={k}>{x}</li>)}</ul>
+                </div>
+              )}
               {q.tikz_failed && <p className="text-xs text-warning" title={q.tikz_error}>Le dessin TikZ ne compile pas : l'image du document est utilisée.</p>}
               {!q.error && (!!q.tikz?.length || q.tikz_available || (imagesFor.has(q.index) && !q.tikz_failed)) && (
                 <button type="button" className="mt-0.5 flex cursor-pointer items-center gap-1 text-xs text-muted-foreground underline hover:text-foreground" onClick={() => onToggleImages(q.index)}>

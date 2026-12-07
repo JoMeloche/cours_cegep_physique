@@ -301,8 +301,18 @@ def _office_text(name: str, data: bytes) -> str:
 _COMMON = """Tu convertis un document d'enseignant (cégep, Québec) pour l'application CourseGen.
 Réponds UNIQUEMENT avec un bloc ```yaml … ```, sans autre texte.
 Règles YAML : chaque texte en LaTeX s'écrit en bloc littéral (`|`) pour garder les barres obliques inverses ;
-garde le français du document ; n'invente rien qui n'est pas dans le document : laisse un champ vide plutôt
-que de deviner."""
+garde le français du document."""
+
+_NO_INVENT = """N'invente rien qui n'est pas dans le document : laisse un champ vide plutôt que de deviner."""
+
+_INVENT = """Tu travailles seul, sans poser de question : chaque problème doit sortir complet, avec ses variables, leurs
+intervalles, l'équation de chaque réponse et sa solution. Quand le document ne donne pas un élément nécessaire
+(une valeur, un intervalle, une réponse, une étape, une hypothèse, la bonne réponse ou l'explication d'un choix
+multiple), invente-le de façon réaliste et cohérente avec la physique. Tout ce que tu inventes doit être listé
+sous `invente:`, la DERNIÈRE clé de la question, une ligne courte par élément (ex. « Intervalle de L : 0,5 à
+2,0 m », « Masse m = 2 kg ajoutée : l'énoncé n'en donnait pas », « Frottement négligé »). Les intervalles déduits
+de la valeur du document n'ont pas à être listés ; tout le reste qui ne vient pas du document, oui. Rien
+d'inventé : `invente: []`."""
 
 _FORMATS = {
     "questions": """Format attendu (une entrée par question du document) :
@@ -328,8 +338,10 @@ questions:
       b: {{find: f, equation: "f = 1/T", unit: Hz, label: Fréquence}}
     constants:                          # valeurs fixes utilisées par les équations, s'il y en a
       g_L: {{value: 1.62, unit: m/s^2, label: Gravité lunaire}}
-    solution: |                         # seulement si le document a une solution rédigée
+    solution: |                         # la solution du document, ou le texte des sous-questions sans calcul
       ...
+    invente:                            # TOUJOURS en dernier : ce qui ne vient pas du document
+      - "Réponses calculées : le document n'en donnait pas"
   - title: Ce que transporte une onde
     topic: Ondes
     type: conceptuel
@@ -340,25 +352,31 @@ questions:
       Que transporte une onde à la surface de l'eau ?
     choices: [De l'eau, De l'eau et de l'énergie, De l'énergie sans déplacement net de l'eau]
     answer: C                           # lettre de la bonne réponse
-    explanation: |
+    explanation: |                      # pourquoi c'est la bonne réponse (rédigée par toi si le document n'en a pas)
       ...
+    invente: []
 ```
 LaTeX : \\qty{{valeur}}{{unité}} pour une valeur et son unité (siunitx), $...$ pour les maths.
-Variables : chaque donnée numérique d'un problème (une valeur avec son unité, que l'élève utilise dans ses calculs)
+Variables (obligatoires dans chaque problème) : chaque donnée numérique d'un problème (une valeur avec son unité, que l'élève utilise dans ses calculs)
 devient une variable \\v{{nom}} (nom court : lettres et chiffres, sans accent ; pas g, c, h, e, pi ni sigma, réservés
 aux constantes), écrite \\qty{{\\v{{nom}}}}{{unité}} dans `body`. Décris-la sous `variables` avec `value` (la valeur du
 document), un intervalle réaliste autour d'elle (`min`, `max`, `step` avec autant de décimales que le document) et
 `unit` ; ajoute `si: 0.01` (cm), `si: 0.001` (g, ms) ou `si: 1000` (km, kHz) quand l'unité n'est pas SI.
+Choisis l'intervalle pour que toutes les versions restent physiquement possibles (pas de racine négative,
+vitesse de la source sous celle du son…). Un problème sans aucune donnée chiffrée en reçoit une que tu inventes.
 Les constantes physiques (g, vitesse de la lumière, du son…) restent écrites telles quelles.
-Réponses et solutionnaire : sous `answers`, une entrée par sous-question numérique (a, b, c…) avec `find` (le
+Réponses et solutionnaire (obligatoires dans chaque problème) : sous `answers`, une entrée par sous-question
+numérique (a, b, c…) avec `find` (le
 symbole cherché, pas le nom d'une variable), `equation`, l'équation physique en Python qui le relie aux variables
 (SI, **, sqrt, sin, cos, log, pi, g, c ; une réponse précédente par son `find`), `unit` (SI) et `label`. Une
 valeur fixe de l'énoncé qui n'est pas une variable va sous `constants`. Vérifie que l'équation redonne la
-réponse du document avec ses valeurs. L'application rédige le solutionnaire de chaque version à partir de ces
-équations (variables connues, équation, isolation, résolution numérique, réponse) : laisse `solution` vide,
-sauf si le document a une solution rédigée ; recopie-la alors en écrivant les valeurs données \\v{{nom}} et les
+réponse du document avec ses valeurs ; si le document n'a pas de réponse, résous le problème toi-même et écris
+l'équation qui y mène (une réponse que tu trouves seul se liste sous `invente`). L'application rédige le
+solutionnaire de chaque version à partir de ces équations (variables connues, équation, isolation, résolution
+numérique, réponse) : laisse `solution` vide, sauf si le document a une solution rédigée ; recopie-la alors en écrivant les valeurs données \\v{{nom}} et les
 résultats \\Res{{formule}}{{unité}} (ex. \\Res{{2*pi*sqrt(\\v{{L}}/1.62)}}{{s}}) pour qu'ils suivent les valeurs tirées.
-Une sous-question qui n'est pas un calcul (explication, schéma) s'explique dans `solution`.
+Une sous-question qui n'est pas un calcul (explication, schéma) s'explique dans `solution`, rédigée par toi si
+le document n'en a pas. Un choix multiple a toujours `answer` et `explanation`.
 N'écris pas d'espace pour répondre (pas de \\vfill ni de lignes) : l'application l'ajoute.
 Les équations déjà écrites en LaTeX dans le document ($…$ ou \\[…\\]) se gardent telles quelles.
 Images : les images du document sont numérotées dans l'ordre où elles apparaissent (1 pour la première) ; dans
@@ -450,7 +468,7 @@ def build_prompt(kind: str, *, course: str = "", topics: list[str] | None = None
         raise ImportError_(f"Type d'import inconnu : {kind}")
     hint = ("MHS                           # un de ces thèmes du cours : " + ", ".join(topics[:40])) if topics else \
         "MHS                           # le thème (chapitre) de la question"
-    parts = [_COMMON, _FORMATS[kind].format(topic_hint=hint)]
+    parts = [_COMMON, _INVENT if kind == "questions" else _NO_INVENT, _FORMATS[kind].format(topic_hint=hint)]
     if kind == "questions" and tikz:
         parts.append(_TIKZ.format())
     if course:
@@ -486,7 +504,7 @@ def build_fix_prompt(reply: str, failures: list[dict[str, str]]) -> str:
         "Voici une conversion en YAML pour CourseGen. Les questions ci-dessous ne compilent pas avec pdflatex. "
         "Corrige seulement le LaTeX qui cause ces erreurs (accolades, $…$, commandes inconnues, caractères spéciaux) "
         "sans changer le sens ni les autres questions, et renvoie le bloc ```yaml complet, toutes les questions "
-        "comprises, dans le même ordre. Garde les marques [Image N], les listes `figures` et le bloc `tikz` (corrige aussi son TikZ s'il est en cause).",
+        "comprises, dans le même ordre. Garde les marques [Image N], les listes `figures`, les listes `invente` et le bloc `tikz` (corrige aussi son TikZ s'il est en cause).",
         "Erreurs :\n" + "\n".join(lines),
         "YAML à corriger :\n```yaml\n" + _yaml_of(reply) + "\n```",
     ])
@@ -590,6 +608,24 @@ def _figure_numbers(v: Any) -> list[int]:
 
 _RES_MACROS = (r"\providecommand{\Res}[2]{\qty[round-mode=figures,round-precision=3]{\fpeval{#1}}{#2}}" "\n"
                r"\providecommand{\Val}[1]{\num[round-mode=figures,round-precision=4]{\fpeval{#1}}}" "\n")
+
+
+def _invented(item: dict[str, Any]) -> list[str]:
+    """What the AI says it made up (`invente:`, the last key of a question): values, ranges, answers, steps…"""
+    raw = next((item[k] for k in ("invente", "invented", "inventions") if k in item), None)
+    if isinstance(raw, str):
+        raw = re.split(r"\n+|\s*;\s*", raw)
+    elif isinstance(raw, dict):
+        raw = [f"{k} : {v}" for k, v in raw.items()]
+    if not isinstance(raw, list):
+        return []
+    out: list[str] = []
+    for x in raw:
+        text = " : ".join(map(str, x.values())) if isinstance(x, dict) else str(x)
+        t = re.sub(r"^[-*•]\s*", "", re.sub(r"\s+", " ", text)).strip()
+        if t and t.lower().rstrip(".") not in ("rien", "aucun", "aucune", "none", "-") and t not in out:
+            out.append(t[:300])
+    return out[:30]
 
 
 def _variables(item: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
@@ -729,6 +765,9 @@ def question_drafts(L: Library, course: str, data: dict[str, Any],
             "tags": ["importée"],
             "needs_review": True,
         }
+        invented = _invented(item)
+        if invented:
+            meta["invented"] = invented
         variables, values = _variables(item)
         if item.get("answers") or item.get("reponses"):
             variables.update(_constants(item, set(variables)))
@@ -773,7 +812,7 @@ def question_drafts(L: Library, course: str, data: dict[str, Any],
 
         payload = {"course": course, "topic": topic, "name": name, "meta": meta, "body": body + "\n", "solution_tex": sol}
         draft: dict[str, Any] = {"index": i, "id": f"{course}/{topic}/{name}", "title": meta["title"], "type": qtype,
-                                 "topic": topic, "payload": payload, "tikz": drawn}
+                                 "topic": topic, "payload": payload, "tikz": drawn, "invented": invented}
         if drawn:   # the same question with the document's images, if a drawing does not compile
             b2, f2, m2 = place_figures(TZ.as_images(body), [], images)
             s2, sf2, sm2 = place_figures(TZ.as_images(sol), [], images)

@@ -225,6 +225,13 @@ export default function QuestionEditor() {
 
       <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 lg:p-8 2xl:grid-cols-[minmax(0,1fr)_520px]">
         <div className="space-y-6">
+          {Array.isArray(extra.invented) && extra.invented.length > 0 && (
+            <div className="rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm">
+              <p className="flex items-center gap-2 font-medium"><AlertTriangle className="h-4 w-4 text-warning" />Inventé par l'IA : à vérifier</p>
+              <ul className="mt-2 list-disc space-y-0.5 pl-6">{(extra.invented as unknown[]).map((x, i) => <li key={i}>{String(x)}</li>)}</ul>
+              <p className="mt-2 text-xs text-muted-foreground">Ces éléments ne venaient pas du document importé. La liste disparaît quand vous enregistrez la question.</p>
+            </div>
+          )}
           <Card>
             <CardHeader title="Identification" />
             <CardBody className="grid gap-4 md:grid-cols-3">

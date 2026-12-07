@@ -344,7 +344,9 @@ def save_question(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
     errs = q.problems()
     if errs and not payload.get("force"):
         raise HTTPException(422, {"detail": "Question invalide", "problems": errs})
-    q.extra.pop("needs_review", None) if payload.get("reviewed") else None
+    if payload.get("reviewed"):   # reviewed: the « à réviser » mark and the list of what the AI made up go
+        q.extra.pop("needs_review", None)
+        q.extra.pop("invented", None)
     L.save_question(q, author=_author())
     if old_id and old_id != q.id and not (sharing_on() and sharing.split_shared_id(old_id)):
         try:
