@@ -92,6 +92,8 @@ export default function QuestionEditor() {
   const [test, setTest] = useState<TestResult | null>(null)
   const [busy, setBusy] = useState<'test' | 'save' | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  // Offered by the LaTeX editors' autocompletion after \v{ : the declared variables, then those already used in the text.
+  const varNames = useMemo(() => [...new Set([...vars.map((v) => v.name).filter(Boolean), ...detect(body, solution)])], [vars, body, solution])
 
   useEffect(() => {
     api.courses().then((cs) => {
@@ -269,7 +271,7 @@ export default function QuestionEditor() {
                 <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()}><ImagePlus className="h-3.5 w-3.5" />Figure</Button>
               </>} />
             <CardBody className="space-y-3">
-              <LatexEditor value={body} onChange={setBody} minHeight="200px" placeholder={'L\'énergie mécanique d\'un système bloc-ressort est de \\qty{\\v{Em}}{J}...'} />
+              <LatexEditor value={body} onChange={setBody} variables={varNames} minHeight="200px" placeholder={'L\'énergie mécanique d\'un système bloc-ressort est de \\qty{\\v{Em}}{J}...'} />
               {isConcept && <p className="text-xs text-muted-foreground">Pour des choix mélangés à chaque version, placez <code className="rounded bg-muted px-1">\choices</code> dans l'énoncé et listez les choix plus bas.</p>}
               {figures.length > 0 && <div className="flex flex-wrap gap-2">{figures.map((f) => <Badge key={f}>{f}<button onClick={() => setFigures(figures.filter((x) => x !== f))} className="cursor-pointer"><X className="h-3 w-3" /></button></Badge>)}</div>}
             </CardBody>
@@ -377,7 +379,7 @@ export default function QuestionEditor() {
                   </div>
                 </div>
               )}
-              {mode === 'manual' && <LatexEditor value={solution} onChange={setSolution} minHeight="240px" placeholder={'\\subsubsection*{Question a)}\n... \\fpeval{round(sqrt(2*\\v{Em}/\\v{k}), 3)} ...'} />}
+              {mode === 'manual' && <LatexEditor value={solution} onChange={setSolution} variables={varNames} minHeight="240px" placeholder={'\\subsubsection*{Question a)}\n... \\fpeval{round(sqrt(2*\\v{Em}/\\v{k}), 3)} ...'} />}
             </CardBody>
           </Card>
         </div>
