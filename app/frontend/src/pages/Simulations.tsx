@@ -222,7 +222,8 @@ function SimView({ sim, setSim, info, autoRepair, onDeleted, onChanged, ask }: {
   const [scene, setScene] = useState(sim.scene)
   const paramNames = useMemo(() => sim.meta.parameters.map((p) => p.name), [sim.meta.parameters])
   const [title, setTitle] = useState(sim.meta.title)
-  const repaired = useRef(false)
+  // Automatic fixes left: a fresh page from the AI, or one it just changed, that fails in the preview goes back to it (twice at most).
+  const autoFixes = useRef(autoRepair ? 2 : 0)
   const frame = useRef<HTMLIFrameElement>(null)
   const dirty = html !== sim.html || scene !== sim.scene
 
@@ -231,19 +232,23 @@ function SimView({ sim, setSim, info, autoRepair, onDeleted, onChanged, ask }: {
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow || e.data?.type !== 'coursegen-sim-error') return
-      setJsError((old) => old || String(e.data.message || 'Erreur'))
+      const msg = String(e.data.message || 'Erreur')
+      setJsError((old) => !old ? msg : old.includes(msg) || old.split('\n').length >= 4 ? old : `${old}\n${msg}`)
     }
     window.addEventListener('message', onMsg)
     return () => window.removeEventListener('message', onMsg)
   }, [])
-  useEffect(() => {   // a fresh page from the AI that fails at once: send the error back automatically, once
-    if (jsError && autoRepair && info?.local_ai && !repaired.current) { repaired.current = true; repair('html', jsError) }
-  }, [jsError])
+  useEffect(() => {   // a page the AI just wrote fails in the preview: send the errors back automatically
+    if (!jsError || busy || !info?.local_ai || autoFixes.current <= 0) return
+    const t = setTimeout(() => { autoFixes.current -= 1; repair('html', jsError) }, 1500)   // gather the errors of the first seconds
+    return () => clearTimeout(t)
+  }, [jsError, busy])
 
   async function act(label: string, f: () => Promise<SimFull>, ok?: string | ((s: SimFull) => string)): Promise<boolean> {
     setBusy(label)
     try {
       const s = await f(); setSim(s); setV(Date.now()); setJsError(''); onChanged()
+      if (label === 'revise') autoFixes.current = 2   // the AI changed the page: its new errors go back to it too
       if (s.status === 'a_corriger' && label === 'revise') toast.warning('Modification faite, mais il reste une erreur : corrigez-la avec l\'IA ou revenez à la version précédente.')
       else if (ok) toast.success(typeof ok === 'string' ? ok : ok(s))
       return true
