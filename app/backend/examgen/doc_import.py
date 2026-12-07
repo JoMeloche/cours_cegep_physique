@@ -444,20 +444,23 @@ plan_de_cours:
 
 
 _TIKZ = """Figures en TikZ : redessine en TikZ chaque schéma du document utilisé par une question (masse-ressort, pendule,
-plan incliné, corde, tuyau, sources et observateur, circuit, graphique simple…) dans un bloc `tikz:` au premier
-niveau de la réponse, une entrée par numéro d'image, et garde [Image N] dans `body` à l'endroit de la figure :
+plan incliné, corde, tuyau, sources et observateur, circuit, graphique simple…). Écris le dessin directement dans
+`body`, à l'endroit de la figure : la marque [Image N] sur sa ligne, puis tout de suite le tikzpicture.
 ```yaml
-tikz:
-  2: |
-    \\begin{{tikzpicture}}
-      \\fill[pattern=north east lines] (0,-0.2) rectangle (6,0);
-      \\draw[decorate,decoration={{coil,segment length=4pt}}] (0,0.4) -- (3,0.4);
-      \\draw (3,0) rectangle (4,0.8) node[midway] {{$m$}};
-    \\end{{tikzpicture}}
+    body: |
+      Un bloc est attaché à un ressort.
+      [Image 2]
+      \\begin{{tikzpicture}}
+        \\fill[pattern=north east lines] (0,-0.2) rectangle (6,0);
+        \\draw[decorate,decoration={{coil,segment length=4pt}}] (0,0.4) -- (3,0.4);
+        \\draw (3,0) rectangle (4,0.8) node[midway] {{$m$}};
+      \\end{{tikzpicture}}
+      Trouvez la période.
+    figures: [2]
 ```
 Bibliothèques permises : patterns, decorations.pathmorphing, arrows.meta (pas de \\usetikzlibrary). Garde les
 étiquettes du schéma ; une valeur devenue variable s'y écrit \\qty{{\\v{{nom}}}}{{unité}}. Une photo ou une image
-trop complexe n'a pas d'entrée : l'application place l'image du document."""
+trop complexe garde seulement sa marque [Image N] : l'application place l'image du document."""
 
 
 def build_prompt(kind: str, *, course: str = "", topics: list[str] | None = None, text: str | None = None,
@@ -504,7 +507,7 @@ def build_fix_prompt(reply: str, failures: list[dict[str, str]]) -> str:
         "Voici une conversion en YAML pour CourseGen. Les questions ci-dessous ne compilent pas avec pdflatex. "
         "Corrige seulement le LaTeX qui cause ces erreurs (accolades, $…$, commandes inconnues, caractères spéciaux) "
         "sans changer le sens ni les autres questions, et renvoie le bloc ```yaml complet, toutes les questions "
-        "comprises, dans le même ordre. Garde les marques [Image N], les listes `figures`, les listes `invente` et le bloc `tikz` (corrige aussi son TikZ s'il est en cause).",
+        "comprises, dans le même ordre. Garde les marques [Image N] et les tikzpicture qui les suivent, les listes `figures`, les listes `invente` et le bloc `tikz` s'il y en a un (corrige aussi le TikZ s'il est en cause).",
         "Erreurs :\n" + "\n".join(lines),
         "YAML à corriger :\n```yaml\n" + _yaml_of(reply) + "\n```",
     ])
@@ -750,7 +753,7 @@ def question_drafts(L: Library, course: str, data: dict[str, Any],
             n += 1
             name = f"{base}_{n}"
         taken.add(f"{course}/{topic}/{name}")
-        body = str(item.get("body") or item.get("enonce") or "").strip()
+        body = TZ.strip_inline(str(item.get("body") or item.get("enonce") or "")).strip()
         wanted = _figure_numbers(item.get("figures"))
         mine_tikz = {} if i in (images_for or set()) else drawings
         drawn: list[int] = []
@@ -782,7 +785,7 @@ def question_drafts(L: Library, course: str, data: dict[str, Any],
                 meta["explanation"] = str(item["explanation"]).strip()
             if choices and r"\choices" not in body:
                 body += "\n\n\\choices"
-        sol = str(item.get("solution") or "").strip()
+        sol = TZ.strip_inline(str(item.get("solution") or "")).strip()
         detected: list[IV.Found] = []
         if auto_vars and qtype == "developpement" and not variables:
             body, sol, detected = IV.detect(body, sol)
