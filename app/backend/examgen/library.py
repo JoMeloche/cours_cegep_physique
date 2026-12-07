@@ -614,15 +614,9 @@ class Library:
 
     # ----------------------------------------------------------------- assets
     def template(self, name: str, course: str | None = None) -> str:
-        """User template (per course, then global) falling back to the built-in one."""
-        candidates = []
-        if course:
-            candidates.append(self.templates_dir / course / name)
-        candidates.append(self.templates_dir / name)
-        for c in candidates:
-            if c.exists():
-                return c.read_text(encoding="utf-8")
-        return (Path(__file__).parent / "templates" / name).read_text(encoding="utf-8")
+        """User gabarit (per course, then global), else the one it follows, else the built-in one (doc_templates)."""
+        from .doc_templates import resolve
+        return resolve(self.templates_dir, name, course)
 
     def copy_figures(self, names: list[str], dest: Path) -> list[str]:
         missing = []
