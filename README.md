@@ -149,7 +149,7 @@ L'en-tête imprime le cours en haut à gauche, la session (**A26**) en haut à d
 - **Rapports de laboratoire** : PDF, photos et fichiers Excel ; points et commentaires proposés pour chaque critère de la grille d'évaluation, à ajuster.
 - **Depuis un téléphone** : un code QR ouvre l'appareil photo du téléphone ; chaque copie photographiée arrive dans
   l'application en un PDF, sans passer par la galerie.
-- **Ordinateur** : une carte NVIDIA de 8 Go minimum, 12 à 16 Go recommandés (ou un Mac à puce Apple de 16 Go et plus). Un portable sans carte graphique peut utiliser l'IA d'un autre PC du réseau. Installation pas à pas (Windows, macOS, Linux) et tableau des configurations : [docs/correction_ia.md](docs/correction_ia.md#quel-ordinateur-faut-il-).
+- **Ordinateur** : une carte NVIDIA de 6 Go minimum, 8 à 16 Go recommandés (ou un Mac à puce Apple de 16 Go et plus). Un seul modèle, `qwen3.5:9b` par défaut, lit les copies et écrit les commentaires, les imports et les simulations ; `qwen3.5:4b` pour une petite carte, `qwen3.6:27b` pour une carte de 24 Go. Un portable sans carte graphique peut utiliser l'IA d'un autre PC du réseau. Installation pas à pas (Windows, macOS, Linux) et tableau des configurations : [docs/correction_ia.md](docs/correction_ia.md#quel-ordinateur-faut-il-).
 - Désactivée tant qu'aucun serveur Ollama n'est entré dans Paramètres. Les copies restent dans `.correction/`, hors de  Git ; les copies confirmées servent d'exemples pour ajuster les modèles plus tard (LoRA). Détails : [docs/correction_ia.md](docs/correction_ia.md).
 
 <p align="center"><img src="docs/assets/correction.png" alt="Correction assistée : pages numérisées, réponses lues, clé de la version et points" width="90%"></p>
@@ -513,8 +513,9 @@ opens web, e-mail and library links and refuses DNS-rebinding pages; CSV exports
 - A vision model running on your own GPU through Ollama reads each scanned copy (name, version, final answers); the app
   grades them against the key of that student's version, flags doubtful reads, and you confirm every copy. Lab reports
   (PDF, photos, Excel) get suggested points and comments per grid criterion. Off until an Ollama address is set.
-  Copies can be photographed with a phone through a QR code. Needs an NVIDIA GPU with 8 GB (12–16 GB recommended) or an
-  Apple Silicon Mac with 16 GB+, or another PC on the network running Ollama.
+  Copies can be photographed with a phone through a QR code. One multimodal model does everything (`qwen3.5:9b` by
+  default; `qwen3.5:4b` for 6 GB GPUs, `qwen3.6:27b` for 24 GB). Needs an NVIDIA GPU with 6 GB (8–16 GB recommended)
+  or an Apple Silicon Mac with 16 GB+, or another PC on the network running Ollama.
   Confirmed copies are kept as fine-tuning examples. See [docs/correction_ia.md](docs/correction_ia.md) (French).
 
 **Sharing and accounts**

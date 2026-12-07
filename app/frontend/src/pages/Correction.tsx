@@ -103,7 +103,9 @@ function ServerWarnings({ status }: { status: CorrectionStatus }) {
 function SetupCard({ status }: { status: CorrectionStatus }) {
   const steps = [
     <>Installez <a className="font-medium text-primary hover:underline" href="https://ollama.com/download" target="_blank" rel="noreferrer">Ollama</a> sur l'ordinateur qui a la carte graphique.</>,
-    <>Téléchargez les deux modèles : <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">ollama pull {status.vision_model}</code> et <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">ollama pull {status.text_model}</code></>,
+    status.vision_model === status.text_model
+      ? <>Téléchargez le modèle (il lit les copies et écrit les commentaires) : <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">ollama pull {status.vision_model}</code></>
+      : <>Téléchargez les deux modèles : <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">ollama pull {status.vision_model}</code> et <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">ollama pull {status.text_model}</code></>,
     status.locked
       ? <>Sur un serveur, l'administrateur définit <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">EXAMGEN_OLLAMA_URL</code>.</>
       : <>Entrez l'adresse du serveur (souvent <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">http://localhost:11434</code>) dans <Link to="/settings?section=correction" className="font-medium text-primary hover:underline">Paramètres</Link>.</>,
@@ -121,8 +123,8 @@ function SetupCard({ status }: { status: CorrectionStatus }) {
           </p>
           <div className="mt-4 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
             <div className="mb-1 font-medium text-foreground">Ordinateur où tourne l'IA</div>
-            Minimum : carte NVIDIA 8 Go et 16 Go de RAM. Recommandé : 12 à 16 Go de mémoire graphique, 32 Go de RAM
-            (ou un Mac à puce Apple de 32 Go). Un portable sans carte graphique peut utiliser l'IA d'un autre PC du réseau.
+            Minimum : carte NVIDIA 6 Go ou Mac à puce Apple de 16 Go (qwen3.5:4b). Recommandé : 8 à 16 Go de mémoire
+            graphique (qwen3.5:9b). Carte de 24 Go : qwen3.6:27b. Un portable sans carte graphique peut utiliser l'IA d'un autre PC du réseau.
           </div>
           <a href={DOCS_URL} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">Guide d'installation et configurations conseillées →</a>
         </div>

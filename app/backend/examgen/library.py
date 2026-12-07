@@ -133,7 +133,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     # default options for adapted copies (services adaptés)
     "adapted": {"extra_time": 33, "font_size": 14, "sans": True, "spacing": 1.5, "one_per_page": True},
     # correction assistée with a local AI (Ollama): off while url is empty
-    "correction": {"url": "", "vision_model": "qwen2.5vl:7b", "text_model": "qwen2.5:14b",
+    "correction": {"url": "", "vision_model": "qwen3.5:9b", "text_model": "qwen3.5:9b",
                    "tolerance_pct": 2, "min_confidence": 0.7},
     # automatic backups of the marks and corrections (desktop app): off while folder is empty
     "backup": {"folder": "", "every_hours": 1, "keep": 48, "copies": False},

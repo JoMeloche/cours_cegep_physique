@@ -9,10 +9,10 @@ l'utilisent pas ne la voient pas.
 
 | Étape | Qui s'en charge |
 |---|---|
-| Lire la copie : nom, version, réponse finale de chaque partie (valeur, unité, lettre) | IA de vision (`qwen2.5vl:7b`) pour les numérisations et les photos ; IA texte pour les PDF remplis à l'ordinateur |
+| Lire la copie : nom, version, réponse finale de chaque partie (valeur, unité, lettre) | Modèle de vision (`qwen3.5:9b` par défaut) pour les numérisations et les photos ; modèle texte pour les PDF remplis à l'ordinateur |
 | Comparer la réponse à la clé **de la version de l'étudiant** | L'application, par calcul (tolérance de 2 % par défaut). L'IA ne voit jamais les bonnes réponses : elle ne peut pas « être d'accord » avec la clé |
 | Signaler ce qui est douteux | L'application : lecture peu certaine, réponse non trouvée, unité différente, facteur 10³ (préfixe oublié), signe |
-| Points et commentaires d'un rapport de laboratoire, selon la grille | IA texte (`qwen2.5:14b`), qui propose ; vous décidez |
+| Points et commentaires d'un rapport de laboratoire, selon la grille | Modèle texte (`qwen3.5:9b` par défaut), qui propose ; vous décidez |
 | Note finale | **Vous** : chaque copie est confirmée à la main |
 
 La démarche d'un problème n'est pas jugée par l'IA : les points d'une partie sont donnés quand la réponse finale est
@@ -26,22 +26,34 @@ portable de l'école peut utiliser l'IA d'un PC plus puissant du même réseau (
 Ce qui compte surtout, c'est la **mémoire de la carte graphique** (VRAM) : un modèle qui y tient en entier est 5 à 20 fois
 plus rapide qu'un modèle qui déborde sur la mémoire ordinaire.
 
+Depuis Qwen 3.5, **un seul modèle lit les images et le texte** : le même nom dans les champs « Modèle de vision » et
+« Modèle texte » de Paramètres. La carte graphique n'a alors jamais à échanger de modèle entre une copie numérisée et un
+commentaire, et un seul téléchargement suffit. Le menu **Configuration conseillée** de Paramètres remplit les deux champs.
+
 | Modèle (Ollama) | Rôle | Téléchargement | VRAM conseillée |
 |---|---|---|---|
-| `qwen2.5vl:7b` | lit les copies numérisées (vision) | ≈ 6 Go | 8 Go et plus |
-| `qwen2.5:14b` | commentaires des rapports, PDF remplis | ≈ 9 Go | 12 Go et plus |
-| `qwen2.5:7b` | texte, plus léger | ≈ 4,7 Go | 6 Go et plus |
-| `gemma3:12b` | vision et texte dans un seul modèle | ≈ 8 Go | 10 Go et plus |
+| `qwen3.5:4b` | vision et texte, léger | ≈ 3,3 Go | 6 Go et plus |
+| `qwen3.5:9b` | vision et texte (**par défaut**) | ≈ 6,6 Go | 8 Go et plus |
+| `qwen3.6:27b` | vision et texte, le plus précis | ≈ 17 Go | 24 Go |
+| `qwen2.5vl:7b` + `qwen2.5:14b` | anciens réglages (avant cette version), toujours pris en charge | ≈ 6 + 9 Go | 12 Go et plus |
 
-| Niveau | Matériel | Modèles à choisir | Ce qu'on peut attendre* |
+| Niveau | Matériel | Modèle à choisir | Ce qu'on peut attendre* |
 |---|---|---|---|
 | **Pas recommandé** | Portable sans carte graphique (ex. i5 10ᵉ génération, 8 Go de RAM) | — | Plusieurs minutes par page : utilisez plutôt l'IA d'un autre PC du réseau |
-| **Minimum** | Carte NVIDIA 8 Go (RTX 3060 Ti, 3070, 4060), 16 Go de RAM | `qwen2.5vl:7b` + `qwen2.5:7b` | 10 à 30 s par page ; un groupe de 35 copies de 4 pages en 30 à 60 min |
-| **Recommandé** | Carte NVIDIA 12 à 16 Go (RTX 3060 12 Go, 4060 Ti 16 Go, 4070), 32 Go de RAM | `qwen2.5vl:7b` + `qwen2.5:14b` | 5 à 15 s par page ; un rapport en moins d'une minute |
-| **Confortable** | Deux cartes, ex. **2 × RTX 3080 10 Go**, ou une carte 24 Go (3090, 4090), 32 Go de RAM | `qwen2.5vl:7b` + `qwen2.5:14b`, les deux chargés en même temps | quelques secondes par page ; un groupe en 10 à 20 min |
-| **Mac** | Puce Apple (M1 ou plus récente), 16 Go de mémoire minimum, 32 Go conseillés | 16 Go : `qwen2.5vl:7b` + `qwen2.5:7b` ; 32 Go : les modèles recommandés | proche du niveau « Minimum » ou « Recommandé » selon la puce |
+| **Minimum** | Carte NVIDIA 6 Go (RTX 2060, 3050), 16 Go de RAM | `qwen3.5:4b` | 10 à 30 s par page ; vérifiez davantage les lectures d'écriture difficile |
+| **Recommandé** | Carte NVIDIA 8 à 16 Go (RTX 3060, 3070, 4060, 4060 Ti, 4070), 16 à 32 Go de RAM | `qwen3.5:9b` | 5 à 15 s par page ; un groupe de 35 copies de 4 pages en 20 à 45 min |
+| **Confortable** | Une carte 24 Go (3090, 4090), ou deux cartes (ex. 2 × RTX 3080 10 Go), 32 Go de RAM | `qwen3.6:27b` (une carte 24 Go) ou `qwen3.5:9b` (deux cartes) | quelques secondes par page ; meilleure lecture de l'écriture difficile |
+| **Mac** | Puce Apple (M1 ou plus récente), 16 Go de mémoire minimum | 16 Go : `qwen3.5:4b` ; 24 Go : `qwen3.5:9b` ; 32 Go et plus : `qwen3.6:27b` | proche du niveau « Minimum » ou « Recommandé » selon la puce |
 
-\* Estimations, selon la taille des pages et la longueur des rapports. Prévoyez aussi **20 Go d'espace disque** libre
+Les modèles Qwen 3 et plus récents savent « réfléchir » avant de répondre. CourseGen désactive ce mode : lire une
+réponse finale ou écrire un fichier d'import n'y gagne presque rien, et la réflexion prendrait plusieurs minutes par page.
+Les modèles Qwen 3.5 demandent une version récente d'Ollama : si `ollama pull` refuse le modèle, mettez Ollama à jour.
+
+Vous aviez déjà configuré la correction ? Vos modèles ne changent pas tout seuls : Paramètres affiche un bouton
+**Passer à qwen3.5:9b**, puis faites `ollama pull qwen3.5:9b` et, une fois satisfait, `ollama rm qwen2.5vl:7b qwen2.5:14b`
+pour libérer l'espace.
+
+\* Estimations, selon la taille des pages et la longueur des rapports. Prévoyez aussi **10 à 20 Go d'espace disque** libre
 pour les modèles. Les cartes AMD Radeon récentes fonctionnent aussi avec Ollama (voir la liste sur ollama.com), mais
 NVIDIA est le choix le plus simple.
 
@@ -51,11 +63,10 @@ NVIDIA est le choix le plus simple.
 
 1. Téléchargez **OllamaSetup.exe** sur <https://ollama.com/download> et installez-le (pas besoin d'être
    administrateur). Ollama démarre tout seul et reste dans la barre des tâches, près de l'horloge.
-2. Ouvrez **PowerShell** (menu Démarrer → « PowerShell ») et téléchargez les modèles :
+2. Ouvrez **PowerShell** (menu Démarrer → « PowerShell ») et téléchargez le modèle (il lit les copies et écrit les commentaires) :
 
    ```
-   ollama pull qwen2.5vl:7b
-   ollama pull qwen2.5:14b
+   ollama pull qwen3.5:9b
    ```
 
 3. Vérifiez : ouvrez <http://localhost:11434> dans un navigateur. La page doit afficher « Ollama is running ».
@@ -66,15 +77,14 @@ une correction, indique si le modèle tourne sur la carte graphique (« 100% GPU
 ### macOS
 
 1. Téléchargez Ollama sur <https://ollama.com/download>, glissez-le dans **Applications** et ouvrez-le une fois.
-2. Dans **Terminal** : `ollama pull qwen2.5vl:7b` puis `ollama pull qwen2.5:14b` (ou `qwen2.5:7b` avec 16 Go de mémoire).
+2. Dans **Terminal** : `ollama pull qwen3.5:9b` (ou `qwen3.5:4b` avec 16 Go de mémoire, `qwen3.6:27b` avec 32 Go et plus).
 3. Vérifiez <http://localhost:11434>.
 
 ### Linux
 
 ```
 curl -fsSL https://ollama.com/install.sh | sh
-ollama pull qwen2.5vl:7b
-ollama pull qwen2.5:14b
+ollama pull qwen3.5:9b
 ```
 
 Ollama s'installe comme service (`systemctl status ollama`).
@@ -229,4 +239,4 @@ FROM ./qwen-vl-correction-Q4_K_M.gguf
 ```
 
 puis `ollama create correction-vision -f Modelfile`, et choisissez `correction-vision` comme **Modèle de vision**
-dans Paramètres. Pour revenir en arrière, remettez `qwen2.5vl:7b`.
+dans Paramètres. Pour revenir en arrière, remettez le modèle d'avant (ex. `qwen3.5:9b`).

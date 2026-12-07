@@ -57,6 +57,34 @@ def test_parse_number_and_units():
     assert CR.compare(101.5, 100, 2) and not CR.compare(103, 100, 2)
 
 
+def test_strip_thinking():
+    assert CR.strip_thinking('<think>\nla réponse est 3\n</think>\n{"a": 1}') == '{"a": 1}'
+    assert CR.strip_thinking('raisonnement...</think>{"a": 1}') == '{"a": 1}'   # opening tag in the template
+    assert CR.strip_thinking("<think>pas fini") == ""
+    assert CR.strip_thinking(' {"a": 1} ') == '{"a": 1}'
+
+
+def test_chat_turns_thinking_off(monkeypatch):
+    """Qwen3+ think by default in Ollama: the app asks for a direct answer, and retries without the flag when
+    a server refuses it."""
+    sent = []
+
+    def fake(self, method, path, body=None, timeout=None):
+        sent.append(dict(body))
+        if len(sent) == 1 and refuse:
+            raise CR.OllamaError('Ollama a répondu 400 : {"error":"\\"old\\" does not support thinking"}')
+        return {"message": {"content": '<think>x</think>{"ok": true}'}}
+
+    monkeypatch.setattr(CR.Ollama, "_call", fake)
+    refuse = False
+    assert CR.Ollama("localhost:11434").chat("qwen3.5:9b", "p", schema={"type": "object"}) == {"ok": True}
+    assert sent[0]["think"] is False
+    sent.clear()
+    refuse = True
+    assert CR.Ollama("localhost:11434").chat("old", "p", schema={"type": "object"}) == {"ok": True}
+    assert "think" in sent[0] and "think" not in sent[1]
+
+
 def test_parse_json_fences():
     assert CR.parse_json('```json\n{"a": 1}\n```') == {"a": 1}
     assert CR.parse_json('Voici : {"a": [1, 2]} fin') == {"a": [1, 2]}
@@ -130,7 +158,7 @@ class FakeOllama:
         pass
 
     def models(self):
-        return ["qwen2.5vl:7b", "qwen2.5:14b"]
+        return ["qwen3.5:9b", "qwen2.5vl:7b", "qwen2.5:14b"]
 
     def chat(self, model, prompt, *, system="", images=None, schema=None, num_ctx=16384):
         FakeOllama.calls.append((model, bool(images)))
@@ -199,7 +227,7 @@ def test_exam_job_flow(client, exported, monkeypatch):
     c = job["copies"][0]
     assert c["status"] == "done", c.get("error")
     assert c["version"] == 2 and c["version_source"] == "ia" and c["student"] == "Léa Tremblay"
-    assert FakeOllama.calls and FakeOllama.calls[0] == ("qwen2.5vl:7b", True)
+    assert FakeOllama.calls and FakeOllama.calls[0] == (CR.DEFAULTS["vision_model"], True)
     auto = [p for q in c["result"]["questions"] for p in q["parts"] if p["expected"] not in ("", None)]
     assert auto and all(p["correct"] for p in auto)
     assert set(job["versions"]) == {"1", "2"}

@@ -38,8 +38,10 @@ from . import csvsafe
 
 DEFAULTS: dict[str, Any] = {
     "url": "",                         # http://localhost:11434 ; empty = feature off
-    "vision_model": "qwen2.5vl:7b",    # reads scans: handwriting, equations, tables
-    "text_model": "qwen2.5:14b",       # lab-report comments, typed PDFs
+    # Qwen 3.5 reads images and text in one model: the same name in both fields means no model swap in the
+    # GPU between a scan and a comment. Existing libraries keep the Qwen 2.5 pair saved in their config.yaml.
+    "vision_model": "qwen3.5:9b",      # reads scans: handwriting, equations, tables
+    "text_model": "qwen3.5:9b",        # lab-report comments, typed PDFs, imports, simulations
     "tolerance_pct": 2.0,              # a final answer within 2 % of the key is right
     "min_confidence": 0.7,             # below this, the read is flagged for the teacher
     "timeout_s": 600,
@@ -58,6 +60,19 @@ class CorrectionError(ValueError):
 
 class OllamaError(RuntimeError):
     pass
+
+
+_THINK_RE = re.compile(r"<think>.*?</think>\s*", re.S)
+
+
+def strip_thinking(text: str) -> str:
+    """The answer without a reasoning block (Qwen3+, DeepSeek-R1...) that an older Ollama leaves in the content."""
+    t = _THINK_RE.sub("", text)
+    if "</think>" in t:            # an opening tag eaten by the chat template
+        t = t.split("</think>", 1)[1]
+    if t.lstrip().startswith("<think>"):   # cut off while still thinking: nothing usable
+        return ""
+    return t.strip()
 
 
 # ------------------------------------------------------------------ settings
@@ -125,11 +140,20 @@ class Ollama:
         if images:
             user["images"] = [base64.b64encode(b).decode() for b in images]
         msgs.append(user)
-        body: dict[str, Any] = {"model": model, "messages": msgs, "stream": False,
+        # think=False: a reasoning model (Qwen3, Qwen3.5...) answers directly. Reading a copy or writing YAML gains
+        # little from it, and the reasoning would take minutes and most of the context before the JSON.
+        body: dict[str, Any] = {"model": model, "messages": msgs, "stream": False, "think": False,
                                 "options": {"temperature": 0, "num_ctx": num_ctx}}
         if schema:
             body["format"] = schema
-        content = ((self._call("POST", "/api/chat", body).get("message") or {}).get("content") or "").strip()
+        try:
+            reply = self._call("POST", "/api/chat", body)
+        except OllamaError as exc:
+            if "think" not in str(exc).lower():
+                raise
+            body.pop("think")          # a model (or an Ollama) that knows nothing of thinking
+            reply = self._call("POST", "/api/chat", body)
+        content = strip_thinking((reply.get("message") or {}).get("content") or "")
         if not schema:
             return content
         return parse_json(content)
