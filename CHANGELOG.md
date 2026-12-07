@@ -6,6 +6,18 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Corrigé
+- **Simulations interactives : l'IA n'invente plus l'API de JSXGraph.** Le prompt (création, « Modifier avec
+  l'IA », correction) contient un aide-mémoire JSXGraph 1.14 et KaTeX (initBoard retourne le tableau, types
+  d'éléments valides, parents corrects, animation sans recréer les objets) et un exemple minimal qui fonctionne,
+  ainsi qu'une règle de physique (référentiel du sol, pas de force centrifuge). Avant l'aperçu, l'app détecte les
+  appels inventés (`getBoard`, `create('shape')`, `create('arrow', [x1, y1, x2, y2])`, `renderMathInHTML`…) et les
+  renvoie à l'IA. Dans l'aperçu, les erreurs JavaScript donnent la ligne du code de la simulation (et non celle de
+  la page avec les bibliothèques), une page qui crée des objets à chaque image est signalée, et une page que l'IA
+  vient d'écrire ou de modifier lui est renvoyée automatiquement jusqu'à deux fois.
+  AI-written JSXGraph pages: an API cheat sheet in the prompt, invented calls caught before the preview, real line
+  numbers in preview errors, and up to two automatic repairs.
+
 ## [3.0.6] - 2026-12-06
 
 Un solutionnaire pour chaque question importée, l'autocomplétion dans les éditeurs de code, et « Ma banque » qui ne

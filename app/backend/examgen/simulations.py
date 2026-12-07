@@ -20,6 +20,8 @@ from __future__ import annotations
 import ast
 import base64
 import datetime as dt
+import difflib
+import functools
 import html as H
 import json
 import os
@@ -369,7 +371,81 @@ def validate_html(html: str) -> tuple[str, list[str]]:
             errors.append(f"Fichier inconnu : {v} (seuls JSXGraph et KaTeX sont fournis).")
     if re.search(r"""(?i)@import\s+(url\()?["']?(https?:)?//""", html) or re.search(r"(?i)\bfetch\s*\(\s*['\"]https?:", html):
         errors.append("La page ne doit rien charger d'internet (fetch, @import).")
+    errors += lint_api(html, [v for _, _, v in p.refs])
     return html, errors
+
+
+# The JSXGraph element types (board.create('…')), read from the bundled library; this list if it is missing.
+_JSX_TYPES = {"point", "glider", "intersection", "line", "segment", "arrow", "axis", "circle", "ellipse", "polygon",
+              "regularpolygon", "polygonalchain", "curve", "functiongraph", "plot", "spline", "arc", "sector", "angle",
+              "text", "image", "slider", "grid", "ticks", "transform", "group", "button", "checkbox", "input"}
+
+
+@functools.lru_cache(maxsize=1)
+def jsx_types() -> frozenset[str]:
+    f = vendor_file("/vendor/jsxgraph/jsxgraphcore.js")
+    found = set(re.findall(r'registerElement\("([A-Za-z0-9_]+)"', f.read_text(encoding="utf-8"))) if f else set()
+    return frozenset(t.lower() for t in found) if len(found) > 20 else frozenset(_JSX_TYPES)
+
+
+_SCRIPTS = re.compile(r"<script\b[^>]*>(.*?)</script\s*>", re.S | re.I)
+_CREATE = re.compile(r"""\.create\(\s*(['"])([A-Za-z0-9_]+)\1\s*,\s*\[""")
+
+
+def _flat_args(js: str, start: int) -> int | None:
+    """How many items the array literal at `start` (just after its « [ ») holds, when none of them is an array."""
+    depth, items = 0, 1
+    for i in range(start, len(js)):
+        c = js[i]
+        if c == "[" and depth == 0:
+            return None
+        if c in "[({":
+            depth += 1
+        elif c in "])}":
+            if depth == 0:
+                return items if c == "]" and js[start:i].strip() else None
+            depth -= 1
+        elif c == "," and depth == 0:
+            items += 1
+    return None
+
+
+def lint_api(html: str, refs: list[str]) -> list[str]:
+    """Calls the AI often invents in JSXGraph and KaTeX: each one stops the page, or draws nothing, in the browser."""
+    js = "\n".join(_SCRIPTS.findall(html))
+    has = lambda name: any(name in r for r in refs)   # noqa: E731
+    errors: list[str] = []
+    if re.search(r"\bJXG\b", js) and not has("jsxgraphcore"):
+        errors.append("La page utilise JXG sans charger <script src=\"/vendor/jsxgraph/jsxgraphcore.js\"></script>.")
+    if re.search(r"\bkatex\.", js) and not has("katex.min.js"):
+        errors.append("La page utilise katex sans charger <script src=\"/vendor/katex/katex.min.js\"></script>.")
+    if re.search(r"\bgetBoard\s*\(", js):
+        errors.append("JXG.JSXGraph.getBoard n'existe pas : initBoard retourne le tableau, "
+                      "const board = JXG.JSXGraph.initBoard('box', {...});")
+    if re.search(r"\brenderMathInHTML\b", js):
+        errors.append("renderMathInHTML n'existe pas : utilisez katex.render(tex, element, {throwOnError: false}).")
+    if re.search(r"\brenderMathInElement\s*\(", js) and not has("auto-render"):
+        errors.append("renderMathInElement exige <script src=\"/vendor/katex/contrib/auto-render.min.js\"></script> "
+                      "(ou utilisez katex.render).")
+    if not re.search(r"\bJXG\b", js):
+        return errors
+    known = jsx_types()
+    bad: list[str] = []
+    for m in _CREATE.finditer(js):
+        kind = m.group(2).lower()
+        if kind not in known:
+            bad.append(m.group(2))
+            continue
+        n = _flat_args(js, m.end())
+        if kind in ("arrow", "segment", "line") and n == 4:
+            errors.append(f"board.create('{kind}', [x1, y1, x2, y2]) est invalide : "
+                          f"board.create('{kind}', [[x1, y1], [x2, y2]]).")
+        elif kind == "circle" and n == 3:
+            errors.append("board.create('circle', [x, y, r]) est invalide : board.create('circle', [[x, y], r]).")
+    for k in dict.fromkeys(bad):
+        errors.append(f"board.create('{k}', ...) : « {k} » n'est pas un élément JSXGraph. Utilisez 'polygon' "
+                      "(rectangle, forme), 'arrow' (vecteur), 'circle', 'segment', 'point', 'text', 'curve'.")
+    return list(dict.fromkeys(errors))
 
 
 def _font_data(css: str, base: Path) -> str:
@@ -402,9 +478,28 @@ def inline_vendor(html: str) -> str:
     return html
 
 
-ERROR_REPORTER = """<script>(function(){function send(m){try{parent.postMessage({type:'coursegen-sim-error',message:String(m)},'*')}catch(e){}}
-window.addEventListener('error',function(e){send((e.message||'Erreur')+(e.lineno?' (ligne '+e.lineno+')':''))});
-window.addEventListener('unhandledrejection',function(e){send(e.reason&&e.reason.message||e.reason)});})();</script>"""
+# Sent to the app by the page in the preview: its errors, with the line of the teacher's code (not of the page with the
+# libraries inside), and pages that create JSXGraph objects in their animation loop (they slow down, then freeze).
+# One line: put after <head>, it moves no line of the page.
+ERROR_REPORTER = ("<script>(function(){var M=__LINES__;"
+    "function send(m){try{parent.postMessage({type:'coursegen-sim-error',message:String(m)},'*')}catch(e){}}"
+    "function at(L){for(var i=0;i<M.length;i++){var b=M[i];if(L>=b[0]&&L<b[0]+b[2])return ' (ligne '+(L-b[0]+b[1])+' du code)'}"
+    "return ' (dans une bibliothèque : vérifiez les arguments passés à JSXGraph ou KaTeX)'}"
+    "window.addEventListener('error',function(e){send((e.message||'Erreur')+(e.lineno?at(e.lineno):''))});"
+    "window.addEventListener('unhandledrejection',function(e){send(e.reason&&e.reason.message||e.reason)});"
+    "window.addEventListener('load',function(){var B=window.JXG&&JXG.Board&&JXG.Board.prototype;if(!B||!B.create)return;"
+    "var c=B.create,n=0;B.create=function(){if(++n===400)send(\"Trop d'objets JSXGraph créés après le chargement de la page : "
+    "board.create(...) est appelé à chaque image ou à chaque mouvement de curseur, la page ralentit puis gèle. Crée chaque "
+    "objet une seule fois au départ, avec des coordonnées en fonctions qui lisent l'état (ex. [() => S.x, () => S.y]), "
+    "puis appelle seulement board.update() dans la boucle.\");return c.apply(this,arguments)}});})();</script>")
+
+
+def _line_map(code: str, page: str) -> list[list[int]]:
+    """[first line in the page, same line in the code, how many lines] for each run of lines the two share."""
+    a, b = code.split("\n"), page.split("\n")
+    blocks = difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks()
+    return [[m.b + 1, m.a + 1, m.size] for m in blocks if m.size]
+
 
 # The page runs in an opaque origin (sandbox) and can load nothing: it cannot reach the app or the network.
 PAGE_CSP = ("default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; "
@@ -412,10 +507,12 @@ PAGE_CSP = ("default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style
 
 
 def serve_page(html: str, *, report_errors: bool = False) -> str:
-    out = inline_vendor(rewrite_cdn(html))
+    code = rewrite_cdn(html)
+    out = inline_vendor(code)
     if report_errors:   # first thing in the page, so it catches the errors of every other script
+        rep = ERROR_REPORTER.replace("__LINES__", json.dumps(_line_map(code, out), separators=(",", ":")))
         m = re.search(r"<head[^>]*>", out, re.I)
-        out = out[:m.end()] + ERROR_REPORTER + out[m.end():] if m else ERROR_REPORTER + out
+        out = out[:m.end()] + rep + out[m.end():] if m else rep + out
     return out
 
 
@@ -741,6 +838,52 @@ def template_scene(key: str, title: str) -> str:
 
 # ---------------------------------------------------------------------------------------------- the AI
 
+JSX_CHEATSHEET = r"""Aide-mémoire JSXGraph 1.14 et KaTeX (API réelle : n'invente AUCUNE fonction ni AUCUN type d'élément).
+- const board = JXG.JSXGraph.initBoard('box', {boundingbox: [xmin, ymax, xmax, ymin], axis: false,
+    keepAspectRatio: true, showCopyright: false, showNavigation: false});
+  initBoard RETOURNE le tableau : garde-le dans une variable. JXG.JSXGraph.getBoard n'existe pas.
+  boundingbox = [gauche, haut, droite, bas] en unités de la situation (mètres), l'axe y vers le HAUT ; tous les dessins
+  doivent être dans ce cadre. Le <div id="box"> doit avoir une hauteur CSS (ex. width:100%; aspect-ratio:16/10).
+- Créer : board.create(type, parents, attributs). Types et parents valides :
+  'point' [x, y] ; 'segment', 'line' ou 'arrow' [[x1, y1], [x2, y2]] (ou deux points) ; 'circle' [[x, y], r] ;
+  'polygon' [[x1, y1], [x2, y2], [x3, y3], …] ; 'text' [x, y, 'texte'] ; 'functiongraph' [f, xmin, xmax] ;
+  'curve' [t => x(t), t => y(t), tmin, tmax] ; 'angle', 'arc', 'sector', 'glider', 'slider', 'image'.
+  Il n'y a PAS de type 'shape', 'rect', 'rectangle', 'box' ni 'vector' : un rectangle est un 'polygon' de 4 sommets,
+  un vecteur est un 'arrow'.
+- Attributs : strokeColor, strokeWidth, fillColor, fillOpacity, fixed: true, highlight: false, withLabel: false,
+  name, size, visible, lastArrow: true, vertices: {visible: false} (pour un polygon), fontSize (pour un text).
+- Animation : crée chaque objet UNE SEULE FOIS, au départ. Ses coordonnées sont des fonctions qui lisent l'état,
+  ex. board.create('point', [() => S.x, () => S.y]) ou [[() => S.x, () => S.y], [() => S.x + k*S.F, () => S.y]] pour
+  une flèche ; à chaque image (requestAnimationFrame) et à chaque mouvement de curseur, change l'état S puis appelle
+  board.update(). Jamais de board.create(...) dans la boucle d'animation ni dans un gestionnaire d'événement.
+  Rotation d'un groupe d'objets : const rot = board.create('transform', [() => S.angle, pivot], {type: 'rotate'});
+  rot.bindTo([obj1, obj2]).
+- Texte dynamique : board.create('text', [x, y, () => 'v = ' + S.v.toFixed(1).replace('.', ',') + ' m/s']).
+- KaTeX : katex.render('F = \\frac{m v^2}{R}', element, {throwOnError: false}) ou katex.renderToString(tex).
+  renderMathInHTML n'existe pas ; renderMathInElement n'existe que si la page charge aussi
+  <script src="/vendor/katex/contrib/auto-render.min.js"></script>.
+Exemple minimal qui fonctionne :
+```html
+<div id="box" style="width:100%;aspect-ratio:16/10"></div>
+<script>
+const S = {t: 0, x: 0, playing: true};
+const board = JXG.JSXGraph.initBoard('box', {boundingbox: [-1, 4, 11, -1], axis: false, keepAspectRatio: true,
+  showCopyright: false, showNavigation: false});
+board.create('segment', [[-1, 0], [11, 0]], {strokeColor: '#64748b', fixed: true, highlight: false});
+const bloc = board.create('polygon', [[() => S.x, 0], [() => S.x + 1, 0], [() => S.x + 1, 1], [() => S.x, 1]],
+  {fillColor: '#4f46e5', fillOpacity: 0.8, vertices: {visible: false}, borders: {strokeColor: '#312e81'}, fixed: true});
+board.create('arrow', [[() => S.x + 0.5, 0.5], [() => S.x + 2, 0.5]], {strokeColor: '#16a34a', strokeWidth: 3});
+let last = null;
+function frame(now) {
+  const dt = last === null ? 0 : (now - last) / 1000; last = now;
+  if (S.playing) { S.t += dt; S.x = (S.t % 5) * 2; board.update(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+```"""
+
+
 INTERACTIVE_RULES = """\
 Écris UN document HTML5 complet et autonome (un seul fichier).
 - Dessine avec <canvas> ou avec JSXGraph (JXG.JSXGraph.initBoard). Pour JSXGraph, charge exactement
@@ -751,7 +894,15 @@ INTERACTIVE_RULES = """\
 - Une barre propre en haut ou en bas avec les curseurs (input type=range, valeur et unité affichées) et les boutons Lecture, Pause et Recommencer.
 - Affiche en direct les grandeurs physiques utiles (vecteurs, énergie, vitesse, temps…) en unités SI, avec la virgule décimale.
 - Physique exacte ; animation avec requestAnimationFrame ; le dessin s'adapte à la largeur de la fenêtre.
+- Raisonne dans un référentiel inertiel (le sol) : pas de « force centrifuge » ni d'autre force fictive, sauf si
+  la consigne la demande. En mouvement circulaire, la force nette vers le centre vaut m v²/R (avec la masse m, pas le poids).
 - Interface et commentaires en français, style sobre et moderne (couleur principale {accent})."""
+
+
+def interactive_rules(accent: str = "") -> str:
+    """The rules of a page, then the JSXGraph / KaTeX cheat sheet (small local models invent the API without it)."""
+    accent = accent if COLOR_RE.match(accent or "") else "#4f46e5"
+    return INTERACTIVE_RULES.format(accent=accent) + "\n\n" + JSX_CHEATSHEET
 
 MANIM_RULES = f"""\
 Écris UN fichier Python pour Manim Community v0.18 ou plus récent : from manim import *
@@ -796,8 +947,7 @@ def build_prompt(mode: str, prompt: str, *, course_title: str = "", question: st
         raise SimError(f"Mode inconnu : {mode!r}")
     if not prompt.strip() and not question.strip():
         raise SimError("Décrivez la situation à simuler, ou choisissez une question de la banque.")
-    rules = INTERACTIVE_RULES.format(accent=accent if COLOR_RE.match(accent or "") else "#4f46e5") \
-        if mode == "interactive" else MANIM_RULES
+    rules = interactive_rules(accent) if mode == "interactive" else MANIM_RULES
     what = "une simulation interactive" if mode == "interactive" else "une animation vidéo avec manim"
     parts = [f"Tu es enseignant·e de physique au cégep (Québec). Crée {what}"
              + (f" pour le cours « {course_title} »" if course_title else "") + "."]
@@ -812,7 +962,7 @@ def build_prompt(mode: str, prompt: str, *, course_title: str = "", question: st
 
 def repair_prompt(mode: str, code: str, error: str) -> str:
     lang = "html" if mode == "interactive" else "python"
-    rules = INTERACTIVE_RULES.format(accent="#4f46e5") if mode == "interactive" else MANIM_RULES
+    rules = interactive_rules() if mode == "interactive" else MANIM_RULES
     return "\n\n".join([
         "Ce code de simulation de physique produit une erreur. Corrige exactement cette erreur, sans rien changer d'autre.",
         f"Erreur :\n```\n{error.strip()[:6000]}\n```", f"Code actuel :\n```{lang}\n{code.strip()}\n```", rules,
@@ -837,8 +987,7 @@ def revise_prompt(mode: str, code: str, instruction: str, *, parameters: list[di
     if not code.strip():
         raise SimError("Rien à modifier : la simulation n'a pas encore de code.")
     lang = "html" if mode == "interactive" else "python"
-    rules = INTERACTIVE_RULES.format(accent=accent if COLOR_RE.match(accent or "") else "#4f46e5") \
-        if mode == "interactive" else MANIM_RULES
+    rules = interactive_rules(accent) if mode == "interactive" else MANIM_RULES
     parts = ["Tu es enseignant·e de physique au cégep (Québec). Voici le code d'une "
              + ("simulation interactive" if mode == "interactive" else "animation vidéo manim") + " de physique.",
              f"Consigne de l'enseignant·e :\n{instruction.strip()[:4000]}"]

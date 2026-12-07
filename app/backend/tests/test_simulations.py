@@ -56,6 +56,42 @@ def test_page_cdn_links_become_bundled_files_and_are_inlined():
     assert any("fetch" in e for e in SM.validate_html("<html><body><script>fetch('https://a.b')</script></body></html>")[1])
 
 
+def test_invented_jsxgraph_and_katex_calls_are_caught():
+    bad = PAGE.replace("JXG.JSXGraph.initBoard('box', {})", """
+const b0 = JXG.JSXGraph.initBoard('box', {boundingbox: [0, 10, 10, 0]});
+const board = JXG.JSXGraph.getBoard();
+board.create('shape', [x - w/2, y, w, h], 'truckBody');
+board.create('circle', [x, y, r]);
+board.create('arrow', [x, y - h, x, y - h - 2], {strokeColor: 'black'});
+renderMathInHTML('.formula-box');""")
+    errors = SM.validate_html(bad)[1]
+    for words in ("getBoard", "renderMathInHTML", "« shape »", "[[x, y], r]", "[[x1, y1], [x2, y2]]"):
+        assert any(words in e for e in errors), words
+    good = PAGE.replace("JXG.JSXGraph.initBoard('box', {})", """
+const board = JXG.JSXGraph.initBoard('box', {boundingbox: [0, 10, 10, 0]});
+board.create('arrow', [[() => S.x, Math.max(1, 2)], [3, 4]], {strokeColor: 'black'});
+board.create('circle', [[1, 2], () => f(1, 2)]);
+board.create('polygon', [[0, 0], [1, 0], [1, 1], [0, 1]]);
+board.create('text', [1, 2, 'a, b, c, d']);
+katex.render('x', document.body);""")
+    assert SM.validate_html(good)[1] == []
+    assert "polygon" in SM.jsx_types() and "shape" not in SM.jsx_types()
+    assert any("auto-render" in e for e in SM.validate_html(PAGE.replace("JXG.JSXGraph.initBoard('box', {})",
+                                                                         "renderMathInElement(document.body)"))[1])
+
+
+def test_preview_reports_the_line_of_the_teachers_code():
+    html = SM.validate_html(PAGE)[0]
+    out = SM.serve_page(html, report_errors=True)
+    assert out.count("\n") > html.count("\n")                   # the libraries are inside the page
+    blocks = SM._line_map(html, out)
+    served = out.split("\n")
+    line = html.split("\n").index(next(l for l in html.split("\n") if "initBoard" in l)) + 1
+    b = next(b for b in blocks if b[1] <= line < b[1] + b[2])
+    assert "initBoard" in served[line - b[1] + b[0] - 1]
+    assert "Trop d'objets JSXGraph" in out
+
+
 def test_scene_checks():
     assert SM.validate_scene(SCENE) == []
     bad = SCENE + "import os\nfrom subprocess import run\nopen('x')\n().__class__\nShowCreation\n"
@@ -98,6 +134,8 @@ def test_prompt_rules():
     assert "SimScene" in p and "ShowCreation" in p and "8 et 18 secondes" in p and "numpy" in p
     p = SM.build_prompt("interactive", "", question="Question de la banque « Ressort »")
     assert "/vendor/jsxgraph/jsxgraphcore.js" in p and "Ressort" in p and "parameters:" in p
+    assert "getBoard n'existe pas" in p and "'polygon'" in p and "board.update()" in p and "centrifuge" in p
+    assert "getBoard n'existe pas" in SM.repair_prompt("interactive", "<html></html>", "x is not a function")
     with pytest.raises(SM.SimError):
         SM.build_prompt("interactive", " ")
 
