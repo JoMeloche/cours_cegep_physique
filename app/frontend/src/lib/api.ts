@@ -37,6 +37,10 @@ export interface ImportRequest {
   /** turn the document's values written with a unit into variables (on by default) */
   auto_variables?: boolean
   variables?: ImportVarEdits
+  /** redraw the figures in TikZ (on by default) */
+  tikz?: boolean
+  /** questions that keep the document's images instead of the TikZ drawings */
+  images_for?: number[]
 }
 export interface ImportVariable {
   name: string; type: string; min?: number; max?: number; step?: number; decimals?: number; values?: unknown[]
@@ -53,6 +57,12 @@ export interface ImportQuestionDraft {
   fixed?: { name: string; value: string }[]
   /** the answers' formulas computed with the document's values */
   answers?: { key: string; label: string; value: number; unit: string }[]
+  /** the images drawn in TikZ in this question */
+  tikz?: number[]
+  /** a drawing did not compile: the document's images are used (tikz_error says why) */
+  tikz_failed?: boolean; tikz_error?: string
+  /** drawings exist but the teacher chose the images */
+  tikz_available?: boolean
   /** compiled once at reading: the preview PDF id, or the TeX error explained */
   preview?: string; compile_error?: string; hint?: string; near?: string; log?: string
   payload?: { meta?: { figures?: string[] } }
@@ -541,10 +551,10 @@ export const api = {
   remoteSync: (direction: 'both' | 'pull' | 'push' = 'both') => req<RemoteState>('POST', '/api/remote/sync', { direction }),
   remoteDisconnect: () => req<RemoteState>('POST', '/api/remote/disconnect', {}),
   importInfo: () => req<ImportInfo>('GET', '/api/import/info'),
-  importPrompt: (p: { kind: ImportKind; course?: string; text?: string }) => req<{ prompt: string }>('POST', '/api/import/prompt', p),
+  importPrompt: (p: { kind: ImportKind; course?: string; text?: string; tikz?: boolean }) => req<{ prompt: string }>('POST', '/api/import/prompt', p),
   importExtract: (file: File) => upload<{ name: string; text: string; chars: number; images: number; skipped: string[] }>('/api/import/extract', file),
-  importLocal: (p: { kind: ImportKind; course: string; file?: File; text?: string; auto_variables?: boolean }) => {
-    const fields = { kind: p.kind, course: p.course, text: p.text ?? '', auto_variables: p.auto_variables === false ? 'false' : 'true' }
+  importLocal: (p: { kind: ImportKind; course: string; file?: File; text?: string; auto_variables?: boolean; tikz?: boolean }) => {
+    const fields = { kind: p.kind, course: p.course, text: p.text ?? '', auto_variables: p.auto_variables === false ? 'false' : 'true', tikz: p.tikz === false ? 'false' : 'true' }
     return p.file ? upload<ImportPreview & { reply: string }>('/api/import/local', p.file, fields)
       : formPost<ImportPreview & { reply: string }>('/api/import/local', fields)
   },

@@ -300,3 +300,52 @@ def test_import_answers_from_formulas(client):
     assert not q["variables"] and q["fixed"] == [{"name": "L", "value": "120"}]
     assert "(1.2)" in q["payload"]["meta"]["solution"]["parts"]["a"]["expr"]
     assert abs(q["answers"][0]["value"] - 5.4) < 0.01 and r"\qty{120}{cm}" in q["payload"]["body"]
+
+
+TIKZ = r'''questions:
+  - title: Bloc et ressort
+    topic: MHS
+    type: developpement
+    body: |
+      Le bloc de \qty{2}{kg} est attaché au ressort.
+      [Image 1]
+      Trouvez la période.
+tikz:
+  1: |
+    \begin{tikzpicture}
+      \draw[decorate,decoration={coil,segment length=4pt}] (0,0.4) -- (3,0.4);
+      \draw (3,0) rectangle (4,0.8) node[midway] {$m$};
+    \end{tikzpicture}
+'''
+
+
+def test_figures_drawn_in_tikz(client):
+    from examgen import import_tikz as TZ
+    assert "tikz:" in DI.build_prompt("questions") and "tikz:" not in DI.build_prompt("questions", tikz=False)
+    assert TZ.clean(r"\begin{tikzpicture}\input{/etc/passwd}\end{tikzpicture}") is None
+    reply = TZ.add_to_reply("```yaml\n" + TIKZ.split("tikz:")[0] + "```", TZ.drawings(DI.parse_reply(TIKZ)))
+    assert DI.parse_reply(reply)["tikz"] and reply.rstrip().endswith("```")
+    req = {"kind": "questions", "course": "203-SN3-RE", "reply": TIKZ}
+    q = client.post("/api/import/parse", json=req).json()["questions"][0]
+    assert q["tikz"] == [1] and r"\begin{tikzpicture}" in q["payload"]["body"] and not q["problems"]
+    assert r"\qty{\v{m}}{kg}" in q["payload"]["body"] and "with_images" not in q
+    # the teacher prefers the document's image (none sent here: marked missing), or TikZ is off
+    q = client.post("/api/import/parse", json={**req, "images_for": [1]}).json()["questions"][0]
+    assert not q["tikz"] and q["tikz_available"] and "tikzpicture" not in q["payload"]["body"]
+    q = client.post("/api/import/parse", json={**req, "tikz": False}).json()["questions"][0]
+    assert "tikzpicture" not in q["payload"]["body"]
+    r = client.post("/api/import/save", json={**req, "keep": [1]})
+    saved = client.get(f"/api/questions/{r.json()['saved'][0]}").json()
+    assert r"\begin{tikzpicture}" in saved["body"]
+
+
+def test_tikz_that_does_not_compile_falls_back_to_the_image(client):
+    import shutil
+    if not shutil.which("pdflatex"):
+        pytest.skip("pdflatex absent")
+    req = {"kind": "questions", "course": "203-SN3-RE"}
+    q = client.post("/api/import/parse", json={**req, "reply": TIKZ}).json()["questions"][0]
+    assert q.get("preview") and q["tikz"] == [1]
+    bad = TIKZ.replace(r"\draw (3,0)", r"\drw (3,0)")
+    q = client.post("/api/import/parse", json={**req, "reply": bad}).json()["questions"][0]
+    assert q["tikz_failed"] and q.get("preview") and not q["tikz"] and "tikzpicture" not in q["payload"]["body"]

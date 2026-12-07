@@ -13,7 +13,7 @@ from typing import Any
 from fastapi import APIRouter, Body, File, Form, HTTPException, Request, UploadFile
 from starlette.concurrency import run_in_threadpool
 
-from . import correction as CR, doc_import as DI, labs as LB, latex as LX, plan_cours as PC, planner as PL
+from . import correction as CR, doc_import as DI, import_tikz as TZ, labs as LB, latex as LX, plan_cours as PC, planner as PL
 from .generate import preview_question
 from .library import Library
 from .model import Question
@@ -61,7 +61,7 @@ def prompt(payload: dict[str, Any] = Body(...)) -> dict[str, str]:
         kind, course = str(payload.get("kind") or ""), str(payload.get("course") or "")
         text = payload.get("text")
         return {"prompt": DI.build_prompt(kind, course=course, topics=_topics(course),
-                                          text=str(text) if text else None)}
+                                          text=str(text) if text else None, tikz=_var_opts(payload)["tikz"])}
     except DI.ImportError_ as exc:
         raise _err(exc) from exc
 
@@ -85,7 +85,7 @@ async def extract(file: UploadFile = File(...)) -> dict[str, Any]:
 
 @router.post("/local")
 async def local(kind: str = Form(...), course: str = Form(""), text: str = Form(""), auto_variables: str = Form("true"),
-                file: UploadFile | None = File(None)) -> dict[str, Any]:
+                tikz: str = Form("true"), file: UploadFile | None = File(None)) -> dict[str, Any]:
     """Convert with the local AI: the document (or pasted text) goes to the Ollama server, the YAML comes back."""
     s = _ai()
     if not s:
@@ -99,11 +99,13 @@ async def local(kind: str = Form(...), course: str = Form(""), text: str = Form(
             text, images = ex.text, ex.images
         if not text.strip():
             raise DI.ImportError_("Le document est vide.")
-        prompt = DI.build_prompt(kind, course=course, topics=_topics(course), text=text)
+        opts = _var_opts({"auto_variables": auto_variables, "tikz": tikz})
+        prompt = DI.build_prompt(kind, course=course, topics=_topics(course), text=text, tikz=opts["tikz"])
         reply = await run_in_threadpool(
             CR.Ollama(s["url"], s.get("timeout_s", 600)).chat, s["text_model"], prompt, num_ctx=32768)
+        if kind == "questions" and opts["tikz"] and images:
+            reply = await run_in_threadpool(_draw, s, str(reply), images)
         ctx = _context()
-        opts = _var_opts({"auto_variables": auto_variables})
         return {"reply": str(reply),
                 **await run_in_threadpool(_preview, kind, course, str(reply), "", "", images, ctx, True, opts)}
     except (DI.ImportError_, CR.OllamaError, PL.PlanError, LB.LabError, PC.CourseInfoError, ValueError) as exc:
@@ -196,6 +198,28 @@ def _compile_drafts(L: Library, drafts: list[dict[str, Any]], images: list[DI.Do
             preview_question(L, q, seed=1, n=1, workdir=wd)
             d["preview"] = pid
         except LX.LatexError as exc:
+            if d.get("with_images") and not d.get("tikz_failed"):   # the drawing may be the culprit: the images
+                alt = d.pop("with_images")
+                before = (p["body"], p["solution_tex"], list(p["meta"].get("figures") or []), d["tikz"],
+                          list(d.get("problems") or []))
+                p["body"], p["solution_tex"] = alt["body"], alt["solution_tex"]
+                p["meta"]["figures"] = alt["figures"]
+                if not alt["figures"]:
+                    p["meta"].pop("figures", None)
+                d["tikz_failed"], d["tikz"] = True, []
+                d["tikz_error"] = re.sub(r"\s*\(question [^)]*\)\s*$", "", str(exc))
+                if alt["missing"]:
+                    d.setdefault("problems", []).append(f"{', '.join(alt['missing'])} du document introuvable.")
+                one(d)
+                if d.get("compile_error"):   # not the drawing's fault: the TikZ version and its error
+                    p["body"], p["solution_tex"], figs, d["tikz"], d["problems"] = before
+                    p["meta"].pop("figures", None)
+                    if figs:
+                        p["meta"]["figures"] = figs
+                    for k in ("tikz_failed", "tikz_error", "compile_error", "hint", "near", "log"):
+                        d.pop(k, None)
+                else:
+                    return
             msg = re.sub(r" ligne \d+", "", str(exc))
             msg = re.sub(r"\s*\(question [^)]*\)\s*$", "", msg)
             d["compile_error"] = msg
@@ -214,16 +238,54 @@ def _compile_drafts(L: Library, drafts: list[dict[str, Any]], images: list[DI.Do
             list(pool.map(one, todo))
 
 
+def _draw(s: dict[str, Any], reply: str, images: list[DI.DocImage]) -> str:
+    """The local AI's text model cannot see the images: its vision model redraws in TikZ each one the questions use,
+    added to the answer (`tikz:`). An image it cannot draw stays an image."""
+    try:
+        data = DI.parse_reply(reply)
+    except DI.ImportError_:
+        return reply
+    model = s.get("vision_model")
+    have = TZ.drawings(data)
+    todo = [n for n in TZ.wanted(data) if n not in have][:TZ.MAX_DRAWN]
+    by_n = {im.n: im for im in images if not im.name.endswith(".pdf")}
+    if not model or not todo:
+        return reply
+    ai = CR.Ollama(s["url"], s.get("timeout_s", 600))
+    drawn: dict[int, str] = {}
+    for n in todo:
+        if n not in by_n:
+            continue
+        try:
+            code = TZ.clean(ai.chat(model, TZ.PROMPT, images=[by_n[n].data]))
+        except CR.OllamaError:
+            break   # the server or the model is not there: the images stay
+        if code:
+            drawn[n] = code
+    return TZ.add_to_reply(reply, drawn)
+
+
+def _flag(v: Any) -> bool:
+    return str(v if v is not None else True).lower() not in {"false", "0", "non"}
+
+
 def _var_opts(payload: dict[str, Any]) -> dict[str, Any]:
-    """The variables options of an import: detect the document's values (on unless « false »), the teacher's edits."""
+    """The options of a questions import: the document's values as variables and figures in TikZ (both on unless
+    « false »), the teacher's edits to the variables and the questions that keep the document's images."""
     edits = payload.get("variables")
     if isinstance(edits, str):
         try:
             edits = json.loads(edits or "{}")
         except ValueError:
             raise HTTPException(422, "Champ variables illisible") from None
-    auto = payload.get("auto_variables", True)
-    return {"auto_vars": str(auto).lower() not in {"false", "0", "non"},
+    keep = payload.get("images_for") or []
+    if isinstance(keep, str):
+        try:
+            keep = json.loads(keep or "[]")
+        except ValueError:
+            keep = []
+    return {"auto_vars": _flag(payload.get("auto_variables")), "tikz": _flag(payload.get("tikz")),
+            "images_for": {int(i) for i in keep if str(i).isdigit()} if isinstance(keep, list) else set(),
             "edits": {str(k): v for k, v in edits.items() if isinstance(v, dict)} if isinstance(edits, dict) else None}
 
 
@@ -240,6 +302,8 @@ def _preview(kind: str, course: str, reply: str, name: str = "", calendar: str =
         lcfg = L.config.get("latex") or {}
         if compile_ and LX.find_engine(lcfg.get("engine", "pdflatex"), lcfg.get("path", "")):
             _compile_drafts(L, drafts, images, ctx["previews"])
+        for d in drafts:
+            d.pop("with_images", None)
         return {"questions": drafts, "images": len(images) if images is not None else None}
     if kind == "labo":
         return {"lab": DI.lab_draft(course, data)}
