@@ -20,6 +20,7 @@ import {
   type Quiz, type QuizItem, type QuizPreview, type QuizSummary, type Schedule, type Topic,
 } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { pickCourse, useRememberCourse } from '@/lib/nav'
 
 const KIND_LABEL: Record<string, string> = { multichoice: 'Choix multiple', calculated: 'Calculée', numerical: 'Numérique', essay: 'Texte libre' }
 const when = (iso?: string) => {
@@ -33,6 +34,7 @@ export default function Quizzes() {
   const [courses, setCourses] = useState<Course[]>([])
   const [plans, setPlans] = useState<PlanSummary[]>([])
   const course = params.get('course') || ''
+  useRememberCourse(course)
   const planName = params.get('plan') || ''
   const groupParam = params.get('group') || ''
   const [list, setList] = useState<QuizSummary[] | null>(null)
@@ -51,11 +53,12 @@ export default function Quizzes() {
   const setParam = (k: string, v: string) => setParams((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n }, { replace: true })
 
   useEffect(() => {
-    Promise.all([api.courses(), api.plans()]).then(([cs, ps]) => {
+    Promise.all([api.courses(), api.plans()]).then(async ([cs, ps]) => {
       setCourses(cs); setPlans(ps.filter((p) => !p.error))
       if (!params.get('course')) {
-        const p = ps.find((x) => !x.error)
-        setParams((q) => { const n = new URLSearchParams(q); n.set('course', p?.course || cs[0]?.code || ''); if (p) n.set('plan', p.name); return n }, { replace: true })
+        const c = await pickCourse(cs)
+        const p = ps.find((x) => !x.error && x.course === c)
+        setParams((q) => { const n = new URLSearchParams(q); n.set('course', c); if (p) n.set('plan', p.name); return n }, { replace: true })
       }
     }).catch((e) => toast.error(e.message))
   }, [])

@@ -22,6 +22,7 @@ import {
   type MeetingKind, type PlanCategory, type PlanCategoryInfo, type PlanGroup, type PlanLabUse, type PlanSession, type PlanSummary, type Schedule, type ScheduleRow, type SemesterCalendar, type SimSummary, type Weekday,
 } from '@/lib/api'
 import { cn, examLabel } from '@/lib/utils'
+import { pickCourse, useRememberCourse } from '@/lib/nav'
 
 const WEEKDAYS: Weekday[] = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
 const dayLabel = (d: string) => d.charAt(0).toUpperCase() + d.slice(1)
@@ -46,6 +47,7 @@ export default function Planner() {
   const [plans, setPlans] = useState<PlanSummary[]>([])
   const [calendars, setCalendars] = useState<CalendarSummary[]>([])
   const [plan, setPlan] = useState<CoursePlan | null>(null)
+  useRememberCourse(plan?.course ?? '')
   const [group, setGroup] = useState('')
   const [calendar, setCalendar] = useState<SemesterCalendar | null>(null)
   const [dirty, setDirty] = useState<{ plan: boolean; calendar: boolean }>({ plan: false, calendar: false })
@@ -75,13 +77,13 @@ export default function Planner() {
 
   const location = useLocation()
   useEffect(() => {
-    Promise.all([api.courses(), refreshLists()]).then(([cs, ps]) => {
+    Promise.all([api.courses(), refreshLists()]).then(async ([cs, ps]) => {
       setCourses(cs)
       // opened from the home page: /echeancier?course=203-SN3-RE[&plan=A26-g2]
       const q = new URLSearchParams(location.search)
       const ok = ps.filter((p) => !p.error)
       const first = ok.find((p) => p.course === q.get('course') && (!q.get('plan') || p.name === q.get('plan')))
-        ?? (q.get('course') ? undefined : ok[0])
+        ?? (q.get('course') ? undefined : await pickPlan(ok))
       if (first) open(first.course, first.name)
       else if (q.get('course')) setNewOpen(true)
     }).catch((e) => toast.error(e.message))
@@ -877,4 +879,10 @@ function NewPlanDialog({ open, onOpenChange, courses, calendars, teachers, onCre
       </div>
     </Dialog>
   )
+}
+
+/** The schedule opened first: one of the last course chosen, else of a course taught this session. */
+async function pickPlan(plans: PlanSummary[]): Promise<PlanSummary | undefined> {
+  const course = await pickCourse([...new Set(plans.map((p) => p.course))])
+  return plans.find((p) => p.course === course) ?? plans[0]
 }

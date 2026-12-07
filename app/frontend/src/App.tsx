@@ -25,6 +25,7 @@ import { correction } from '@/lib/correction'
 import { useAuth } from '@/lib/auth'
 import { setDarkMode, useBranding } from '@/lib/theme'
 import UpdateBanner from '@/components/UpdateBanner'
+import { lastPage, rememberPage } from '@/lib/nav'
 
 type NavItem = { to: string; label: string; icon: typeof HomeIcon; end?: boolean; also?: string[]; ai?: boolean }
 type Section = NavItem & { tabs?: NavItem[] }
@@ -42,6 +43,7 @@ export const sections: Section[] = [
     { to: '/devoirs', label: 'Devoir', icon: NotebookPen },
     { to: '/simulations', label: 'Simulation', icon: Clapperboard },
     { to: '/exercices', label: 'Exercices', icon: Dumbbell },
+    { to: '/importer', label: 'Importer', icon: FileUp },
   ] },
   { to: '/exports', label: 'Évaluer', icon: ClipboardList, tabs: [
     { to: '/exports', label: 'Documents produits', icon: FileText },
@@ -52,13 +54,15 @@ export const sections: Section[] = [
   { to: '/library', label: 'Banque de questions', icon: LibraryIcon, tabs: [
     { to: '/library', label: 'Questions', icon: LibraryIcon },
     { to: '/question/new', label: 'Nouvelle question', icon: PlusCircle, also: ['/question/edit'] },
-    { to: '/importer', label: 'Importer', icon: FileUp },
   ] },
 ]
 const allTabs: NavItem[] = sections.flatMap((s) => s.tabs ?? [s])
 const nav: NavItem[] = [...allTabs, { to: '/settings', label: 'Paramètres', icon: SettingsIcon }]
 const matches = (n: NavItem, path: string) => (n.end ? path === n.to : [n.to, ...(n.also ?? [])].some((p) => path === p || path.startsWith(p + '/')))
 const sectionOf = (path: string) => sections.find((s) => (s.tabs ?? [s]).some((t) => matches(t, path)))
+/** A menu entry or a tab leads back to the last page seen there (with its course and filters), not to its first page. */
+const sectionKey = (s: Section) => 'section:' + s.to
+const tabKey = (t: NavItem) => 'tab:' + t.to
 const linkClass = ({ isActive }: { isActive: boolean }) => cn('flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
   isActive ? 'bg-accent text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground')
 
@@ -74,6 +78,14 @@ export default function App() {
   const [aiOn, setAiOn] = useState(false)
   const location = useLocation()
   useEffect(() => { setMenuOpen(false) }, [location.pathname])
+  const here = location.pathname + location.search
+  useEffect(() => {
+    const sec = sectionOf(location.pathname)
+    if (!sec?.tabs) return
+    // The tab keeps only its own page (« Nouvelle question » never reopens a question being edited).
+    const tab = sec.tabs.find((t) => location.pathname === t.to || location.pathname.startsWith(t.to + '/'))
+    rememberPage([sectionKey(sec), ...(tab ? [tabKey(tab)] : [])], here)
+  }, [here]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!menuOpen) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false) }
@@ -115,8 +127,9 @@ export default function App() {
           {sections.map((sec) => {
             const Icon = sec.icon
             const active = sectionOf(location.pathname) === sec
+            const to = !sec.tabs ? sec.to : active ? here : lastPage(sectionKey(sec), sec.to)
             return (
-              <NavLink key={sec.label} to={sec.to} end={sec.end} className={() => linkClass({ isActive: active })}>
+              <NavLink key={sec.label} to={to} end={sec.end} className={() => linkClass({ isActive: active })}>
                 <Icon className="h-4 w-4" aria-hidden />{sec.label}
               </NavLink>
             )
@@ -228,7 +241,7 @@ function SectionTabs({ path, aiOn }: { path: string; aiOn: boolean }) {
         const on = matches(t, path)
         const Icon = t.icon
         return (
-          <Link key={t.to} to={t.to} aria-current={on ? 'page' : undefined}
+          <Link key={t.to} to={on ? t.to : lastPage(tabKey(t), t.to)} aria-current={on ? 'page' : undefined}
             className={cn('-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition-colors',
               on ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground')}>
             <Icon className="h-3.5 w-3.5" aria-hidden />{t.label}

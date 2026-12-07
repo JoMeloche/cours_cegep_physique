@@ -15,6 +15,10 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   `<<…>>`, aperçu PDF avec un exemple, retour au gabarit par défaut. Le préambule des devoirs et des exercices
   suit celui des examens tant qu'il n'est pas modifié. Le plan de cours garde ses modèles.
   Editable LaTeX templates for each document type, with a PDF preview and reset to default.
+- Import par IA : plusieurs documents à la fois (jusqu'à 10), choisis ensemble ou glissés dans la page. Leurs images
+  sont numérotées à la suite ; l'IA locale convertit les documents de questions l'un après l'autre et réunit les
+  réponses dans un seul aperçu ; le prompt à copier donne l'ordre des documents joints.
+  AI import: several documents at once, converted one after the other into a single preview.
 - Import par IA : les figures TikZ s'écrivent directement dans l'énoncé, juste après la marque [Image N], au lieu
   d'un bloc à part (l'ancien bloc `tikz:` reste lu). L'IA locale reçoit les images du document avec le prompt et
   dessine les figures dans la même réponse ; le modèle de vision ne redessine plus que les images oubliées.
@@ -26,6 +30,12 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   anything it made up for review.
 
 ### Corrigé
+- **Navigation : chaque menu rouvre la dernière page vue.** Un clic sur « Banque de questions » (ou tout autre menu ou
+  onglet) ramène à la page et aux filtres laissés là (cours, thème, type, recherche, tri), même après un rechargement.
+  Sans choix précédent, les pages s'ouvrent sur un cours qui a un échéancier dans la session en cours, plus jamais sur
+  SN3 par défaut. **Importer** passe dans « Créer du matériel » ; un bouton Importer reste dans la banque.
+  Navigation: each menu and tab reopens the last page and filters seen there; pages default to a course of the
+  current session; Import moves to « Créer du matériel ».
 - **Import par IA : plus d'erreur 504.** La conversion par l'IA locale, sa correction et l'aperçu d'une réponse
   collée tournent en arrière-plan ; la page attend le résultat, sans qu'un proxy coupe la requête après une minute.
   AI import no longer times out behind a proxy (504): long imports run as background jobs.
