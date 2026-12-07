@@ -15,6 +15,13 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   `<<…>>`, aperçu PDF avec un exemple, retour au gabarit par défaut. Le préambule des devoirs et des exercices
   suit celui des examens tant qu'il n'est pas modifié. Le plan de cours garde ses modèles.
   Editable LaTeX templates for each document type, with a PDF preview and reset to default.
+- **Supprimer des questions depuis la Bibliothèque**, sans ouvrir l'éditeur : une icône de corbeille sur chaque
+  carte, et un mode « Sélectionner » pour cocher plusieurs questions (ou tout ce que les filtres affichent) et les
+  supprimer d'un coup. Chaque question part dans la corbeille avec sa solution et son .yaml ; le message de
+  confirmation propose « Annuler » pendant 10 secondes. Une question de la banque intégrée supprimée n'est que la
+  copie de l'enseignant : elle ne revient pas toute seule et reste récupérable dans la corbeille. Les questions des
+  collègues ne se suppriment pas.
+  Delete questions straight from the library: one at a time or several selected at once, to the trash, with undo.
 - Import par IA : plusieurs documents à la fois (jusqu'à 10), choisis ensemble ou glissés dans la page. Leurs images
   sont numérotées à la suite ; l'IA locale convertit les documents de questions l'un après l'autre et réunit les
   réponses dans un seul aperçu ; le prompt à copier donne l'ordre des documents joints.
