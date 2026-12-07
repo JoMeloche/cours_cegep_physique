@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
-  AlertTriangle, Bot, ChevronDown, ChevronRight, Clapperboard, ClipboardCopy, Code2, Download, Film, Link2, Loader2,
-  MonitorPlay, Play, Plus, Sparkles, Trash2, Wand2, Wrench,
+  AlertTriangle, Bot, ChevronDown, ChevronRight, Clapperboard, ClipboardCopy, Code2, Download, Film, History, Link2, Loader2,
+  MessageSquarePlus, MonitorPlay, Play, Plus, RotateCcw, Sparkles, Trash2, Wand2, Wrench,
 } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
@@ -240,10 +240,14 @@ function SimView({ sim, setSim, info, autoRepair, onDeleted, onChanged, ask }: {
     if (jsError && autoRepair && info?.local_ai && !repaired.current) { repaired.current = true; repair('html', jsError) }
   }, [jsError])
 
-  async function act(label: string, f: () => Promise<SimFull>, ok?: string) {
+  async function act(label: string, f: () => Promise<SimFull>, ok?: string | ((s: SimFull) => string)): Promise<boolean> {
     setBusy(label)
-    try { const s = await f(); setSim(s); setV(Date.now()); setJsError(''); onChanged(); if (ok) toast.success(ok) }
-    catch (e) { toast.error((e as Error).message, { duration: 10_000 }) } finally { setBusy(null) }
+    try {
+      const s = await f(); setSim(s); setV(Date.now()); setJsError(''); onChanged()
+      if (s.status === 'a_corriger' && label === 'revise') toast.warning('Modification faite, mais il reste une erreur : corrigez-la avec l\'IA ou revenez à la version précédente.')
+      else if (ok) toast.success(typeof ok === 'string' ? ok : ok(s))
+      return true
+    } catch (e) { toast.error((e as Error).message, { duration: 10_000 }); return false } finally { setBusy(null) }
   }
   const repair = (target: 'html' | 'scene', error?: string) =>
     act('repair', () => api.repairSimulation(sim.course, sim.slug, { target, error }), 'Code corrigé par l\'IA')
@@ -322,6 +326,12 @@ function SimView({ sim, setSim, info, autoRepair, onDeleted, onChanged, ask }: {
             {renderError && !rendering && <ErrorBox title={`Le rendu ${renderError.label} a échoué`} text={renderError.error} busy={busy === 'repair'} ai={!!info?.local_ai}
               onFix={() => repair('scene', renderError.error)} />}
           </>}
+          {(hasPage || hasScene) && <ReviseBox sim={sim} ai={!!info?.local_ai} busy={busy}
+            target={(view === 'page' && hasPage) || !hasScene ? 'html' : 'scene'}
+            run={async (label, f, ok) => {
+              if (dirty && !(await ask({ title: 'Modifications non enregistrées', description: 'L\'IA part du code enregistré : vos changements dans l\'éditeur seront perdus.', confirmLabel: 'Continuer' }))) return false
+              return act(label, f, ok)
+            }} ask={ask} />}
         </CardBody>
       </Card>
 
@@ -342,6 +352,83 @@ function SimView({ sim, setSim, info, autoRepair, onDeleted, onChanged, ask }: {
           <p className="text-xs text-muted-foreground">La page peut charger JSXGraph (/vendor/jsxgraph/…) et KaTeX (/vendor/katex/…), fournis avec l'app ; rien d'autre d'internet. La scène n'a droit qu'à manim, numpy, scipy et math.</p>
         </CardBody>}
       </Card>
+    </div>
+  )
+}
+
+type Act = (label: string, f: () => Promise<SimFull>, ok?: string | ((s: SimFull) => string)) => Promise<boolean>
+
+/** « Modifier avec l'IA » : the teacher says what to change, the AI edits the current code (not from scratch); every
+ *  earlier version stays in the history, one click away. Works with the local AI or by copy-paste with another AI. */
+function ReviseBox({ sim, ai, busy, target, run, ask }: {
+  sim: SimFull; ai: boolean; busy: string | null; target: 'html' | 'scene'; run: Act
+  ask: (a: { title: string; description?: string; confirmLabel?: string; danger?: boolean }) => Promise<boolean>
+}) {
+  const [text, setText] = useState('')
+  const [pasting, setPasting] = useState(false)
+  const [reply, setReply] = useState('')
+  const [copying, setCopying] = useState(false)
+  const [showHistory, setShowHistory] = useState(false)
+  const what = target === 'html' ? 'la page interactive' : 'la scène manim'
+  const ready = !!text.trim() && !busy
+
+  async function revise(pasted?: string) {
+    const instruction = text.trim()
+    const done = await run('revise', () => api.reviseSimulation(sim.course, sim.slug, {
+      instruction, target, accent: accent(), ...(pasted !== undefined ? { reply: pasted } : {}),
+    }), (s) => s.fixed?.length ? `Simulation modifiée (l'IA a aussi corrigé ${s.fixed.length} erreur${s.fixed.length > 1 ? 's' : ''})` : 'Simulation modifiée')
+    if (done) { setText(''); setReply(''); setPasting(false) }
+  }
+  async function copyPrompt() {
+    setCopying(true)
+    try {
+      const r = await api.revisePrompt(sim.course, sim.slug, { instruction: text, target, accent: accent() })
+      await navigator.clipboard.writeText(r.prompt)
+      setPasting(true)
+      toast.success('Prompt copié : collez-le dans votre IA, puis sa réponse ci-dessous')
+    } catch (e) { toast.error((e as Error).message) } finally { setCopying(false) }
+  }
+  async function restore(id: string, label: string) {
+    if (!(await ask({ title: 'Revenir à cette version ?', description: `${label || 'Version précédente'}. La version actuelle reste dans l'historique : vous pourrez y revenir.`, confirmLabel: 'Revenir' }))) return
+    await run('restore', () => api.restoreSimulation(sim.course, sim.slug, id), 'Version précédente rétablie')
+  }
+  const when = (at: string) => { const d = new Date(at); return isNaN(+d) ? at : d.toLocaleString('fr-CA', { dateStyle: 'medium', timeStyle: 'short' }) }
+
+  return (
+    <div className="space-y-3 rounded-lg border bg-muted/30 p-3">
+      <div className="text-sm"><span className="inline-flex items-center gap-2 whitespace-nowrap font-medium"><MessageSquarePlus className="h-4 w-4 text-primary" />Modifier avec l'IA</span>
+        <span className="text-muted-foreground"> · ce n'est pas ce que vous vouliez ? Dites ce qu'il faut changer dans {what}.</span></div>
+      <Textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} aria-label="Consigne pour l'IA"
+        onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && ready && ai) { e.preventDefault(); revise() } }}
+        placeholder="Ex. : rends le camion plus gros ; ajoute un vecteur de friction ; affiche l'énergie cinétique en direct ; ralentis l'animation." />
+      <div className="flex flex-wrap items-center gap-2">
+        {ai && <Button size="sm" onClick={() => revise()} disabled={!ready}>
+          {busy === 'revise' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />}{busy === 'revise' ? 'Modification…' : 'Modifier avec l\'IA'}</Button>}
+        <Button size="sm" variant={ai ? 'ghost' : 'outline'} onClick={copyPrompt} disabled={!ready || copying}>
+          {copying ? <Loader2 className="h-4 w-4 animate-spin" /> : <ClipboardCopy className="h-4 w-4" />}Copier le prompt (autre IA)</Button>
+        {sim.history.length > 0 && <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setShowHistory(!showHistory)}>
+          <History className="h-4 w-4" />Versions précédentes ({sim.history.length})</Button>}
+      </div>
+      {busy === 'revise' && <p className="text-xs text-muted-foreground">L'IA modifie le code actuel (sans repartir de zéro), puis l'app le vérifie{target === 'scene' ? ' et rend un brouillon' : ''}. La version actuelle est gardée dans l'historique.</p>}
+      {pasting && <div className="space-y-2">
+        <Textarea rows={4} value={reply} onChange={(e) => setReply(e.target.value)} className="font-mono text-xs" aria-label="Réponse de l'IA"
+          placeholder="Collez ici la réponse de l'IA : ```html … ``` (ou ```python … ```) et ```yaml … ```" />
+        <Button size="sm" variant="outline" onClick={() => revise(reply)} disabled={!reply.trim() || !text.trim() || !!busy}>
+          {busy === 'revise' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}Utiliser cette réponse</Button>
+      </div>}
+      {sim.revisions.length > 0 && <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        <span className="text-muted-foreground">Consignes déjà données :</span>
+        {sim.revisions.slice(-6).map((r, i) => <span key={i} title={when(r.at)} className="max-w-[18rem] truncate rounded-md bg-background px-2 py-0.5 ring-1 ring-border">{r.instruction}</span>)}
+      </div>}
+      {showHistory && sim.history.length > 0 && <ul className="divide-y rounded-lg border bg-background text-sm">
+        {sim.history.map((h) => (
+          <li key={h.id} className="flex items-center gap-3 px-3 py-2">
+            <span className="w-36 shrink-0 text-xs text-muted-foreground">{when(h.at)}</span>
+            <span className="min-w-0 flex-1 truncate">{h.label || 'Version précédente'}</span>
+            <Button size="sm" variant="ghost" onClick={() => restore(h.id, h.label)} disabled={!!busy}>
+              {busy === 'restore' ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}Revenir</Button>
+          </li>))}
+      </ul>}
     </div>
   )
 }

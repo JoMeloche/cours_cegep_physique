@@ -10,6 +10,7 @@ Files in the library, one folder per simulation:
     simulations/<course>/<slug>/scene.py      the manim scene, checked (imports, forbidden calls) before it runs
     simulations/<course>/<slug>/preview.mp4   the 480p draft
     simulations/<course>/<slug>/final.mp4     the 1080p export
+    simulations/<course>/<slug>/history/      earlier versions (code + parameters), before each AI change, to go back
 
 The page refers to the JSXGraph and KaTeX files bundled with the app (app/frontend/public/vendor); whenever it
 leaves the app (preview, student link, download, Moodle) those files are inlined, so it works offline.
@@ -47,6 +48,9 @@ VALIDATE_TIMEOUT = 45          # the draft render that checks a scene
 HD_TIMEOUT = 15 * 60
 MAX_RETRIES = 2                # the AI gets two chances to fix its own code
 MAX_CODE = 400_000
+HISTORY = "history"
+MAX_HISTORY = 20               # earlier versions kept per simulation (the oldest go first)
+VERSION_RE = re.compile(r"^\d{8}-\d{6}-\d{6}$")
 RUNTIME = (Path(__file__).parent / "templates" / "sim_runtime.js").read_text(encoding="utf-8")
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -226,6 +230,50 @@ class SimStore:
     def read(self, course: str, slug: str, name: str) -> str:
         p = self.dir(course, slug) / name
         return p.read_text(encoding="utf-8") if p.is_file() else ""
+
+    # ------------------------------------------------------------------ earlier versions
+
+    def snapshot(self, sim: Simulation, label: str) -> str:
+        """Keep the current code and parameters as an earlier version, before a change (« Modifier avec l'IA »,
+        « Corriger avec l'IA », a restore). Returns its id; nothing is kept when there is no code yet."""
+        html, scene = self.read(sim.course, sim.slug, "sim.html"), self.read(sim.course, sim.slug, "scene.py")
+        if not html.strip() and not scene.strip():
+            return ""
+        d = self.dir(sim.course, sim.slug) / HISTORY
+        d.mkdir(parents=True, exist_ok=True)
+        now = dt.datetime.now(dt.timezone.utc)
+        vid = now.strftime("%Y%m%d-%H%M%S-%f")
+        while (d / f"{vid}.json").exists():
+            now += dt.timedelta(microseconds=1)
+            vid = now.strftime("%Y%m%d-%H%M%S-%f")
+        data = {"at": now.replace(microsecond=0).isoformat().replace("+00:00", "Z"), "label": str(label)[:300],
+                "title": sim.title, "parameters": sim.parameters, "html": html, "scene": scene}
+        (d / f"{vid}.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        for old in sorted(d.glob("*.json"))[:-MAX_HISTORY]:
+            old.unlink(missing_ok=True)
+        return vid
+
+    def history(self, course: str, slug: str) -> list[dict[str, Any]]:
+        """The earlier versions, newest first: id, date, what came after it (label), and what it holds."""
+        d = self.dir(course, slug) / HISTORY
+        out = []
+        for p in sorted(d.glob("*.json"), reverse=True) if d.is_dir() else []:
+            try:
+                data = json.loads(p.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            out.append({"id": p.stem, "at": str(data.get("at") or ""), "label": str(data.get("label") or ""),
+                        "has_html": bool(str(data.get("html") or "").strip()),
+                        "has_scene": bool(str(data.get("scene") or "").strip())})
+        return out
+
+    def version(self, course: str, slug: str, vid: str) -> dict[str, Any]:
+        if not VERSION_RE.match(str(vid or "")):
+            raise SimError(f"Version invalide : {vid!r}")
+        p = self.dir(course, slug) / HISTORY / f"{vid}.json"
+        if not p.is_file():
+            raise FileNotFoundError(f"{course}/{slug}@{vid}")
+        return json.loads(p.read_text(encoding="utf-8"))
 
     def video(self, course: str, slug: str, quality: str) -> Path:
         return self.dir(course, slug) / QUALITIES[quality][1]
@@ -769,6 +817,41 @@ def repair_prompt(mode: str, code: str, error: str) -> str:
         "Ce code de simulation de physique produit une erreur. Corrige exactement cette erreur, sans rien changer d'autre.",
         f"Erreur :\n```\n{error.strip()[:6000]}\n```", f"Code actuel :\n```{lang}\n{code.strip()}\n```", rules,
         f"Réponds seulement avec le code corrigé complet, dans un seul bloc ```{lang}."])
+
+
+REVISE_RULE = """\
+Tu modifies une simulation existante : NE repars PAS de zéro.
+- Applique la consigne de l'enseignant·e, et seulement elle ; garde tout le reste tel quel (mise en page, couleurs,
+  textes, physique, animation).
+- Garde les mêmes noms de paramètres et les mêmes curseurs, sauf si la consigne demande d'en ajouter, d'en retirer
+  ou d'en changer ; un nouveau paramètre suit le même style que les autres, et la physique reste cohérente avec eux."""
+
+
+def revise_prompt(mode: str, code: str, instruction: str, *, parameters: list[dict[str, Any]] | None = None,
+                  history: list[str] | None = None, accent: str = "") -> str:
+    """Ask the AI to change the current code as the teacher asks (« rends le camion plus gros »), not to start over."""
+    if mode not in MODES:
+        raise SimError(f"Mode inconnu : {mode!r}")
+    if not instruction.strip():
+        raise SimError("Écrivez ce que l'IA doit changer.")
+    if not code.strip():
+        raise SimError("Rien à modifier : la simulation n'a pas encore de code.")
+    lang = "html" if mode == "interactive" else "python"
+    rules = INTERACTIVE_RULES.format(accent=accent if COLOR_RE.match(accent or "") else "#4f46e5") \
+        if mode == "interactive" else MANIM_RULES
+    parts = ["Tu es enseignant·e de physique au cégep (Québec). Voici le code d'une "
+             + ("simulation interactive" if mode == "interactive" else "animation vidéo manim") + " de physique.",
+             f"Consigne de l'enseignant·e :\n{instruction.strip()[:4000]}"]
+    earlier = [h.strip() for h in history or [] if h.strip()]
+    if earlier:
+        parts.append("Changements déjà faits (à conserver) :\n" + "\n".join(f"- {h[:300]}" for h in earlier[-5:]))
+    parts.append(REVISE_RULE)
+    if parameters:
+        parts.append("Paramètres actuels :\n```yaml\n" + yaml.dump({"parameters": parameters}, Dumper=_Dumper,
+                     allow_unicode=True, sort_keys=False).strip() + "\n```")
+    parts += [f"Code actuel :\n```{lang}\n{code.strip()}\n```", rules, PARAMS_RULE,
+              f"Réponds avec le code modifié COMPLET dans un seul bloc ```{lang}, puis le bloc ```yaml des paramètres."]
+    return "\n\n".join(parts)
 
 
 FENCE = re.compile(r"```([a-zA-Z0-9_-]*)[^\n]*\n(.*?)```", re.S)
