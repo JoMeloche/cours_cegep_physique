@@ -7,6 +7,14 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté
+- **Paramètres en sections** : un menu (Général, Établissement et cours, Examens, Gabarits, LaTeX et génération,
+  Fichiers et sauvegarde, IA locale, Mon compte) remplace la longue page. `?section=` ouvre une section.
+  Settings are split into sections with a side menu.
+- **Gabarits LaTeX par type de document** (Paramètres › Gabarits) : préambule et page couverture des examens,
+  préambule et en-tête des devoirs et des exercices, document complet des laboratoires. Liste des champs
+  `<<…>>`, aperçu PDF avec un exemple, retour au gabarit par défaut. Le préambule des devoirs et des exercices
+  suit celui des examens tant qu'il n'est pas modifié. Le plan de cours garde ses modèles.
+  Editable LaTeX templates for each document type, with a PDF preview and reset to default.
 - Import par IA : l'IA définit toujours les variables (avec intervalles) et les équations des réponses, et résout
   elle-même un problème sans réponse. Elle peut inventer ce qui manque, mais le liste sous « invente: » ; la liste
   s'affiche dans l'aperçu d'import et dans l'éditeur jusqu'à l'enregistrement de la question.
