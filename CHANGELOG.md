@@ -7,6 +7,10 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté
+- Import par IA : plusieurs documents à la fois (jusqu'à 10), choisis ensemble ou glissés dans la page. Leurs images
+  sont numérotées à la suite ; l'IA locale convertit les documents de questions l'un après l'autre et réunit les
+  réponses dans un seul aperçu ; le prompt à copier donne l'ordre des documents joints.
+  AI import: several documents at once, converted one after the other into a single preview.
 - Import par IA : les figures TikZ s'écrivent directement dans l'énoncé, juste après la marque [Image N], au lieu
   d'un bloc à part (l'ancien bloc `tikz:` reste lu). L'IA locale reçoit les images du document avec le prompt et
   dessine les figures dans la même réponse ; le modèle de vision ne redessine plus que les images oubliées.

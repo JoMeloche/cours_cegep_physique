@@ -113,8 +113,10 @@ def prompt(payload: dict[str, Any] = Body(...)) -> dict[str, str]:
     try:
         kind, course = str(payload.get("kind") or ""), str(payload.get("course") or "")
         text = payload.get("text")
+        names = [str(n) for n in payload.get("names") or [] if n] if isinstance(payload.get("names"), list) else None
         return {"prompt": DI.build_prompt(kind, course=course, topics=_topics(course),
-                                          text=str(text) if text else None, tikz=_var_opts(payload)["tikz"])}
+                                          text=str(text) if text else None, tikz=_var_opts(payload)["tikz"],
+                                          names=names)}
     except DI.ImportError_ as exc:
         raise _err(exc) from exc
 
@@ -126,43 +128,59 @@ async def _read(file: UploadFile) -> tuple[str, bytes]:
     return file.filename or "document", data
 
 
+async def _read_all(files: list[Any]) -> list[tuple[str, bytes]]:
+    """The documents of one import (one `file` field each), at most DI.MAX_DOCS."""
+    if len(files) > DI.MAX_DOCS:
+        raise HTTPException(422, f"Trop de documents : {DI.MAX_DOCS} au plus à la fois.")
+    return [await _read(f) for f in files]
+
+
 @router.post("/extract")
-async def extract(file: UploadFile = File(...)) -> dict[str, Any]:
-    name, data = await _read(file)
+async def extract(file: list[UploadFile] = File(...)) -> dict[str, Any]:
+    """The text and images of the document, or of several documents as one (their images numbered one after the
+    other, in the order given)."""
+    docs = await _read_all(file)
     try:
-        ex = await run_in_threadpool(DI.extract, name, data)
+        ex = await run_in_threadpool(DI.extract_many, docs)
     except DI.ImportError_ as exc:
         raise _err(exc) from exc
-    return {"name": name, "text": ex.text, "chars": len(ex.text), "images": len(ex.images), "skipped": ex.skipped}
+    return {"name": ", ".join(n for n, _ in docs), "text": ex.text, "chars": len(ex.text), "images": len(ex.images),
+            "skipped": ex.skipped}
 
 
 @router.post("/local")
 async def local(kind: str = Form(...), course: str = Form(""), text: str = Form(""), auto_variables: str = Form("true"),
-                tikz: str = Form("true"), background: str = Form(""), file: UploadFile | None = File(None)) -> dict[str, Any]:
+                tikz: str = Form("true"), background: str = Form(""),
+                file: list[UploadFile] | None = File(None)) -> dict[str, Any]:
     """Convert with the local AI: the document (or pasted text) goes to the Ollama server, the YAML comes back.
-    The images go with the prompt, so that a model that reads images draws the figures in TikZ in the same answer."""
+    The images go with the prompt, so that a model that reads images draws the figures in TikZ in the same answer.
+    Several documents of questions are converted one after the other (a shorter prompt each), in one answer."""
     s = _ai()
     if not s:
         raise HTTPException(409, "Aucune IA locale : entrez l'adresse du serveur Ollama dans Paramètres, "
                                  "ou utilisez « Avec une autre IA ».")
     images = None
     try:
-        if file is not None:
-            name, data = await _read(file)
-            ex = await run_in_threadpool(DI.extract, name, data)
-            text, images = ex.text, ex.images
-        if not text.strip():
-            raise DI.ImportError_("Le document est vide.")
         opts = _var_opts({"auto_variables": auto_variables, "tikz": tikz})
-        prompt = DI.build_prompt(kind, course=course, topics=_topics(course), text=text, tikz=opts["tikz"])
+        parts: list[DI.Extracted] = [DI.Extracted(text)]
+        if file:
+            docs = await _read_all(file)
+            parts = await run_in_threadpool(DI.extract_each, docs)
+            images = [im for ex in parts for im in ex.images]
+            if kind != "questions" and len(parts) > 1:   # a lab or a plan in several files: one answer from all
+                parts = [await run_in_threadpool(DI.extract_many, docs)]
+        parts = [ex for ex in parts if ex.text.strip()]
+        if not parts:
+            raise DI.ImportError_("Le document est vide.")
+        prompts = [(DI.build_prompt(kind, course=course, topics=_topics(course), text=ex.text, tikz=opts["tikz"]),
+                    _shown(ex.images) if kind == "questions" and opts["tikz"] else []) for ex in parts]
     except (DI.ImportError_, ValueError) as exc:
         raise _err(exc) from exc
     ctx = _context()
 
     def work() -> dict[str, Any]:
         try:
-            shown = _shown(images) if kind == "questions" and opts["tikz"] else []
-            reply = _convert(s, prompt, shown)
+            reply = DI.merge_replies([_convert(s, prompt, shown) for prompt, shown in prompts])
             if kind == "questions" and opts["tikz"] and images:
                 reply = _draw(s, reply, images)
             return {"reply": reply, **_preview(kind, course, reply, "", "", images, ctx, True, opts)}
@@ -248,12 +266,12 @@ async def _payload(request: Request) -> tuple[dict[str, Any], list[DI.DocImage] 
                 payload[k] = json.loads(payload[k])
             except ValueError:
                 raise HTTPException(422, f"Champ {k} illisible") from None
-    file = form.get("file")
-    if file is None or isinstance(file, str):
+    files = [f for f in form.getlist("file") if not isinstance(f, str)]
+    if not files:
         return payload, None
-    name, data = await _read(file)   # type: ignore[arg-type]
+    docs = await _read_all(files)
     try:
-        ex = await run_in_threadpool(DI.extract, name, data)
+        ex = await run_in_threadpool(DI.extract_many, docs)
     except DI.ImportError_ as exc:
         raise _err(exc) from exc
     return payload, ex.images

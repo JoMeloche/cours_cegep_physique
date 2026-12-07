@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { AlertTriangle, BookCheck, Bot, Check, CheckCircle2, ClipboardCopy, Cpu, Eye, FileUp, ImageIcon, Loader2, PenTool, Pin, RefreshCw, ShieldAlert, Shuffle, Undo2, Variable, Wand2 } from 'lucide-react'
+import { AlertTriangle, BookCheck, Bot, Check, CheckCircle2, ClipboardCopy, Cpu, Eye, FileUp, ImageIcon, Loader2, PenTool, Pin, RefreshCw, ShieldAlert, Shuffle, Undo2, Variable, Wand2, X } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
@@ -13,6 +13,8 @@ import { PdfView } from '@/components/PdfView'
 import { api, type CalendarSummary, type Course, type ImportFailure, type ImportInfo, type ImportKind, type ImportPreview, type ImportQuestionDraft, type ImportVarEdit, type ImportVarEdits, type ImportVariable } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { pickCourse, useRememberCourse } from '@/lib/nav'
+
+const MAX_DOCS = 10   // documents imported together (the server's limit)
 
 const KINDS: { value: ImportKind; label: string; done: string; target: string }[] = [
   { value: 'questions', label: 'Questions', done: 'Ajouter à ma banque', target: '/library' },
@@ -34,7 +36,8 @@ export default function Importer() {
   const [planName, setPlanName] = useState('')
   const [calendar, setCalendar] = useState('')
   const [route, setRoute] = useState<'other' | 'local'>('other')
-  const [file, setFile] = useState<File | null>(null)
+  const [files, setFiles] = useState<File[]>([])
+  const [dragging, setDragging] = useState(false)
   const [reply, setReply] = useState('')
   const [preview, setPreview] = useState<ImportPreview | null>(null)
   const [keep, setKeep] = useState<Set<number>>(new Set())
@@ -72,27 +75,41 @@ export default function Importer() {
     setApplied(false)
   }
 
-  function pickFile(f: File | null) {
-    setFile(f); setFound(null)
-    if (f && /\.(docx|pdf)$/i.test(f.name)) api.importExtract(f).then((r) => setFound({ images: r.images, skipped: r.skipped })).catch(() => { /* shown at conversion */ })
+  // the documents of one import, in order: their images are numbered one after the other
+  const docs = files.length ? files : null
+  const many = files.length > 1
+  function setDocs(list: File[]) {
+    setFiles(list); setFound(null)
+    if (list.some((f) => /\.(docx|pdf)$/i.test(f.name))) api.importExtract(list).then((r) => setFound({ images: r.images, skipped: r.skipped })).catch(() => { /* shown at conversion */ })
   }
+  function addFiles(list: FileList | null) {
+    if (!list?.length) return
+    const exts = info?.extensions ?? ['.pdf', '.docx', '.doc']
+    const ok = [...list].filter((f) => exts.some((x) => f.name.toLowerCase().endsWith(x)))
+    if (ok.length < list.length) toast.error('Format non pris en charge', { description: `Formats acceptés : ${exts.join(', ')}` })
+    const fresh = ok.filter((f) => !files.some((g) => g.name === f.name && g.size === f.size))
+    const next = [...files, ...fresh]
+    if (next.length > MAX_DOCS) toast.error(`${MAX_DOCS} documents au plus à la fois`)
+    if (fresh.length) setDocs(next.slice(0, MAX_DOCS))
+  }
+  function removeFile(i: number) { setDocs(files.filter((_, j) => j !== i)) }
 
   async function copyPrompt(withText: boolean) {
     setBusy('prompt')
     try {
-      const text = withText && file ? (await api.importExtract(file)).text : undefined
-      const { prompt } = await api.importPrompt({ kind, course, text, tikz })
+      const text = withText && docs ? (await api.importExtract(docs)).text : undefined
+      const { prompt } = await api.importPrompt({ kind, course, text, tikz, names: text ? undefined : files.map((f) => f.name) })
       await navigator.clipboard.writeText(prompt)
       setCopied(true); setTimeout(() => setCopied(false), 2500)
-      toast.success('Prompt copié', { description: text ? 'Le texte du document est inclus : collez-le dans votre IA.' : 'Collez-le dans votre IA et joignez-y votre document.' })
+      toast.success('Prompt copié', { description: text ? `Le texte ${many ? 'des documents est inclus' : 'du document est inclus'} : collez-le dans votre IA.` : `Collez-le dans votre IA et joignez-y ${many ? 'vos documents, dans le même ordre' : 'votre document'}.` })
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
   }
 
   async function runLocal() {
-    if (!file && !reply.trim()) return
+    if (!docs && !reply.trim()) return
     setBusy('local')
     try {
-      const r = await api.importLocal({ kind, course, file: file ?? undefined, auto_variables: autoVars, tikz })
+      const r = await api.importLocal({ kind, course, file: docs ?? undefined, auto_variables: autoVars, tikz })
       setReply(r.reply); show(r)
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
   }
@@ -109,13 +126,13 @@ export default function Importer() {
 
   async function parse() {
     setBusy('parse')
-    try { show(await api.importParse(req(false), file)) } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
+    try { show(await api.importParse(req(false), docs)) } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
   }
 
   /** Compile again with the teacher's changes to the variables. */
   async function apply() {
     setBusy('parse')
-    try { show(await api.importParse(req(), file), true) } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
+    try { show(await api.importParse(req(), docs), true) } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
   }
 
   const failures: ImportFailure[] = (preview?.questions ?? []).filter((q) => q.compile_error)
@@ -125,7 +142,7 @@ export default function Importer() {
     setBusy('fix')
     try {
       if (route === 'local' && info?.local_ai) {
-        const r = await api.importFix({ ...req(false), failures }, file)
+        const r = await api.importFix({ ...req(false), failures }, docs)
         setReply(r.reply); show(r)
         const left = (r.questions ?? []).filter((q) => q.compile_error).length
         toast[left ? 'warning' : 'success'](left ? `${left} question${left > 1 ? 's' : ''} encore à corriger` : 'Toutes les questions compilent')
@@ -140,10 +157,10 @@ export default function Importer() {
   async function save() {
     setBusy('save')
     try {
-      const r = await api.importSave({ ...req(), keep: [...keep] }, file)
+      const r = await api.importSave({ ...req(), keep: [...keep] }, docs)
       toast.success(kind === 'questions' ? `${r.saved.length} question${r.saved.length > 1 ? 's' : ''} ajoutée${r.saved.length > 1 ? 's' : ''} à ma banque` : 'Importé',
         { description: 'Relisez avant de les utiliser.', action: { label: 'Ouvrir', onClick: () => nav(`${k.target}?course=${encodeURIComponent(course)}`) } })
-      setPreview(null); setReply(''); setFile(null); setFound(null)
+      setPreview(null); setReply(''); setFiles([]); setFound(null)
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
   }
 
@@ -172,18 +189,33 @@ export default function Importer() {
               { value: 'local', label: <span className="flex items-center gap-1.5"><Cpu className="h-3.5 w-3.5" />IA locale</span> },
               { value: 'other', label: <span className="flex items-center gap-1.5"><Bot className="h-3.5 w-3.5" />Avec une autre IA</span> },
             ]} />
-            <div className="flex flex-wrap items-center gap-2">
-              <input ref={fileInput} type="file" className="hidden" accept={(info?.extensions ?? ['.pdf', '.docx', '.doc']).join(',')} onChange={(e) => pickFile(e.target.files?.[0] ?? null)} />
-              <Button variant="outline" onClick={() => fileInput.current?.click()}><FileUp className="h-4 w-4" />{file ? file.name : 'Choisir le document'}</Button>
-              <span className="text-xs text-muted-foreground">.pdf, .docx, .doc, .odt, .txt ou .tex</span>
+            <div onDragOver={(e) => { e.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)}
+              onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files) }}
+              className={cn('space-y-2 rounded-lg border border-dashed px-3 py-3 transition-colors', dragging && 'border-primary bg-primary/5')}>
+              <input ref={fileInput} type="file" multiple className="hidden" accept={(info?.extensions ?? ['.pdf', '.docx', '.doc']).join(',')}
+                onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="outline" onClick={() => fileInput.current?.click()} disabled={files.length >= MAX_DOCS}><FileUp className="h-4 w-4" />{files.length ? 'Ajouter des documents' : 'Choisir les documents'}</Button>
+                <span className="text-xs text-muted-foreground">ou glissez-les ici · .pdf, .docx, .doc, .odt, .txt ou .tex · {MAX_DOCS} au plus</span>
+              </div>
+              {files.length > 0 && (
+                <ul className="flex flex-wrap gap-1.5" aria-label="Documents choisis">
+                  {files.map((f, i) => (
+                    <li key={`${f.name}-${f.size}`} className="flex items-center gap-1 rounded-full border bg-card py-0.5 pl-2.5 pr-1 text-xs">
+                      {many && <span className="text-muted-foreground">{i + 1}.</span>}<span className="max-w-56 truncate" title={f.name}>{f.name}</span>
+                      <button type="button" className="cursor-pointer rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground" onClick={() => removeFile(i)} aria-label={`Retirer ${f.name}`} disabled={!!busy}><X className="h-3 w-3" /></button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
             {found && found.images > 0 && <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><ImageIcon className="h-3.5 w-3.5" />{found.images} image{found.images > 1 ? 's' : ''} trouvée{found.images > 1 ? 's' : ''} : elles seront ajoutées aux questions qui les utilisent. Les équations Word sont converties en LaTeX.</p>}
             {found && found.skipped.length > 0 && <p className="flex items-center gap-1.5 text-xs text-warning"><AlertTriangle className="h-3.5 w-3.5" />Non lues : {found.skipped.join(', ')}. Ajoutez-les ensuite avec le bouton Figure de la question (enregistrées en .png depuis Word).</p>}
             {route === 'local' ? (
               info?.local_ai ? (
                 <div className="space-y-2">
-                  <Button onClick={runLocal} disabled={!file || !!busy}>{busy === 'local' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}Convertir avec {info.model}</Button>
-                  <p className="text-xs text-muted-foreground">Le document reste sur votre serveur Ollama. Un long document peut prendre quelques minutes.</p>
+                  <Button onClick={runLocal} disabled={!files.length || !!busy}>{busy === 'local' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}Convertir avec {info.model}</Button>
+                  <p className="text-xs text-muted-foreground">{many ? `Les documents restent sur votre serveur Ollama. Ils sont convertis l'un après l'autre${kind === 'questions' ? '' : ' en un seul'} : comptez quelques minutes par document.` : 'Le document reste sur votre serveur Ollama. Un long document peut prendre quelques minutes.'}</p>
                 </div>
               ) : (
                 <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">Aucune IA locale n'est configurée. Entrez l'adresse d'un serveur Ollama dans <Link to="/settings" className="font-medium text-primary hover:underline">Paramètres</Link>, ou utilisez une autre IA.</p>
@@ -193,10 +225,10 @@ export default function Importer() {
                 <li>
                   <span className="mr-2">Copiez le prompt.</span>
                   <Button size="sm" variant="outline" onClick={() => copyPrompt(false)} disabled={!!busy}>{copied ? <Check className="h-3.5 w-3.5" /> : <ClipboardCopy className="h-3.5 w-3.5" />}Copier le prompt</Button>
-                  {file && <Button size="sm" variant="ghost" onClick={() => copyPrompt(true)} disabled={!!busy} title="Pour une IA qui n'accepte pas de fichier joint">Avec le texte du document</Button>}
+                  {docs && <Button size="sm" variant="ghost" onClick={() => copyPrompt(true)} disabled={!!busy} title="Pour une IA qui n'accepte pas de fichier joint">{many ? 'Avec le texte des documents' : 'Avec le texte du document'}</Button>}
                 </li>
-                <li>Collez-le dans ChatGPT, Claude, Copilot ou Gemini et joignez-y votre document.</li>
-                <li>Collez sa réponse ci-dessous{kind === 'questions' ? ' (gardez le document choisi ici : ses images iront avec les questions)' : ''}.</li>
+                <li>Collez-le dans ChatGPT, Claude, Copilot ou Gemini et joignez-y {many ? 'vos documents (le prompt donne leur ordre)' : 'votre document'}.</li>
+                <li>Collez sa réponse ci-dessous{kind === 'questions' ? (many ? ' (gardez les documents choisis ici : leurs images iront avec les questions)' : ' (gardez le document choisi ici : ses images iront avec les questions)') : ''}.</li>
               </ol>
             )}
             {kind === 'questions' && (
