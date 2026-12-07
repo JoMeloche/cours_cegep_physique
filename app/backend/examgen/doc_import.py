@@ -323,10 +323,12 @@ questions:
       \\end{{enumerate}}
     variables:                          # les données numériques de l'énoncé, qui changeront d'une version à l'autre
       L: {{value: 1.2, min: 0.5, max: 2.0, step: 0.1, unit: m, label: Longueur}}
-    answers:                            # les réponses, en formules des variables (unités SI)
-      a: {{expr: "2*pi*sqrt(L/1.62)", unit: s, label: Période}}
-      b: {{expr: "1/(2*pi*sqrt(L/1.62))", unit: Hz, label: Fréquence}}
-    solution: |                         # solution rédigée en LaTeX, si le document en a une
+    answers:                            # une équation par sous-question (unités SI) : la solution en découle
+      a: {{find: T, equation: "T = 2*pi*sqrt(L/g_L)", unit: s, label: Période}}
+      b: {{find: f, equation: "f = 1/T", unit: Hz, label: Fréquence}}
+    constants:                          # valeurs fixes utilisées par les équations, s'il y en a
+      g_L: {{value: 1.62, unit: m/s^2, label: Gravité lunaire}}
+    solution: |                         # seulement si le document a une solution rédigée
       ...
   - title: Ce que transporte une onde
     topic: Ondes
@@ -348,11 +350,15 @@ aux constantes), écrite \\qty{{\\v{{nom}}}}{{unité}} dans `body`. Décris-la s
 document), un intervalle réaliste autour d'elle (`min`, `max`, `step` avec autant de décimales que le document) et
 `unit` ; ajoute `si: 0.01` (cm), `si: 0.001` (g, ms) ou `si: 1000` (km, kHz) quand l'unité n'est pas SI.
 Les constantes physiques (g, vitesse de la lumière, du son…) restent écrites telles quelles.
-Réponses : sous `answers`, une entrée par sous-question (a, b, c…) avec `expr`, la formule de la réponse en Python
-(variables en SI, **, sqrt, sin, cos, log, pi, g, c ; une réponse peut reprendre une précédente par sa lettre),
-`unit` (SI) et `label`. Vérifie que la formule redonne la réponse du document avec ses valeurs. Laisse `answers`
-vide si la réponse n'est pas un nombre. Dans `solution`, écris les valeurs données \\v{{nom}} et les résultats
-\\Res{{formule}}{{unité}} (ex. \\Res{{2*pi*sqrt(\\v{{L}}/1.62)}}{{s}}) pour qu'ils suivent les valeurs tirées.
+Réponses et solutionnaire : sous `answers`, une entrée par sous-question numérique (a, b, c…) avec `find` (le
+symbole cherché, pas le nom d'une variable), `equation`, l'équation physique en Python qui le relie aux variables
+(SI, **, sqrt, sin, cos, log, pi, g, c ; une réponse précédente par son `find`), `unit` (SI) et `label`. Une
+valeur fixe de l'énoncé qui n'est pas une variable va sous `constants`. Vérifie que l'équation redonne la
+réponse du document avec ses valeurs. L'application rédige le solutionnaire de chaque version à partir de ces
+équations (variables connues, équation, isolation, résolution numérique, réponse) : laisse `solution` vide,
+sauf si le document a une solution rédigée ; recopie-la alors en écrivant les valeurs données \\v{{nom}} et les
+résultats \\Res{{formule}}{{unité}} (ex. \\Res{{2*pi*sqrt(\\v{{L}}/1.62)}}{{s}}) pour qu'ils suivent les valeurs tirées.
+Une sous-question qui n'est pas un calcul (explication, schéma) s'explique dans `solution`.
 N'écris pas d'espace pour répondre (pas de \\vfill ni de lignes) : l'application l'ajoute.
 Les équations déjà écrites en LaTeX dans le document ($…$ ou \\[…\\]) se gardent telles quelles.
 Images : les images du document sont numérotées dans l'ordre où elles apparaissent (1 pour la première) ; dans
@@ -615,19 +621,68 @@ def _variables(item: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
     return out, values
 
 
-def _answers(item: dict[str, Any]) -> dict[str, Any]:
-    """`answers` (a: {expr, unit, label}) as the parts of the solution, whose answers follow the drawn values."""
+_PART_KEYS = ("find", "equation", "expr", "unit", "label", "symbol", "root")
+
+
+def _constants(item: dict[str, Any], taken: set[str]) -> dict[str, Any]:
+    """`constants` (g_L: {value: 1.62, unit, label}): fixed values that the equations use, as variables with a
+    single value, so that the solutionnaire names them (« Gravité lunaire : g_L = 1,62 m/s² »)."""
+    raw = item.get("constants")
+    out: dict[str, Any] = {}
+    if isinstance(raw, dict):
+        for k, v in raw.items():
+            k = str(k)
+            d = v if isinstance(v, dict) else {"value": v}
+            try:
+                val = IV._number(str(d.get("value")))
+            except (TypeError, ValueError):
+                continue
+            if IV.valid_name(k) and k not in taken and k not in IV.RESERVED:
+                out[k] = {"type": "choice", "values": [int(val) if val.is_integer() else val],
+                          "label": str(d.get("label") or "Constante"), **({"unit": str(d["unit"])} if d.get("unit") else {})}
+    return out
+
+
+def _answers(item: dict[str, Any], variables: set[str]) -> dict[str, Any]:
+    """`answers` as the parts of the solution, each an equation the app isolates and solves for every version
+    (solution « auto »: Jo's five steps). A bare formula (`expr`) becomes `find = formula`; the constants of
+    `constants` are written into the equations; a later answer may name an earlier one by its letter."""
     raw = item.get("answers") or item.get("reponses")
     if isinstance(raw, list):
         raw = {chr(97 + i): a for i, a in enumerate(raw)}
     if not isinstance(raw, dict):
         return {}
-    parts = {}
+    taken = set(variables) | IV.RESERVED
+    finds: dict[str, str] = {}
+    parts: dict[str, Any] = {}
     for k, a in raw.items():
+        key = str(k).strip(") ").lower()
         if isinstance(a, str):
-            a = {"expr": a}
-        if isinstance(a, dict) and str(a.get("expr") or "").strip():
-            parts[str(k).strip(") ").lower()] = {x: str(a[x]) for x in ("expr", "unit", "label") if a.get(x) not in (None, "")}
+            a = {"equation": a} if "=" in a else {"expr": a}
+        if not isinstance(a, dict):
+            continue
+        p = {x: str(a[x]).strip() for x in _PART_KEYS if a.get(x) not in (None, "")}
+        if p.get("equation") and "=" not in p["equation"]:
+            p["expr"] = p.pop("equation")
+        if not p.get("equation") and not p.get("expr"):
+            continue
+        find = p.get("find", "")
+        if not IV.valid_name(find) or find in taken:
+            if p.get("equation"):
+                lhs = p["equation"].split("=", 1)[0].strip()
+                find = lhs if IV.valid_name(lhs) and lhs not in taken else ""
+            if not find:
+                base = IV.UNITS.get(p.get("unit", ""), ("x",))[0]
+                find = IV._name(base if base not in taken else "x", taken)
+        taken.add(find)
+        p["find"] = find
+        if p.get("expr") and not p.get("equation"):
+            p["equation"] = f"{find} = {p.pop('expr')}"
+        p.pop("expr", None)
+        for old, new in [(k2, f) for k2, f in finds.items() if k2 != f]:
+            p["equation"] = re.sub(r"(?<![\w.])" + re.escape(old) + r"(?![\w(])", new, p["equation"])
+        finds[key] = find
+        parts[key] = p
     return parts
 
 
@@ -675,9 +730,11 @@ def question_drafts(L: Library, course: str, data: dict[str, Any],
             "needs_review": True,
         }
         variables, values = _variables(item)
+        if item.get("answers") or item.get("reponses"):
+            variables.update(_constants(item, set(variables)))
         if variables:
             meta["variables"] = variables
-        parts = _answers(item)
+        parts = _answers(item, set(variables))
         if qtype == "conceptuel":
             choices = [str(c).strip() for c in item.get("choices") or [] if str(c).strip()]
             meta["choices"] = choices
@@ -693,13 +750,16 @@ def question_drafts(L: Library, course: str, data: dict[str, Any],
             if detected:
                 meta["variables"] = {f.name: f.spec for f in detected}
                 values.update({f.name: f.text for f in detected})
-        meta["solution"] = {"mode": "manual", "file": f"{name}.sol.tex"} if sol else {"mode": "answers_only" if parts else "none"}
+        # the solutionnaire: the document's (written), or the app's from the equations of the answers
+        meta["solution"] = {"mode": "manual", "file": f"{name}.sol.tex"} if sol else {"mode": "auto" if parts else "none"}
         if parts:
-            names = set(meta.get("variables") or {})
-            for k, part in parts.items():   # a later answer may use this one by its letter
-                if k not in names and IV.valid_name(k):
-                    part["find"] = k
-            meta["solution"]["parts"] = parts
+            if detected:   # the AI's equations name its own variables: they were not replaced by detected ones
+                parts = {}
+                meta["solution"].pop("parts", None)
+                if not sol:
+                    meta["solution"]["mode"] = "none"
+            else:
+                meta["solution"]["parts"] = parts
         doc_values = dict(values)
         mine = (edits or {}).get(str(i)) or {}
         body, sol = IV.apply_edits(meta, body, sol, values, mine)
@@ -733,6 +793,10 @@ def question_drafts(L: Library, course: str, data: dict[str, Any],
             draft["answers"], why = IV.answers(q, values)
             if why:
                 draft["problems"].append(why)
+            draft["solution"] = q.solution_mode
+            if q.type == "developpement" and q.solution_mode == "none":
+                draft["problems"].append("Aucun solutionnaire : ni solution dans le document, ni équation des réponses "
+                                         "(ajoutez `answers` à la réponse de l'IA, ou rédigez-la dans l'éditeur).")
             if detected and sol:
                 draft["problems"].append("Valeurs du document devenues variables : les résultats écrits dans la solution "
                                          "restent ceux du document, à remplacer par \\Res{formule}{unité}.")

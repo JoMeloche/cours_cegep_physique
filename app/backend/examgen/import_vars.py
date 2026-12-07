@@ -249,9 +249,9 @@ def answers(q: Question, values: dict[str, str]) -> tuple[list[dict[str, Any]], 
         elif v.values:
             vals[n] = v.values[0]
     try:
-        res = solve_parts(q, vals, with_latex=False)
+        res = solve_parts(q, vals, with_latex=q.solution_mode == "auto")   # the solutionnaire is written too
     except Exception as exc:  # noqa: BLE001 - a wrong formula is shown, not raised
-        return [], f"Formule des réponses : {exc}"
+        return [], f"Solutionnaire impossible à rédiger : {exc}"
     labels = {p.key: p.label for p in q.parts}
     return [{"key": r.key, "label": labels.get(r.key, ""), "value": float(f"{r.value:.4g}"), "unit": r.unit}
             for r in res if math.isfinite(r.value)], ""

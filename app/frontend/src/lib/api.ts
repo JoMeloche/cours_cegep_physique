@@ -57,6 +57,8 @@ export interface ImportQuestionDraft {
   fixed?: { name: string; value: string }[]
   /** the answers' formulas computed with the document's values */
   answers?: { key: string; label: string; value: number; unit: string }[]
+  /** the solutionnaire: written (manual, from the document) or auto (from the equations of the answers) */
+  solution?: 'manual' | 'auto' | 'answers_only' | 'none'
   /** the images drawn in TikZ in this question */
   tikz?: number[]
   /** a drawing did not compile: the document's images are used (tikz_error says why) */

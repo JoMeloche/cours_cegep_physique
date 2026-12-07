@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { AlertTriangle, Bot, Check, CheckCircle2, ClipboardCopy, Cpu, Eye, FileUp, ImageIcon, Loader2, PenTool, Pin, RefreshCw, ShieldAlert, Shuffle, Undo2, Variable, Wand2 } from 'lucide-react'
+import { AlertTriangle, BookCheck, Bot, Check, CheckCircle2, ClipboardCopy, Cpu, Eye, FileUp, ImageIcon, Loader2, PenTool, Pin, RefreshCw, ShieldAlert, Shuffle, Undo2, Variable, Wand2 } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
@@ -282,6 +282,7 @@ function QuestionDrafts({ questions, keep, setKeep, onPreview, edits, onEdit, im
                 {q.title ?? `Question ${q.index}`}
                 {q.type && <Badge tone={q.type === 'developpement' ? 'primary' : 'default'}>{q.type === 'developpement' ? 'Problème' : 'Choix multiple'}</Badge>}
                 {figs > 0 && <Badge><ImageIcon className="h-3 w-3" />{figs} image{figs > 1 ? 's' : ''}</Badge>}
+                {(q.solution === 'manual' || q.solution === 'auto') && <Badge tone="success" title={q.solution === 'auto' ? "Rédigé par l'application à partir des équations des réponses, pour chaque version" : 'La solution du document'}><BookCheck className="h-3 w-3" />{q.solution === 'auto' ? 'Solutionnaire automatique' : 'Solutionnaire rédigé'}</Badge>}
                 {!!q.tikz?.length && <Badge tone="success"><PenTool className="h-3 w-3" />{q.tikz.length} figure{q.tikz.length > 1 ? 's' : ''} TikZ</Badge>}
                 {q.topic && <span className="text-xs font-normal text-muted-foreground">{q.topic.replace(/_/g, ' ')}</span>}
               </div>

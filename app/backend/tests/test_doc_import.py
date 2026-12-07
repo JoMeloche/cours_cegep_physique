@@ -294,11 +294,11 @@ def test_import_answers_from_formulas(client):
     a = {x["key"]: x for x in q["answers"]}
     assert abs(a["a"]["value"] - 5.4) < 0.01 and abs(a["b"]["value"] - 0.185) < 0.001
     meta = q["payload"]["meta"]
-    assert meta["solution"]["mode"] == "answers_only" and set(meta["solution"]["parts"]) == {"a", "b"}
+    assert meta["solution"]["mode"] == "auto" and set(meta["solution"]["parts"]) == {"a", "b"}
     # kept as written: the formula uses the document's value (in SI)
     q = client.post("/api/import/parse", json={**req, "variables": {"1": {"L": None}}}).json()["questions"][0]
     assert not q["variables"] and q["fixed"] == [{"name": "L", "value": "120"}]
-    assert "(1.2)" in q["payload"]["meta"]["solution"]["parts"]["a"]["expr"]
+    assert "(1.2)" in q["payload"]["meta"]["solution"]["parts"]["a"]["equation"]
     assert abs(q["answers"][0]["value"] - 5.4) < 0.01 and r"\qty{120}{cm}" in q["payload"]["body"]
 
 
@@ -327,7 +327,8 @@ def test_figures_drawn_in_tikz(client):
     assert DI.parse_reply(reply)["tikz"] and reply.rstrip().endswith("```")
     req = {"kind": "questions", "course": "203-SN3-RE", "reply": TIKZ}
     q = client.post("/api/import/parse", json=req).json()["questions"][0]
-    assert q["tikz"] == [1] and r"\begin{tikzpicture}" in q["payload"]["body"] and not q["problems"]
+    assert q["tikz"] == [1] and r"\begin{tikzpicture}" in q["payload"]["body"]
+    assert not any("introuvable" in p for p in q["problems"])
     assert r"\qty{\v{m}}{kg}" in q["payload"]["body"] and "with_images" not in q
     # the teacher prefers the document's image (none sent here: marked missing), or TikZ is off
     q = client.post("/api/import/parse", json={**req, "images_for": [1]}).json()["questions"][0]
@@ -349,3 +350,46 @@ def test_tikz_that_does_not_compile_falls_back_to_the_image(client):
     bad = TIKZ.replace(r"\draw (3,0)", r"\drw (3,0)")
     q = client.post("/api/import/parse", json={**req, "reply": bad}).json()["questions"][0]
     assert q["tikz_failed"] and q.get("preview") and not q["tikz"] and "tikzpicture" not in q["payload"]["body"]
+
+
+SOLVED = r'''questions:
+  - title: Pendule sur la Lune
+    topic: MHS
+    type: developpement
+    body: |
+      Un pendule de \qty{\v{L}}{m} oscille sur la Lune. a) sa période ; b) sa fréquence.
+    variables:
+      L: {value: 1.2, min: 0.5, max: 2.0, step: 0.1, unit: m, label: Longueur}
+    answers:
+      a: {find: T, equation: "T = 2*pi*sqrt(L/g_L)", unit: s, label: Période}
+      b: {equation: "f = 1/T", unit: Hz, label: Fréquence}
+    constants:
+      g_L: {value: 1.62, unit: m/s^2}
+'''
+
+
+def test_import_writes_the_solutionnaire(client):
+    """Without a written solution, the equations of the answers give the five-step solutionnaire of each version."""
+    from examgen.model import Question
+    from examgen.solve import auto_solution_tex
+    req = {"kind": "questions", "course": "203-SN3-RE", "reply": SOLVED}
+    q = client.post("/api/import/parse", json=req).json()["questions"][0]
+    parts = q["payload"]["meta"]["solution"]["parts"]
+    assert q["solution"] == "auto" and not q["problems"], q
+    assert parts["a"]["equation"] == "T = 2*pi*sqrt(L/g_L)" and parts["b"]["find"] == "f"
+    assert q["payload"]["meta"]["variables"]["g_L"] == {"type": "choice", "values": [1.62], "label": "Constante", "unit": "m/s^2"}
+    a = {x["key"]: x["value"] for x in q["answers"]}
+    assert abs(a["a"] - 5.41) < 0.01 and abs(a["b"] - 0.185) < 0.001
+    p = q["payload"]
+    tex = auto_solution_tex(Question.from_dict(q["id"], p["meta"], p["body"]), {"L": 1.2, "g_L": 1.62})
+    assert "Isolation de la variable recherchée" in tex and "Fréquence" in tex
+    # a bare formula without find: a symbol is chosen (never a variable's name)
+    expr_only = SOLVED.replace('a: {find: T, equation: "T = 2*pi*sqrt(L/g_L)"', 'a: {expr: "2*pi*sqrt(L/g_L)"')
+    expr_only = expr_only.replace('"f = 1/T"', '"f = 1/a"')
+    q = client.post("/api/import/parse", json={**req, "reply": expr_only}).json()["questions"][0]
+    parts = q["payload"]["meta"]["solution"]["parts"]
+    assert parts["a"]["find"] == "t" and parts["b"]["equation"] == "f = 1/t" and not q["problems"], q
+    # a written solution stays the solutionnaire
+    written = SOLVED + "    solution: |\n      Voir \\Res{2*pi*sqrt(\\v{L}/1.62)}{s}.\n"
+    q = client.post("/api/import/parse", json={**req, "reply": written}).json()["questions"][0]
+    assert q["solution"] == "manual" and r"\providecommand{\Res}" in q["payload"]["solution_tex"]
