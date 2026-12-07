@@ -13,6 +13,12 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   numérique, réponse), recalculé pour chaque version. Une solution du document reste la solution, avec `\Res`.
   À l'étape 3, un badge indique le solutionnaire (automatique ou rédigé) ou son absence.
   Imported questions get a five-step solutionnaire computed for every version.
+- **Autocomplétion dans les éditeurs de code.** Les éditeurs LaTeX (énoncé, solution, labos, page de garde…)
+  proposent les commandes courantes, les macros de l'app (`\v{…}`, `\vsi`, `\Res`, `\Val`, `\qty`…), les
+  environnements, les options TikZ, les fonctions de `\fpeval` et, après `\v{`, les variables de la question.
+  Les scènes manim proposent les classes, animations, couleurs et fonctions numpy de manim ainsi que les
+  paramètres de la simulation ; les pages `sim.html`, les outils `U.*`, le canvas, `Math.*` et `p.*`.
+  Suggestions statiques, sans IA. Code editors now autocomplete LaTeX/TikZ, manim and simulation code.
 
 ## [3.0.5] - 2026-12-06
 

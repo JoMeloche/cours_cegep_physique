@@ -220,6 +220,7 @@ function SimView({ sim, setSim, info, autoRepair, onDeleted, onChanged, ask }: {
   const [codeOpen, setCodeOpen] = useState(sim.status === 'a_corriger')
   const [html, setHtml] = useState(sim.html)
   const [scene, setScene] = useState(sim.scene)
+  const paramNames = useMemo(() => sim.meta.parameters.map((p) => p.name), [sim.meta.parameters])
   const [title, setTitle] = useState(sim.meta.title)
   const repaired = useRef(false)
   const frame = useRef<HTMLIFrameElement>(null)
@@ -332,8 +333,8 @@ function SimView({ sim, setSim, info, autoRepair, onDeleted, onChanged, ask }: {
         </button>
         {codeOpen && <CardBody className="space-y-3 border-t pt-4">
           {(view === 'page' && hasPage) || !hasScene
-            ? <CodeEditor language="html" value={html} onChange={setHtml} />
-            : <CodeEditor language="python" value={scene} onChange={setScene} />}
+            ? <CodeEditor language="html" value={html} onChange={setHtml} names={paramNames} />
+            : <CodeEditor language="python" value={scene} onChange={setScene} names={paramNames} />}
           <div className="flex flex-wrap gap-2">
             <Button onClick={test} disabled={!!busy}>{busy === 'test' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wrench className="h-4 w-4" />}Tester / Recompiler</Button>
             <Button variant="ghost" onClick={() => { setHtml(sim.html); setScene(sim.scene) }} disabled={!dirty}>Annuler les changements</Button>
