@@ -6,6 +6,13 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté
+- Import par IA : l'IA définit toujours les variables (avec intervalles) et les équations des réponses, et résout
+  elle-même un problème sans réponse. Elle peut inventer ce qui manque, mais le liste sous « invente: » ; la liste
+  s'affiche dans l'aperçu d'import et dans l'éditeur jusqu'à l'enregistrement de la question.
+  AI import: the AI always defines variables and answer equations, solving the problem itself when needed, and lists
+  anything it made up for review.
+
 ### Corrigé
 - **Simulations interactives : l'IA n'invente plus l'API de JSXGraph.** Le prompt (création, « Modifier avec
   l'IA », correction) contient un aide-mémoire JSXGraph 1.14 et KaTeX (initBoard retourne le tableau, types
