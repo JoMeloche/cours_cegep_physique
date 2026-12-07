@@ -321,7 +321,7 @@ tikz:
 
 def test_figures_drawn_in_tikz(client):
     from examgen import import_tikz as TZ
-    assert "tikz:" in DI.build_prompt("questions") and "tikz:" not in DI.build_prompt("questions", tikz=False)
+    assert "tikzpicture" in DI.build_prompt("questions") and "tikzpicture" not in DI.build_prompt("questions", tikz=False)
     assert TZ.clean(r"\begin{tikzpicture}\input{/etc/passwd}\end{tikzpicture}") is None
     reply = TZ.add_to_reply("```yaml\n" + TIKZ.split("tikz:")[0] + "```", TZ.drawings(DI.parse_reply(TIKZ)))
     assert DI.parse_reply(reply)["tikz"] and reply.rstrip().endswith("```")
@@ -421,3 +421,75 @@ def test_invented_shown_in_preview_kept_until_reviewed(client):
                                            "body": full["body"], "solution_tex": "", "original_id": qid, "reviewed": True})
     assert r.status_code == 200, r.text
     assert "invented" not in r.json()["meta"] and not r.json()["needs_review"]
+
+
+INLINE = r'''questions:
+  - title: Bloc et ressort
+    topic: MHS
+    type: developpement
+    body: |
+      Le bloc de \qty{2}{kg} est attaché au ressort.
+      [Image 1]
+      \begin{tikzpicture}
+        \draw[decorate,decoration={coil,segment length=4pt}] (0,0.4) -- (3,0.4);
+        \draw (3,0) rectangle (4,0.8) node[midway] {$m$};
+      \end{tikzpicture}
+      Trouvez la période.
+    figures: [1]
+'''
+
+
+def test_tikz_written_in_the_question(client):
+    """The AI draws the figure right in `body`, after its [Image N] mark: the same drawing as a `tikz:` block, and
+    the document's image can still take its place."""
+    from examgen import import_tikz as TZ
+    assert set(TZ.drawings(DI.parse_reply(INLINE))) == {1}
+    req = {"kind": "questions", "course": "203-SN3-RE", "reply": INLINE}
+    q = client.post("/api/import/parse", json=req).json()["questions"][0]
+    assert q["tikz"] == [1] and q["payload"]["body"].count(r"\begin{tikzpicture}") == 1, q["payload"]["body"]
+    assert "% tikz:image 1" in q["payload"]["body"] and "[Image 1]" not in q["payload"]["body"]
+    q = client.post("/api/import/parse", json={**req, "images_for": [1]}).json()["questions"][0]
+    assert not q["tikz"] and q["tikz_available"] and "tikzpicture" not in q["payload"]["body"]
+    q = client.post("/api/import/parse", json={**req, "tikz": False}).json()["questions"][0]
+    assert "tikzpicture" not in q["payload"]["body"]
+
+
+def _wait(client, r):
+    import time
+    assert r.status_code == 200, r.text
+    jid = r.json()["job"]
+    for _ in range(300):
+        s = client.get(f"/api/import/jobs/{jid}").json()
+        if s["status"] != "running":
+            return s
+        time.sleep(0.1)
+    raise AssertionError("job still running")
+
+
+def test_import_in_the_background(client, monkeypatch):
+    """With `background`, a long import answers at once with a job (no 504 behind a proxy); the page asks about it."""
+    s = _wait(client, client.post("/api/import/parse", json={"kind": "questions", "course": "203-SN3-RE",
+                                                              "reply": INLINE, "background": True}))
+    assert s["status"] == "done" and s["result"]["questions"][0]["tikz"] == [1]
+    s = _wait(client, client.post("/api/import/parse", json={"kind": "questions", "course": "203-SN3-RE",
+                                                              "reply": "x: [", "background": True}))
+    assert s["status"] == "error" and s["code"] == 422 and "illisible" in s["error"]
+    assert client.get("/api/import/jobs/nope").status_code == 404
+    # the local AI: the document's images go with the prompt, and the figure comes back drawn in the question
+    from examgen import correction as CR, import_routes as IR
+    calls = []
+
+    def chat(self, model, prompt, *, images=None, **kw):
+        calls.append((model, len(images or []), prompt))
+        return "```yaml\n" + INLINE + "```"
+    monkeypatch.setattr(IR, "_ai", lambda: {"url": "http://x", "text_model": "qwen3.5:9b", "vision_model": "qwen3.5:9b",
+                                            "enabled": True})
+    monkeypatch.setattr(CR.Ollama, "chat", chat)
+    img = DI.DocImage(n=1, name="image1.png", data=b"png")
+    monkeypatch.setattr(DI, "extract", lambda name, data: DI.Extracted(text="Un bloc [Image 1]", images=[img]))
+    r = client.post("/api/import/local", data={"kind": "questions", "course": "203-SN3-RE", "background": "true"},
+                    files={"file": ("devoir.docx", b"x")})
+    s = _wait(client, r)
+    assert s["status"] == "done", s
+    assert len(calls) == 1 and calls[0][1] == 1 and "Images jointes" in calls[0][2]
+    assert s["result"]["questions"][0]["tikz"] == [1]

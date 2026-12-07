@@ -7,6 +7,10 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté
+- Import par IA : les figures TikZ s'écrivent directement dans l'énoncé, juste après la marque [Image N], au lieu
+  d'un bloc à part (l'ancien bloc `tikz:` reste lu). L'IA locale reçoit les images du document avec le prompt et
+  dessine les figures dans la même réponse ; le modèle de vision ne redessine plus que les images oubliées.
+  AI import: TikZ figures are written in the question itself; the local AI gets the images with the prompt.
 - Import par IA : l'IA définit toujours les variables (avec intervalles) et les équations des réponses, et résout
   elle-même un problème sans réponse. Elle peut inventer ce qui manque, mais le liste sous « invente: » ; la liste
   s'affiche dans l'aperçu d'import et dans l'éditeur jusqu'à l'enregistrement de la question.
@@ -14,6 +18,9 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   anything it made up for review.
 
 ### Corrigé
+- **Import par IA : plus d'erreur 504.** La conversion par l'IA locale, sa correction et l'aperçu d'une réponse
+  collée tournent en arrière-plan ; la page attend le résultat, sans qu'un proxy coupe la requête après une minute.
+  AI import no longer times out behind a proxy (504): long imports run as background jobs.
 - **Simulations interactives : l'IA n'invente plus l'API de JSXGraph.** Le prompt (création, « Modifier avec
   l'IA », correction) contient un aide-mémoire JSXGraph 1.14 et KaTeX (initBoard retourne le tableau, types
   d'éléments valides, parents corrects, animation sans recréer les objets) et un exemple minimal qui fonctionne,
