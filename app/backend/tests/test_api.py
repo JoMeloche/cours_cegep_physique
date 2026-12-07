@@ -100,3 +100,25 @@ def test_pair_pdfs():
     assert _pair_pdfs(names, "_corrige") == [
         {"exam": "X_v1.pdf", "solution": "X_v1_corrige.pdf"}, {"exam": "X_v2.pdf", "solution": None},
         {"exam": None, "solution": "Y_corrige.pdf"}]
+
+
+def test_delete_several_questions_to_trash_and_back(client):
+    items = client.get("/api/questions", params={"course": "203-SN3-RE", "topic": "MHS"}).json()["items"]
+    ids = [q["id"] for q in items[:2]]
+    r = client.post("/api/questions/delete", json={"ids": [*ids, ids[0], "203-SN3-RE/MHS/nope"]}).json()
+    assert [d["id"] for d in r["deleted"]] == ids and all(d["version"] for d in r["deleted"])
+    assert [e["id"] for e in r["errors"]] == ["203-SN3-RE/MHS/nope"]
+    left = {q["id"] for q in client.get("/api/questions", params={"course": "203-SN3-RE", "topic": "MHS"}).json()["items"]}
+    assert not left & set(ids)
+    from examgen.library import Library
+    L = Library(Path(os.environ["EXAM_APP_HOME"]))
+    for qid in ids:   # yaml, statement and solution are all gone from the bank
+        course, topic, name = qid.split("/")
+        assert not list((L.questions_dir / course / topic).glob(f"{name}.*"))
+    trash = {t["id"]: t["version"] for t in client.get("/api/trash").json()}
+    assert set(ids) <= set(trash)
+    for d in r["deleted"]:   # « Annuler » puts them back
+        assert client.post("/api/history/restore", json={"id": d["id"], "version": d["version"], "trash": True}).status_code == 200
+    back = {q["id"] for q in client.get("/api/questions", params={"course": "203-SN3-RE", "topic": "MHS"}).json()["items"]}
+    assert set(ids) <= back
+    assert client.post("/api/questions/delete", json={"ids": "x"}).status_code == 422

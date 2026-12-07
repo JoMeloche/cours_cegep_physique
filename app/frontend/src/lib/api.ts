@@ -513,7 +513,9 @@ export const api = {
   },
   question: (id: string) => req<QuestionFull>('GET', `/api/questions/${enc(id)}`),
   saveQuestion: (p: unknown) => req<QuestionFull>('PUT', '/api/questions', p),
-  deleteQuestion: (id: string) => req<{ deleted: string }>('DELETE', `/api/questions/${enc(id)}`),
+  deleteQuestion: (id: string) => req<{ deleted: string; version: string }>('DELETE', `/api/questions/${enc(id)}`),
+  /** Several at once: each goes to the trash (`version` puts it back with restoreQuestion(id, version, true)). */
+  deleteQuestions: (ids: string[]) => req<{ deleted: { id: string; version: string }[]; errors: { id: string; error: string }[] }>('POST', '/api/questions/delete', { ids }),
   testQuestion: (p: unknown) => req<TestResult>('POST', '/api/questions/test', p),
   examDef: (course: string, n: ExamId, date?: string, material: Material = 'examen') => req<ExamDef>('GET', `/api/exams/${encodeURIComponent(course)}/${n}?material=${material}${date ? `&date=${date}` : ''}`),
   topicStatus: (course: string) => req<{ statuses: Record<string, TopicStatus>; own: Record<string, TopicStatus> }>('GET', `/api/courses/${encodeURIComponent(course)}/topic-status`),

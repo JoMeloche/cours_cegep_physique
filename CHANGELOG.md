@@ -7,6 +7,13 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté
+- **Supprimer des questions depuis la Bibliothèque**, sans ouvrir l'éditeur : une icône de corbeille sur chaque
+  carte, et un mode « Sélectionner » pour cocher plusieurs questions (ou tout ce que les filtres affichent) et les
+  supprimer d'un coup. Chaque question part dans la corbeille avec sa solution et son .yaml ; le message de
+  confirmation propose « Annuler » pendant 10 secondes. Une question de la banque intégrée supprimée n'est que la
+  copie de l'enseignant : elle ne revient pas toute seule et reste récupérable dans la corbeille. Les questions des
+  collègues ne se suppriment pas.
+  Delete questions straight from the library: one at a time or several selected at once, to the trash, with undo.
 - Import par IA : l'IA définit toujours les variables (avec intervalles) et les équations des réponses, et résout
   elle-même un problème sans réponse. Elle peut inventer ce qui manque, mais le liste sous « invente: » ; la liste
   s'affiche dans l'aperçu d'import et dans l'éditeur jusqu'à l'enregistrement de la question.
