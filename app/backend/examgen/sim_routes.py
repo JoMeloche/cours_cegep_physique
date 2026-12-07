@@ -6,6 +6,9 @@
     GET    /api/simulations/{course}/{slug}              sim.yaml, sim.html, scene.py, videos and their render status
     POST   /api/simulations/{course}/{slug}/render       save edited code; render the video (draft 480p or hd 1080p)
     POST   /api/simulations/{course}/{slug}/repair       send a JS error or a manim traceback to the AI for a fix
+    POST   /api/simulations/{course}/{slug}/revise       new instructions: the AI changes the current code (« Modifier avec l'IA »)
+    POST   /api/simulations/{course}/{slug}/revise-prompt   the same request, as a prompt to paste into another AI
+    POST   /api/simulations/{course}/{slug}/restore/{v}  go back to an earlier version (history/, kept before each change)
     DELETE /api/simulations/{course}/{slug}              move to the trash (simulations/.corbeille/)
     GET    /api/simulations/{course}/{slug}/page         the page for the preview iframe (sandboxed, reports its errors)
     GET    /api/simulations/{course}/{slug}/video/{q}    preview.mp4 / final.mp4
@@ -111,7 +114,15 @@ def _full(sim: SM.Simulation, request: Request | None = None) -> dict[str, Any]:
                      **SM.QUEUE.status(root, sim.course, sim.slug, q)}
     return {"id": sim.id, "course": sim.course, "slug": sim.slug, "meta": sim.to_dict(),
             "status": sim.status, "errors": sim.errors, "html": st.read(sim.course, sim.slug, "sim.html"), "scene": st.read(sim.course, sim.slug, "scene.py"),
-            "videos": videos, "public": _public_links(sim, request)}
+            "videos": videos, "public": _public_links(sim, request), "history": st.history(sim.course, sim.slug),
+            "revisions": _revisions(sim)}
+
+
+def _revisions(sim: SM.Simulation) -> list[dict[str, str]]:
+    """The instructions the teacher gave the AI after the first version (sim.yaml: revisions)."""
+    raw = sim.extra.get("revisions")
+    return [{"at": str(r.get("at") or ""), "instruction": str(r.get("instruction") or "")}
+            for r in raw if isinstance(r, dict)] if isinstance(raw, list) else []
 
 
 def _summary(sim: SM.Simulation) -> dict[str, Any]:
@@ -280,11 +291,100 @@ def repair(course: str, slug: str, request: Request, payload: dict[str, Any] = B
                           first_reply=ask(SM.repair_prompt(mode, code, error)))
     except SM.SimError as exc:
         raise _err(exc) from exc
+    st.snapshot(sim, "Avant la correction par l'IA")
     sim.status, sim.errors = ("a_corriger", out.errors) if out.errors else ("ok", [])
     st.save(sim, **({"html": out.code} if mode == "interactive" else {"scene": out.code}))
     res = _full(sim, request)
     res["attempts"] = out.attempts
     return res
+
+
+def _revise_target(sim: SM.Simulation, payload: dict[str, Any]) -> tuple[str, str]:
+    target = str(payload.get("target") or ("html" if sim.mode == "interactive" else "scene"))
+    if target not in ("html", "scene"):
+        raise HTTPException(422, f"Cible inconnue : {target}")
+    return ("interactive", "sim.html") if target == "html" else ("manim", "scene.py")
+
+
+def _revise_text(sim: SM.Simulation, payload: dict[str, Any]) -> tuple[str, str, str]:
+    mode, name = _revise_target(sim, payload)
+    code = _store().read(sim.course, sim.slug, name)
+    prompt = SM.revise_prompt(mode, code, str(payload.get("instruction") or ""), parameters=sim.parameters,
+                              history=[r["instruction"] for r in _revisions(sim)],
+                              accent=str(payload.get("accent") or ""))
+    return mode, name, prompt
+
+
+@router.post("/{course}/{slug}/revise-prompt")
+def revise_prompt(course: str, slug: str, payload: dict[str, Any] = Body(...)) -> dict[str, str]:
+    """« Modifier avec l'IA » for another AI: the prompt to paste there (its answer comes back to /revise as `reply`)."""
+    sim = _get(course, slug)
+    try:
+        return {"prompt": _revise_text(sim, payload)[2]}
+    except SM.SimError as exc:
+        raise _err(exc) from exc
+
+
+@router.post("/{course}/{slug}/revise")
+def revise(course: str, slug: str, request: Request, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """New instructions from the teacher (« rends le camion plus gros », « ajoute la friction ») : the AI changes the
+    current code instead of starting over, the result is checked (and fixed by the AI, as for a new simulation), and
+    the version before is kept in the history to go back. `reply` is an answer pasted from another AI."""
+    sim, st = _get(course, slug), _store()
+    instruction = str(payload.get("instruction") or "").strip()
+    reply = payload.get("reply")
+    ask = _ask()
+    if reply is None and ask is None:
+        raise HTTPException(409, "Aucune IA locale : copiez le prompt dans une autre IA et collez sa réponse.")
+    try:
+        mode, _, prompt = _revise_text(sim, payload)
+        out = SM.generate(ask, mode, prompt, cfg=_cfg(), preview=st.video(course, slug, "draft"),
+                          first_reply=str(reply) if reply is not None else None)
+    except SM.SimError as exc:
+        raise _err(exc) from exc
+    st.snapshot(sim, f"Avant : « {instruction[:200]} »")
+    if out.parameters:
+        sim.parameters = out.parameters
+    revisions = _revisions(sim) + [{"at": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
+                                    .replace("+00:00", "Z"), "instruction": instruction[:1000]}]
+    sim.extra["revisions"] = revisions[-20:]
+    sim.status, sim.errors = ("a_corriger", out.errors) if out.errors else ("ok", [])
+    st.save(sim, **({"html": out.code} if mode == "interactive" else {"scene": out.code}))
+    res = _full(sim, request)
+    res["attempts"], res["fixed"] = out.attempts, out.fixed
+    return res
+
+
+@router.post("/{course}/{slug}/restore/{version}")
+def restore(course: str, slug: str, version: str, request: Request) -> dict[str, Any]:
+    """Go back to an earlier version. The current one goes to the history first: a restore can be undone too."""
+    sim, st = _get(course, slug), _store()
+    try:
+        old = st.version(course, slug, version)
+    except FileNotFoundError:
+        raise HTTPException(404, "Version introuvable") from None
+    except (SM.SimError, ValueError) as exc:
+        raise _err(exc) from exc
+    st.snapshot(sim, "Avant le retour à une version précédente")
+    html, scene = str(old.get("html") or ""), str(old.get("scene") or "")
+    try:
+        sim.parameters = SM.clean_params(old.get("parameters"))
+    except SM.SimError:
+        pass
+    errors: list[str] = []
+    if html.strip():
+        html, errs = SM.validate_html(html)
+        errors += errs
+    if scene.strip():
+        errors += SM.validate_scene(scene)
+    sim.status, sim.errors = ("a_corriger", errors) if errors else ("ok", [])
+    try:
+        st.save(sim, html=html, scene=scene)
+    except SM.SimError as exc:
+        raise _err(exc) from exc
+    if scene.strip() and sim.mode == "manim" and not errors and SM.manim_available(_cfg()):
+        SM.QUEUE.submit(_root(), course, slug, "draft", scene, _cfg())
+    return _full(sim, request)
 
 
 @router.delete("/{course}/{slug}")

@@ -483,10 +483,13 @@ export interface SimParameter { name: string; label: string; min?: number; max?:
 export interface SimInfo { templates: { key: string; title: string; topic: string; description: string }[]; manim: boolean; manim_note?: string; local_ai: boolean; model: string; vendor: boolean }
 export interface SimSummary { id: string; slug: string; title: string; mode: SimMode; status: 'ok' | 'a_corriger'; created_at: string; template: string; source_question: string; has_video: boolean }
 export interface SimVideo { label: string; exists: boolean; mtime: number; state: 'idle' | 'queued' | 'running' | 'done' | 'error'; error: string }
+export interface SimVersion { id: string; at: string; label: string; has_html: boolean; has_scene: boolean }
 export interface SimFull {
   id: string; course: string; slug: string; status: 'ok' | 'a_corriger'; errors: string[]
   meta: { title: string; mode: SimMode; prompt: string; source_question: string; parameters: SimParameter[]; created_at: string; template?: string }
   html: string; scene: string; videos: Record<SimQuality, SimVideo>; public: { page: string | null; video: string | null }
+  /** Earlier versions (newest first), kept before each AI change; and the instructions given to the AI. */
+  history: SimVersion[]; revisions: { at: string; instruction: string }[]
   attempts?: number; fixed?: string[]
 }
 export interface SimGenerate { mode: SimMode; prompt?: string; title?: string; source_question?: string; template?: string; reply?: string; accent?: string }
@@ -599,6 +602,9 @@ export const api = {
   simPrompt: (p: { mode: SimMode; prompt: string; course: string; source_question?: string; accent?: string }) => req<{ prompt: string }>('POST', '/api/simulations/prompt', p),
   renderSimulation: (course: string, slug: string, p: { quality?: SimQuality; html?: string; scene?: string; title?: string; mode?: SimMode }) => req<SimFull>('POST', `${simBase(course, slug)}/render`, p),
   repairSimulation: (course: string, slug: string, p: { error?: string; target: 'html' | 'scene' }) => req<SimFull>('POST', `${simBase(course, slug)}/repair`, p),
+  reviseSimulation: (course: string, slug: string, p: { instruction: string; target: 'html' | 'scene'; reply?: string; accent?: string }) => req<SimFull>('POST', `${simBase(course, slug)}/revise`, p),
+  revisePrompt: (course: string, slug: string, p: { instruction: string; target: 'html' | 'scene'; accent?: string }) => req<{ prompt: string }>('POST', `${simBase(course, slug)}/revise-prompt`, p),
+  restoreSimulation: (course: string, slug: string, version: string) => req<SimFull>('POST', `${simBase(course, slug)}/restore/${encodeURIComponent(version)}`),
   deleteSimulation: (course: string, slug: string) => req<{ deleted: string }>('DELETE', simBase(course, slug)),
   previewLab: (p: { course: string; name: string; meta: LabMeta; body: string; options?: LabPreviewOptions }) =>
     req<{ pdf: string | null; problems: string[]; log?: string }>('POST', '/api/labs/preview', p),

@@ -187,3 +187,72 @@ def test_echeancier_ics_and_moodle(client, monkeypatch):
     assert client.put(f"/api/plans/{COURSE}/A26-g2", json=plan).status_code == 200
     ics = client.get(f"/api/plans/{COURSE}/A26-g2/calendar.ics").text.replace("\r\n ", "")
     assert "Simulation « Effet Doppler et mur du son »" in ics and "cours.example.org/api/public/sim/" in ics
+
+
+def test_revise_prompt_keeps_the_current_code():
+    params = SM.clean_params([{"name": "m", "label": "Masse (kg)", "min": 1, "max": 5, "default": 2}])
+    p = SM.revise_prompt("interactive", PAGE, "Rends le camion plus gros", parameters=params,
+                         history=["Ajoute la friction"])
+    assert "Rends le camion plus gros" in p and "NE repars PAS de zéro" in p and "JXG.JSXGraph" in p
+    assert "name: m" in p and "Ajoute la friction" in p and "```yaml" in p
+    assert "class SimScene" in SM.revise_prompt("manim", SCENE, "Plus lent")
+    with pytest.raises(SM.SimError):
+        SM.revise_prompt("interactive", PAGE, " ")
+    with pytest.raises(SM.SimError):
+        SM.revise_prompt("interactive", "", "x")
+
+
+def test_history_is_capped(tmp_path, monkeypatch):
+    monkeypatch.setattr(SM, "MAX_HISTORY", 3)
+    st = SM.SimStore(tmp_path)
+    sim = SM.Simulation(COURSE, "essai", "Essai")
+    assert st.snapshot(sim, "rien") == ""                       # no code yet: nothing to keep
+    st.save(sim, html=PAGE)
+    ids = [st.snapshot(sim, f"v{i}") for i in range(5)]
+    hist = st.history(COURSE, "essai")
+    assert [h["id"] for h in hist] == ids[:1:-1] and hist[0]["label"] == "v4" and hist[0]["has_html"]
+    assert st.version(COURSE, "essai", ids[-1])["html"] == PAGE
+    with pytest.raises(SM.SimError):
+        st.version(COURSE, "essai", "../sim")
+
+
+def test_api_revise_and_restore(client, monkeypatch):
+    from examgen import sim_routes
+    r = client.post(f"/api/simulations/{COURSE}/generate", json={"mode": "interactive", "prompt": "Camion",
+                    "reply": "```html\n<html><body><canvas id='camion'></canvas></body></html>\n```\n```yaml\n"
+                             "parameters:\n  - {name: v, label: Vitesse, min: 0, max: 30, default: 10}\n```"})
+    slug = r.json()["slug"]
+    assert r.json()["history"] == [] and r.json()["revisions"] == []
+    base = f"/api/simulations/{COURSE}/{slug}"
+    # no local AI: copy the prompt, paste the answer
+    assert client.post(f"{base}/revise", json={"instruction": "Plus gros"}).status_code == 409
+    p = client.post(f"{base}/revise-prompt", json={"instruction": "Rends le camion plus gros"}).json()["prompt"]
+    assert "canvas id='camion'" in p and "name: v" in p
+    assert client.post(f"{base}/revise-prompt", json={"instruction": ""}).status_code == 422
+    r = client.post(f"{base}/revise", json={"instruction": "Rends le camion plus gros",
+                    "reply": "```html\n<html><body><canvas id='gros_camion'></canvas></body></html>\n```"})
+    sim = r.json()
+    assert r.status_code == 200 and "gros_camion" in sim["html"] and sim["status"] == "ok"
+    assert sim["meta"]["parameters"][0]["name"] == "v"           # no yaml in the answer: the sliders stay
+    assert sim["revisions"][0]["instruction"] == "Rends le camion plus gros"
+    assert len(sim["history"]) == 1 and "plus gros" in sim["history"][0]["label"]
+    # with the local AI: it gets the current code and the earlier instructions
+    seen = []
+
+    def fake_ask(prompt):
+        seen.append(prompt)
+        return ("```html\n<html><body><canvas id='friction'></canvas></body></html>\n```\n```yaml\nparameters:\n"
+                "  - {name: v, label: Vitesse, min: 0, max: 30, default: 10}\n"
+                "  - {name: mu, label: Friction, min: 0, max: 1, default: 0.3}\n```")
+    monkeypatch.setattr(sim_routes, "_ask", lambda: fake_ask)
+    sim = client.post(f"{base}/revise", json={"instruction": "Ajoute un vecteur de friction"}).json()
+    assert "gros_camion" in seen[0] and "Rends le camion plus gros" in seen[0]
+    assert "friction" in sim["html"] and [p["name"] for p in sim["meta"]["parameters"]] == ["v", "mu"]
+    assert len(sim["history"]) == 2 and len(sim["revisions"]) == 2
+    # back to the first version; the restore itself can be undone
+    first = sim["history"][-1]["id"]
+    sim = client.post(f"{base}/restore/{first}").json()
+    assert "id='camion'" in sim["html"] and [p["name"] for p in sim["meta"]["parameters"]] == ["v"]
+    assert len(sim["history"]) == 3 and "gros" not in sim["html"]
+    assert client.post(f"{base}/restore/20990101-000000-000000").status_code == 404
+    assert client.post(f"{base}/restore/x.y").status_code == 422
