@@ -23,6 +23,7 @@ import { CopiesCard, CoverageView, DEFAULT_ADAPT, FormulaSheetRow, SeedBadge, Se
 import type { AdaptOptions, BankSources, Material } from '@/lib/api'
 import { ExamTopicsCard, statusSuffix } from '@/components/TopicStatus'
 import { MakeupStudentsCard, type MakeupStudent } from '@/components/MakeupStudents'
+import { pickCourse, useRememberCourse } from '@/lib/nav'
 
 const PROFS_KEY = 'examgen.professors.'
 const COPIES_KEY = 'examgen.copies.'
@@ -80,6 +81,7 @@ export default function Generate({ material = 'examen' }: { material?: Material 
   const [courses, setCourses] = useState<Course[]>([])
   const [professors, setProfessors] = useState<string[]>([])
   const [course, setCourse] = useState('')
+  useRememberCourse(course)
   const [examNumber, setExamNumber] = useState<ExamId>(1)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [date, setDate] = useState<Date>(nextExamDate)
@@ -111,7 +113,7 @@ export default function Generate({ material = 'examen' }: { material?: Material 
   const restoring = useRef<ExamRequest | null>((location.state as { request?: ExamRequest } | null)?.request ?? null)
 
   useEffect(() => {
-    Promise.all([api.config(), api.courses(), api.health()]).then(([cfg, cs, h]) => {
+    Promise.all([api.config(), api.courses(), api.health()]).then(async ([cfg, cs, h]) => {
       setConfig(cfg); setCourses(cs); setDesktop(h.desktop)
       const def = cfg.default_professor || cfg.professors[0]
       setProfessors(def ? [def] : [])
@@ -127,8 +129,8 @@ export default function Generate({ material = 'examen' }: { material?: Material 
       // opened from a course plan: /examens?course=203-SN3-RE&exam=1&date=2026-09-28
       const q = new URLSearchParams(location.search)
       const wanted = cs.find((c) => c.code === q.get('course'))
-      const withQ = wanted ?? cs.find((c) => c.topics.length) ?? cs[0]
-      if (withQ) setCourse(withQ.code)
+      const first = wanted?.code ?? await pickCourse(cs)
+      if (first) setCourse(first)
       const ex = q.get('exam')
       if (wanted && ex) setExamNumber(ex === 'final' ? 'final' : Math.max(1, Number(ex) || 1))
       const m = q.get('date')?.match(/^(\d{4})-(\d{2})-(\d{2})$/)

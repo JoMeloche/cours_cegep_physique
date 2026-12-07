@@ -12,6 +12,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { PdfView } from '@/components/PdfView'
 import { api, type CalendarSummary, type Course, type ImportFailure, type ImportInfo, type ImportKind, type ImportPreview, type ImportQuestionDraft, type ImportVarEdit, type ImportVarEdits, type ImportVariable } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { pickCourse, useRememberCourse } from '@/lib/nav'
 
 const KINDS: { value: ImportKind; label: string; done: string; target: string }[] = [
   { value: 'questions', label: 'Questions', done: 'Ajouter à ma banque', target: '/library' },
@@ -29,6 +30,7 @@ export default function Importer() {
   const [calendars, setCalendars] = useState<CalendarSummary[]>([])
   const [kind, setKind] = useState<ImportKind>((KINDS.find((k) => k.value === params.get('kind'))?.value) ?? 'questions')
   const [course, setCourse] = useState(params.get('course') ?? '')
+  useRememberCourse(course)
   const [planName, setPlanName] = useState('')
   const [calendar, setCalendar] = useState('')
   const [route, setRoute] = useState<'other' | 'local'>('other')
@@ -49,7 +51,7 @@ export default function Importer() {
 
   useEffect(() => {
     api.importInfo().then((i) => { setInfo(i); if (i.local_ai) setRoute('local') }).catch(() => setInfo(null))
-    api.courses().then((cs) => { setCourses(cs); setCourse((c) => c || cs.find((x) => x.topics.length)?.code || cs[0]?.code || '') }).catch(() => {})
+    api.courses().then(async (cs) => { setCourses(cs); const d = await pickCourse(cs); setCourse((c) => c || d) }).catch(() => {})
     api.calendars().then((cs) => { setCalendars(cs); setCalendar(cs[cs.length - 1]?.code ?? '') }).catch(() => {})
   }, [])
   useEffect(() => { setPreview(null) }, [kind, course])
