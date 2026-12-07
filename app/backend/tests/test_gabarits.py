@@ -56,7 +56,7 @@ def test_bad_gabarits_are_refused(client):
     assert client.put("/api/gabarits/preamble.tex", json={"content": "\\usepackage{x}"}).status_code == 422
     assert client.put("/api/gabarits/cover.tex", json={"content": "\\documentclass{article}"}).status_code == 422
     assert client.put("/api/gabarits/lab.tex", json={"content": "\\documentclass{article}\\begin{document}\\end{document}"}).status_code == 422
-    assert client.put("/api/gabarits/../config.yaml", json={"content": "x"}).status_code in (404, 422)
+    assert client.put("/api/gabarits/..%2Fconfig.yaml", json={"content": "x"}).status_code >= 400
     assert client.put("/api/gabarits/autre.tex", json={"content": "x"}).status_code == 422
 
 

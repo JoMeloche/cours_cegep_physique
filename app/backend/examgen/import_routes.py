@@ -3,8 +3,11 @@
 The local AI route needs the Ollama server of Paramètres › Correction assistée; the prompt route always works."""
 from __future__ import annotations
 
+import contextvars
 import json
 import re
+import threading
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -41,6 +44,56 @@ def _ai() -> dict[str, Any] | None:
 
 def _err(exc: Exception) -> HTTPException:
     return HTTPException(422, str(exc))
+
+
+# ------------------------------------------------------------------ long imports in the background
+# A conversion by the AI, or the preview of many questions, can take minutes: longer than a proxy in front of the
+# app waits for an answer (504). With `background`, the route answers at once with a job that the page asks about.
+_JOBS: dict[str, dict[str, Any]] = {}
+_JOBS_LOCK = threading.Lock()
+_JOB_TTL = 3600
+
+
+def _start(work: Any) -> dict[str, str]:
+    """Run `work()` in a thread, in this request's context (the teacher, their bank); its result is kept an hour."""
+    jid = uuid.uuid4().hex
+    job: dict[str, Any] = {"user": _api()._user_key(), "status": "running", "t": time.time()}
+    with _JOBS_LOCK:
+        for k in [k for k, j in _JOBS.items() if time.time() - j["t"] > _JOB_TTL]:
+            del _JOBS[k]
+        _JOBS[jid] = job
+    ctx = contextvars.copy_context()
+
+    def run() -> None:
+        try:
+            job["result"] = ctx.run(work)
+            job["status"] = "done"
+        except HTTPException as exc:
+            job.update(status="error", code=exc.status_code, error=exc.detail)
+        except Exception as exc:  # noqa: BLE001 - the page shows the error instead of waiting forever
+            job.update(status="error", code=500, error=str(exc) or exc.__class__.__name__)
+        job["t"] = time.time()
+
+    threading.Thread(target=run, daemon=True, name=f"import-{jid}").start()
+    return {"job": jid}
+
+
+@router.get("/jobs/{jid}")
+def job_status(jid: str) -> dict[str, Any]:
+    """running, done (with the result) or error (with the message and its HTTP code)."""
+    job = _JOBS.get(jid)
+    if job is None or job["user"] != _api()._user_key():
+        raise HTTPException(404, "Importation introuvable (l'application a peut-être redémarré) : relancez-la.")
+    if job["status"] == "running":
+        return {"status": "running", "elapsed": round(time.time() - job["t"])}
+    return {k: v for k, v in job.items() if k not in ("user", "t")}
+
+
+async def _run(background: Any, work: Any) -> Any:
+    """`work()` now (in a worker thread), or as a background job when the page asks for one."""
+    if str(background or "").lower() in {"1", "true"}:
+        return _start(work)
+    return await run_in_threadpool(work)
 
 
 def _topics(course: str) -> list[str]:
@@ -85,8 +138,9 @@ async def extract(file: UploadFile = File(...)) -> dict[str, Any]:
 
 @router.post("/local")
 async def local(kind: str = Form(...), course: str = Form(""), text: str = Form(""), auto_variables: str = Form("true"),
-                tikz: str = Form("true"), file: UploadFile | None = File(None)) -> dict[str, Any]:
-    """Convert with the local AI: the document (or pasted text) goes to the Ollama server, the YAML comes back."""
+                tikz: str = Form("true"), background: str = Form(""), file: UploadFile | None = File(None)) -> dict[str, Any]:
+    """Convert with the local AI: the document (or pasted text) goes to the Ollama server, the YAML comes back.
+    The images go with the prompt, so that a model that reads images draws the figures in TikZ in the same answer."""
     s = _ai()
     if not s:
         raise HTTPException(409, "Aucune IA locale : entrez l'adresse du serveur Ollama dans Paramètres, "
@@ -101,15 +155,44 @@ async def local(kind: str = Form(...), course: str = Form(""), text: str = Form(
             raise DI.ImportError_("Le document est vide.")
         opts = _var_opts({"auto_variables": auto_variables, "tikz": tikz})
         prompt = DI.build_prompt(kind, course=course, topics=_topics(course), text=text, tikz=opts["tikz"])
-        reply = await run_in_threadpool(
-            CR.Ollama(s["url"], s.get("timeout_s", 600)).chat, s["text_model"], prompt, num_ctx=32768)
-        if kind == "questions" and opts["tikz"] and images:
-            reply = await run_in_threadpool(_draw, s, str(reply), images)
-        ctx = _context()
-        return {"reply": str(reply),
-                **await run_in_threadpool(_preview, kind, course, str(reply), "", "", images, ctx, True, opts)}
-    except (DI.ImportError_, CR.OllamaError, PL.PlanError, LB.LabError, PC.CourseInfoError, ValueError) as exc:
+    except (DI.ImportError_, ValueError) as exc:
         raise _err(exc) from exc
+    ctx = _context()
+
+    def work() -> dict[str, Any]:
+        try:
+            shown = _shown(images) if kind == "questions" and opts["tikz"] else []
+            reply = _convert(s, prompt, shown)
+            if kind == "questions" and opts["tikz"] and images:
+                reply = _draw(s, reply, images)
+            return {"reply": reply, **_preview(kind, course, reply, "", "", images, ctx, True, opts)}
+        except (DI.ImportError_, CR.OllamaError, PL.PlanError, LB.LabError, PC.CourseInfoError, ValueError) as exc:
+            raise _err(exc) from exc
+
+    return await _run(background, work)
+
+
+MAX_SHOWN = 6   # images sent with the conversion prompt (each takes room in the model's context)
+
+
+def _shown(images: list[DI.DocImage] | None) -> list[DI.DocImage]:
+    return [im for im in images or [] if not im.name.endswith(".pdf")][:MAX_SHOWN]
+
+
+def _convert(s: dict[str, Any], prompt: str, shown: list[DI.DocImage]) -> str:
+    """The local AI's answer; with the document's images when there are some, without them if the model cannot read
+    images (the vision model then redraws them, `_draw`)."""
+    ai = CR.Ollama(s["url"], s.get("timeout_s", 600))
+    if shown:
+        nums = ", ".join(f"[Image {im.n}]" for im in shown)
+        try:
+            return str(ai.chat(s["text_model"], prompt + f"\n\nImages jointes, dans l'ordre : {nums}. "
+                               "Redessine-les en TikZ dans les questions qui les utilisent.",
+                               images=[im.data for im in shown], num_ctx=32768))
+        except CR.OllamaError as exc:
+            if "injoignable" in str(exc):
+                raise
+    return str(ai.chat(s["text_model"], prompt, num_ctx=32768))
 
 
 @router.post("/fix")
@@ -122,14 +205,19 @@ async def fix(request: Request) -> dict[str, Any]:
     kind, course = str(payload.get("kind") or ""), str(payload.get("course") or "")
     try:
         prompt = DI.build_fix_prompt(str(payload.get("reply") or ""), _failures(payload))
-        reply = await run_in_threadpool(
-            CR.Ollama(s["url"], s.get("timeout_s", 600)).chat, s["text_model"], prompt, num_ctx=32768)
-        ctx = _context()
-        opts = {**_var_opts(payload), "edits": None}   # a new answer: the earlier edits may not fit it
-        return {"reply": str(reply),
-                **await run_in_threadpool(_preview, kind, course, str(reply), "", "", images, ctx, True, opts)}
-    except (DI.ImportError_, CR.OllamaError, ValueError) as exc:
+    except DI.ImportError_ as exc:
         raise _err(exc) from exc
+    ctx = _context()
+    opts = {**_var_opts(payload), "edits": None}   # a new answer: the earlier edits may not fit it
+
+    def work() -> dict[str, Any]:
+        try:
+            reply = str(CR.Ollama(s["url"], s.get("timeout_s", 600)).chat(s["text_model"], prompt, num_ctx=32768))
+            return {"reply": reply, **_preview(kind, course, reply, "", "", images, ctx, True, opts)}
+        except (DI.ImportError_, CR.OllamaError, ValueError) as exc:
+            raise _err(exc) from exc
+
+    return await _run(payload.get("background"), work)
 
 
 @router.post("/fix-prompt")
@@ -322,12 +410,17 @@ async def parse(request: Request) -> dict[str, Any]:
     JSON, or a form with the document (`file`) so that its images go with the questions."""
     payload, images = await _payload(request)
     ctx = _context()
-    try:
-        return await run_in_threadpool(
-            _preview, str(payload.get("kind") or ""), str(payload.get("course") or ""), str(payload.get("reply") or ""),
-            str(payload.get("name") or ""), str(payload.get("calendar") or ""), images, ctx, True, _var_opts(payload))
-    except (DI.ImportError_, PL.PlanError, LB.LabError, PC.CourseInfoError, ValueError) as exc:
-        raise _err(exc) from exc
+    opts = _var_opts(payload)
+
+    def work() -> dict[str, Any]:
+        try:
+            return _preview(str(payload.get("kind") or ""), str(payload.get("course") or ""),
+                            str(payload.get("reply") or ""), str(payload.get("name") or ""),
+                            str(payload.get("calendar") or ""), images, ctx, True, opts)
+        except (DI.ImportError_, PL.PlanError, LB.LabError, PC.CourseInfoError, ValueError) as exc:
+            raise _err(exc) from exc
+
+    return await _run(payload.get("background"), work)
 
 
 @router.post("/save")
