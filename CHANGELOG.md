@@ -6,6 +6,12 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [3.0.5] - 2026-12-06
+
+Importer des documents donne maintenant des questions comme celles de la banque : données en variables avec leur
+plage, réponses calculées et figures en TikZ.
+Imported documents now give bank-style questions: randomized variables, computed answers and TikZ figures.
+
 ### Ajouté
 - **Import : figures redessinées en TikZ.** Les schémas utilisés par les questions importées sont redessinés en
   TikZ (bloc `tikz:` de la réponse) : l'autre IA les écrit à partir du document joint, et avec l'IA locale c'est
@@ -484,7 +490,8 @@ Première version publique / First public release.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.4...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.5...HEAD
+[3.0.5]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.4...v3.0.5
 [3.0.4]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.3...v3.0.4
 [3.0.2]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.1...v3.0.2
 [3.0.1]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.0...v3.0.1
