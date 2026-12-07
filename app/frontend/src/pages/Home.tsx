@@ -75,7 +75,7 @@ export default function Home() {
         <section aria-labelledby="courses-title">
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 id="courses-title" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Cours</h2>
-            <Link to="/settings" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"><Plus className="h-4 w-4" />Ajouter un cours</Link>
+            <Link to="/settings?section=etablissement" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"><Plus className="h-4 w-4" />Ajouter un cours</Link>
           </div>
           {!courses ? <div className="h-40 animate-pulse rounded-xl bg-muted" /> : (
             <div className="grid gap-4 md:grid-cols-2">

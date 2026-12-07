@@ -108,7 +108,7 @@ function SetupCard({ status }: { status: CorrectionStatus }) {
       : <>Téléchargez les deux modèles : <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">ollama pull {status.vision_model}</code> et <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">ollama pull {status.text_model}</code></>,
     status.locked
       ? <>Sur un serveur, l'administrateur définit <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">EXAMGEN_OLLAMA_URL</code>.</>
-      : <>Entrez l'adresse du serveur (souvent <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">http://localhost:11434</code>) dans <Link to="/settings?section=correction" className="font-medium text-primary hover:underline">Paramètres</Link>.</>,
+      : <>Entrez l'adresse du serveur (souvent <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">http://localhost:11434</code>) dans <Link to="/settings?section=ia" className="font-medium text-primary hover:underline">Paramètres</Link>.</>,
   ]
   return (
     <Card className="xl:col-span-5">
@@ -135,7 +135,7 @@ function SetupCard({ status }: { status: CorrectionStatus }) {
               <span className="pt-0.5">{s}</span>
             </li>
           ))}
-          {!status.locked && <li><Link to="/settings?section=correction"><Button size="sm"><SettingsIcon className="h-4 w-4" />Ouvrir les paramètres</Button></Link></li>}
+          {!status.locked && <li><Link to="/settings?section=ia"><Button size="sm"><SettingsIcon className="h-4 w-4" />Ouvrir les paramètres</Button></Link></li>}
         </ol>
       </CardBody>
     </Card>

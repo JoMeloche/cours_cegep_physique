@@ -2257,6 +2257,45 @@ def preview_formula_sheet(payload: dict[str, Any] = Body(...)) -> dict[str, str]
     return {"pdf": pid}
 
 
+# ------------------------------------------------------------------ gabarits (LaTeX templates per document type)
+from . import doc_templates as DT  # noqa: E402
+
+
+@app.exception_handler(DT.GabaritError)
+async def _gabarit_error(_, exc: DT.GabaritError):
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+
+@app.get("/api/gabarits")
+def get_gabarits() -> list[dict[str, Any]]:
+    return DT.describe(lib().templates_dir)
+
+
+@app.put("/api/gabarits/{name}")
+def put_gabarit(name: str, payload: dict[str, Any] = Body(...)) -> list[dict[str, Any]]:
+    DT.save(lib().templates_dir, name, str(payload.get("content") or ""))
+    return get_gabarits()
+
+
+@app.delete("/api/gabarits/{name}")
+def reset_gabarit(name: str) -> list[dict[str, Any]]:
+    DT.reset(lib().templates_dir, name)
+    return get_gabarits()
+
+
+@app.post("/api/gabarits/apercu")
+def preview_gabarit(payload: dict[str, Any] = Body(...)) -> dict[str, str]:
+    """Compile a short sample document laid out by the gabarits being edited (`drafts`: {file name: text})."""
+    L = lib()
+    drafts = {str(k): str(v) for k, v in (payload.get("drafts") or {}).items()}
+    tex = DT.preview_tex(str(payload.get("type") or ""), drafts, L.templates_dir, L.config)
+    pid = uuid.uuid4().hex
+    wd = _PREVIEWS / _user_key() / pid
+    lcfg = L.config.get("latex") or {}
+    LX.compile_tex(tex, wd, "apercu", engine=lcfg.get("engine", "pdflatex"), engine_path=lcfg.get("path", ""), runs=1)
+    return {"pdf": pid}
+
+
 # ------------------------------------------------------------------ plan de cours and competency
 @app.exception_handler(PC.CourseInfoError)
 async def _course_info_error(_, exc: PC.CourseInfoError):

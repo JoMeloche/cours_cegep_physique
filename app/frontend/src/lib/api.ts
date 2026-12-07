@@ -674,6 +674,10 @@ export const api = {
   saveFormulaSheet: (course: string, p: { text: string; exam?: ExamId; for_exam?: boolean }) =>
     req<{ text: string; source: '' | 'exam' | 'course' | 'bank'; course_text: string }>('PUT', `/api/formula-sheets/${encodeURIComponent(course)}`, p),
   previewFormulaSheet: (course: string, text: string) => req<{ pdf: string }>('POST', '/api/formula-sheets/preview', { course, text }),
+  gabarits: () => req<GabaritType[]>('GET', '/api/gabarits'),
+  saveGabarit: (name: string, content: string) => req<GabaritType[]>('PUT', `/api/gabarits/${encodeURIComponent(name)}`, { content }),
+  resetGabarit: (name: string) => req<GabaritType[]>('DELETE', `/api/gabarits/${encodeURIComponent(name)}`),
+  previewGabarit: (type: string, drafts: Record<string, string>) => req<{ pdf: string }>('POST', '/api/gabarits/apercu', { type, drafts }),
   courseOutline: (course: string) => req<CourseOutline>('GET', `/api/plans-de-cours/${encodeURIComponent(course)}`),
   saveCourseOutline: (o: CourseOutline) => req<CourseOutline>('PUT', `/api/plans-de-cours/${encodeURIComponent(o.course)}`, o),
   suggestEvaluations: (course: string, plan: string) => req<Evaluation[]>('POST', `/api/plans-de-cours/${encodeURIComponent(course)}/suggest`, { plan }),
@@ -714,3 +718,11 @@ export const shareApi = {
   remove: (id: number) => req<{ deleted: number }>('DELETE', `/api/shares/${id}`),
   copy: (id: string) => req<{ id: string }>('POST', '/api/shares/copy', { id }),
 }
+
+/** A LaTeX gabarit (template) of one kind of document, as GET /api/gabarits lists it. */
+export interface GabaritFile {
+  name: string; label: string; description: string; fields: Record<string, string>
+  follows: string | null; standalone: boolean; customized: boolean
+  content: string; default: string; per_course: string[]
+}
+export interface GabaritType { key: string; label: string; description: string; files: GabaritFile[] }

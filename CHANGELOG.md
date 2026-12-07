@@ -7,6 +7,14 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté
+- **Paramètres en sections** : un menu (Général, Établissement et cours, Examens, Gabarits, LaTeX et génération,
+  Fichiers et sauvegarde, IA locale, Mon compte) remplace la longue page. `?section=` ouvre une section.
+  Settings are split into sections with a side menu.
+- **Gabarits LaTeX par type de document** (Paramètres › Gabarits) : préambule et page couverture des examens,
+  préambule et en-tête des devoirs et des exercices, document complet des laboratoires. Liste des champs
+  `<<…>>`, aperçu PDF avec un exemple, retour au gabarit par défaut. Le préambule des devoirs et des exercices
+  suit celui des examens tant qu'il n'est pas modifié. Le plan de cours garde ses modèles.
+  Editable LaTeX templates for each document type, with a PDF preview and reset to default.
 - **Supprimer des questions depuis la Bibliothèque**, sans ouvrir l'éditeur : une icône de corbeille sur chaque
   carte, et un mode « Sélectionner » pour cocher plusieurs questions (ou tout ce que les filtres affichent) et les
   supprimer d'un coup. Chaque question part dans la corbeille avec sa solution et son .yaml ; le message de

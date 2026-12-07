@@ -819,18 +819,22 @@ def build_homework(lib: Library, plan: ExamPlan, vp: VersionPlan, *, with_soluti
     course_cfg = (cfg.get("courses") or {}).get(req.course, {})
     label = req.material_label
     heading = latex_escape(ed.title) if ed.title else f"{label} {req.exam_number}" if req.exam_number != "final" else label
-    fields = {"version": "1", "school": cfg.get("school", "")}
-    preamble = latex.fill(lib.template("preamble.tex", req.course), fields)
     when = (r"À remettre le " if req.material == "devoir" else "") + date_long_fr(req.date)
-    course_line = " · ".join(x for x in (latex_escape(printed_code(req.course, cfg)), course_cfg.get("title", "")) if x)
-    out = [preamble, r"\begin{document}",
-           r"\noindent{\small " + latex_escape(str(cfg.get("school", ""))) + r"\hfill " + course_line + r"}\\[0.2cm]",
-           r"{\Large\textbf{" + heading + "}}" + (r"\hfill\textbf{Solutionnaire}" if with_solutions else "")
-           + r"\hfill{\small " + when + r"}\par",
-           r"\vspace{0.1cm}\hrule\vspace{0.3cm}"]
-    if req.professors:
-        out.insert(3, r"{\small " + _professor_label(cfg.get("cover") or {}, len(req.professors)) + " : "
-                   + join_names([latex_escape(n) for n in req.professors]) + r"}\par")
+    code = latex_escape(printed_code(req.course, cfg))
+    title = course_cfg.get("title", "")
+    prof_label = _professor_label(cfg.get("cover") or {}, len(req.professors))
+    profs = join_names([latex_escape(n) for n in req.professors])
+    fields = {
+        "version": "1", "school": latex_escape(str(cfg.get("school", ""))), "course": code, "course_title": title,
+        "course_line": " · ".join(x for x in (code, title) if x), "heading": heading,
+        "solution_mark": r"\hfill\textbf{Solutionnaire}" if with_solutions else "",
+        "when": when, "date_long": date_long_fr(req.date),
+        "professor": profs, "professor_label": prof_label,
+        "professor_line": (r"{\small " + prof_label + " : " + profs + r"}\par") if req.professors else "",
+    }
+    kind = req.material if req.material in {"devoir", "exercices"} else "devoir"
+    out = [latex.fill(lib.template(f"{kind}_preamble.tex", req.course), fields), r"\begin{document}",
+           latex.fill(lib.template(f"{kind}_heading.tex", req.course), fields)]
     figures: list[str] = []
     n = 0
     several = len({p.section for p in vp.placed}) > 1

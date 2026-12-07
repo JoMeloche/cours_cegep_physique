@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { CheckCircle2, FolderOpen, KeyRound, Loader2, Plus, Save, Trash2, XCircle } from 'lucide-react'
+import { Building2, CheckCircle2, Cpu, FileCode2, FolderOpen, GraduationCap, KeyRound, Loader2, Palette, Plus, Save, Sparkles, Trash2, UserRound, XCircle } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { BackupCard } from '@/components/BackupCard'
+import { GabaritsCard } from '@/components/GabaritsCard'
 import { LatexEditor } from '@/components/LatexEditor'
 import { CoursesEditor, LogoEditor, ProfessorsEditor, bankFoldersOf } from '@/components/ConfigEditors'
 import { Button } from '@/components/ui/button'
@@ -15,8 +17,22 @@ import { Switch } from '@/components/ui/switch'
 import { api, authApi, type AdaptOptions, type Config, type ExportsLocation, type PrintOptions } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { PasswordInput, passwordHint } from '@/pages/Auth'
-import { fileBaseName, sessionCode } from '@/lib/utils'
+import { cn, fileBaseName, sessionCode } from '@/lib/utils'
 import { correction, DOCS_URL, type CorrectionSettings } from '@/lib/correction'
+
+/** The subsections of Paramètres, in the order of the side menu. `?section=` opens one (old links: correction → ia). */
+const SECTIONS = [
+  { key: 'general', label: 'Général', icon: Palette, hint: 'Apparence de l’application.' },
+  { key: 'etablissement', label: 'Établissement et cours', icon: Building2, hint: 'Établissement, professeurs, cours, noms des fichiers et sessions.' },
+  { key: 'examens', label: 'Examens', icon: GraduationCap, hint: 'Page couverture et ce qui accompagne chaque examen.' },
+  { key: 'gabarits', label: 'Gabarits', icon: FileCode2, hint: 'Gabarits LaTeX de chaque type de document.' },
+  { key: 'latex', label: 'LaTeX et génération', icon: Cpu, hint: 'Installation LaTeX, marge de temps et nombre de versions.' },
+  { key: 'sauvegarde', label: 'Fichiers et sauvegarde', icon: FolderOpen, hint: 'Dossier des fichiers produits, sauvegardes et synchronisation.' },
+  { key: 'ia', label: 'IA locale', icon: Sparkles, hint: 'Serveur Ollama et modèles pour la correction et l’importation.' },
+  { key: 'compte', label: 'Mon compte', icon: UserRound, hint: 'Mot de passe.' },
+] as const
+type SectionKey = typeof SECTIONS[number]['key']
+const ALIASES: Record<string, SectionKey> = { correction: 'ia', cours: 'etablissement', comptes: 'compte' }
 
 const MONTHS = ['jan', 'fév', 'mar', 'avr', 'mai', 'juin', 'juil', 'août', 'sep', 'oct', 'nov', 'déc']
 
@@ -26,6 +42,8 @@ export default function Settings() {
   const [saved, setSaved] = useState('')
   const { state: auth } = useAuth()
   const [folders, setFolders] = useState<string[]>([])
+  const [params, setParams] = useSearchParams()
+  const [gabaritsDirty, setGabaritsDirty] = useState(false)
   useEffect(() => {
     api.config().then((c) => { setCfg(c); setSaved(JSON.stringify(c)) }); api.health().then(setHealth)
     api.courses().then((cs) => setFolders(cs.filter((c) => c.topics.length).map((c) => c.code)))
@@ -56,123 +74,164 @@ export default function Settings() {
   }
   const letters = Object.keys(cfg.sessions)
 
+  const visible = SECTIONS.filter((x) => x.key !== 'compte' || auth.user)
+  const asked = params.get('section') ?? ''
+  const section: SectionKey = visible.find((x) => x.key === (ALIASES[asked] ?? asked))?.key ?? 'general'
+  const current = SECTIONS.find((x) => x.key === section)!
+  const go = (key: SectionKey) => { setParams({ section: key }, { replace: true }); window.scrollTo({ top: 0 }) }
+  const isAdmin = !auth.enabled || auth.user?.role === 'admin'
+
   return (
     <div>
       <PageHeader title="Paramètres"
-        subtitle={health?.desktop ? <span className="break-all font-mono text-xs">Bibliothèque : {health.root}</span> : 'Établissement, cours, noms des fichiers et page couverture.'}
+        subtitle={health?.desktop ? <span className="break-all font-mono text-xs">Bibliothèque : {health.root}</span> : 'Établissement, cours, gabarits des documents, sauvegarde et IA locale.'}
         actions={<>
           {dirty && <span className="text-sm text-warning" role="status">Modifications non enregistrées</span>}
           <Button onClick={save} disabled={!dirty}><Save className="h-4 w-4" />Enregistrer</Button>
         </>} />
-      <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 lg:p-8 xl:grid-cols-2">
-        <div className="space-y-6">
-          <AppearanceCard />
-          {auth.enabled ? <DownloadMyWorkCard /> : <ServerCard />}
-        </div>
-        {(!auth.enabled || auth.user?.role === 'admin') ? <SchoolIdentityCard /> : <div className="hidden xl:block" />}
-        <Card>
-          <CardHeader title="Établissement et professeurs" />
-          <CardBody className="space-y-4">
-            <Field label="Établissement"><Input value={cfg.school} onChange={(e) => set({ school: e.target.value })} /></Field>
-            <Field label="Logo (page couverture)"><LogoEditor value={cfg.logo} onChange={(logo) => set({ logo })} /></Field>
-            <Field label="Professeurs"><ProfessorsEditor value={cfg.professors} onChange={(professors) => set({ professors })} /></Field>
-            <Field label="Professeur par défaut">
-              <Select value={cfg.default_professor} onChange={(v) => set({ default_professor: v })} options={cfg.professors.filter(Boolean).map((p) => ({ value: p, label: p }))} />
-            </Field>
-          </CardBody>
-        </Card>
+      <div className="flex flex-col gap-6 p-4 sm:p-6 lg:flex-row lg:p-8">
+        <nav aria-label="Sections des paramètres" className="-mx-4 shrink-0 overflow-x-auto px-4 sm:mx-0 sm:px-0 lg:sticky lg:top-28 lg:w-56 lg:self-start">
+          <ul className="flex gap-1 lg:flex-col">
+            {visible.map((x) => (
+              <li key={x.key}>
+                <button type="button" onClick={() => go(x.key)} aria-current={section === x.key ? 'page' : undefined}
+                  className={cn('flex w-full cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm transition-colors',
+                    section === x.key ? 'bg-accent font-medium text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
+                  <x.icon className="h-4 w-4 shrink-0" aria-hidden />{x.label}
+                  {x.key === 'gabarits' && gabaritsDirty && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-warning" title="Gabarit non enregistré" />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="min-w-0 flex-1 space-y-6">
+          <div>
+            <h2 className="text-lg font-semibold">{current.label}</h2>
+            <p className="text-sm text-muted-foreground">{current.hint}</p>
+          </div>
+          {section === 'general' && <div className="grid gap-6 xl:grid-cols-2">
+            <AppearanceCard />
+            {isAdmin && <SchoolIdentityCard />}
+          </div>}
 
-        <Card>
-          <CardHeader title="Noms des fichiers et sessions" />
-          <CardBody className="space-y-4">
-            <Field label="Modèle de nom de fichier" hint={<>Variables : {'{course} {exam} {session} {version} {date} {year}'}</>}>
-              <Input className="font-mono text-sm" value={cfg.naming.file_pattern} onChange={(e) => set({ naming: { ...cfg.naming, file_pattern: e.target.value } })} />
-            </Field>
-            <div className="rounded-lg bg-muted px-3 py-2 font-mono text-xs">{preview}.pdf · {preview}{cfg.naming.solution_suffix}.pdf</div>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Field label="Suffixe solution"><Input value={cfg.naming.solution_suffix} onChange={(e) => set({ naming: { ...cfg.naming, solution_suffix: e.target.value } })} /></Field>
-              <Field label="Mot « Examen »"><Input value={cfg.naming.exam_label} onChange={(e) => set({ naming: { ...cfg.naming, exam_label: e.target.value } })} /></Field>
-              <Field label="Mot « Version »"><Input value={cfg.naming.version_label} onChange={(e) => set({ naming: { ...cfg.naming, version_label: e.target.value } })} /></Field>
-            </div>
-            <Field label="Lettre de session par mois" hint="Ex. A = automne, H = hiver, E = été. Ajoutez une lettre si votre cégep en utilise d'autres.">
-              <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-                {MONTHS.map((mn, i) => (
-                  <div key={mn} className="flex flex-col items-center gap-1 rounded-lg border p-1.5">
-                    <span className="text-[11px] text-muted-foreground">{mn}</span>
-                    <select aria-label={`Lettre de session pour ${mn}`} className="w-full cursor-pointer rounded-md bg-muted text-center text-sm" value={monthOwner(i + 1)} onChange={(e) => setMonth(i + 1, e.target.value)}>
-                      <option value="">–</option>
-                      {letters.map((l) => <option key={l} value={l}>{l}</option>)}
-                    </select>
+          {section === 'etablissement' && <>
+            <div className="grid gap-6 xl:grid-cols-2">
+              <Card>
+                <CardHeader title="Établissement et professeurs" />
+                <CardBody className="space-y-4">
+                  <Field label="Établissement"><Input value={cfg.school} onChange={(e) => set({ school: e.target.value })} /></Field>
+                  <Field label="Logo (page couverture)"><LogoEditor value={cfg.logo} onChange={(logo) => set({ logo })} /></Field>
+                  <Field label="Professeurs"><ProfessorsEditor value={cfg.professors} onChange={(professors) => set({ professors })} /></Field>
+                  <Field label="Professeur par défaut">
+                    <Select value={cfg.default_professor} onChange={(v) => set({ default_professor: v })} options={cfg.professors.filter(Boolean).map((p) => ({ value: p, label: p }))} />
+                  </Field>
+                </CardBody>
+              </Card>
+
+              <Card>
+                <CardHeader title="Noms des fichiers et sessions" />
+                <CardBody className="space-y-4">
+                  <Field label="Modèle de nom de fichier" hint={<>Variables : {'{course} {exam} {session} {version} {date} {year}'}</>}>
+                    <Input className="font-mono text-sm" value={cfg.naming.file_pattern} onChange={(e) => set({ naming: { ...cfg.naming, file_pattern: e.target.value } })} />
+                  </Field>
+                  <div className="rounded-lg bg-muted px-3 py-2 font-mono text-xs">{preview}.pdf · {preview}{cfg.naming.solution_suffix}.pdf</div>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <Field label="Suffixe solution"><Input value={cfg.naming.solution_suffix} onChange={(e) => set({ naming: { ...cfg.naming, solution_suffix: e.target.value } })} /></Field>
+                    <Field label="Mot « Examen »"><Input value={cfg.naming.exam_label} onChange={(e) => set({ naming: { ...cfg.naming, exam_label: e.target.value } })} /></Field>
+                    <Field label="Mot « Version »"><Input value={cfg.naming.version_label} onChange={(e) => set({ naming: { ...cfg.naming, version_label: e.target.value } })} /></Field>
                   </div>
-                ))}
-              </div>
-            </Field>
-            <div className="flex flex-wrap items-center gap-2">
-              {letters.map((l) => (
-                <span key={l} className="flex items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs">{l}
-                  <button className="cursor-pointer" title={`Retirer la lettre ${l}`} aria-label={`Retirer la lettre ${l}`} onClick={() => { const s = { ...cfg.sessions }; delete s[l]; set({ sessions: s }) }}><Trash2 className="h-3 w-3" /></button>
-                </span>
-              ))}
-              <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); const v = (new FormData(e.currentTarget).get('l') as string || '').trim().toUpperCase(); if (v && !cfg.sessions[v]) set({ sessions: { ...cfg.sessions, [v]: [] } }); e.currentTarget.reset() }}>
-                <Input name="l" aria-label="Nouvelle lettre de session" className="h-7 w-14 px-2 text-xs" placeholder="P" maxLength={3} />
-                <Button size="sm" variant="ghost" type="submit"><Plus className="h-3.5 w-3.5" />Lettre</Button>
-              </form>
+                  <Field label="Lettre de session par mois" hint="Ex. A = automne, H = hiver, E = été. Ajoutez une lettre si votre cégep en utilise d'autres.">
+                    <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+                      {MONTHS.map((mn, i) => (
+                        <div key={mn} className="flex flex-col items-center gap-1 rounded-lg border p-1.5">
+                          <span className="text-[11px] text-muted-foreground">{mn}</span>
+                          <select aria-label={`Lettre de session pour ${mn}`} className="w-full cursor-pointer rounded-md bg-muted text-center text-sm" value={monthOwner(i + 1)} onChange={(e) => setMonth(i + 1, e.target.value)}>
+                            <option value="">–</option>
+                            {letters.map((l) => <option key={l} value={l}>{l}</option>)}
+                          </select>
+                        </div>
+                      ))}
+                    </div>
+                  </Field>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {letters.map((l) => (
+                      <span key={l} className="flex items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs">{l}
+                        <button className="cursor-pointer" title={`Retirer la lettre ${l}`} aria-label={`Retirer la lettre ${l}`} onClick={() => { const s = { ...cfg.sessions }; delete s[l]; set({ sessions: s }) }}><Trash2 className="h-3 w-3" /></button>
+                      </span>
+                    ))}
+                    <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); const v = (new FormData(e.currentTarget).get('l') as string || '').trim().toUpperCase(); if (v && !cfg.sessions[v]) set({ sessions: { ...cfg.sessions, [v]: [] } }); e.currentTarget.reset() }}>
+                      <Input name="l" aria-label="Nouvelle lettre de session" className="h-7 w-14 px-2 text-xs" placeholder="P" maxLength={3} />
+                      <Button size="sm" variant="ghost" type="submit"><Plus className="h-3.5 w-3.5" />Lettre</Button>
+                    </form>
+                  </div>
+                </CardBody>
+              </Card>
             </div>
-          </CardBody>
-        </Card>
+            <Card className="xl:col-span-2">
+              <CardHeader title="Cours" description="Le code imprimé et le titre apparaissent sur l’en-tête de l’examen ; le code imprimé sert aussi au nom des fichiers." />
+              <CardBody><CoursesEditor value={cfg.courses} onChange={(courses) => set({ courses })} bankFolders={bankFoldersOf(cfg, folders)} /></CardBody>
+            </Card>
+          </>}
 
-        <Card className="xl:col-span-2">
-          <CardHeader title="Cours" description="Le code imprimé et le titre apparaissent sur l’en-tête de l’examen ; le code imprimé sert aussi au nom des fichiers." />
-          <CardBody><CoursesEditor value={cfg.courses} onChange={(courses) => set({ courses })} bankFolders={bankFoldersOf(cfg, folders)} /></CardBody>
-        </Card>
+          {section === 'examens' && <>
+            <Card className="xl:col-span-2">
+              <CardHeader title="Page couverture" description="Texte LaTeX imprimé sous l'en-tête de chaque examen." />
+              <CardBody className="space-y-4">
+                <div className="grid gap-3 sm:grid-cols-3 md:w-3/4">
+                  <Field label="Mot « Professeur »"><Input value={cfg.cover.professor_label} onChange={(e) => set({ cover: { ...cfg.cover, professor_label: e.target.value } })} /></Field>
+                  <Field label="Pluriel (plusieurs professeurs)" hint="Laissez vide pour ajouter un « s »."><Input value={cfg.cover.professors_label ?? ''} placeholder={`${cfg.cover.professor_label || 'Professeur'}s`} onChange={(e) => set({ cover: { ...cfg.cover, professors_label: e.target.value } })} /></Field>
+                  <Field label="Mot « NOM »"><Input value={cfg.cover.name_label} onChange={(e) => set({ cover: { ...cfg.cover, name_label: e.target.value } })} /></Field>
+                </div>
+                <Field label="Consignes"><LatexEditor value={cfg.cover.instructions} onChange={(v) => set({ cover: { ...cfg.cover, instructions: v } })} minHeight="180px" /></Field>
+                <Field label="Note en gras (sous le résumé)"><LatexEditor value={cfg.cover.note} onChange={(v) => set({ cover: { ...cfg.cover, note: v } })} minHeight="60px" /></Field>
+              </CardBody>
+            </Card>
+            <PrintCard print={cfg.print ?? {}} onPrint={(p) => set({ print: { ...cfg.print, ...p } })}
+              adapted={{ extra_time: 33, font_size: 14, sans: true, spacing: 1.5, one_per_page: true, ...cfg.adapted }} onAdapted={(a) => set({ adapted: a })} />
+          </>}
 
-        <Card className="xl:col-span-2">
-          <CardHeader title="Page couverture" description="Texte LaTeX imprimé sous l'en-tête de chaque examen." />
-          <CardBody className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-3 md:w-3/4">
-              <Field label="Mot « Professeur »"><Input value={cfg.cover.professor_label} onChange={(e) => set({ cover: { ...cfg.cover, professor_label: e.target.value } })} /></Field>
-              <Field label="Pluriel (plusieurs professeurs)" hint="Laissez vide pour ajouter un « s »."><Input value={cfg.cover.professors_label ?? ''} placeholder={`${cfg.cover.professor_label || 'Professeur'}s`} onChange={(e) => set({ cover: { ...cfg.cover, professors_label: e.target.value } })} /></Field>
-              <Field label="Mot « NOM »"><Input value={cfg.cover.name_label} onChange={(e) => set({ cover: { ...cfg.cover, name_label: e.target.value } })} /></Field>
-            </div>
-            <Field label="Consignes"><LatexEditor value={cfg.cover.instructions} onChange={(v) => set({ cover: { ...cfg.cover, instructions: v } })} minHeight="180px" /></Field>
-            <Field label="Note en gras (sous le résumé)"><LatexEditor value={cfg.cover.note} onChange={(v) => set({ cover: { ...cfg.cover, note: v } })} minHeight="60px" /></Field>
-          </CardBody>
-        </Card>
+          {section === 'gabarits' && <GabaritsCard onDirty={setGabaritsDirty} />}
 
-        <PrintCard print={cfg.print ?? {}} onPrint={(p) => set({ print: { ...cfg.print, ...p } })}
-          adapted={{ extra_time: 33, font_size: 14, sans: true, spacing: 1.5, one_per_page: true, ...cfg.adapted }} onAdapted={(a) => set({ adapted: a })} />
+          {section === 'latex' && <>
+            <Card className="xl:col-span-2">
+              <CardHeader title="LaTeX et génération" />
+              <CardBody className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 rounded-lg bg-muted p-3 text-sm">
+                    {health?.latex ? <CheckCircle2 className="h-4 w-4 text-success" /> : <XCircle className="h-4 w-4 text-danger" />}
+                    <span className="truncate font-mono text-xs">{health?.latex ?? 'Aucune installation LaTeX trouvée'}</span>
+                  </div>
+                  {health?.latex_locked
+                    ? <p className="text-xs text-muted-foreground">Le serveur fournit LaTeX ; ce réglage n'est pas modifiable dans l'application web.</p>
+                    : <Field label="Chemin de LaTeX (optionnel)" hint="Laisser vide pour utiliser le LaTeX inclus ou celui du système.">
+                        <Input value={cfg.latex.path} onChange={(e) => set({ latex: { ...cfg.latex, path: e.target.value } })} placeholder="C:\…\bin\windows" />
+                      </Field>}
+                </div>
+                <div className="grid grid-cols-2 gap-3 self-start">
+                  <Field label="Marge de temps" hint="Temps visé = durée × (1 − marge)">
+                    <Input type="number" step="0.05" min="0" max="0.6" value={cfg.time_margin} onChange={(e) => set({ time_margin: Number(e.target.value) })} />
+                  </Field>
+                  <Field label="Versions par défaut"><Input type="number" min="1" max="8" value={cfg.default_versions} onChange={(e) => set({ default_versions: Number(e.target.value) })} /></Field>
+                </div>
+              </CardBody>
+            </Card>
+          </>}
 
-        <SaveFolderCard layout={cfg.folder_layout || 'course/session/firstname'} onLayout={(folder_layout) => set({ folder_layout })}
-          layoutDirty={dirty && cfg.folder_layout !== (JSON.parse(saved) as Config).folder_layout}
-          example={{ course: firstCourse, session: sessionCode(today, cfg.sessions), teacher: cfg.default_professor || cfg.professors[0] || '' }} />
+          {section === 'sauvegarde' && <>
+            <SaveFolderCard layout={cfg.folder_layout || 'course/session/firstname'} onLayout={(folder_layout) => set({ folder_layout })}
+              layoutDirty={dirty && cfg.folder_layout !== (JSON.parse(saved) as Config).folder_layout}
+              example={{ course: firstCourse, session: sessionCode(today, cfg.sessions), teacher: cfg.default_professor || cfg.professors[0] || '' }} />
+            <BackupCard />
+            {auth.enabled ? <DownloadMyWorkCard /> : <ServerCard />}
+          </>}
 
-        <BackupCard />
+          {section === 'ia' && <>
+            <CorrectionCard value={(cfg as Config & { correction?: CorrectionSettings }).correction}
+              onChange={(c) => setCfg({ ...cfg, correction: c } as Config)} />
+          </>}
 
-        <Card className="xl:col-span-2">
-          <CardHeader title="LaTeX et génération" />
-          <CardBody className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 rounded-lg bg-muted p-3 text-sm">
-                {health?.latex ? <CheckCircle2 className="h-4 w-4 text-success" /> : <XCircle className="h-4 w-4 text-danger" />}
-                <span className="truncate font-mono text-xs">{health?.latex ?? 'Aucune installation LaTeX trouvée'}</span>
-              </div>
-              {health?.latex_locked
-                ? <p className="text-xs text-muted-foreground">Le serveur fournit LaTeX ; ce réglage n'est pas modifiable dans l'application web.</p>
-                : <Field label="Chemin de LaTeX (optionnel)" hint="Laisser vide pour utiliser le LaTeX inclus ou celui du système.">
-                    <Input value={cfg.latex.path} onChange={(e) => set({ latex: { ...cfg.latex, path: e.target.value } })} placeholder="C:\…\bin\windows" />
-                  </Field>}
-            </div>
-            <div className="grid grid-cols-2 gap-3 self-start">
-              <Field label="Marge de temps" hint="Temps visé = durée × (1 − marge)">
-                <Input type="number" step="0.05" min="0" max="0.6" value={cfg.time_margin} onChange={(e) => set({ time_margin: Number(e.target.value) })} />
-              </Field>
-              <Field label="Versions par défaut"><Input type="number" min="1" max="8" value={cfg.default_versions} onChange={(e) => set({ default_versions: Number(e.target.value) })} /></Field>
-            </div>
-          </CardBody>
-        </Card>
-        <CorrectionCard value={(cfg as Config & { correction?: CorrectionSettings }).correction}
-          onChange={(c) => setCfg({ ...cfg, correction: c } as Config)} />
-        {auth.user && <AccountCard />}
+          {section === 'compte' && auth.user && <AccountCard />}
+        </div>
       </div>
     </div>
   )
@@ -265,7 +324,6 @@ function CorrectionCard({ value, onChange }: { value?: CorrectionSettings; onCha
   const [test, setTest] = useState<{ ok: boolean; models: string[]; error?: string } | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => { correction.status(false).then((s) => setLocked({ locked: s.locked, url: s.url })).catch(() => {}) }, [])
-  useEffect(() => { if (window.location.hash.includes('section=correction')) document.getElementById('correction')?.scrollIntoView({ behavior: 'smooth' }) }, [])
   const set = (p: Partial<CorrectionSettings>) => onChange({ ...c, ...p })
   async function probe() {
     setBusy(true)
