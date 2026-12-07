@@ -18,6 +18,7 @@ import {
   type SimQuality, type SimSummary,
 } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { pickCourse, useRememberCourse } from '@/lib/nav'
 
 /** The accent color of the teacher's theme, so the generated pages look like the app. */
 function accent(): string {
@@ -31,6 +32,7 @@ export default function Simulations() {
   const [info, setInfo] = useState<SimInfo | null>(null)
   const [courses, setCourses] = useState<string[]>([])
   const [course, setCourse] = useState('')
+  useRememberCourse(course)
   const [items, setItems] = useState<SimSummary[] | null>(null)
   const [sim, setSim] = useState<SimFull | null>(null)
   const [showForm, setShowForm] = useState(false)
@@ -39,12 +41,13 @@ export default function Simulations() {
   const selected = params.get('sim')
 
   useEffect(() => {
-    Promise.all([api.simInfo(), api.courses()]).then(([i, cs]) => {
+    Promise.all([api.simInfo(), api.courses()]).then(async ([i, cs]) => {
       setInfo(i)
       const codes = cs.map((c) => c.code)
       setCourses(codes)
       const asked = params.get('course')
-      setCourse((c) => c || (asked && codes.includes(asked) ? asked : codes.find((x) => x.includes('SN3')) ?? codes[0] ?? ''))
+      const d = await pickCourse(cs, asked)
+      setCourse((c) => c || d)
     }).catch((e) => toast.error(e.message))
   }, [])
 

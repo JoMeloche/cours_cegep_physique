@@ -14,6 +14,7 @@ import { Segmented } from '@/components/ui/switch'
 import { api, type Course, type GradeItem, type PartSpec, type QType, type QuestionFull, type QuestionMeta, type TestResult, type VariableSpec } from '@/lib/api'
 import { QuestionHistoryDialog } from '@/components/HistoryDialog'
 import { cn } from '@/lib/utils'
+import { pickCourse, useRememberCourse } from '@/lib/nav'
 
 type Mode = QuestionMeta['solution']['mode']
 interface VarRow extends VariableSpec { name: string; valuesText?: string }
@@ -65,6 +66,7 @@ export default function QuestionEditor() {
 
   const [courses, setCourses] = useState<Course[]>([])
   const [course, setCourse] = useState('')
+  useRememberCourse(course)
   const [topic, setTopic] = useState('')
   const [newTopic, setNewTopic] = useState('')
   const [name, setName] = useState('')
@@ -96,9 +98,9 @@ export default function QuestionEditor() {
   const varNames = useMemo(() => [...new Set([...vars.map((v) => v.name).filter(Boolean), ...detect(body, solution)])], [vars, body, solution])
 
   useEffect(() => {
-    api.courses().then((cs) => {
+    api.courses().then(async (cs) => {
       setCourses(cs)
-      if (!editId) { const c = cs.find((x) => x.topics.length) ?? cs[0]; if (c) { setCourse(c.code); setTopic(c.topics[0]?.name ?? '') } }
+      if (!editId) { const code = await pickCourse(cs); const c = cs.find((x) => x.code === code); if (c) { setCourse(c.code); setTopic(c.topics[0]?.name ?? '') } }
     })
   }, [editId])
 

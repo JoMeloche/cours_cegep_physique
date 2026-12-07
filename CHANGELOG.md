@@ -14,6 +14,12 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   anything it made up for review.
 
 ### Corrigé
+- **Navigation : chaque menu rouvre la dernière page vue.** Un clic sur « Banque de questions » (ou tout autre menu ou
+  onglet) ramène à la page et aux filtres laissés là (cours, thème, type, recherche, tri), même après un rechargement.
+  Sans choix précédent, les pages s'ouvrent sur un cours qui a un échéancier dans la session en cours, plus jamais sur
+  SN3 par défaut. **Importer** passe dans « Créer du matériel » ; un bouton Importer reste dans la banque.
+  Navigation: each menu and tab reopens the last page and filters seen there; pages default to a course of the
+  current session; Import moves to « Créer du matériel ».
 - **Simulations interactives : l'IA n'invente plus l'API de JSXGraph.** Le prompt (création, « Modifier avec
   l'IA », correction) contient un aide-mémoire JSXGraph 1.14 et KaTeX (initBoard retourne le tableau, types
   d'éléments valides, parents corrects, animation sans recréer les objets) et un exemple minimal qui fonctionne,
