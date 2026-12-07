@@ -9,6 +9,7 @@ datas = [
     (os.path.join(backend, "examgen", "templates"), os.path.join("examgen", "templates")),
     (os.path.join(backend, "examgen", "static"), os.path.join("examgen", "static")),
     (os.path.join(backend, "examgen", "phone"), os.path.join("examgen", "phone")),
+    (os.path.join(backend, "examgen", "data"), os.path.join("examgen", "data")),
 ]
 
 a = Analysis([os.path.join(backend, "examgen", "desktop.py")], pathex=[backend], hiddenimports=hidden, datas=datas,

@@ -172,6 +172,7 @@ def merge_archive(L: Library, data: bytes) -> dict[str, int]:
             changed_questions |= top == "questions"
     if changed_questions:
         L.reload()
+        SRC.upgrade_starter_copies(L)   # an older app may send untouched copies of older starter questions
     return report
 
 
