@@ -6,6 +6,14 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [3.1.0] - 2026-12-07
+
+Paramètres en sections avec des gabarits LaTeX modifiables pour chaque type de document, la suppression de
+questions depuis la Bibliothèque, l'import de plusieurs documents à la fois, et des simulations que l'IA peut
+modifier et qu'elle écrit sans inventer l'API de JSXGraph.
+Settings in sections with editable LaTeX templates per document type, deleting questions from the library,
+multi-document AI import, and simulations the AI can revise and writes without inventing the JSXGraph API.
+
 ### Ajouté
 - **Paramètres en sections** : un menu (Général, Établissement et cours, Examens, Gabarits, LaTeX et génération,
   Fichiers et sauvegarde, IA locale, Mon compte) remplace la longue page. `?section=` ouvre une section.
@@ -35,6 +43,12 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   s'affiche dans l'aperçu d'import et dans l'éditeur jusqu'à l'enregistrement de la question.
   AI import: the AI always defines variables and answer equations, solving the problem itself when needed, and lists
   anything it made up for review.
+- **Simulations : « Modifier avec l'IA » et versions précédentes.** Sous l'aperçu d'une simulation, on écrit une
+  nouvelle directive (« rends le camion plus gros ») et l'IA modifie le code actuel, en gardant les paramètres et
+  les consignes déjà données, au lieu de repartir de zéro. Avant chaque modification ou correction par l'IA, la
+  version actuelle est gardée (20 au plus) ; le bouton « Revenir » la restaure. Page interactive et scène manim,
+  avec l'IA locale ou par « Copier le prompt ».
+  Simulations: revise the current code with an AI instruction, with a history of previous versions to go back to.
 
 ### Corrigé
 - **Navigation : chaque menu rouvre la dernière page vue.** Un clic sur « Banque de questions » (ou tout autre menu ou
@@ -583,7 +597,8 @@ Première version publique / First public release.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.6...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.6...v3.1.0
 [3.0.6]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.5...v3.0.6
 [3.0.5]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.4...v3.0.5
 [3.0.4]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.3...v3.0.4
