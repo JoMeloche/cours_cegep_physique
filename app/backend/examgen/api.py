@@ -356,17 +356,40 @@ def save_question(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
     return _full(L.get(q.id))
 
 
-@app.delete("/api/questions/{qid:path}")
-def delete_question(qid: str) -> dict[str, str]:
+def _delete_one(L: Library, qid: str) -> str:
+    """Move one of my questions to the trash (yaml, statement and solution). Returns its version in the trash."""
     if sharing_on() and sharing.split_shared_id(qid):
         raise HTTPException(403, "Question partagée : seul son auteur peut la supprimer.")
     try:
-        lib().delete_question(qid, author=_author())
-        if sharing_on():
-            sharing.unshare_question(auth.current_user.get(), qid)  # type: ignore[arg-type]
+        version = L.delete_question(qid, author=_author())
     except KeyError as exc:
-        raise HTTPException(404, str(exc)) from exc
-    return {"deleted": qid}
+        raise HTTPException(404, f"Question introuvable : {qid}") from exc
+    if sharing_on():
+        sharing.unshare_question(auth.current_user.get(), qid)  # type: ignore[arg-type]
+    return version
+
+
+@app.delete("/api/questions/{qid:path}")
+def delete_question(qid: str) -> dict[str, str]:
+    return {"deleted": qid, "version": _delete_one(lib(), qid)}
+
+
+@app.post("/api/questions/delete")
+def delete_questions(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """Several questions at once, from the library page. Each goes to the trash, where it can be put back.
+    Questions colleagues share stay out of reach (only their author deletes them)."""
+    ids = payload.get("ids")
+    if not isinstance(ids, list) or not all(isinstance(i, str) and i for i in ids):
+        raise HTTPException(422, "ids : liste d'identifiants de questions attendue")
+    L = lib()
+    deleted: list[dict[str, str]] = []
+    errors: list[dict[str, str]] = []
+    for qid in dict.fromkeys(ids):
+        try:
+            deleted.append({"id": qid, "version": _delete_one(L, qid)})
+        except HTTPException as exc:
+            errors.append({"id": qid, "error": str(exc.detail)})
+    return {"deleted": deleted, "errors": errors}
 
 
 @app.post("/api/questions/detect-variables")

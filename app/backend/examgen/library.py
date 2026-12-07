@@ -402,15 +402,17 @@ class Library:
             for old in snaps[:-keep]:
                 shutil.rmtree(old, ignore_errors=True)
 
-    def delete_question(self, qid: str, *, author: str = "", reason: str = "supprimée") -> None:
+    def delete_question(self, qid: str, *, author: str = "", reason: str = "supprimée") -> str:
+        """Move the question (statement, solution and yaml) to the trash. Returns its version in the trash."""
         q = self.get(qid)
-        self._snapshot(qid, author=author, reason=reason, dest_root=self.trash_dir)
+        snap = self._snapshot(qid, author=author, reason=reason, dest_root=self.trash_dir)
         folder = self.questions_dir / q.course / q.topic
         for f in (f"{q.name}.yaml", f"{q.name}.tex", q.solution_file or f"{q.name}.sol.tex"):
             p = folder / f
             if p.exists():
                 p.unlink()
         self.reload()
+        return snap.name if snap else ""
 
     # ------------------------------------------------------------- history / trash
     @staticmethod
