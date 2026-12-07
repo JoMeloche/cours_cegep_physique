@@ -332,7 +332,7 @@ Vos questions, échéanciers, labos, quiz, examens et PDF sont conservés dans l
 | Arrêter | `docker compose down` |
 | Redémarrer | `docker compose up -d` |
 | Mettre à jour | `docker compose pull && docker compose up -d` (3.0.1 : téléchargez d'abord le nouveau `docker-compose.yml`) |
-| Rester sur une version | `EXAMGEN_VERSION=3.0.6` dans `.env` (par défaut : `latest`) |
+| Rester sur une version | `EXAMGEN_VERSION=3.1.0` dans `.env` (par défaut : `latest`) |
 | Construire depuis le code source | dans un clone du projet : `docker compose up -d --build` |
 | Changer le port ou le dossier de données | copiez `.env.example` en `.env` et modifiez-le |
 
@@ -550,7 +550,7 @@ screen then asks for your institution, professors and courses. Account requests 
 HTTPS deployment and the security model: [docs/securite.md](docs/securite.md) (French).
 Your data lives in the **`mes_examens`** folder next to `docker-compose.yml`.
 Stop: `docker compose down`. Update: `docker compose pull && docker compose up -d`. Pin a version with
-`EXAMGEN_VERSION=3.0.6` in `.env`; build from a source clone with `docker compose up -d --build`.
+`EXAMGEN_VERSION=3.1.0` in `.env`; build from a source clone with `docker compose up -d --build`.
 Port and data folder: copy `.env.example` to `.env`.
 
 **From source**: see [app/README.md](app/README.md). CLI: `examgen generate` (incl. `--exam final`, `--professor` repeated for several teachers), `validate`,
