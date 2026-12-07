@@ -230,10 +230,10 @@ class SharedLibrary(Library):
             raise auth.AuthError(403, "Question partagée : copiez-la dans votre banque pour la modifier.")
         return self.own.save_question(q, **kw)
 
-    def delete_question(self, qid: str, **kw: Any) -> None:
+    def delete_question(self, qid: str, **kw: Any) -> str:
         if qid in self.origins or split_shared_id(qid):
             raise auth.AuthError(403, "Question partagée : seul son auteur peut la supprimer.")
-        self.own.delete_question(qid, **kw)
+        return self.own.delete_question(qid, **kw)
 
 
 class CachedColleaguesLibrary(SharedLibrary):
