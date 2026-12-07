@@ -27,6 +27,16 @@ questions again.
   paramètres de la simulation ; les pages `sim.html`, les outils `U.*`, le canvas, `Math.*` et `p.*`.
   Suggestions statiques, sans IA. Code editors now autocomplete LaTeX/TikZ, manim and simulation code.
 
+### Modifié
+- **IA locale : Qwen 3.5 par défaut, un seul modèle pour tout.** Les nouvelles bibliothèques utilisent
+  `qwen3.5:9b` pour la vision et le texte (lecture des copies, rapports, imports, figures TikZ, simulations) :
+  plus de changement de modèle dans la carte graphique entre deux tâches. Paramètres propose une
+  **Configuration conseillée** par carte graphique (`qwen3.5:4b`, `qwen3.5:9b`, `qwen3.6:27b`, anciens Qwen 2.5)
+  et un bouton **Passer à qwen3.5:9b** quand les anciens modèles sont configurés ; les réglages existants ne
+  changent pas tout seuls. Le mode « réflexion » des modèles Qwen 3+ est désactivé (`think: false`), et un bloc
+  `<think>` laissé dans la réponse est retiré avant de lire le JSON ou le YAML.
+  Local AI now defaults to one multimodal model (qwen3.5:9b), with hardware presets; thinking is turned off.
+
 ### Corrigé
 - **« Ma banque » ne contient plus les questions de la banque intégrée.** Une bibliothèque copiée par une version
   antérieure de l'app (installation de bureau, `/data` du serveur, ou compte alimenté par la synchronisation du

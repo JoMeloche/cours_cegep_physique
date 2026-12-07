@@ -246,7 +246,17 @@ function PrintCard({ print, onPrint, adapted, onAdapted }: { print: PrintOptions
   )
 }
 
-const AI_DEFAULTS: CorrectionSettings = { url: '', vision_model: 'qwen2.5vl:7b', text_model: 'qwen2.5:14b', tolerance_pct: 2, min_confidence: 0.7 }
+const AI_DEFAULTS: CorrectionSettings = { url: '', vision_model: 'qwen3.5:9b', text_model: 'qwen3.5:9b', tolerance_pct: 2, min_confidence: 0.7 }
+
+/** One click per kind of computer. Qwen 3.5 / 3.6 read images and text in one model: the same name in both fields,
+ * so the GPU never swaps models between a scan and a comment. */
+const AI_PRESETS = [
+  { value: 'small', label: 'Carte 6 Go ou Mac 16 Go · qwen3.5:4b', vision_model: 'qwen3.5:4b', text_model: 'qwen3.5:4b' },
+  { value: 'mid', label: 'Carte 8 à 16 Go ou Mac 24 Go (recommandé) · qwen3.5:9b', vision_model: 'qwen3.5:9b', text_model: 'qwen3.5:9b' },
+  { value: 'big', label: 'Carte 24 Go ou Mac 32 Go et plus · qwen3.6:27b', vision_model: 'qwen3.6:27b', text_model: 'qwen3.6:27b' },
+  { value: 'legacy', label: 'Anciens modèles · qwen2.5vl:7b + qwen2.5:14b', vision_model: 'qwen2.5vl:7b', text_model: 'qwen2.5:14b' },
+]
+const isLegacyModel = (m: string) => /^qwen2(\.5)?(vl)?[:-]|^llava|^llama3\.2-vision|^minicpm-v/.test(m)
 
 /** Correction assistée: the local Ollama server and its models. Off while the address is empty. */
 function CorrectionCard({ value, onChange }: { value?: CorrectionSettings; onChange: (c: CorrectionSettings) => void }) {
@@ -299,10 +309,24 @@ function CorrectionCard({ value, onChange }: { value?: CorrectionSettings; onCha
           </div>
         </div>
         <div className="space-y-4">
-          {modelField('Modèle de vision', 'vision_model', 'Lit l’écriture, les équations et les tableaux des copies numérisées.')}
-          {modelField('Modèle texte', 'text_model', 'Lit les PDF remplis à l’ordinateur et rédige les commentaires des rapports.')}
+          <Field label="Configuration conseillée" hint="Remplit les deux champs ci-dessous selon la carte graphique de l'ordinateur où tourne Ollama.">
+            <Select value={AI_PRESETS.find((p) => p.vision_model === c.vision_model && p.text_model === c.text_model)?.value ?? ''}
+              placeholder="Configuration personnalisée"
+              onChange={(v) => { const p = AI_PRESETS.find((x) => x.value === v); if (p) set({ vision_model: p.vision_model, text_model: p.text_model }) }}
+              options={AI_PRESETS.map(({ value, label }) => ({ value, label }))} aria-label="Configuration conseillée" />
+          </Field>
+          {(isLegacyModel(c.vision_model) || isLegacyModel(c.text_model)) && (
+            <div className="rounded-lg bg-accent p-3 text-sm">
+              Vous utilisez des modèles de la génération Qwen 2.5. <strong>qwen3.5:9b</strong> lit les images et le texte dans un seul
+              modèle, demande moins de mémoire que la paire actuelle et évite d'échanger de modèle entre deux copies.{' '}
+              <button type="button" className="font-medium text-primary hover:underline" onClick={() => set({ vision_model: 'qwen3.5:9b', text_model: 'qwen3.5:9b' })}>Passer à qwen3.5:9b</button>
+              <span className="block text-xs text-muted-foreground">Puis, sur l'ordinateur d'Ollama : <code className="font-mono">ollama pull qwen3.5:9b</code>. Rien ne change tant que vous n'enregistrez pas.</span>
+            </div>
+          )}
+          {modelField('Modèle de vision', 'vision_model', 'Lit l’écriture, les équations et les tableaux des copies, et redessine les figures importées en TikZ.')}
+          {modelField('Modèle texte', 'text_model', 'Lit les PDF remplis, rédige les commentaires des rapports, importe les documents et écrit les simulations. Peut être le même que le modèle de vision.')}
           <p className="text-xs text-muted-foreground">La note d'un examen n'est jamais décidée par l'IA : elle lit la réponse finale, l'application la compare à la clé de la version.</p>
-          <p className="text-xs text-muted-foreground">Ordinateur conseillé : carte graphique de 12 à 16 Go (8 Go minimum) ou Mac à puce Apple de 32 Go.{' '}
+          <p className="text-xs text-muted-foreground">Ordinateur conseillé : carte graphique de 8 à 16 Go (6 Go minimum) ou Mac à puce Apple de 16 Go et plus.{' '}
             <a href={DOCS_URL} target="_blank" rel="noreferrer" className="font-medium text-primary hover:underline">Installer Ollama (Windows, macOS, Linux) et configurations</a></p>
         </div>
       </CardBody>
