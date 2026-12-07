@@ -91,6 +91,10 @@ def own_lib() -> Library:
             if user:
                 auth.provision_library(user)
             L = _libs[root] = Library(root).ensure()
+            try:   # copies of older starter questions belong to the integrated bank, not to « Ma banque »
+                SRC.upgrade_starter_copies(L)
+            except Exception as exc:  # noqa: BLE001 - never keep a teacher out of their library
+                print(f"Mise à jour de la banque intégrée impossible dans {root} : {exc}", flush=True)
     L.refresh()
     return L
 

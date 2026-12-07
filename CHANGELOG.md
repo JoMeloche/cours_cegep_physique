@@ -20,6 +20,17 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   paramètres de la simulation ; les pages `sim.html`, les outils `U.*`, le canvas, `Math.*` et `p.*`.
   Suggestions statiques, sans IA. Code editors now autocomplete LaTeX/TikZ, manim and simulation code.
 
+### Corrigé
+- **« Ma banque » ne contient plus les questions de la banque intégrée.** Une bibliothèque copiée par une version
+  antérieure de l'app (installation de bureau, `/data` du serveur, ou compte alimenté par la synchronisation du
+  poste) gardait les anciennes versions des questions fournies : comme elles différaient de la banque actuelle,
+  elles apparaissaient dans « Ma banque » (682 questions pour une bibliothèque d'avant les sous-thèmes). À
+  l'ouverture de la bibliothèque, chaque copie restée intacte est maintenant mise à jour vers la version actuelle et
+  revient dans la banque intégrée ; l'ancienne version reste dans l'historique de la question. Une question que
+  l'enseignant a modifiée reste dans « Ma banque », inchangée. Les fins de ligne Windows ne comptent plus comme une
+  modification. `tools/starter_history.py` liste toutes les versions publiées de la banque.
+  Untouched copies of older starter questions are upgraded and go back to the integrated bank.
+
 ## [3.0.5] - 2026-12-06
 
 Importer des documents donne maintenant des questions comme celles de la banque : données en variables avec leur

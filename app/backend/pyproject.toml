@@ -33,4 +33,4 @@ build-backend = "setuptools.build_meta"
 include = ["examgen*"]
 
 [tool.setuptools.package-data]
-examgen = ["templates/*", "static/**/*", "phone/*"]
+examgen = ["templates/*", "static/**/*", "phone/*", "data/*"]
