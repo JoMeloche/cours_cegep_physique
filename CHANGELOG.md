@@ -6,6 +6,28 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Modifié
+- **Import de documents : des questions complètes du premier coup.** Le prompt demande maintenant, par défaut, le
+  solutionnaire complet de chaque problème en LaTeX (les 5 étapes, chaque résultat en `\Res{formule}{unité}` qui
+  suit les valeurs tirées, les tracés demandés en TikZ), avec un exemple complet, les règles des angles et une
+  relecture finale. Avec l'IA locale, les questions sont converties d'abord, puis chaque solutionnaire est rédigé
+  question par question (des réponses plus courtes, qui ne sont pas coupées).
+  Document import asks for the full LaTeX solutionnaire of each problem by default.
+
+### Ajouté
+- **Vérification de chaque question importée** : variables déclarées et utilisées, valeur du document dans son
+  intervalle, noms des équations, solutionnaire présent, réponses calculées sur des valeurs tirées au hasard dans
+  les intervalles (une version impossible est signalée), chaque `\Res` calculé avec les valeurs du document et
+  comparé aux équations. Ce qui manque s'affiche sous « À corriger ».
+  Each imported question is checked (variables, ranges, equations, drawn values, `\Res` results).
+- **Correction automatique par l'IA locale** : après la conversion, chaque question qui ne compile pas, ne se lit
+  pas ou est incomplète repart seule vers l'IA avec ce qu'il faut corriger (deux tours au plus) ; une correction
+  qui empire la question est écartée. « Copier une demande de correction » inclut aussi ces problèmes.
+  The local AI corrects each faulty question on its own, keeping the better version.
+- **YAML réparé à la lecture** : tabulations, LaTeX entre guillemets doubles, texte sur une ligne sans `|`, lignes
+  d'un bloc mal indentées, réponse coupée ; une question illisible n'empêche plus de lire les autres.
+  Malformed AI YAML is repaired; one unreadable question no longer loses the others.
+
 ## [3.1.0] - 2026-12-07
 
 Paramètres en sections avec des gabarits LaTeX modifiables pour chaque type de document, la suppression de

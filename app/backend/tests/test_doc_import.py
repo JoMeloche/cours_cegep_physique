@@ -484,6 +484,7 @@ def test_import_in_the_background(client, monkeypatch):
         return "```yaml\n" + INLINE + "```"
     monkeypatch.setattr(IR, "_ai", lambda: {"url": "http://x", "text_model": "qwen3.5:9b", "vision_model": "qwen3.5:9b",
                                             "enabled": True})
+    monkeypatch.setattr(IR, "MAX_FIX_ROUNDS", 0)   # the corrections: test_local_import_corrects_each_question
     monkeypatch.setattr(CR.Ollama, "chat", chat)
     img = DI.DocImage(n=1, name="image1.png", data=b"png")
     monkeypatch.setattr(DI, "extract", lambda name, data: DI.Extracted(text="Un bloc [Image 1]", images=[img]))
@@ -524,6 +525,7 @@ def test_several_documents_at_once(client, monkeypatch):
         return (f"```yaml\nquestions:\n  - title: Question {n}\n    topic: MHS\n    type: developpement\n"
                 f"    body: |\n      Voir la figure.\n      [Image {n}]\n    figures: [{n}]\n```")
     monkeypatch.setattr(IR, "_ai", lambda: {"url": "http://x", "text_model": "m", "enabled": True})
+    monkeypatch.setattr(IR, "MAX_FIX_ROUNDS", 0)
     monkeypatch.setattr(CR.Ollama, "chat", chat)
     r = client.post("/api/import/local", data={"kind": "questions", "course": "203-SN3-RE", "tikz": "false"},
                     files=[("file", ("un.docx", b"x")), ("file", ("deux.docx", b"y"))])
@@ -538,3 +540,126 @@ def test_several_documents_at_once(client, monkeypatch):
     r = client.post("/api/import/parse", data={"kind": "questions", "course": "203-SN3-RE", "reply": reply},
                     files=[("file", ("un.docx", b"x")), ("file", ("deux.docx", b"y"))])
     assert [q["payload"]["meta"]["figures"] for q in r.json()["questions"]] == [["a.png"], ["b.png"]]
+
+
+# ------------------------------------------------------------------ first-try quality: repairs, checks, corrections
+FULL = r'''questions:
+  - title: Pendule sur la Lune
+    topic: MHS
+    type: developpement
+    body: |
+      Un pendule de \qty{\v{L}}{m} oscille sur la Lune. Trouvez sa période.
+    variables:
+      L: {value: 1.2, min: 0.5, max: 2.0, step: 0.1, unit: m, label: Longueur}
+    answers:
+      a: {find: T, equation: "T = 2*pi*sqrt(L/g_L)", unit: s, label: Période}
+    constants:
+      g_L: {value: 1.62, unit: m/s^2, label: Gravité lunaire}
+    solution: |
+      \subsubsection*{Question a) Période}
+      \[ T = 2\pi\sqrt{\frac{\num{\v{L}}}{\num{1.62}}} = \Res{2*pi*sqrt((\v{L})/1.62)}{s} \]
+    invente: []
+'''
+
+
+@pytest.mark.parametrize("broken,note", [
+    # the lines of a `|` block not indented under their key
+    (FULL.replace("      Un pendule", "    Un pendule"), "réindentées"),
+    # LaTeX between double quotes (\q is not a YAML escape)
+    (FULL.replace("    body: |\n      Un pendule de \\qty{\\v{L}}{m} oscille sur la Lune. Trouvez sa période.",
+                  '    body: "Un pendule de \\qty{\\v{L}}{m} oscille sur la Lune. Trouvez sa période."'), "apostrophes"),
+    # a text on one line, with « : » in it
+    (FULL.replace("    body: |\n      Un pendule de \\qty{\\v{L}}{m} oscille sur la Lune. Trouvez sa période.",
+                  "    body: Un pendule de \\qty{\\v{L}}{m} oscille sur la Lune. Trouvez : sa période."), "bloc"),
+    # tabs as indentation
+    (FULL.replace("    variables:", "\t  variables:", 1).replace("      L: {", "\t\t  L: {"), "tabulations"),
+])
+def test_malformed_yaml_is_repaired(broken, note):
+    data = DI.parse_reply("Voici :\n```yaml\n" + broken + "```")
+    q = data["questions"][0]
+    assert r"\qty{\v{L}}{m}" in q["body"] and q["variables"]["L"]["max"] == 2.0, q
+    assert any(note in n for n in data["_repaired"]), data["_repaired"]
+
+
+def test_one_bad_question_does_not_lose_the_others():
+    bad = FULL + FULL.replace("questions:\n", "").replace("Pendule sur la Lune", "Cassée").replace(
+        "{value: 1.2,", "{value: [1.2,") + \
+        FULL.replace("questions:\n", "").replace("Pendule sur la Lune", "Troisième")
+    data = DI.parse_reply(bad)
+    qs = data["questions"]
+    assert [q.get("title") for q in qs] == ["Pendule sur la Lune", None, "Troisième"]
+    assert "Cassée" in qs[1]["_unreadable"]
+    # an answer cut before its end (a local model's limit): what came is read
+    cut = "```yaml\n" + FULL + FULL.replace("questions:\n", "")[:200]
+    assert DI.parse_reply(cut)["questions"][0]["title"] == "Pendule sur la Lune"
+    # written back: the unreadable question stays as it was, the whole still reads
+    again = DI.parse_reply(DI.dump_reply(data))
+    assert [q.get("title") for q in again["questions"]] == ["Pendule sur la Lune", None, "Troisième"]
+
+
+def test_checks_say_what_the_ai_must_correct():
+    from examgen import import_check as IC
+    item = DI.parse_reply(FULL)["questions"][0]
+    assert IC.item_issues(item) == []
+    bare = {**item, "solution": ""}
+    assert any("`solution` est vide" in x for x in IC.item_issues(bare))
+    assert not any("solution" in x for x in IC.item_issues(bare, want_solution=False))
+    wrong = {**item, "body": item["body"] + r" Masse \qty{\v{m}}{kg}.",
+             "answers": {"a": {"find": "T", "equation": "T = 2*pi*sqrt(L/gL)"}},
+             "variables": {**item["variables"], "M": {"value": 9, "min": 1, "max": 5}}}
+    issues = " | ".join(IC.item_issues(wrong))
+    assert r"\v{m} est utilisée mais n'est pas déclarée" in issues
+    assert "gL inconnu" in issues and "`M` n'apparaît pas" in issues and "hors de l'intervalle" in issues
+    assert IC.item_issues({"type": "conceptuel", "body": "?", "choices": ["a", "b"], "answer": "C"}) == [
+        "`answer: C` ne correspond à aucun des 2 choix.", "`explanation` manquante : explique pourquoi c'est la bonne réponse."]
+    assert IC.fp_value("2*pi*sqrt((1.2)/1.62)") == pytest.approx(5.408, abs=1e-3)
+    assert IC.fp_value("asind(1.33*sind(30))") == pytest.approx(41.68, abs=0.01)
+    with pytest.raises(ValueError):
+        IC.fp_value("sqrt(1-4)")
+
+
+def test_preview_lists_issues_from_drawn_values(client):
+    """A range where an answer has no real value, a \\Res that cannot be computed: `issues`, sent back to the AI."""
+    req = {"kind": "questions", "course": "203-SN3-RE"}
+    q = client.post("/api/import/parse", json={**req, "reply": FULL}).json()["questions"][0]
+    assert q["issues"] == [] and q["solution"] == "manual", q
+    risky = FULL.replace('"T = 2*pi*sqrt(L/g_L)"', '"T = 2*pi*sqrt((L - 1)/g_L)"').replace(
+        "sqrt((\\v{L})/1.62)", "sqrt((\\v{L})/1.62 - 1)")
+    q = client.post("/api/import/parse", json={**req, "reply": risky}).json()["questions"][0]
+    issues = " | ".join(q["issues"])
+    assert "resserre les intervalles" in issues and "n'a pas de valeur" in issues, q["issues"]
+    q = client.post("/api/import/parse", json={**req, "reply": FULL.replace("    solution: |", "    old: |")}).json()["questions"][0]
+    assert q["solution"] == "auto" and any("solution` est vide" in x for x in q["issues"])
+    p = DI.build_fix_prompt(FULL, [{"title": "Pendule", "index": "1", "issues": q["issues"]}])
+    assert "solution` est vide" in p and "\\Res{formule}{unité}" in p
+
+
+def test_local_import_corrects_each_question(client, monkeypatch):
+    """With the local AI: the questions first, without solutionnaire; then each question that is incomplete goes
+    back alone with what to correct, and comes back in place; a correction that is worse is dropped."""
+    from examgen import correction as CR, import_routes as IR
+    convert = FULL.replace("    solution: |", "    old: |") + FULL.replace("questions:\n", "").replace(
+        "Pendule sur la Lune", "Deuxième").replace("    solution: |", "    old: |")
+    prompts = []
+
+    def chat(self, model, prompt, *, images=None, **kw):
+        prompts.append(prompt)
+        if "Document à convertir" in prompt:
+            return "```yaml\n" + convert + "```"
+        if "Deuxième" in prompt:   # a worse answer: no variables at all
+            return "```yaml\nquestions:\n  - title: Deuxième\n    body: |\n      Rien.\n```"
+        return "```yaml\n" + FULL + "```"
+    monkeypatch.setattr(IR, "_ai", lambda: {"url": "http://x", "text_model": "m", "enabled": True})
+    monkeypatch.setattr(CR.Ollama, "chat", chat)
+    r = client.post("/api/import/local", data={"kind": "questions", "course": "203-SN3-RE", "text": "Un pendule…"})
+    assert r.status_code == 200, r.text
+    first = prompts[0]
+    assert "laisse `solution: ''` vide" in first and "Voici UNE question" in prompts[1]
+    assert "`solution` est vide" in prompts[1]
+    res = r.json()
+    qs = res["questions"]
+    assert qs[0]["solution"] == "manual" and qs[0]["issues"] == []
+    assert qs[1]["title"] == "Deuxième" and qs[1]["solution"] == "auto"   # its first version kept
+    assert res["auto_fix"] == {"sent": 2, "improved": 1, "left": 1}
+    assert len(prompts) == 1 + 2 + 1   # the conversion, two corrections, then the second once more
+    assert DI.parse_reply(res["reply"])["questions"][0]["solution"].startswith("\\subsubsection*")

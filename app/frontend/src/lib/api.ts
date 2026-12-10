@@ -69,9 +69,11 @@ export interface ImportQuestionDraft {
   tikz_available?: boolean
   /** compiled once at reading: the preview PDF id, or the TeX error explained */
   preview?: string; compile_error?: string; hint?: string; near?: string; log?: string
+  /** what the AI must still correct or complete (no solutionnaire, an equation that fails, a range where an answer is impossible…) */
+  issues?: string[]
   payload?: { meta?: { figures?: string[] } }
 }
-export interface ImportFailure { title: string; error: string; hint?: string; near?: string }
+export interface ImportFailure { title: string; error: string; hint?: string; near?: string; index?: number; issues?: string[] }
 export interface ImportPreview {
   questions?: ImportQuestionDraft[]
   /** images of the document sent along (null: no document) */
@@ -79,6 +81,10 @@ export interface ImportPreview {
   lab?: { name: string; title: string; duration_h: number | null; grid_total: number | null }
   plan?: CoursePlan
   course_info?: Record<string, unknown>
+  /** faults of the AI's YAML corrected while reading it */
+  repaired?: string[]
+  /** the local AI's own corrections, question by question: sent back, made better, still to correct */
+  auto_fix?: { sent: number; improved: number; left: number }
 }
 export type Material = 'examen' | 'devoir' | 'exercices'
 export const MATERIAL_LABEL: Record<Material, string> = { examen: 'Examen', devoir: 'Devoir', exercices: 'Exercices supplémentaires' }

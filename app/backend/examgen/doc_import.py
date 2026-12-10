@@ -24,7 +24,7 @@ from xml.etree import ElementTree as ET
 
 import yaml
 
-from . import import_tikz as TZ, import_vars as IV, labs as LB, omml as OM, plan_cours as PC, planner as PL
+from . import import_check as IC, import_tikz as TZ, import_vars as IV, labs as LB, omml as OM, plan_cours as PC, planner as PL
 from .library import Library
 from .model import NAME_RE, Question, QuestionError
 
@@ -409,8 +409,7 @@ questions:
       b: {{find: f, equation: "f = 1/T", unit: Hz, label: Fréquence}}
     constants:                          # valeurs fixes utilisées par les équations, s'il y en a
       g_L: {{value: 1.62, unit: m/s^2, label: Gravité lunaire}}
-    solution: |                         # la solution du document, ou le texte des sous-questions sans calcul
-      ...
+<<SOLUTION_EXAMPLE>>
     invente:                            # TOUJOURS en dernier : ce qui ne vient pas du document
       - "Réponses calculées : le document n'en donnait pas"
   - title: Ce que transporte une onde
@@ -424,7 +423,8 @@ questions:
     choices: [De l'eau, De l'eau et de l'énergie, De l'énergie sans déplacement net de l'eau]
     answer: C                           # lettre de la bonne réponse
     explanation: |                      # pourquoi c'est la bonne réponse (rédigée par toi si le document n'en a pas)
-      ...
+      Une onde transporte de l'énergie : chaque particule d'eau oscille autour de sa position d'équilibre,
+      sans se déplacer avec l'onde.
     invente: []
 ```
 LaTeX : \\qty{{valeur}}{{unité}} pour une valeur et son unité (siunitx), $...$ pour les maths.
@@ -436,18 +436,15 @@ document), un intervalle réaliste autour d'elle (`min`, `max`, `step` avec auta
 Choisis l'intervalle pour que toutes les versions restent physiquement possibles (pas de racine négative,
 vitesse de la source sous celle du son…). Un problème sans aucune donnée chiffrée en reçoit une que tu inventes.
 Les constantes physiques (g, vitesse de la lumière, du son…) restent écrites telles quelles.
-Réponses et solutionnaire (obligatoires dans chaque problème) : sous `answers`, une entrée par sous-question
-numérique (a, b, c…) avec `find` (le
-symbole cherché, pas le nom d'une variable), `equation`, l'équation physique en Python qui le relie aux variables
+Réponses (obligatoires dans chaque problème) : sous `answers`, une entrée par sous-question numérique (a, b, c…)
+avec `find` (le symbole cherché, pas le nom d'une variable), `equation`, l'équation physique en Python qui le relie aux variables
 (SI, **, sqrt, sin, cos, log, pi, g, c ; une réponse précédente par son `find`), `unit` (SI) et `label`. Une
 valeur fixe de l'énoncé qui n'est pas une variable va sous `constants`. Vérifie que l'équation redonne la
 réponse du document avec ses valeurs ; si le document n'a pas de réponse, résous le problème toi-même et écris
-l'équation qui y mène (une réponse que tu trouves seul se liste sous `invente`). L'application rédige le
-solutionnaire de chaque version à partir de ces équations (variables connues, équation, isolation, résolution
-numérique, réponse) : laisse `solution` vide, sauf si le document a une solution rédigée ; recopie-la alors en écrivant les valeurs données \\v{{nom}} et les
-résultats \\Res{{formule}}{{unité}} (ex. \\Res{{2*pi*sqrt(\\v{{L}}/1.62)}}{{s}}) pour qu'ils suivent les valeurs tirées.
-Une sous-question qui n'est pas un calcul (explication, schéma) s'explique dans `solution`, rédigée par toi si
-le document n'en a pas. Un choix multiple a toujours `answer` et `explanation`.
+l'équation qui y mène (une réponse que tu trouves seul se liste sous `invente`). Angles en degrés : sin(rad(th))
+dans une équation, th = deg(atan(...)) pour un angle cherché, `unit: \\degree`. Une équation du second degré
+prend `root: positive` (ou min, max, negative) pour choisir sa racine.
+<<SOLUTION_RULES>>
 N'écris pas d'espace pour répondre (pas de \\vfill ni de lignes) : l'application l'ajoute.
 Les équations déjà écrites en LaTeX dans le document ($…$ ou \\[…\\]) se gardent telles quelles.
 Images : les images du document sont numérotées dans l'ordre où elles apparaissent (1 pour la première) ; dans
@@ -534,17 +531,89 @@ Bibliothèques permises : patterns, decorations.pathmorphing, arrows.meta (pas d
 trop complexe garde seulement sa marque [Image N] : l'application place l'image du document."""
 
 
+# the solutionnaire asked of the AI: written in full, Jo's five steps, each result a \Res that follows the values drawn
+_SOLUTION_EXAMPLE = r"""    solution: |                         # le solutionnaire complet, une section par sous-question
+      \subsubsection*{Question a) Période}
+      \begin{enumerate}[label=\arabic*)]
+          \item \textbf{Variables connues et recherchées :} $L = \qty{\v{L}}{m}$, $g_L = \qty{1.62}{m/s^2}$ ; variable recherchée : $T$
+          \item \textbf{Équations pertinentes :}
+          \[ T = 2\pi\sqrt{\frac{L}{g_L}} \]
+          \item \textbf{Isolation de la variable recherchée :} $T$ est déjà isolée.
+          \item \textbf{Résolution numérique :}
+          \[ T = 2\pi\sqrt{\frac{\num{\v{L}}}{\num{1.62}}} = \Res{2*pi*sqrt((\v{L})/1.62)}{s} \]
+          \item \textbf{Réponse :} $T = \mathbf{\Res{2*pi*sqrt((\v{L})/1.62)}{s}}$
+      \end{enumerate}
+      \subsubsection*{Question b) Fréquence}
+      \begin{enumerate}[label=\arabic*)]
+          \item \textbf{Variables connues et recherchées :} $T$ trouvée en a) ; variable recherchée : $f$
+          \item \textbf{Équations pertinentes :}
+          \[ f = \frac{1}{T} \]
+          \item \textbf{Isolation de la variable recherchée :} $f$ est déjà isolée.
+          \item \textbf{Résolution numérique :}
+          \[ f = \frac{1}{\Res{2*pi*sqrt((\v{L})/1.62)}{s}} = \Res{1/(2*pi*sqrt((\v{L})/1.62))}{Hz} \]
+          \item \textbf{Réponse :} $f = \mathbf{\Res{1/(2*pi*sqrt((\v{L})/1.62))}{Hz}}$
+      \end{enumerate}"""
+
+_SOLUTION_RULES = r"""Solutionnaire (obligatoire dans chaque problème) : `solution` contient le solutionnaire complet en LaTeX, comme
+dans l'exemple, avec une section \subsubsection*{Question a) titre} par sous-question. Une sous-question numérique
+suit toujours les 5 étapes numérotées : variables connues et recherchées ; équations pertinentes ; isolation de la
+variable recherchée (l'équation réarrangée, en LaTeX) ; résolution numérique ; réponse en gras. Si le document a une
+solution rédigée, suis ses étapes dans ce format.
+Les données s'y écrivent \v{nom} (\qty{\v{nom}}{unité} ou \num{\v{nom}}) et chaque résultat \Res{formule}{unité}
+(\Val{formule} pour un nombre sans unité) : LaTeX calcule la formule avec \fpeval pour chaque version tirée. Dans
+une formule : chaque donnée s'écrit \v{nom}, entre parenthèses quand elle est élevée à une puissance ou peut être
+négative ((\v{x})^2) ; * pour multiplier ; sqrt, ln, exp, pi ; sin, cos, tan en radians, sind, cosd, tand et
+asind, acosd, atand en degrés ; aucun nom de variable nu (pas L, mais \v{L}) ; un résultat précédent se réécrit par
+sa formule complète. Avec les valeurs du document, chaque \Res donne le même nombre que l'équation de `answers`,
+dans l'unité affichée (en cm si l'énoncé est en cm).
+Une sous-question qui n'est pas un calcul (explication, justification, tracé) s'explique en phrases complètes.<<DRAW>>
+Un choix multiple a toujours `answer` et `explanation`."""
+
+_SOLUTION_DRAW = """ Un
+tracé demandé (rayons principaux, diagramme des forces, image formée, onde…) se dessine dans `solution` avec un
+tikzpicture complet, sans marque [Image N]."""
+
+_SOLUTION_LATER_EXAMPLE = """    solution: ''                        # vide : le solutionnaire est rédigé ensuite, question par question"""
+
+_SOLUTION_LATER = """Solutionnaire : laisse `solution: ''` vide ; l'application le fait rédiger ensuite, question par question, à partir
+de tes `answers`. Une sous-question qui n'est pas un calcul (explication, tracé) s'explique alors aussi.
+Un choix multiple a toujours `answer` et `explanation`."""
+
+_CHECK = """Avant de répondre, relis chaque problème : chaque nombre de l'énoncé utilisé dans un calcul est une variable
+\\v{{nom}} déclarée sous `variables`, et chaque variable déclarée paraît dans `body` ; chaque équation n'utilise que des
+variables, des `constants`, g, c, pi et les `find` des sous-questions précédentes ; avec les `value`, elle redonne la
+réponse du document ; avec les `min` et les `max`, toutes les réponses restent réelles et physiques{res} ; le YAML
+est valide (tout texte qui contient \\ est un bloc `|`, jamais entre guillemets doubles) ; `invente` est la dernière
+clé de chaque question."""
+
+
+def _solution_rules(tikz: bool = True) -> str:
+    return _SOLUTION_RULES.replace("<<DRAW>>", _SOLUTION_DRAW if tikz else "")
+
+
+def _questions_rules(fmt: str, solutions: bool, tikz: bool = True) -> str:
+    return (fmt.replace("<<SOLUTION_EXAMPLE>>", _SOLUTION_EXAMPLE if solutions else _SOLUTION_LATER_EXAMPLE)
+            .replace("<<SOLUTION_RULES>>", _solution_rules(tikz) if solutions else _SOLUTION_LATER))
+
+
 def build_prompt(kind: str, *, course: str = "", topics: list[str] | None = None, text: str | None = None,
-                 tikz: bool = True, names: list[str] | None = None) -> str:
+                 tikz: bool = True, names: list[str] | None = None, solutions: bool = True) -> str:
     """The instructions for the AI. With `text`, the document is inside the prompt (local AI, or a copy with the
-    text pasted); without it, the teacher attaches the file to their own AI."""
+    text pasted); without it, the teacher attaches the file to their own AI.
+    `solutions`: the full solutionnaire in the same answer (False: left empty, written question by question after,
+    `build_question_fix_prompt`, shorter answers for a local model)."""
     if kind not in KINDS:
         raise ImportError_(f"Type d'import inconnu : {kind}")
     hint = ("MHS                           # un de ces thèmes du cours : " + ", ".join(topics[:40])) if topics else \
         "MHS                           # le thème (chapitre) de la question"
-    parts = [_COMMON, _INVENT if kind == "questions" else _NO_INVENT, _FORMATS[kind].format(topic_hint=hint)]
+    fmt = _FORMATS[kind].format(topic_hint=hint)
+    parts = [_COMMON, _INVENT if kind == "questions" else _NO_INVENT,
+             _questions_rules(fmt, solutions, tikz) if kind == "questions" else fmt]
     if kind == "questions" and tikz:
         parts.append(_TIKZ.format())
+    if kind == "questions":
+        parts.append(_CHECK.format(res=" ; chaque \\Res de la solution donne la même valeur que son équation"
+                                   if solutions else ""))
     if course:
         parts.append(f"Cours : {course}.")
     if text is not None:
@@ -564,29 +633,107 @@ def _yaml_of(reply: str) -> str:
     return (m.group(1) if m else reply).strip()
 
 
-def build_fix_prompt(reply: str, failures: list[dict[str, str]]) -> str:
-    """Ask the AI to correct the LaTeX of the questions that did not compile, and to send the whole YAML back."""
-    if not reply.strip():
-        raise ImportError_("Aucune réponse à corriger.")
-    if not failures:
-        raise ImportError_("Aucune question à corriger.")
-    lines = []
-    for f in failures:
-        line = f"- « {f.get('title') or '?'} » : {f.get('error') or 'erreur LaTeX'}"
+def _failure_line(f: dict[str, Any]) -> str:
+    head = f"- « {f.get('title') or '?'} »" + (f" (question {f['index']})" if f.get("index") else "")
+    reasons = [str(x) for x in f.get("issues") or [] if x]
+    if f.get("error"):
+        line = f"{f['error']}"
         if f.get("near"):
             line += f" (près de : {f['near']})"
         if f.get("hint"):
             line += f". {f['hint']}"
-        lines.append(line)
+        reasons.insert(0, "Ne compile pas avec pdflatex : " + line)
+    return head + " :\n" + "\n".join(f"    - {r}" for r in reasons or ["erreur LaTeX"])
+
+
+def build_fix_prompt(reply: str, failures: list[dict[str, Any]]) -> str:
+    """Ask the AI to correct the questions that did not compile or were found incomplete (`issues`), and to send the
+    whole YAML back (the route of « Avec une autre IA »: the answer replaces the earlier one)."""
+    if not reply.strip():
+        raise ImportError_("Aucune réponse à corriger.")
+    if not failures:
+        raise ImportError_("Aucune question à corriger.")
     return "\n\n".join([
         _COMMON,
-        "Voici une conversion en YAML pour CourseGen. Les questions ci-dessous ne compilent pas avec pdflatex. "
-        "Corrige seulement le LaTeX qui cause ces erreurs (accolades, $…$, commandes inconnues, caractères spéciaux) "
-        "sans changer le sens ni les autres questions, et renvoie le bloc ```yaml complet, toutes les questions "
-        "comprises, dans le même ordre. Garde les marques [Image N] et les tikzpicture qui les suivent, les listes `figures`, les listes `invente` et le bloc `tikz` s'il y en a un (corrige aussi le TikZ s'il est en cause).",
-        "Erreurs :\n" + "\n".join(lines),
+        "Voici une conversion en YAML pour CourseGen. Les questions ci-dessous ne compilent pas avec pdflatex ou sont "
+        "incomplètes. Corrige seulement ce qui est signalé (LaTeX : accolades, $…$, commandes inconnues, caractères "
+        "spéciaux ; variables, équations, intervalles, solutionnaire complet avec \\Res) sans changer le sens ni les "
+        "autres questions, et renvoie le bloc ```yaml complet, toutes les questions comprises, dans le même ordre. "
+        "Garde les marques [Image N] et les tikzpicture qui les suivent, les listes `figures`, les listes `invente` "
+        "et le bloc `tikz` s'il y en a un (corrige aussi le TikZ s'il est en cause).",
+        "À corriger :\n" + "\n".join(_failure_line(f) for f in failures),
+        "Règles du format (rappel) :\n" + _solution_rules(),
         "YAML à corriger :\n```yaml\n" + _yaml_of(reply) + "\n```",
     ])
+
+
+def build_question_fix_prompt(item: dict[str, Any] | str, reasons: list[str], *, course: str = "",
+                              topics: list[str] | None = None, tikz: bool = True) -> str:
+    """One question sent back to the AI with what is wrong with it (or its solutionnaire to write): a short prompt
+    that a local model answers well, its answer put back in place of the question (`replace_question`)."""
+    hint = ("MHS                           # un de ces thèmes du cours : " + ", ".join((topics or [])[:40])) if topics \
+        else "MHS                           # le thème (chapitre) de la question"
+    rules = _questions_rules(_FORMATS["questions"].format(topic_hint=hint), True, tikz)
+    raw = item if isinstance(item, str) else yaml.dump({"questions": [_clean_item(item)]}, Dumper=_Block,
+                                                       allow_unicode=True, sort_keys=False, width=1000)
+    parts = [_COMMON, _INVENT, rules]
+    if tikz:
+        parts.append(_TIKZ.format())
+    if course:
+        parts.append(f"Cours : {course}.")
+    parts += [
+        "Voici UNE question déjà convertie pour CourseGen. Corrige-la et complète-la :\n"
+        + "\n".join(f"- {r}" for r in reasons),
+        "Garde ce qui est bon : l'énoncé, les valeurs du document, les marques [Image N] et les tikzpicture qui les "
+        "suivent, `figures`, `invente` (ajoute-y ce que tu inventes). Réponds avec un seul bloc ```yaml qui "
+        "commence par « questions: » et contient cette seule question, complète, avec `invente` en dernier.",
+        "Question :\n```yaml\n" + raw.strip() + "\n```",
+    ]
+    return "\n\n".join(parts)
+
+
+def _clean_item(item: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in item.items() if not str(k).startswith("_")}
+
+
+def parse_question(reply: str) -> dict[str, Any] | None:
+    """The question of an answer to `build_question_fix_prompt`, or None when it cannot be read."""
+    try:
+        data = parse_reply(reply)
+    except ImportError_:
+        return None
+    qs = data.get("questions")
+    item = qs[0] if isinstance(qs, list) and qs else data if "body" in data else None
+    if not isinstance(item, dict) or "_unreadable" in item or not (item.get("body") or item.get("enonce")):
+        return None
+    return _clean_item(item)
+
+
+def dump_reply(data: dict[str, Any]) -> str:
+    """An answer as the app writes it back (the text the teacher sees and can still edit)."""
+    out = {k: v for k, v in data.items() if not str(k).startswith("_")}
+    if isinstance(out.get("questions"), list):
+        out["questions"] = [(q["_unreadable"] if isinstance(q, dict) and "_unreadable" in q else q)
+                            for q in out["questions"]]
+        if any(isinstance(q, str) for q in out["questions"]):   # an unreadable one stays as it was written
+            return "```yaml\n" + _dump_with_raw(out) + "```"
+    return "```yaml\n" + yaml.dump(out, Dumper=_Block, allow_unicode=True, sort_keys=False, width=1000) + "```"
+
+
+def _dump_with_raw(out: dict[str, Any]) -> str:
+    text = "questions:\n"
+    for q in out["questions"]:
+        if isinstance(q, str):   # re-indented under « questions: » like the others
+            lines = q.rstrip().split("\n")
+            cut = len(lines[0]) - len(lines[0].lstrip(" "))
+            text += "".join("  " + (ln[cut:] if ln[:cut].strip() == "" else ln.lstrip()) + "\n" for ln in lines)
+        else:
+            dumped = yaml.dump([q], Dumper=_Block, allow_unicode=True, sort_keys=False, width=1000)
+            text += "".join("  " + ln + "\n" for ln in dumped.rstrip("\n").split("\n"))
+    rest = {k: v for k, v in out.items() if k != "questions"}
+    if rest:
+        text += yaml.dump(rest, Dumper=_Block, allow_unicode=True, sort_keys=False, width=1000)
+    return text
 
 
 # ------------------------------------------------------------------ reading the answer
@@ -596,12 +743,12 @@ def parse_reply(text: str) -> dict[str, Any]:
     m = re.search(r"```(?:ya?ml|json)?\s*\n(.*?)```", t, re.S)
     if m:
         t = m.group(1)
-    else:
+    else:   # no fences, or an answer cut before its closing ``` (a local model's limit): what came is read
         start = re.search(r"^(questions|lab|echeancier|plan_de_cours)\s*:", t, re.M)
         if start:
             t = t[start.start():]
     try:
-        data = yaml.safe_load(t)
+        data, repaired = IC.load_yaml(t)
     except yaml.YAMLError as exc:
         raise ImportError_(f"Réponse illisible (YAML attendu) : {str(exc).splitlines()[0]}") from exc
     if isinstance(data, list):
@@ -609,6 +756,8 @@ def parse_reply(text: str) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ImportError_("Réponse illisible : le format attendu commence par « questions: », « lab: », "
                            "« echeancier: » ou « plan_de_cours: ».")
+    if repaired:
+        data["_repaired"] = repaired
     return data
 
 
@@ -804,13 +953,15 @@ def _answers(item: dict[str, Any], variables: set[str]) -> dict[str, Any]:
 def question_drafts(L: Library, course: str, data: dict[str, Any],
                     images: list[DocImage] | None = None, *, auto_vars: bool = True,
                     edits: dict[str, Any] | None = None, tikz: bool = True,
-                    images_for: set[int] | None = None) -> list[dict[str, Any]]:
+                    images_for: set[int] | None = None, check: bool = True) -> list[dict[str, Any]]:
     """One draft per question: the payload the question editor saves, its problems, or why it was skipped.
     `images`: the document's images, placed where the AI asked for them (None: the document was not given).
     `auto_vars`: a problem without variables gets the document's values as variables (import_vars.detect).
     `edits`: the teacher's changes to the variables in the preview, by question number (import_vars.apply_edits).
     `tikz`: figures drawn in TikZ (the answer's `tikz:` block) instead of the document's images, except for the
-    questions in `images_for` (the teacher's choice, or a drawing that did not compile)."""
+    questions in `images_for` (the teacher's choice, or a drawing that did not compile).
+    `check`: each question checked (import_check): `issues` lists what the AI must correct (sent back to it as is),
+    also shown with the `problems`."""
     raw = data.get("questions")
     if not isinstance(raw, list) or not raw:
         raise ImportError_("Aucune question dans la réponse (une liste « questions: » est attendue).")
@@ -818,8 +969,14 @@ def question_drafts(L: Library, course: str, data: dict[str, Any],
     drawings = TZ.drawings(data) if tikz else {}
     out = []
     for i, item in enumerate(raw, start=1):
+        if isinstance(item, dict) and "_unreadable" in item:
+            out.append({"index": i, "title": _title_of(item["_unreadable"], i),
+                        "error": f"YAML illisible : {item.get('_error') or ''}".strip(" :"),
+                        "issues": [f"Le YAML de cette question est illisible ({item.get('_error') or 'syntaxe'}) : "
+                                   "renvoie-la complète, en YAML valide (textes LaTeX en bloc « | »)."]})
+            continue
         if not isinstance(item, dict):
-            out.append({"index": i, "error": "Entrée illisible"})
+            out.append({"index": i, "error": "Entrée illisible", "issues": ["Cette entrée n'est pas une question."]})
             continue
         qtype = "conceptuel" if str(item.get("type") or "").lower().startswith("concept") or item.get("choices") else "developpement"
         topic = slug(item.get("topic") or "", "Importees")
@@ -922,10 +1079,24 @@ def question_drafts(L: Library, course: str, data: dict[str, Any],
                 draft["problems"].append(
                     f"{', '.join(missing)} du document introuvable"
                     + (" : choisissez le document (étape 2) pour importer ses images." if images is None else "."))
+            if check:
+                issues = IC.item_issues(item)
+                if why:
+                    issues.append(why + " : corrige l'équation (noms, parenthèses, unités SI).")
+                more, warnings = IC.numeric_issues(q, values) if not why else ([], [])
+                issues += more
+                draft["issues"] = [x for x in dict.fromkeys(issues) if x not in draft["problems"]]
+                draft["problems"] += [x for x in warnings if x not in draft["problems"]]
         except (QuestionError, ValueError, TypeError) as exc:
             draft["error"] = str(exc)
+            draft["issues"] = [f"La question ne se lit pas : {exc}."]
         out.append(draft)
     return out
+
+
+def _title_of(raw: str, i: int) -> str:
+    m = re.search(r"title\s*:\s*(.+)", raw or "")
+    return m.group(1).strip().strip("'\"")[:80] if m else f"Question {i}"
 
 
 def save_questions(L: Library, drafts: list[dict[str, Any]], author: str = "",

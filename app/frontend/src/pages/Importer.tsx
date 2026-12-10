@@ -111,6 +111,8 @@ export default function Importer() {
     try {
       const r = await api.importLocal({ kind, course, file: docs ?? undefined, auto_variables: autoVars, tikz })
       setReply(r.reply); show(r)
+      if (r.auto_fix?.sent) toast[r.auto_fix.left ? 'warning' : 'success'](`L'IA a repris ${r.auto_fix.sent} question${r.auto_fix.sent > 1 ? 's' : ''} une à une`,
+        { description: r.auto_fix.left ? `${r.auto_fix.left} reste${r.auto_fix.left > 1 ? 'nt' : ''} à corriger : voyez « À corriger » sous chaque question.` : 'Solutionnaires rédigés et vérifiés.' })
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
   }
 
@@ -135,8 +137,9 @@ export default function Importer() {
     try { show(await api.importParse(req(), docs), true) } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
   }
 
-  const failures: ImportFailure[] = (preview?.questions ?? []).filter((q) => q.compile_error)
-    .map((q) => ({ title: q.title ?? `Question ${q.index}`, error: q.compile_error!, hint: q.hint, near: q.near }))
+  const failures: ImportFailure[] = (preview?.questions ?? []).filter((q) => q.compile_error || q.issues?.length)
+    .map((q) => ({ title: q.title ?? `Question ${q.index}`, error: q.compile_error ?? '', hint: q.hint, near: q.near, index: q.index, issues: q.issues }))
+  const broken = failures.filter((f) => f.error).length
 
   async function fix() {
     setBusy('fix')
@@ -144,8 +147,8 @@ export default function Importer() {
       if (route === 'local' && info?.local_ai) {
         const r = await api.importFix({ ...req(false), failures }, docs)
         setReply(r.reply); show(r)
-        const left = (r.questions ?? []).filter((q) => q.compile_error).length
-        toast[left ? 'warning' : 'success'](left ? `${left} question${left > 1 ? 's' : ''} encore à corriger` : 'Toutes les questions compilent')
+        const left = (r.questions ?? []).filter((q) => q.compile_error || q.issues?.length).length
+        toast[left ? 'warning' : 'success'](left ? `${left} question${left > 1 ? 's' : ''} encore à corriger` : 'Toutes les questions sont complètes et compilent')
       } else {
         const { prompt } = await api.importFixPrompt(reply, failures)
         await navigator.clipboard.writeText(prompt)
@@ -266,11 +269,12 @@ export default function Importer() {
                   <Button size="sm" variant="outline" onClick={apply} disabled={!!busy}>{busy === 'parse' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}Mettre à jour l'aperçu</Button>
                 </div>
               )}
+              {!!preview.repaired?.length && <p className="mb-2 text-xs text-muted-foreground">Réponse de l'IA réparée à la lecture : {preview.repaired.join(' ; ')}.</p>}
               {preview.questions && <QuestionDrafts questions={preview.questions} keep={keep} setKeep={setKeep} edits={edits} onEdit={edit} imagesFor={imagesFor} onToggleImages={toggleImages}
                 onPreview={(q) => setPdf({ url: `/api/previews/${q.preview}.pdf`, title: q.title ?? `Question ${q.index}` })} />}
               {failures.length > 0 && (
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-danger/10 px-3 py-2 text-sm">
-                  <span>{failures.length} question{failures.length > 1 ? 's ne compilent' : ' ne compile'} pas : laissée{failures.length > 1 ? 's' : ''} de côté.</span>
+                  <span>{failures.length} question{failures.length > 1 ? 's' : ''} à corriger ou à compléter{broken > 0 && <> ; {broken} ne compile{broken > 1 ? 'nt' : ''} pas : laissée{broken > 1 ? 's' : ''} de côté</>}.</span>
                   <Button size="sm" variant="outline" onClick={fix} disabled={!!busy}>{busy === 'fix' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
                     {route === 'local' && info?.local_ai ? "Faire corriger par l'IA" : 'Copier une demande de correction'}</Button>
                 </div>
@@ -329,6 +333,12 @@ function QuestionDrafts({ questions, keep, setKeep, onPreview, edits, onEdit, im
                 </div>
               )}
               {!!q.problems?.length && <p className="text-xs text-warning">{q.problems.join(' · ')}</p>}
+              {!!q.issues?.length && (
+                <div className="mt-1 rounded-md border border-danger/30 bg-danger/5 px-2 py-1.5 text-xs">
+                  <p className="font-medium">À corriger :</p>
+                  <ul className="list-disc pl-5">{q.issues.map((x, k) => <li key={k}>{x}</li>)}</ul>
+                </div>
+              )}
               {!!q.invented?.length && (
                 <div className="mt-1 rounded-md border border-warning/40 bg-warning/10 px-2 py-1.5 text-xs">
                   <p className="font-medium">Inventé par l'IA (à vérifier) :</p>
