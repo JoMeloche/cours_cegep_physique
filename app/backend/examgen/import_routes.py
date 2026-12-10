@@ -172,7 +172,11 @@ async def local(kind: str = Form(...), course: str = Form(""), text: str = Form(
         parts = [ex for ex in parts if ex.text.strip()]
         if not parts:
             raise DI.ImportError_("Le document est vide.")
-        prompts = [(DI.build_prompt(kind, course=course, topics=_topics(course), text=ex.text, tikz=opts["tikz"]),
+        topics = _topics(course)
+        # a local model writes the questions first, then each solutionnaire on its own (`_improve`): shorter answers,
+        # that are not cut by its context
+        prompts = [(DI.build_prompt(kind, course=course, topics=topics, text=ex.text, tikz=opts["tikz"],
+                                    solutions=False),
                     _shown(ex.images) if kind == "questions" and opts["tikz"] else []) for ex in parts]
     except (DI.ImportError_, ValueError) as exc:
         raise _err(exc) from exc
@@ -180,10 +184,13 @@ async def local(kind: str = Form(...), course: str = Form(""), text: str = Form(
 
     def work() -> dict[str, Any]:
         try:
-            reply = DI.merge_replies([_convert(s, prompt, shown) for prompt, shown in prompts])
+            replies = [_convert(s, prompt, shown) for prompt, shown in prompts]
+            replies = [_readable(s, r) for r in replies]
+            reply = DI.merge_replies(replies)
             if kind == "questions" and opts["tikz"] and images:
                 reply = _draw(s, reply, images)
-            return {"reply": reply, **_preview(kind, course, reply, "", "", images, ctx, True, opts)}
+            reply, result = _improve(s, kind, course, reply, images, ctx, opts, topics)
+            return {"reply": reply, **result}
         except (DI.ImportError_, CR.OllamaError, PL.PlanError, LB.LabError, PC.CourseInfoError, ValueError) as exc:
             raise _err(exc) from exc
 
@@ -215,27 +222,131 @@ def _convert(s: dict[str, Any], prompt: str, shown: list[DI.DocImage]) -> str:
 
 @router.post("/fix")
 async def fix(request: Request) -> dict[str, Any]:
-    """Ask the local AI to correct the questions that did not compile; the corrected answer is read again."""
+    """Ask the local AI to correct the questions that did not compile or are incomplete, one by one; the corrected
+    answer is read again (a correction that makes a question worse is dropped)."""
     s = _ai()
     if not s:
         raise HTTPException(409, "Aucune IA locale : copiez plutôt la demande de correction dans votre IA.")
     payload, images = await _payload(request)
     kind, course = str(payload.get("kind") or ""), str(payload.get("course") or "")
-    try:
-        prompt = DI.build_fix_prompt(str(payload.get("reply") or ""), _failures(payload))
-    except DI.ImportError_ as exc:
-        raise _err(exc) from exc
+    reply = str(payload.get("reply") or "")
+    failures = _failures(payload)
+    if not reply.strip():
+        raise _err(DI.ImportError_("Aucune réponse à corriger."))
+    only = {int(f["index"]) for f in failures if str(f.get("index") or "").isdigit()} or None
     ctx = _context()
+    topics = _topics(course)
     opts = {**_var_opts(payload), "edits": None}   # a new answer: the earlier edits may not fit it
 
     def work() -> dict[str, Any]:
         try:
-            reply = str(CR.Ollama(s["url"], s.get("timeout_s", 600)).chat(s["text_model"], prompt, num_ctx=32768))
-            return {"reply": reply, **_preview(kind, course, reply, "", "", images, ctx, True, opts)}
+            fixed, result = _improve(s, kind, course, _readable(s, reply), images, ctx, opts, topics,
+                                     only=only, rounds=1)
+            return {"reply": fixed, **result}
         except (DI.ImportError_, CR.OllamaError, ValueError) as exc:
             raise _err(exc) from exc
 
     return await _run(payload.get("background"), work)
+
+
+MAX_FIX_ROUNDS = 2   # times a question goes back to the local AI after the conversion
+MAX_FIXED = 40       # questions sent back in one round
+
+
+def _reasons(d: dict[str, Any]) -> list[str]:
+    """What the AI must correct in a draft: its compile error, then the checks of import_check."""
+    out = [str(x) for x in d.get("issues") or []]
+    if d.get("compile_error"):
+        line = "Ne compile pas avec pdflatex : " + str(d["compile_error"])
+        if d.get("near"):
+            line += f" (près de : {d['near']})"
+        if d.get("hint"):
+            line += f". {d['hint']}"
+        out.insert(0, line)
+    elif d.get("error") and not out:
+        out.append(f"La question ne se lit pas : {d['error']}.")
+    return out
+
+
+def _score(d: dict[str, Any]) -> int:
+    """How bad a draft is: unreadable, then not compiling, then each thing to correct."""
+    return (1000 if d.get("error") else 0) + (100 if d.get("compile_error") else 0) + len(d.get("issues") or [])
+
+
+def _readable(s: dict[str, Any], reply: str) -> str:
+    """The answer, or the AI's own correction of it when its YAML cannot be read at all (once)."""
+    try:
+        DI.parse_reply(reply)
+        return reply
+    except DI.ImportError_ as exc:
+        why = str(exc)
+    if not reply.strip():
+        return reply
+    prompt = (DI._COMMON + "\n\nCe YAML ne se lit pas (" + why + "). Corrige seulement la syntaxe YAML (indentation, "
+              "textes LaTeX en bloc « | », pas de guillemets doubles autour d'un texte qui contient \\) et renvoie-le "
+              "complet, sans rien changer d'autre.\n\n```yaml\n" + DI._yaml_of(reply) + "\n```")
+    try:
+        fixed = str(CR.Ollama(s["url"], s.get("timeout_s", 600)).chat(s["text_model"], prompt, num_ctx=32768))
+        DI.parse_reply(fixed)
+        return fixed
+    except (CR.OllamaError, DI.ImportError_):
+        return reply
+
+
+def _improve(s: dict[str, Any], kind: str, course: str, reply: str, images: list[DI.DocImage] | None,
+             ctx: dict[str, Any], opts: dict[str, Any], topics: list[str], *, only: set[int] | None = None,
+             rounds: int | None = None) -> tuple[str, dict[str, Any]]:
+    """The answer read and compiled; then each question that does not compile, cannot be read or is incomplete
+    (no solutionnaire, an equation that fails, a range where an answer is impossible…) goes back to the local AI on
+    its own with what to correct, and the whole is read again; at most `rounds` times. A correction that leaves a
+    question worse than before is dropped. Returns the final answer and its preview, with `auto_fix` (what was done)."""
+    result = _preview(kind, course, reply, "", "", images, ctx, True, opts)
+    if kind != "questions":
+        return reply, result
+    ai = CR.Ollama(s["url"], s.get("timeout_s", 600))
+    rounds = MAX_FIX_ROUNDS if rounds is None else rounds
+    sent: set[int] = set()
+    done = 0
+    for _ in range(rounds):
+        todo = [d for d in result["questions"] if _reasons(d) and (only is None or d["index"] in only)][:MAX_FIXED]
+        if not todo:
+            break
+        data = DI.parse_reply(reply)
+        qs = data["questions"]
+        before: dict[int, tuple[Any, int]] = {}
+        for d in todo:
+            i = d["index"]
+            item = qs[i - 1]
+            source = item["_unreadable"] if isinstance(item, dict) and "_unreadable" in item else item
+            if not isinstance(source, (dict, str)):
+                continue
+            prompt = DI.build_question_fix_prompt(source, _reasons(d), course=course, topics=topics, tikz=opts["tikz"])
+            try:
+                answer = str(ai.chat(s["text_model"], prompt, num_ctx=32768))
+            except CR.OllamaError as exc:
+                if "injoignable" in str(exc):
+                    raise
+                continue
+            new = DI.parse_question(answer)
+            sent.add(i)
+            if new is not None:
+                before[i] = (item, _score(d))
+                qs[i - 1] = new
+        if not before:
+            break
+        new_reply = DI.dump_reply(data)
+        new_result = _preview(kind, course, new_reply, "", "", images, ctx, True, opts)
+        worse = [i for i, (_, sc) in before.items() if _score(new_result["questions"][i - 1]) > sc]
+        if worse:   # the earlier version of those questions was better
+            for i in worse:
+                qs[i - 1] = before[i][0]
+            new_reply = DI.dump_reply(data)
+            new_result = _preview(kind, course, new_reply, "", "", images, ctx, True, opts)
+        done += len(before) - len(worse)
+        reply, result = new_reply, new_result
+    left = sum(1 for d in result["questions"] if _reasons(d))
+    result["auto_fix"] = {"sent": len(sent), "improved": done, "left": left}
+    return reply, result
 
 
 @router.post("/fix-prompt")
@@ -251,7 +362,13 @@ def _failures(payload: dict[str, Any]) -> list[dict[str, str]]:
     raw = payload.get("failures") or []
     if isinstance(raw, str):
         raw = json.loads(raw or "[]")
-    return [{k: str(f.get(k) or "") for k in ("title", "error", "hint", "near")} for f in raw if isinstance(f, dict)]
+    out = []
+    for f in raw:
+        if isinstance(f, dict):
+            d: dict[str, Any] = {k: str(f.get(k) or "") for k in ("title", "error", "hint", "near", "index")}
+            d["issues"] = [str(x) for x in f.get("issues") or [] if x] if isinstance(f.get("issues"), list) else []
+            out.append(d)
+    return out
 
 
 async def _payload(request: Request) -> tuple[dict[str, Any], list[DI.DocImage] | None]:
@@ -410,7 +527,10 @@ def _preview(kind: str, course: str, reply: str, name: str = "", calendar: str =
             _compile_drafts(L, drafts, images, ctx["previews"])
         for d in drafts:
             d.pop("with_images", None)
-        return {"questions": drafts, "images": len(images) if images is not None else None}
+        out = {"questions": drafts, "images": len(images) if images is not None else None}
+        if data.get("_repaired"):
+            out["repaired"] = data["_repaired"]
+        return out
     if kind == "labo":
         return {"lab": DI.lab_draft(course, data)}
     if kind == "echeancier":
