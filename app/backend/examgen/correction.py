@@ -248,6 +248,7 @@ class PartKey:
     unit: str
     points: float
     sigfigs: int = 3
+    criteria: str = ""       # what the teacher looks for, when there is no number to compare (barème saisi)
 
 
 @dataclass
@@ -312,6 +313,106 @@ def exam_key(lib, record: dict[str, Any]) -> dict[int, list[QuestionKey]]:
     return out
 
 
+# ------------------------------------------------------------------ answer key typed by the teacher
+# For an exam made outside the app: the teacher types the barème (questions, parts, expected answers, points)
+# and imports only the students' copies. Same reading, same grading, same review as a generated exam.
+MAX_KEY_QUESTIONS = 80
+MAX_KEY_PARTS = 15
+_LETTERS = "ABCDEFGH"
+
+
+def _txt(x: Any, n: int) -> str:
+    return re.sub(r"\s+", " ", str(x or "")).strip()[:n]
+
+
+def _pts(x: Any, where: str) -> float:
+    v = parse_number(x) if not isinstance(x, (int, float)) or isinstance(x, bool) else float(x)
+    if v is None or v < 0 or v > 1000:
+        raise CorrectionError(f"{where} : points invalides")
+    return round(v, 2)
+
+
+def clean_key(spec: Any) -> dict[str, Any]:
+    """The barème as the teacher typed it, checked and normalized (stored in the job, edited again later).
+
+    {"questions": [{"title", "type": "developpement"|"conceptuel", "points", "answer", "n_choices",
+                    "parts": [{"label", "value", "unit", "points", "criteria"}]}]}
+    A part with a value is graded automatically (tolerance); a part with only a criterion is graded by hand."""
+    if isinstance(spec, str):
+        try:
+            spec = json.loads(spec)
+        except ValueError as exc:
+            raise CorrectionError("Barème illisible") from exc
+    raw = (spec or {}).get("questions") if isinstance(spec, dict) else None
+    if not isinstance(raw, list) or not raw:
+        raise CorrectionError("Le barème doit contenir au moins une question")
+    if len(raw) > MAX_KEY_QUESTIONS:
+        raise CorrectionError(f"Au plus {MAX_KEY_QUESTIONS} questions")
+    out = []
+    for i, q in enumerate(raw, start=1):
+        if not isinstance(q, dict):
+            raise CorrectionError(f"Question {i} illisible")
+        qtype = "conceptuel" if q.get("type") == "conceptuel" else "developpement"
+        title = _txt(q.get("title"), 200)
+        if qtype == "conceptuel":
+            n = int(parse_number(q.get("n_choices")) or 4)
+            n = max(2, min(len(_LETTERS), n))
+            answer = _txt(q.get("answer"), 1).upper()
+            if answer not in _LETTERS[:n]:
+                raise CorrectionError(f"Question {i} : choisissez la bonne réponse (A à {_LETTERS[n - 1]})")
+            out.append({"title": title, "type": qtype, "points": _pts(q.get("points"), f"Question {i}"),
+                        "answer": answer, "n_choices": n, "parts": []})
+            continue
+        parts_in = q.get("parts") or []
+        if not isinstance(parts_in, list) or not parts_in:
+            raise CorrectionError(f"Question {i} : ajoutez au moins une partie")
+        if len(parts_in) > MAX_KEY_PARTS:
+            raise CorrectionError(f"Question {i} : au plus {MAX_KEY_PARTS} parties")
+        parts = []
+        for j, p in enumerate(parts_in):
+            key = "abcdefghijklmno"[j]
+            where = f"Question {i} {key})"
+            p = p if isinstance(p, dict) else {}
+            value_txt = _txt(p.get("value"), 60)
+            value = parse_number(value_txt) if value_txt else None
+            if value_txt and value is None:
+                raise CorrectionError(f"{where} : la réponse attendue n'est pas un nombre (utilisez le critère)")
+            criteria = _txt(p.get("criteria"), 500)
+            if value is None and not criteria:
+                raise CorrectionError(f"{where} : entrez la réponse attendue ou un critère de correction")
+            parts.append({"key": key, "label": _txt(p.get("label"), 120), "value": value,
+                          "unit": _txt(p.get("unit"), 30), "points": _pts(p.get("points"), where),
+                          "criteria": criteria})
+        out.append({"title": title, "type": qtype, "points": round(sum(p["points"] for p in parts), 2),
+                    "answer": "", "n_choices": 0, "parts": parts})
+    if not any(q["points"] for q in out):
+        raise CorrectionError("Le barème vaut 0 point")
+    return {"questions": out}
+
+
+def typed_key(spec: dict[str, Any]) -> dict[int, list[QuestionKey]]:
+    """{1: [QuestionKey]} from a barème saved by clean_key: one version."""
+    qs = []
+    for i, q in enumerate(spec.get("questions") or [], start=1):
+        qk = QuestionKey(i, f"bareme-{i}", q.get("title") or "", q["type"], float(q["points"]), 0,
+                         answer=q.get("answer") or "", n_choices=int(q.get("n_choices") or 0))
+        if q["type"] == "conceptuel":
+            qk.parts = [PartKey("", "Choix de réponse", None, "", float(q["points"]))]
+        else:
+            qk.parts = [PartKey(p["key"], p.get("label") or "", p.get("value"), p.get("unit") or "",
+                                float(p["points"]), _sigfigs(p.get("value")), p.get("criteria") or "")
+                        for p in q.get("parts") or []]
+        qs.append(qk)
+    return {1: qs}
+
+
+def _sigfigs(v: float | None) -> int:
+    if v is None or v == 0:
+        return 3
+    digits = f"{abs(v):.6g}".split("e")[0].replace(".", "").lstrip("0").rstrip("0")
+    return max(2, min(6, len(digits) or 1))
+
+
 def structure_prompt(questions: list[QuestionKey]) -> str:
     """What the model must look for, WITHOUT the expected answers."""
     lines = []
@@ -321,7 +422,8 @@ def structure_prompt(questions: list[QuestionKey]) -> str:
             lines.append(f"- Question {q.number} (choix de réponse, une lettre parmi {', '.join(letters)})")
         else:
             parts = ", ".join(f"{p.key}) {p.label}" + (f" [{p.unit}]" if p.unit else "") for p in q.parts if p.key)
-            lines.append(f"- Question {q.number} : {q.title}" + (f" — parties : {parts}" if parts else " — réponse finale"))
+            lines.append(f"- Question {q.number}" + (f" : {q.title}" if q.title else "")
+                         + (f" — parties : {parts}" if parts else " — réponse finale"))
     return "\n".join(lines)
 
 
@@ -503,7 +605,7 @@ def grade_exam(questions: list[QuestionKey], reads: list[dict], overrides: dict[
                 expected, student_value, unit_ok = q.answer, None, True
                 raw = got
             elif p.value is None:
-                ok, expected, student_value, unit_ok = False, "", parse_number(r.get("value")), True
+                ok, expected, student_value, unit_ok = False, p.criteria, parse_number(r.get("value")), True
                 raw = str(r.get("value") or "")
                 notes.append("à corriger à la main")
             else:
@@ -703,7 +805,7 @@ def group_files(names: list[str]) -> list[list[str]]:
 
 
 def new_job(store: Store, *, kind: str, title: str, files: list[tuple[str, bytes]], course: str = "",
-            folder: str = "", lab: str = "") -> dict[str, Any]:
+            folder: str = "", lab: str = "", key: dict[str, Any] | None = None) -> dict[str, Any]:
     if kind not in {"exam", "lab"}:
         raise CorrectionError("Type de correction inconnu")
     allowed = EXAM_EXT if kind == "exam" else LAB_EXT
@@ -728,6 +830,8 @@ def new_job(store: Store, *, kind: str, title: str, files: list[tuple[str, bytes
               for i, g in enumerate(group_files(names), start=1)]
     job = {"id": job_id, "kind": kind, "title": title, "course": course, "folder": folder, "lab": lab,
            "created_at": dt.datetime.now().isoformat(timespec="seconds"), "status": "pending", "copies": copies}
+    if key is not None:
+        job["key"] = key
     store.save(job)
     return job
 
@@ -973,6 +1077,20 @@ def review(ctx: Context, job: dict, copy: dict, payload: dict[str, Any]) -> dict
         if copy["confirmed"]:
             _record_training(ctx, job, copy)
     return copy
+
+
+def regrade(ctx: Context, job: dict) -> None:
+    """Grade every read copy again against the key in ctx (the barème was edited). No new AI call."""
+    assert ctx.exam
+    for c in job.get("copies") or []:
+        if c.get("status") != "done" or c.get("version") is None:
+            continue
+        v = c["version"] if c["version"] in ctx.exam else next(iter(ctx.exam))
+        c["version"] = v
+        c["result"] = grade_exam(ctx.exam[v], c.get("reads") or [], c.get("overrides") or {},
+                                 ctx.settings["tolerance_pct"], ctx.settings["min_confidence"])
+        if c.get("confirmed"):   # the points changed: the results follow at the next sync
+            c["confirmed_at"] = dt.datetime.now().isoformat(timespec="seconds")
 
 
 def _changed(model_reads: dict[tuple[int, str], dict], teacher: list[dict]) -> list[str]:

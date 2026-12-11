@@ -99,7 +99,13 @@ def sync_corrections() -> None:
             continue
         confirmed = any(c.get("confirmed") for c in job.get("copies") or [])
         try:
-            if job["kind"] == "exam":
+            if job["kind"] == "exam" and job.get("key"):   # barème typed by the teacher
+                if not confirmed and store.find(kind="exam", job=job["id"]) is None:
+                    continue
+                session = _session(job.get("created_at"))
+                rs = RS.typed_exam_set(store, job, session=session,
+                                       groups=_groups(job["course"], session) if job.get("course") else [])
+            elif job["kind"] == "exam":
                 rs = store.find(kind="exam", course=job.get("course"), folder=job.get("folder"), makeup=False)
                 if rs is None:
                     if not confirmed:
