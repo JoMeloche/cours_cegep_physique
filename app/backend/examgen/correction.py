@@ -463,14 +463,24 @@ LAB_SCHEMA = {
 }
 
 
-def lab_prompt(lab, report: str, examples: list[dict] | None = None) -> str:
+def _hand_in(lab, variant: str = "") -> str:
+    """« Travail remis : Fichier Excel (fichiers attendus : Excel) », for the prompt."""
+    from .labs import FILE_KIND_LABELS
+    v = lab.variant(variant) if variant or lab.variants else None
+    if v is None:
+        return ""
+    files = ", ".join(FILE_KIND_LABELS.get(f, f) for f in v.files)
+    return f"Travail remis : {v.name}" + (f" (fichiers attendus : {files})" if files else "") + "\n"
+
+
+def lab_prompt(lab, report: str, examples: list[dict] | None = None, variant: str = "") -> str:
     grid = "\n".join(f"{i}. {g.criterion} — {g.points:g} pt" + (f" : {g.description}" if g.description else "")
                      for i, g in enumerate(lab.grid, start=1))
     ex = ""
     for e in (examples or [])[:3]:
         ex += ("\nExemple de correction du professeur (même laboratoire) :\n"
                + "\n".join(f"{c['index']}. {c['points']:g} pt — {c['comment']}" for c in e.get("criteria", [])) + "\n")
-    return (f"Laboratoire : {lab.title}\n\nGrille d'évaluation :\n{grid}\n{ex}\n"
+    return (f"Laboratoire : {lab.title}\n{_hand_in(lab, variant)}\nGrille d'évaluation :\n{grid}\n{ex}\n"
             f"Rapport de l'étudiant :\n<<<\n{report[:40000]}\n>>>\n\n"
             "Pour chaque critère (index de 1 à n), propose des points (entre 0 et le maximum du critère, par demi-point) "
             "et un commentaire de une ou deux phrases adressé à l'étudiant. confidence : ta certitude (0 à 1). "
@@ -539,6 +549,16 @@ def grade_exam(questions: list[QuestionKey], reads: list[dict], overrides: dict[
         out_q.append({"number": q.number, "question_id": q.question_id, "title": q.title, "type": q.type,
                       "points": q.points, "parts": parts, "score": round(sum(x["points"] for x in parts), 2)})
     return {"questions": out_q, "total": round(total, 2), "max": round(maxi, 2), "flags": int(flags)}
+
+
+def missing_files(lab, variant: str, files: list[str]) -> list[str]:
+    """The kinds of file the variant expects that the copy lacks (« Excel » for a report sent without its sheet)."""
+    from .labs import FILE_KIND_LABELS, FILE_KINDS
+    v = lab.variant(variant) if lab is not None and (variant or lab.variants) else None
+    if v is None:
+        return []
+    have = {Path(f).suffix.lower() for f in files}
+    return [FILE_KIND_LABELS.get(k, k) for k in v.files if not have & set(FILE_KINDS.get(k, ()))]
 
 
 def grade_lab(lab, drafted: list[dict], overrides: dict[str, Any], min_conf: float) -> dict[str, Any]:
@@ -667,7 +687,10 @@ class Store:
             out[kind] = sum(1 for _ in p.open(encoding="utf-8")) if p.is_file() else 0
         return out
 
-    def lab_examples(self, lab_id: str, n: int = 2) -> list[dict]:
+    def lab_examples(self, lab_id: str, n: int = 2, grid: list | None = None) -> list[dict]:
+        """The teacher's last corrections of this lab, marked with the same grid (criteria by index: an example
+        from another variant's grid would teach the wrong criteria)."""
+        names = [g.criterion for g in grid] if grid is not None else None
         p = self.training / "lab_feedback.jsonl"
         if not p.is_file():
             return []
@@ -677,14 +700,14 @@ class Store:
                 e = json.loads(line)
             except ValueError:
                 continue
-            if e.get("lab") == lab_id:
+            if e.get("lab") == lab_id and (names is None or [c.get("criterion") for c in e.get("grid") or []] == names):
                 out.append({"criteria": e.get("teacher", {}).get("criteria", [])})
         return out[-n:]
 
 
 def summary(job: dict[str, Any]) -> dict[str, Any]:
     copies = job.get("copies") or []
-    return {k: job.get(k) for k in ("id", "kind", "title", "course", "folder", "lab", "created_at", "updated_at",
+    return {k: job.get(k) for k in ("id", "kind", "title", "course", "folder", "lab", "variant", "created_at", "updated_at",
                                      "status", "error")} | {
         "n_copies": len(copies),
         "n_done": sum(1 for c in copies if c.get("status") == "done"),
@@ -703,7 +726,7 @@ def group_files(names: list[str]) -> list[list[str]]:
 
 
 def new_job(store: Store, *, kind: str, title: str, files: list[tuple[str, bytes]], course: str = "",
-            folder: str = "", lab: str = "") -> dict[str, Any]:
+            folder: str = "", lab: str = "", variant: str = "") -> dict[str, Any]:
     if kind not in {"exam", "lab"}:
         raise CorrectionError("Type de correction inconnu")
     allowed = EXAM_EXT if kind == "exam" else LAB_EXT
@@ -726,7 +749,7 @@ def new_job(store: Store, *, kind: str, title: str, files: list[tuple[str, bytes
         names.append(n)
     copies = [{"id": f"c{i}", "files": g, "student": name_from_file(g[0]), "status": "pending", "confirmed": False}
               for i, g in enumerate(group_files(names), start=1)]
-    job = {"id": job_id, "kind": kind, "title": title, "course": course, "folder": folder, "lab": lab,
+    job = {"id": job_id, "kind": kind, "title": title, "course": course, "folder": folder, "lab": lab, "variant": variant,
            "created_at": dt.datetime.now().isoformat(timespec="seconds"), "status": "pending", "copies": copies}
     store.save(job)
     return job
@@ -739,7 +762,8 @@ class Context:
     store: Store
     settings: dict[str, Any]
     exam: dict[int, list[QuestionKey]] | None = None
-    lab: Any = None
+    lab: Any = None                     # the lab as marked for the job's variant (lab.grid = that variant's grid)
+    variant: str = ""
     version_label: str = "Version"
 
 
@@ -903,7 +927,7 @@ def _process_lab(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
     lab = ctx.lab
     assert lab is not None
     if not lab.grid:
-        raise CorrectionError("Ce laboratoire n'a pas de grille d'évaluation")
+        raise CorrectionError("Ce travail à remettre n'a pas de grille d'évaluation")
     ai = _ollama(ctx)
     chunks: list[str] = []
     images: list[Path] = []
@@ -921,11 +945,15 @@ def _process_lab(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
                 t = ai.chat(ctx.settings["vision_model"], TRANSCRIBE_PROMPT, images=[p.read_bytes()])
                 chunks.append(f"## Rapport ({f}), page {i}\n{t}")
     report = "\n\n".join(chunks)
-    out = ai.chat(ctx.settings["text_model"], lab_prompt(lab, report, ctx.store.lab_examples(lab.id)),
+    out = ai.chat(ctx.settings["text_model"],
+                  lab_prompt(lab, report, ctx.store.lab_examples(lab.id, grid=lab.grid), ctx.variant),
                   system=LAB_SYSTEM, schema=LAB_SCHEMA, num_ctx=32768)
     out = out if isinstance(out, dict) else {}
     drafted = out.get("criteria") or []
     result = grade_lab(lab, drafted, {}, ctx.settings["min_confidence"])
+    missing = missing_files(lab, ctx.variant, copy["files"])
+    if missing:
+        result["missing_files"] = missing
     (jd / "text").mkdir(exist_ok=True)
     (jd / "text" / f"{copy['id']}.txt").write_text(report, encoding="utf-8")
     return {"drafted": drafted, "summary": str(out.get("summary") or ""), "summary_auto": str(out.get("summary") or ""),
@@ -967,6 +995,9 @@ def review(ctx: Context, job: dict, copy: dict, payload: dict[str, Any]) -> dict
             copy["summary"] = str(payload["summary"] or "")
         copy["result"] = grade_lab(ctx.lab, copy.get("drafted") or [], copy.get("overrides") or {},
                                    ctx.settings["min_confidence"])
+        missing = missing_files(ctx.lab, ctx.variant, copy.get("files") or [])
+        if missing:
+            copy["result"]["missing_files"] = missing
     if "confirmed" in payload:
         copy["confirmed"] = bool(payload["confirmed"])
         copy["confirmed_at"] = dt.datetime.now().isoformat(timespec="seconds") if copy["confirmed"] else None
@@ -1015,6 +1046,7 @@ def _record_training(ctx: Context, job: dict, copy: dict) -> None:
         report = jd / "text" / f"{copy['id']}.txt"
         ctx.store.add_training("lab_feedback", {
             "id": ex_id, "date": dt.date.today().isoformat(), "model": copy.get("model"), "lab": job.get("lab"),
+            "variant": job.get("variant") or "",
             "lab_title": ctx.lab.title if ctx.lab is not None else "",
             "grid": [g.to_dict() for g in ctx.lab.grid] if ctx.lab is not None else [],
             "report_file": kept(report),

@@ -288,6 +288,58 @@ def test_lab_job_with_excel(client, root, monkeypatch):
     assert CR.Store(root).lab_examples(f"{C}/pendule")[0]["criteria"][1]["points"] == 3
 
 
+def test_lab_job_uses_the_grid_of_its_travail_a_remettre(client, root, monkeypatch):
+    FakeOllama.calls = []
+    prompts = []
+
+    class Spy(FakeOllama):
+        def chat(self, model, prompt, **kw):
+            prompts.append(prompt)
+            return super().chat(model, prompt, **kw)
+    monkeypatch.setattr(CR, "Ollama", Spy)
+    LabStore(root).save(Lab.from_dict(C, "pendule", {"title": "Le pendule", "remettre": {"variants": [
+        {"name": "Fichier Excel", "text": "x", "fichiers": ["excel"],
+         "grille": [{"criterion": "Tableau", "points": 4}, {"criterion": "Graphique", "points": 6}]},
+        {"name": "Rapport complet", "text": "y", "fichiers": ["pdf", "excel"],
+         "grille": [{"criterion": "Mesures", "points": 6}, {"criterion": "Analyse", "points": 10},
+                    {"criterion": "Conclusion", "points": 4}]},
+        {"name": "Feuille", "text": "z"}]}}, "corps"))
+    cfg = client.get("/api/config").json()
+    client.put("/api/config", json={"correction": {**cfg["correction"], "url": "http://localhost:11434"}})
+    src = [x for x in client.get("/api/correction/sources").json()["labs"] if x["id"] == f"{C}/pendule"]
+    assert [(x["variant"], x["grid_total"]) for x in src] == [("Fichier Excel", 10), ("Rapport complet", 20)]
+    r = client.post("/api/correction/jobs", data={"kind": "lab", "lab": f"{C}/pendule", "variant": "Feuille"},
+                    files=[("files", ("a.png", _png(), "image/png"))])
+    assert r.status_code == 422                       # no grid for this way of handing in
+    r = client.post("/api/correction/jobs", data={"kind": "lab", "lab": f"{C}/pendule", "variant": "Inconnu"},
+                    files=[("files", ("a.png", _png(), "image/png"))])
+    assert r.status_code == 422
+    r = client.post("/api/correction/jobs", data={"kind": "lab", "lab": f"{C}/pendule", "variant": "Rapport complet"},
+                    files=[("files", ("roy.png", _png(), "image/png"))])
+    assert r.status_code == 200, r.text
+    job = _wait(client, r.json()["id"])
+    assert job["variant"] == "Rapport complet" and job["variant_name"] == "Rapport complet"
+    assert [g["criterion"] for g in job["grid"]] == ["Mesures", "Analyse", "Conclusion"]
+    c = job["copies"][0]
+    assert c["status"] == "done", c.get("error")
+    assert c["result"]["max"] == 20 and len(c["result"]["criteria"]) == 3
+    assert c["result"]["missing_files"] == ["PDF", "Excel"]   # a scan only: the PDF and the Excel are missing
+    assert "Travail remis : Rapport complet (fichiers attendus : PDF, Excel)" in prompts[-1]
+    assert "Conclusion" in prompts[-1] and "Graphique" not in prompts[-1]
+    r = client.put(f"/api/correction/jobs/{job['id']}/copies/{c['id']}", json={"confirmed": True})
+    assert r.json()["result"]["missing_files"] == ["PDF", "Excel"]
+    # examples come only from corrections marked with the same grid
+    st = CR.Store(root)
+    excel = Lab.from_dict(C, "pendule", LabStore(root).get(C, "pendule").meta_dict(), "").grid_for("Fichier Excel")
+    assert len(st.lab_examples(f"{C}/pendule", grid=excel)) == 0
+    assert len(st.lab_examples(f"{C}/pendule", grid=LabStore(root).get(C, "pendule").grid_for("Rapport complet"))) == 1
+    # the marks land in a result set of that « travail à remettre »
+    sets = [s for s in client.get("/api/resultats/sets").json() if s["lab"] == f"{C}/pendule"]
+    assert len(sets) == 1 and sets[0]["variant"] == "Rapport complet" and "(Rapport complet)" in sets[0]["title"]
+    full = client.get(f"/api/resultats/sets/{sets[0]['id']}").json()
+    assert [c["label"] for c in full["columns"]] == ["Mesures", "Analyse", "Conclusion"]
+
+
 # ------------------------------------------------------------------ copies sent from a phone (QR code)
 def _jpeg(w=400, h=300) -> bytes:
     from PIL import Image

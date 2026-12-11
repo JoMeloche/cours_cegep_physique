@@ -149,6 +149,15 @@ function fileIcon(name: string) {
   return <FileText className="h-4 w-4 text-danger" />
 }
 
+/** A lab entry of the sources: the lab and the « travail à remettre » marked, as one select value. */
+const labKey = (l: { id: string; variant: string }) => `${l.id}|${l.variant}`
+function labTarget(key: string) {
+  const i = key.indexOf('|')
+  return i < 0 ? { lab: key } : { lab: key.slice(0, i), variant: key.slice(i + 1) || undefined }
+}
+const FILE_KIND: Record<string, string> = { pdf: 'PDF', excel: 'Excel', image: 'image', texte: 'texte' }
+const fileKind = (k: string) => FILE_KIND[k] ?? k
+
 function NewCorrection() {
   const [kind, setKind] = useState<'exam' | 'lab'>('exam')
   const [src, setSrc] = useState<CorrectionSources | null>(null)
@@ -183,12 +192,12 @@ function NewCorrection() {
   async function openPhone(replace?: string) {
     const [course, folder] = exam.split('|')
     try {
-      const p = await correction.phoneStart(kind === 'exam' ? { kind, course, folder, replace } : { kind, lab, replace })
+      const p = await correction.phoneStart(kind === 'exam' ? { kind, course, folder, replace } : { kind, ...labTarget(lab), replace })
       setPhone(p); setQrOpen(true)
     } catch (e) { toast.error((e as Error).message) }
   }
   const phoneCopies = phone?.copies ?? []
-  useEffect(() => { correction.sources().then((s) => { setSrc(s); setExam(s.exams[0] ? `${s.exams[0].course}|${s.exams[0].folder}` : ''); setLab(s.labs[0]?.id ?? '') }).catch((e) => toast.error(e.message)) }, [])
+  useEffect(() => { correction.sources().then((s) => { setSrc(s); setExam(s.exams[0] ? `${s.exams[0].course}|${s.exams[0].folder}` : ''); setLab(s.labs[0] ? labKey(s.labs[0]) : '') }).catch((e) => toast.error(e.message)) }, [])
   const accept = kind === 'exam' ? '.pdf,.png,.jpg,.jpeg,.webp' : '.pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xlsm,.csv'
   const ok = (f: File) => accept.split(',').some((e) => f.name.toLowerCase().endsWith(e))
   function add(list: FileList | File[]) {
@@ -203,14 +212,15 @@ function NewCorrection() {
     setBusy(true)
     try {
       const [course, folder] = exam.split('|')
-      const job = await correction.create(kind === 'exam' ? { kind, course, folder, files, phone: phone?.id } : { kind, lab, files, phone: phone?.id })
+      const job = await correction.create(kind === 'exam' ? { kind, course, folder, files, phone: phone?.id } : { kind, ...labTarget(lab), files, phone: phone?.id })
       setPhone(null)   // the server moved the phone's copies into the correction
       toast.success(`${job.copies.length} copie${job.copies.length > 1 ? 's' : ''} en lecture`)
       navigate(`/correction/${job.id}`)
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
   }
   const examOptions = (src?.exams ?? []).map((e) => ({ value: `${e.course}|${e.folder}`, label: `${e.course} · ${e.folder.replace(/_/g, ' ')}${e.n_versions ? ` · ${e.n_versions} version${e.n_versions > 1 ? 's' : ''}` : ''}` }))
-  const labOptions = (src?.labs ?? []).map((l) => ({ value: l.id, label: `${l.course} · ${l.number ? `Labo ${l.number} · ` : ''}${l.title} (/${pts(l.grid_total)})` }))
+  const labOptions = (src?.labs ?? []).map((l) => ({ value: labKey(l), label: `${l.course} · ${l.number ? `Labo ${l.number} · ` : ''}${l.title}${l.variant ? ` · ${l.variant}` : ''} (/${pts(l.grid_total)})` }))
+  const chosenLab = (src?.labs ?? []).find((l) => labKey(l) === lab)
   const target = kind === 'exam' ? exam : lab
   return (
     <Card>
@@ -223,7 +233,8 @@ function NewCorrection() {
           ? <Field label="Examen produit" hint={src && !src.exams.length ? 'Aucun examen produit : générez-en un d’abord, la clé de chaque version vient de là.' : 'La clé de correction de chaque version vient de cet examen.'}>
               <Select value={exam} onChange={setExam} options={examOptions} placeholder="Choisir un examen" />
             </Field>
-          : <Field label="Laboratoire" hint={src && !src.labs.length ? 'Aucun laboratoire avec une grille d’évaluation : ajoutez une grille dans Laboratoires.' : 'Les points et les commentaires suivent la grille d’évaluation du laboratoire.'}>
+          : <Field label="Laboratoire et travail à remettre" hint={src && !src.labs.length ? 'Aucun laboratoire avec une grille d’évaluation : ajoutez une grille dans Laboratoires.'
+              : `Les points et les commentaires suivent la grille de ce travail à remettre${chosenLab && !chosenLab.own_grid && chosenLab.variant ? ' (grille générale du labo)' : ''}${chosenLab?.files.length ? ` · fichiers attendus : ${chosenLab.files.map(fileKind).join(', ')}` : ''}.`}>
               <Select value={lab} onChange={setLab} options={labOptions} placeholder="Choisir un laboratoire" />
             </Field>}
         <div role="button" tabIndex={0} onClick={() => input.current?.click()} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') input.current?.click() }}
@@ -689,8 +700,13 @@ function LabReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: C
       <Card className="flex min-w-0 flex-col">
         <ScoreHeader copy={copy}>
           <Field label="Étudiant"><Input value={student} onChange={(e) => setStudent(e.target.value)} onBlur={() => student !== copy.student && save({ student })} /></Field>
-          <Field label="Laboratoire"><div className="flex h-9 items-center truncate text-sm">{job.lab_title}</div></Field>
+          <Field label="Laboratoire"><div className="flex h-9 items-center truncate text-sm" title={job.variant_name ? `Travail à remettre : ${job.variant_name}` : undefined}>{job.lab_title}{job.variant_name ? ` · ${job.variant_name}` : ''}</div></Field>
         </ScoreHeader>
+        {copy.result?.missing_files?.length ? (
+          <p className="flex items-center gap-2 border-b bg-warning/10 px-4 py-2 text-sm text-warning sm:px-5">
+            <AlertTriangle className="h-4 w-4 shrink-0" />Fichier attendu absent de cette copie : {copy.result.missing_files.join(', ')}
+          </p>
+        ) : null}
         <div className="flex-1 divide-y">
           {copy.result?.criteria?.map((c) => (
             <CriterionRow key={c.index} c={c} onPoints={(v) => setCrit(c.index, { points: v })} onComment={(t) => setCrit(c.index, { comment: t })} />

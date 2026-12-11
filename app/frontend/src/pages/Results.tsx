@@ -69,6 +69,7 @@ function NewSet() {
   const [session, setSession] = useState('')
   const [busy, setBusy] = useState(false)
   useEffect(() => { results.sources().then((s) => { setSrc(s); setSession(s.session) }).catch((e) => toast.error(e.message)) }, [])
+  const labKey = (l: Sources['labs'][number]) => `${l.id}|${l.variant}`
   const examKey = (e: Sources['exams'][number]) => `${e.course}|${e.folder}|${e.makeup ? 1 : 0}`
   const create = async () => {
     setBusy(true)
@@ -77,7 +78,10 @@ function NewSet() {
       if (kind === 'exam') {
         const e = src!.exams.find((x) => examKey(x) === exam)!
         rs = await results.create({ kind, course: e.course, folder: e.folder, makeup: e.makeup })
-      } else rs = await results.create({ kind, lab, session })
+      } else {
+        const l = src!.labs.find((x) => labKey(x) === lab)!
+        rs = await results.create({ kind, lab: l.id, variant: l.variant || undefined, session })
+      }
       nav(`/resultats/${rs.id}`)
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
   }
@@ -95,7 +99,7 @@ function NewSet() {
           <div className="grid gap-4 sm:grid-cols-[1fr_7rem]">
             <Field label="Laboratoire" hint={!src.labs.length ? 'Ajoutez une grille d’évaluation à un laboratoire pour saisir ses notes.' : undefined}>
               <Select value={lab} onChange={setLab} placeholder="Choisir un laboratoire"
-                options={src.labs.map((l) => ({ value: l.id, label: `${l.course} · ${l.number ? `Labo ${l.number} : ` : ''}${l.title}` }))} />
+                options={src.labs.map((l) => ({ value: labKey(l), label: `${l.course} · ${l.number ? `Labo ${l.number} : ` : ''}${l.title}${l.variant ? ` · ${l.variant}` : ''} (/${String(l.grid_total).replace('.', ',')})` }))} />
             </Field>
             <Field label="Session"><Input value={session} onChange={(e) => setSession(e.target.value.toUpperCase())} placeholder="A26" maxLength={3} /></Field>
           </div>

@@ -59,8 +59,21 @@ def _context(job: dict[str, Any], s: dict[str, Any] | None = None) -> CR.Context
         if not ctx.exam:
             raise HTTPException(422, "Cet examen n'a aucune version")
     else:
-        ctx.lab, _ = _api()._get_lab(job["lab"])
+        lab, _ = _api()._get_lab(job["lab"])
+        ctx.variant = str(job.get("variant") or "")
+        ctx.lab = lab.for_variant(ctx.variant)
     return ctx
+
+
+def _lab_variant(lab_id: str, variant: str):
+    """The lab and the way of handing it in that is corrected; 422 when that way has no grid."""
+    lb, _ = _api()._get_lab(lab_id)
+    variant = variant.strip()
+    if variant and lb.variant(variant) is None:
+        raise HTTPException(422, f"Travail à remettre inconnu pour ce laboratoire : {variant}")
+    if not lb.grid_for(variant):
+        raise HTTPException(422, "Ce travail à remettre n'a pas de grille d'évaluation : ajoutez-en une dans Laboratoires")
+    return lb, variant
 
 
 def _with_key(job: dict[str, Any], ctx: CR.Context | None = None) -> dict[str, Any]:
@@ -76,6 +89,9 @@ def _with_key(job: dict[str, Any], ctx: CR.Context | None = None) -> dict[str, A
     if ctx.lab is not None:
         out["grid"] = [g.to_dict() for g in ctx.lab.grid]
         out["lab_title"] = ctx.lab.title
+        v = ctx.lab.variant(ctx.variant) if ctx.variant or ctx.lab.variants else None
+        out["variant_name"] = v.name if v else ""
+        out["expected_files"] = list(v.files) if v else []
     return out
 
 
@@ -119,8 +135,10 @@ def sources() -> dict[str, Any]:
               "modified": e.get("modified")}
              for e in api.list_exports() if any(not r.get("makeup") for r in e.get("records") or [])]
     own, _ = api._labs().all()
-    labs = [{"id": lab.id, "course": lab.course, "title": lab.title, "number": lab.number,
-             "grid_total": lab.grid_total, "n_criteria": len(lab.grid)} for lab in own if lab.grid]
+    # one entry per « travail à remettre » with a grid: a partial report in Excel and a full report in PDF are
+    # not marked with the same grid
+    labs = [{"id": lab.id, "course": lab.course, "title": lab.title, "number": lab.number, **g}
+            for lab in own for g in lab.gradings()]
     return {"exams": exams, "labs": labs}
 
 
@@ -132,6 +150,7 @@ def list_jobs() -> list[dict[str, Any]]:
 
 @router.post("/jobs")
 async def create_job(kind: str = Form(...), course: str = Form(""), folder: str = Form(""), lab: str = Form(""),
+                     variant: str = Form(""),
                      title: str = Form(""), start: bool = Form(True), phone: str = Form(""),
                      files: list[UploadFile] = File(default=[])) -> dict[str, Any]:
     """files: uploaded from the computer; phone: id of a phone session whose copies are added (and then cleared)."""
@@ -142,10 +161,8 @@ async def create_job(kind: str = Form(...), course: str = Form(""), folder: str 
         _record(course, folder)   # 404 early
         title = title or f"{course} · {folder.replace('_', ' ')}"
     elif kind == "lab":
-        lb, _ = _api()._get_lab(lab)
-        if not lb.grid:
-            raise HTTPException(422, "Ce laboratoire n'a pas de grille d'évaluation : ajoutez-en une dans Laboratoires")
-        title = title or f"{lb.course} · {lb.title}"
+        lb, variant = _lab_variant(lab, variant)
+        title = title or f"{lb.course} · {lb.title}" + (f" · {variant}" if variant else "")
     data = []
     for f in files:
         b = await f.read(MAX_FILE + 1)
@@ -160,7 +177,8 @@ async def create_job(kind: str = Form(...), course: str = Form(""), folder: str 
             raise _err(exc) from exc
         data += PH.files_for_job(ph)
     try:
-        job = CR.new_job(_store(), kind=kind, title=title[:160], files=data, course=course, folder=folder, lab=lab)
+        job = CR.new_job(_store(), kind=kind, title=title[:160], files=data, course=course, folder=folder, lab=lab,
+                         variant=variant if kind == "lab" else "")
     except CR.CorrectionError as exc:
         raise _err(exc) from exc
     if ph is not None:
@@ -179,13 +197,13 @@ def phone_start(request: Request, payload: dict[str, Any] = Body(...)) -> dict[s
     s = _enabled()
     api = _api()
     kind = str(payload.get("kind") or "")
-    course, folder, lab = (str(payload.get(k) or "") for k in ("course", "folder", "lab"))
+    course, folder, lab, variant = (str(payload.get(k) or "") for k in ("course", "folder", "lab", "variant"))
     if kind == "exam":
         _record(course, folder)
         title = f"{course} · {folder.replace('_', ' ')}"
     elif kind == "lab":
-        lb, _ = api._get_lab(lab)
-        title = f"{lb.course} · {lb.title}"
+        lb, variant = _lab_variant(lab, variant)
+        title = f"{lb.course} · {lb.title}" + (f" · {variant}" if variant else "")
     else:
         raise HTTPException(422, "Type de correction inconnu")
     prev = str(payload.get("replace") or "")
