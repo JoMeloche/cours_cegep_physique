@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
   AlertTriangle, ArrowLeft, Bot, Check, CheckCircle2, CircleDashed, Cpu, Download, FileSpreadsheet, FileText, FlaskConical,
-  ImageIcon, Loader2, RotateCcw, Smartphone, QrCode, ScanLine, Settings as SettingsIcon, Trash2, Upload, X, XCircle, ZoomIn, ZoomOut,
+  ImageIcon, ListChecks, Loader2, Pencil, RotateCcw, Smartphone, QrCode, ScanLine, Settings as SettingsIcon, Trash2, Upload, X, XCircle, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
@@ -13,6 +13,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { Field, Input, Textarea } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Segmented } from '@/components/ui/switch'
+import { BaremeEditor, emptyKey, keyTotal, toEdit, toKey, type EditKey } from '@/components/BaremeEditor'
 import {
   correction, DOCS_URL, gradesUrl, pageUrl, phoneFileUrl, type Copy, type PhoneSession, type CorrectionSources, type CorrectionStatus, type GradedPart, type Job, type JobSummary, type Read,
 } from '@/lib/correction'
@@ -150,7 +151,11 @@ function fileIcon(name: string) {
 }
 
 function NewCorrection() {
-  const [kind, setKind] = useState<'exam' | 'lab'>('exam')
+  const [kind, setKind] = useState<'exam' | 'lab' | 'typed'>('exam')
+  const [title, setTitle] = useState('')
+  // the barème being typed survives a change of page (draft kept in this browser)
+  const [bareme, setBareme] = useState<EditKey>(() => { try { const d = localStorage.getItem('correction-bareme'); if (d) return JSON.parse(d) } catch { /* */ } return emptyKey() })
+  useEffect(() => { try { localStorage.setItem('correction-bareme', JSON.stringify(bareme)) } catch { /* private mode */ } }, [bareme])
   const [src, setSrc] = useState<CorrectionSources | null>(null)
   const [exam, setExam] = useState('')
   const [lab, setLab] = useState('')
@@ -183,13 +188,14 @@ function NewCorrection() {
   async function openPhone(replace?: string) {
     const [course, folder] = exam.split('|')
     try {
-      const p = await correction.phoneStart(kind === 'exam' ? { kind, course, folder, replace } : { kind, lab, replace })
+      const p = await correction.phoneStart(kind === 'exam' ? { kind, course, folder, replace }
+        : kind === 'typed' ? { kind: 'exam', typed_key: true, title, replace } : { kind, lab, replace })
       setPhone(p); setQrOpen(true)
     } catch (e) { toast.error((e as Error).message) }
   }
   const phoneCopies = phone?.copies ?? []
   useEffect(() => { correction.sources().then((s) => { setSrc(s); setExam(s.exams[0] ? `${s.exams[0].course}|${s.exams[0].folder}` : ''); setLab(s.labs[0]?.id ?? '') }).catch((e) => toast.error(e.message)) }, [])
-  const accept = kind === 'exam' ? '.pdf,.png,.jpg,.jpeg,.webp' : '.pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xlsm,.csv'
+  const accept = kind !== 'lab' ? '.pdf,.png,.jpg,.jpeg,.webp' : '.pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xlsm,.csv'
   const ok = (f: File) => accept.split(',').some((e) => f.name.toLowerCase().endsWith(e))
   function add(list: FileList | File[]) {
     const all = Array.from(list)
@@ -203,23 +209,37 @@ function NewCorrection() {
     setBusy(true)
     try {
       const [course, folder] = exam.split('|')
-      const job = await correction.create(kind === 'exam' ? { kind, course, folder, files, phone: phone?.id } : { kind, lab, files, phone: phone?.id })
-      setPhone(null)   // the server moved the phone's copies into the correction
+      const job = await correction.create(kind === 'exam' ? { kind, course, folder, files, phone: phone?.id }
+        : kind === 'typed' ? { kind: 'exam', title, key: toKey(bareme), files, phone: phone?.id }
+        : { kind, lab, files, phone: phone?.id })
+      setPhone(null)
+      if (kind === 'typed') { setBareme(emptyKey()); setTitle('') }   // the server moved the phone's copies into the correction
       toast.success(`${job.copies.length} copie${job.copies.length > 1 ? 's' : ''} en lecture`)
       navigate(`/correction/${job.id}`)
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
   }
   const examOptions = (src?.exams ?? []).map((e) => ({ value: `${e.course}|${e.folder}`, label: `${e.course} · ${e.folder.replace(/_/g, ' ')}${e.n_versions ? ` · ${e.n_versions} version${e.n_versions > 1 ? 's' : ''}` : ''}` }))
   const labOptions = (src?.labs ?? []).map((l) => ({ value: l.id, label: `${l.course} · ${l.number ? `Labo ${l.number} · ` : ''}${l.title} (/${pts(l.grid_total)})` }))
-  const target = kind === 'exam' ? exam : lab
+  const total = keyTotal(bareme)
+  const target = kind === 'exam' ? exam : kind === 'typed' ? (total > 0 ? 'bareme' : '') : lab
   return (
     <Card>
-      <CardHeader title="Nouvelle correction" description="Un fichier par étudiant. Pour un laboratoire, un PDF et un Excel du même nom forment une seule copie." />
+      <CardHeader title="Nouvelle correction" description={kind === 'typed' ? 'Un examen qui n’a pas été produit ici : entrez le barème, puis déposez les copies (un fichier par étudiant).' : 'Un fichier par étudiant. Pour un laboratoire, un PDF et un Excel du même nom forment une seule copie.'} />
       <CardBody className="space-y-5">
         <Segmented value={kind} onChange={(v) => { setKind(v); setFiles([]) }} aria-label="Type de correction"
-          options={[{ value: 'exam', label: <span className="flex items-center gap-1.5"><ScanLine className="h-4 w-4" />Examen</span> },
+          options={[{ value: 'exam', label: <span className="flex items-center gap-1.5"><ScanLine className="h-4 w-4" />Examen produit</span> },
+                    { value: 'typed', label: <span className="flex items-center gap-1.5"><ListChecks className="h-4 w-4" />Examen avec un barème</span> },
                     { value: 'lab', label: <span className="flex items-center gap-1.5"><FlaskConical className="h-4 w-4" />Rapport de laboratoire</span> }]} />
-        {kind === 'exam'
+        {kind === 'typed'
+          ? <div className="space-y-4">
+              <Field label="Titre de la correction"><Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="ex. Mini-test 2 · Ondes" /></Field>
+              <div className="space-y-1.5">
+                <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Barème</div>
+                <p className="text-xs text-muted-foreground">L’IA lit les réponses finales sans voir ce barème. Une valeur numérique est comparée à la réponse de l’étudiant (tolérance des paramètres) ; un critère vous est présenté pour corriger à la main. Vous pourrez modifier le barème après la lecture.</p>
+              </div>
+              <BaremeEditor value={bareme} onChange={setBareme} />
+            </div>
+          : kind === 'exam'
           ? <Field label="Examen produit" hint={src && !src.exams.length ? 'Aucun examen produit : générez-en un d’abord, la clé de chaque version vient de là.' : 'La clé de correction de chaque version vient de cet examen.'}>
               <Select value={exam} onChange={setExam} options={examOptions} placeholder="Choisir un examen" />
             </Field>
@@ -233,7 +253,7 @@ function NewCorrection() {
             drag ? 'border-primary bg-accent' : 'hover:border-primary/50 hover:bg-muted/50')}>
           <div className="grid h-11 w-11 place-items-center rounded-full bg-accent text-primary"><Upload className="h-5 w-5" /></div>
           <div className="text-sm font-medium">Déposez les copies ici, ou cliquez pour choisir</div>
-          <div className="text-xs text-muted-foreground">{kind === 'exam' ? 'PDF numérisés, PDF remplis ou photos (PNG, JPG)' : 'PDF, photos, Excel (.xlsx) ou CSV'}</div>
+          <div className="text-xs text-muted-foreground">{kind !== 'lab' ? 'PDF numérisés, PDF remplis ou photos (PNG, JPG)' : 'PDF, photos, Excel (.xlsx) ou CSV'}</div>
           <input ref={input} type="file" multiple accept={accept} className="hidden" onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = '' }} />
         </div>
         <button type="button" onClick={() => (phone?.active ? setQrOpen(true) : openPhone(phone?.id))} disabled={!target}
@@ -387,6 +407,7 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
   const [job, setJob] = useState<Job | null>(null)
   const [sel, setSel] = useState<string>('')
   const [confirmDialog, ask] = useConfirm()
+  const [keyDialog, setKeyDialog] = useState(false)
   const navigate = useNavigate()
   const load = useCallback(() => correction.job(id).then((j) => { setJob(j); setSel((s) => s || (j.copies.find((c) => c.status === 'done' && !c.confirmed) ?? j.copies[0])?.id || '') })
     .catch((e) => { toast.error(e.message); navigate('/correction') }), [id, navigate])
@@ -432,9 +453,11 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
         actions={<>
           <ServerBadge status={status} />
           {!!nErr && !busy && <Button variant="outline" size="sm" onClick={() => rerun()}><RotateCcw className="h-4 w-4" />Relire {nErr} copie{nErr > 1 ? 's' : ''} en erreur</Button>}
+          {job.typed_key && <Button variant="outline" size="sm" onClick={() => setKeyDialog(true)} disabled={busy} title={busy ? 'Attendez la fin de la lecture' : undefined}><Pencil className="h-4 w-4" />Barème</Button>}
           <a href={gradesUrl(job.id)}><Button variant="outline" size="sm"><Download className="h-4 w-4" />Notes (CSV)</Button></a>
           <Button variant="ghost" size="icon" onClick={remove} aria-label="Supprimer la correction" title="Supprimer"><Trash2 className="h-4 w-4" /></Button>
         </>} />
+      {job.typed_key && <KeyDialog open={keyDialog} onOpenChange={setKeyDialog} job={job} onSaved={setJob} />}
       {job.key_error && <div className="mx-4 mt-4 rounded-lg bg-danger/10 p-3 text-sm text-danger sm:mx-6 lg:mx-8">{job.key_error}</div>}
       {job.error && <div className="mx-4 mt-4 rounded-lg bg-warning/10 p-3 text-sm text-warning sm:mx-6 lg:mx-8">{job.error}</div>}
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 p-4 sm:p-6 lg:grid-cols-[15rem_1fr] lg:p-8">
@@ -466,6 +489,34 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
         </div>
       </div>
     </div>
+  )
+}
+
+function KeyDialog({ open, onOpenChange, job, onSaved }: { open: boolean; onOpenChange: (v: boolean) => void; job: Job; onSaved: (j: Job) => void }) {
+  const [draft, setDraft] = useState<EditKey>(() => toEdit(job.key))
+  const [title, setTitle] = useState(job.title)
+  const [saving, setSaving] = useState(false)
+  useEffect(() => { if (open) { setDraft(toEdit(job.key)); setTitle(job.title) } }, [open, job.key, job.title])
+  async function save() {
+    setSaving(true)
+    try {
+      const j = await correction.setKey(job.id, toKey(draft), title)
+      onSaved(j); onOpenChange(false)
+      toast.success('Barème enregistré : les copies sont recalculées')
+    } catch (e) { toast.error((e as Error).message) } finally { setSaving(false) }
+  }
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} className="max-w-3xl" title="Modifier le barème"
+      description="Les copies déjà lues sont recalculées avec le nouveau barème, sans nouvelle lecture. Les points que vous avez changés à la main sont gardés.">
+      <div className="space-y-4">
+        <Field label="Titre"><Input value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+        <BaremeEditor value={draft} onChange={setDraft} />
+        <div className="flex justify-end gap-2 border-t pt-4">
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>Annuler</Button>
+          <Button onClick={save} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Enregistrer et recalculer</Button>
+        </div>
+      </div>
+    </Dialog>
   )
 }
 
@@ -595,9 +646,9 @@ function ExamReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: 
       <Card className="flex min-w-0 flex-col">
         <ScoreHeader copy={copy}>
           <Field label="Étudiant"><Input value={student} onChange={(e) => setStudent(e.target.value)} onBlur={() => student !== copy.student && save({ student })} /></Field>
-          <Field label={`Version${copy.version_source ? ` · ${copy.version_source === 'professeur' ? 'choisie par vous' : copy.version_source === 'défaut' ? 'non trouvée, à vérifier' : `lue (${copy.version_source})`}` : ''}`}>
+          {job.typed_key ? <Field label="Barème"><div className="flex h-9 items-center text-sm text-muted-foreground">Saisi dans l’application · {pts(copy.result?.max ?? 0)} points</div></Field> : <Field label={`Version${copy.version_source ? ` · ${copy.version_source === 'professeur' ? 'choisie par vous' : copy.version_source === 'défaut' ? 'non trouvée, à vérifier' : `lue (${copy.version_source})`}` : ''}`}>
             <Select value={String(copy.version ?? '')} onChange={(v) => save({ version: Number(v) })} options={versions.map((v) => ({ value: v, label: `Version ${v}` }))} />
-          </Field>
+          </Field>}
         </ScoreHeader>
         <div className="min-w-0 flex-1 overflow-x-auto">
           <table className="w-full text-sm">
@@ -640,6 +691,7 @@ function PartRow({ q, conceptual, p, onRead, onPoints }: {
     if (val === p.student_raw && unit === p.student_unit) return
     onRead(conceptual ? { choice: val.trim().toUpperCase().slice(0, 1), value: '' } : { value: val, unit })
   }
+  const criterion = !conceptual && typeof p.expected === 'string' && p.expected ? p.expected : ''
   const expected = conceptual ? String(p.expected ?? '') : typeof p.expected === 'number' ? `${fmtSig(p.expected, p.sigfigs)} ${p.unit}` : '—'
   return (
     <tr className={cn('align-top', p.flagged && 'bg-warning/5')}>
@@ -658,9 +710,10 @@ function PartRow({ q, conceptual, p, onRead, onPoints }: {
       </td>
       <td className="px-2 py-2">
         <span className="flex items-center gap-1.5 whitespace-nowrap pt-1.5 font-mono text-xs">
-          {p.expected !== '' && p.expected !== null && (p.correct ? <Check className="h-3.5 w-3.5 text-success" aria-label="Juste" /> : <X className="h-3.5 w-3.5 text-danger" aria-label="Différente" />)}
-          {expected}
+          {!criterion && p.expected !== '' && p.expected !== null && (p.correct ? <Check className="h-3.5 w-3.5 text-success" aria-label="Juste" /> : <X className="h-3.5 w-3.5 text-danger" aria-label="Différente" />)}
+          {criterion ? null : expected}
         </span>
+        {criterion && <span className="block max-w-[16rem] whitespace-normal pt-1 text-xs text-muted-foreground" title="Critère de votre barème">{criterion}</span>}
       </td>
       <td className="px-4 py-2 sm:pr-5"><PointsInput value={p.points} max={p.points_max} auto={p.points_auto} onCommit={onPoints} /></td>
     </tr>

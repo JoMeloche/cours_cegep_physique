@@ -40,7 +40,12 @@ export interface PhoneSession {
 }
 export interface KeyPart { key: string; label: string; value: number | null; unit: string; points: number; sigfigs: number }
 export interface KeyQuestion { number: number; question_id: string; title: string; type: string; points: number; parts: KeyPart[]; answer: string }
+/** Barème typed by the teacher, for an exam the app did not generate. */
+export interface TypedPart { key?: string; label: string; value: number | string | null; unit: string; points: number | string; criteria: string }
+export interface TypedQuestion { title: string; type: 'developpement' | 'conceptuel'; points: number | string; answer: string; n_choices: number; parts: TypedPart[] }
+export interface TypedKey { questions: TypedQuestion[] }
 export interface Job extends JobSummary {
+  key?: TypedKey; typed_key?: boolean
   copies: Copy[]; versions?: Record<string, KeyQuestion[]>; grid?: { criterion: string; points: number; description?: string }[]
   lab_title?: string; key_error?: string
 }
@@ -66,16 +71,18 @@ export const correction = {
   sources: () => call<CorrectionSources>('GET', `${base}/sources`),
   jobs: () => call<JobSummary[]>('GET', `${base}/jobs`),
   job: (id: string) => call<Job>('GET', `${base}/jobs/${id}`),
-  create: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; files: File[]; phone?: string }) => {
+  create: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; files: File[]; phone?: string; title?: string; key?: TypedKey }) => {
     const fd = new FormData()
     fd.append('kind', p.kind)
-    for (const k of ['course', 'folder', 'lab', 'phone'] as const) if (p[k]) fd.append(k, p[k]!)
+    for (const k of ['course', 'folder', 'lab', 'phone', 'title'] as const) if (p[k]) fd.append(k, p[k]!)
+    if (p.key) fd.append('key', JSON.stringify(p.key))
     for (const f of p.files) fd.append('files', f)
     return call<Job>('POST', `${base}/jobs`, fd)
   },
   run: (id: string, copies?: string[]) => call<Job>('POST', `${base}/jobs/${id}/run`, { copies: copies ?? [] }),
   review: (id: string, copy: string, p: Record<string, unknown>) => call<Copy>('PUT', `${base}/jobs/${id}/copies/${copy}`, p),
-  phoneStart: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; replace?: string }) =>
+  setKey: (id: string, key: TypedKey, title?: string) => call<Job>('PUT', `${base}/jobs/${id}/key`, { key, title }),
+  phoneStart: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; replace?: string; typed_key?: boolean; title?: string }) =>
     call<PhoneSession & { url: string; qr: string; warning: string }>('POST', `${base}/phone`, p),
   phoneStatus: (id: string) => call<PhoneSession>('GET', `${base}/phone/${id}`),
   phoneRemove: (id: string, file: string) => call<PhoneSession>('DELETE', `${base}/phone/${id}/copies/${encodeURIComponent(file)}`),

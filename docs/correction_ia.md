@@ -161,6 +161,22 @@ d'autoriser l'accès réseau la première fois : choisissez **réseaux privés**
 Astuce : les réponses **encadrées** sont beaucoup mieux lues. Le pied de page « Version 2 » imprimé par l'application
 permet de reconnaître la version sans erreur.
 
+## Corriger un examen qui n'a pas été produit par l'application
+
+Un examen fait ailleurs (Word, LaTeX, papier) se corrige aussi : vous entrez le barème, puis vous déposez seulement
+les copies.
+
+1. **Correction assistée → Nouvelle correction → Examen avec un barème**, donnez un titre.
+2. Pour chaque question : **Développement** (une partie par réponse : ce qui est demandé, la **valeur attendue** et
+   son unité, les points) ou **Choix multiple** (nombre de choix, bonne lettre, points). Une partie sans nombre
+   (explication, schéma) reçoit un **critère** : elle vous est présentée pour la corriger à la main.
+3. Déposez les copies (ou photographiez-les avec un téléphone), **Lancer la lecture**. L'IA ne voit jamais le
+   barème : elle lit les réponses finales, l'application les compare aux valeurs attendues (tolérance des paramètres).
+4. Le bouton **Barème** de la correction permet de le modifier après coup : toutes les copies sont recalculées sans
+   nouvelle lecture, vos points ajustés à la main sont gardés.
+5. Les copies confirmées arrivent dans **Notes** (une évaluation au titre de la correction) et sont incluses dans la
+   sauvegarde des notes, comme les autres corrections.
+
 ## Corriger des rapports de laboratoire
 
 Le laboratoire doit avoir une **grille d'évaluation** (écran Laboratoires). Déposez les rapports en PDF ou en photos,

@@ -169,14 +169,15 @@ class FakeOllama:
         if schema is None:
             return "Transcription"
         answers = []
-        for q in FakeOllama.key[2]:
+        version = 2 if 2 in FakeOllama.key else 1
+        for q in FakeOllama.key[version]:
             for p in q.parts:
                 if q.type == "conceptuel":
                     answers.append({"question": q.number, "part": "", "value": "", "unit": "", "choice": q.answer, "confidence": 0.9})
                 elif p.value is not None:
                     answers.append({"question": q.number, "part": p.key, "value": f"{p.value:.4g}", "unit": p.unit,
                                     "choice": "", "confidence": 0.9})
-        return {"student_name": "Léa Tremblay", "version": 2, "answers": answers}
+        return {"student_name": "Léa Tremblay", "version": version, "answers": answers}
 
 
 def _png() -> bytes:
@@ -357,3 +358,91 @@ def test_phone_url_choice(monkeypatch):
     assert base == "http://192.168.0.9:8765" and warn
     monkeypatch.setattr(PH, "ensure_lan_server", lambda port=8766: 8766)
     assert PH.phone_url("http://127.0.0.1:51234/", desktop=True) == ("http://192.168.0.9:8766", "")
+
+
+BAREME = {"questions": [
+    {"title": "Pendule simple", "type": "developpement", "parts": [
+        {"label": "Période", "value": "2,01", "unit": "s", "points": 3},
+        {"label": "Explication", "value": "", "unit": "", "points": 2, "criteria": "La période ne dépend pas de la masse"}]},
+    {"title": "", "type": "conceptuel", "points": 1, "answer": "c", "n_choices": 4},
+]}
+
+
+def test_typed_key_checked():
+    k = CR.clean_key(json.dumps(BAREME))
+    q1, q2 = k["questions"]
+    assert q1["points"] == 5 and [p["key"] for p in q1["parts"]] == ["a", "b"] and q1["parts"][0]["value"] == 2.01
+    assert q2["answer"] == "C" and q2["points"] == 1
+    qs = CR.typed_key(k)[1]
+    assert qs[0].parts[0].sigfigs == 3 and qs[0].parts[1].criteria
+    # the AI sees the parts, never the expected answers nor the criteria
+    txt = CR.structure_prompt(qs)
+    assert "Période" in txt and "2,01" not in txt and "2.01" not in txt and "masse" not in txt
+    bad = [{"questions": []},
+           {"questions": [{"type": "developpement", "parts": [{"label": "x", "value": "deux", "points": 1}]}]},
+           {"questions": [{"type": "developpement", "parts": [{"label": "x", "value": "", "points": 1}]}]},
+           {"questions": [{"type": "conceptuel", "points": 1, "answer": "F", "n_choices": 4}]},
+           {"questions": [{"type": "developpement", "parts": [{"label": "x", "value": "1", "points": -1}]}]},
+           "pas du json"]
+    for b in bad:
+        with pytest.raises(CR.CorrectionError):
+            CR.clean_key(b if isinstance(b, str) else json.dumps(b))
+    # graded like a generated exam: the number within tolerance, the letter, the criterion by hand
+    reads = [{"question": 1, "part": "a", "value": "2,0", "unit": "s", "choice": "", "confidence": 0.9},
+             {"question": 1, "part": "b", "value": "indépendante de m", "unit": "", "choice": "", "confidence": 0.9},
+             {"question": 2, "part": "", "value": "", "unit": "", "choice": "c", "confidence": 0.9}]
+    g = CR.grade_exam(qs, reads, {"1/b": 2}, 2.0, 0.7)
+    a, b = g["questions"][0]["parts"]
+    assert a["correct"] and b["expected"].startswith("La période") and b["points"] == 2
+    assert g["total"] == 6 and g["max"] == 6
+
+
+def test_typed_key_job_flow(client, monkeypatch):
+    monkeypatch.setattr(CR, "Ollama", FakeOllama)
+    FakeOllama.key = CR.typed_key(CR.clean_key(BAREME))
+    FakeOllama.calls = []
+    cfg = client.get("/api/config").json()
+    client.put("/api/config", json={"correction": {**cfg["correction"], "url": "http://localhost:11434"}})
+    r = client.post("/api/correction/jobs", data={"kind": "exam", "key": "{}"}, files=[("files", ("a.png", _png(), "image/png"))])
+    assert r.status_code == 422
+    # QR code for a phone, without any generated exam
+    r = client.post("/api/correction/phone", json={"kind": "exam", "typed_key": True, "title": "Mini-test 2"})
+    assert r.status_code == 200 and r.json()["title"] == "Mini-test 2"
+    client.delete(f"/api/correction/phone/{r.json()['id']}")
+    r = client.post("/api/correction/jobs", data={"kind": "exam", "title": "Mini-test 2", "key": json.dumps(BAREME)},
+                    files=[("files", ("tremblay_lea.png", _png(), "image/png"))])
+    assert r.status_code == 200, r.text
+    assert r.json()["typed_key"] and r.json()["key"]["questions"][0]["parts"][0]["value"] == 2.01
+    job = _wait(client, r.json()["id"])
+    c = job["copies"][0]
+    assert c["status"] == "done", c.get("error")
+    assert c["version"] == 1 and set(job["versions"]) == {"1"}
+    q1, q2 = c["result"]["questions"]
+    assert q1["parts"][0]["correct"] and q2["parts"][0]["correct"]
+    assert q1["parts"][1]["flagged"] and q1["parts"][1]["expected"].startswith("La période")
+    assert c["result"]["total"] == 4 and c["result"]["max"] == 6
+
+    # the teacher gives the explanation its points and confirms: the marks reach the results
+    r = client.put(f"/api/correction/jobs/{job['id']}/copies/{c['id']}", json={"overrides": {"1/b": 1.5}, "confirmed": True})
+    assert r.status_code == 200 and r.json()["result"]["total"] == 5.5
+    sets = client.get("/api/resultats/sets").json()
+    rs = next(s for s in sets if s.get("title", "").startswith("Mini-test 2"))
+    full = client.get(f"/api/resultats/sets/{rs['id']}").json()
+    assert full["students"][0]["name"] == "Léa Tremblay"
+
+    # the barème changes (the key of a) was wrong, worth 4 now): graded again, no new reading
+    n = len(FakeOllama.calls)
+    new = json.loads(json.dumps(BAREME))
+    new["questions"][0]["parts"][0].update(value="5", points=4)
+    r = client.put(f"/api/correction/jobs/{job['id']}/key", json={"key": new, "title": "Mini-test 2 (corrigé)"})
+    assert r.status_code == 200, r.text
+    j = r.json()
+    c = j["copies"][0]
+    assert j["title"] == "Mini-test 2 (corrigé)" and len(FakeOllama.calls) == n
+    assert not c["result"]["questions"][0]["parts"][0]["correct"]
+    assert c["result"]["total"] == 2.5 and c["result"]["max"] == 7
+    assert client.put(f"/api/correction/jobs/{job['id']}/key", json={"key": {"questions": []}}).status_code == 422
+    full = client.get(f"/api/resultats/sets/{rs['id']}").json()
+    assert sum(p["points"] for q in full["versions"]["1"] for p in q["parts"]) == 7
+    csv = client.get(f"/api/correction/jobs/{job['id']}/grades.csv")
+    assert "Léa Tremblay" in csv.text

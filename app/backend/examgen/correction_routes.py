@@ -54,7 +54,9 @@ def _record(course: str, folder: str) -> dict[str, Any]:
 def _context(job: dict[str, Any], s: dict[str, Any] | None = None) -> CR.Context:
     L = _api().lib()
     ctx = CR.Context(_store(), s or _settings(), version_label=(L.config.get("naming") or {}).get("version_label") or "Version")
-    if job["kind"] == "exam":
+    if job["kind"] == "exam" and job.get("key"):   # barème typed by the teacher: no generated exam behind it
+        ctx.exam = CR.typed_key(job["key"])
+    elif job["kind"] == "exam":
         ctx.exam = CR.exam_key(L, _record(job["course"], job["folder"]))
         if not ctx.exam:
             raise HTTPException(422, "Cet examen n'a aucune version")
@@ -65,7 +67,7 @@ def _context(job: dict[str, Any], s: dict[str, Any] | None = None) -> CR.Context
 
 def _with_key(job: dict[str, Any], ctx: CR.Context | None = None) -> dict[str, Any]:
     """The job, plus the answer key per version (exam) or the grid (lab) for the review screen."""
-    out = {**job, **CR.summary(job), "running": CR.is_running(job["id"])}
+    out = {**job, **CR.summary(job), "running": CR.is_running(job["id"]), "typed_key": bool(job.get("key"))}
     try:
         ctx = ctx or _context(job)
     except HTTPException as exc:
@@ -132,13 +134,22 @@ def list_jobs() -> list[dict[str, Any]]:
 
 @router.post("/jobs")
 async def create_job(kind: str = Form(...), course: str = Form(""), folder: str = Form(""), lab: str = Form(""),
-                     title: str = Form(""), start: bool = Form(True), phone: str = Form(""),
+                     title: str = Form(""), start: bool = Form(True), phone: str = Form(""), key: str = Form(""),
                      files: list[UploadFile] = File(default=[])) -> dict[str, Any]:
-    """files: uploaded from the computer; phone: id of a phone session whose copies are added (and then cleared)."""
+    """files: uploaded from the computer; phone: id of a phone session whose copies are added (and then cleared).
+    key: the barème typed by the teacher (JSON, see correction.clean_key), for an exam the app did not generate."""
     s = _enabled()
     if len(files) > MAX_FILES:
         raise HTTPException(413, f"Au plus {MAX_FILES} fichiers à la fois")
-    if kind == "exam":
+    typed = None
+    if kind == "exam" and key:
+        try:
+            typed = CR.clean_key(key)
+        except CR.CorrectionError as exc:
+            raise _err(exc) from exc
+        folder = ""
+        title = title.strip() or f"Examen corrigé avec un barème · {len(typed['questions'])} questions"
+    elif kind == "exam":
         _record(course, folder)   # 404 early
         title = title or f"{course} · {folder.replace('_', ' ')}"
     elif kind == "lab":
@@ -160,7 +171,8 @@ async def create_job(kind: str = Form(...), course: str = Form(""), folder: str 
             raise _err(exc) from exc
         data += PH.files_for_job(ph)
     try:
-        job = CR.new_job(_store(), kind=kind, title=title[:160], files=data, course=course, folder=folder, lab=lab)
+        job = CR.new_job(_store(), kind=kind, title=title[:160], files=data, course=course, folder=folder, lab=lab,
+                         key=typed)
     except CR.CorrectionError as exc:
         raise _err(exc) from exc
     if ph is not None:
@@ -180,7 +192,10 @@ def phone_start(request: Request, payload: dict[str, Any] = Body(...)) -> dict[s
     api = _api()
     kind = str(payload.get("kind") or "")
     course, folder, lab = (str(payload.get(k) or "") for k in ("course", "folder", "lab"))
-    if kind == "exam":
+    if kind == "exam" and payload.get("typed_key"):   # barème typed in the app: nothing to look up
+        title = str(payload.get("title") or "").strip()[:160] or "Examen corrigé avec un barème"
+        folder = ""
+    elif kind == "exam":
         _record(course, folder)
         title = f"{course} · {folder.replace('_', ' ')}"
     elif kind == "lab":
@@ -277,6 +292,28 @@ def run_job(job_id: str, payload: dict[str, Any] = Body(default={})) -> dict[str
     if not CR.start(ctx, job_id, ids):
         raise HTTPException(409, "Cette correction est déjà en cours")
     return _with_key(ctx.store.load(job_id), ctx)
+
+
+@router.put("/jobs/{job_id}/key")
+def edit_key(job_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """Change the barème typed by the teacher (and the title): every read copy is graded again, no AI call."""
+    job = _job(job_id)
+    if not job.get("key"):
+        raise HTTPException(422, "Cette correction suit la clé de l'examen produit : modifiez l'examen")
+    if CR.is_running(job_id):
+        raise HTTPException(409, "Attendez la fin de la lecture pour modifier le barème")
+    try:
+        key = CR.clean_key(payload.get("key"))
+    except CR.CorrectionError as exc:
+        raise _err(exc) from exc
+    ctx = _context({**job, "key": key})
+
+    def apply(j: dict[str, Any]) -> None:
+        j["key"] = key
+        if str(payload.get("title") or "").strip():
+            j["title"] = str(payload["title"]).strip()[:160]
+        CR.regrade(ctx, j)
+    return _with_key(ctx.store.update(job_id, apply), ctx)
 
 
 @router.put("/jobs/{job_id}/copies/{copy_id}")
