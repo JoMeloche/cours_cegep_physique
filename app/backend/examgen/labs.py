@@ -53,15 +53,6 @@ def date_long_fr(d: dt.date) -> str:
 
 
 @dataclass
-class BoxVariant:
-    name: str
-    text: str                     # LaTeX, with <<placeholders>>
-
-    def to_dict(self) -> dict[str, Any]:
-        return {"name": self.name, "text": self.text}
-
-
-@dataclass
 class GridItem:
     """One criterion of a lab's grading grid (grille d'évaluation)."""
     criterion: str                # « Tableau des mesures avec incertitudes »
@@ -74,6 +65,54 @@ class GridItem:
         if self.description:
             d["description"] = self.description
         return d
+
+
+# What a student may hand in, by the kind of file the teacher expects (« fichiers attendus » of a variant).
+FILE_KINDS: dict[str, tuple[str, ...]] = {
+    "pdf": (".pdf",),
+    "excel": (".xlsx", ".xlsm", ".csv"),
+    "image": (".png", ".jpg", ".jpeg", ".webp"),
+    "texte": (".txt",),
+}
+FILE_KIND_LABELS = {"pdf": "PDF", "excel": "Excel", "image": "image", "texte": "texte"}
+
+
+@dataclass
+class BoxVariant:
+    """One way of handing in a lab (« Rapport complet », « Fichier Excel »): the box text, the files expected and,
+    when the marking differs, its own grading grid (None = the lab's grid)."""
+    name: str
+    text: str                     # LaTeX, with <<placeholders>>
+    files: list[str] = field(default_factory=list)       # FILE_KINDS keys; empty = anything
+    grid: list[GridItem] | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        d: dict[str, Any] = {"name": self.name, "text": self.text}
+        if self.files:
+            d["fichiers"] = list(self.files)
+        if self.grid is not None:
+            d["grille"] = [c.to_dict() for c in self.grid]
+        return d
+
+    @property
+    def extensions(self) -> set[str]:
+        return {e for k in self.files for e in FILE_KINDS.get(k, ())}
+
+
+def _files(raw: Any, variant: str) -> list[str]:
+    if isinstance(raw, str):
+        raw = [raw]
+    out = []
+    for f in raw or []:
+        k = str(f or "").strip().lower().lstrip(".")
+        k = {"xlsx": "excel", "xlsm": "excel", "csv": "excel", "xls": "excel", "png": "image", "jpg": "image",
+             "jpeg": "image", "txt": "texte"}.get(k, k)
+        if k not in FILE_KINDS:
+            raise LabError(f"Type de fichier inconnu pour la variante « {variant} » : {f!r} "
+                           f"(choix : {', '.join(FILE_KINDS)})")
+        if k not in out:
+            out.append(k)
+    return out
 
 
 def _grid(raw: Any) -> list[GridItem]:
@@ -115,6 +154,35 @@ class Lab:
         return sum(g.points for g in self.grid)
 
     @property
+    def has_grid(self) -> bool:
+        """A grid somewhere: the lab's, or one of its variants'."""
+        return bool(self.grid) or any(v.grid for v in self.variants)
+
+    def grid_for(self, variant: str | None) -> list[GridItem]:
+        """The grid that marks this way of handing in: the variant's own, else the lab's."""
+        v = self.variant(variant) if variant != NO_BOX else None
+        return list(v.grid) if v is not None and v.grid is not None else list(self.grid)
+
+    def for_variant(self, variant: str | None) -> "Lab":
+        """This lab as marked for one variant: `grid` is that variant's grid (the rest of the app reads lab.grid)."""
+        import dataclasses
+        return dataclasses.replace(self, grid=self.grid_for(variant))
+
+    def gradings(self) -> list[dict[str, Any]]:
+        """Each way this lab can be marked: one entry per variant (its grid, own or the lab's), or the lab's grid
+        alone when it has no variant. Only entries with a grid."""
+        out = []
+        for v in self.variants:
+            g = self.grid_for(v.name)
+            if g:
+                out.append({"variant": v.name, "own_grid": v.grid is not None, "files": v.files,
+                            "grid_total": sum(c.points for c in g), "n_criteria": len(g)})
+        if not self.variants and self.grid:
+            out.append({"variant": "", "own_grid": False, "files": [], "grid_total": self.grid_total,
+                        "n_criteria": len(self.grid)})
+        return out
+
+    @property
     def id(self) -> str:
         return f"{self.course}/{self.name}"
 
@@ -149,7 +217,11 @@ class Lab:
                 raise LabError(f"« {NO_BOX} » est réservé : choisissez un autre nom de variante")
             if any(x.name == n for x in variants):
                 raise LabError(f"Deux variantes du travail à remettre s'appellent « {n} »")
-            variants.append(BoxVariant(n, str(v.get("text") or "").rstrip()))
+            vgrid = v.get("grille")
+            if isinstance(vgrid, dict):
+                vgrid = vgrid.get("criteria")
+            variants.append(BoxVariant(n, str(v.get("text") or "").rstrip(), _files(v.get("fichiers"), n),
+                                       _grid(vgrid) if vgrid is not None else None))
         default = str(box.get("default") or "").strip()
         if default and default != NO_BOX and default not in {v.name for v in variants}:
             raise LabError(f"Variante par défaut inconnue : {default!r}")
@@ -194,7 +266,8 @@ class Lab:
         return {"id": self.id, "course": self.course, "name": self.name, "title": self.title, "number": self.number,
                 "duration_h": self.duration_h, "tags": self.tags, "figures": self.figures,
                 "variants": [v.name for v in self.variants], "default_variant": self.default_variant,
-                "grid_total": self.grid_total if self.grid else None}
+                "grid_total": self.grid_total if self.grid else None,
+                "gradings": self.gradings()}
 
     def full(self) -> dict[str, Any]:
         return {**self.summary(), "meta": self.meta_dict(), "body": self.body, "problems": self.problems()}
@@ -219,6 +292,8 @@ class Lab:
         for v in self.variants:
             if v.text.count("{") != v.text.count("}"):
                 out.append(f"Accolades {{ }} non équilibrées dans la variante « {v.name} »")
+            if v.grid is not None and not v.grid:
+                out.append(f"La variante « {v.name} » a une grille propre, mais sans critère")
         for m in re.findall(r"\\begin\{document\}|\\documentclass", self.body):
             out.append(f"Le texte ne doit pas contenir {m} : il est inséré dans le gabarit du laboratoire")
         return out
@@ -390,8 +465,9 @@ def render_tex(template: str, lab: Lab, ctx: LabContext, cfg: dict[str, Any]) ->
         body = body.replace(r"\TravailARemettre", box)
     else:
         body += "\n\n" + box
-    if lab.grid and lab.grid_print:
-        grid = grid_latex(lab)
+    marked = lab.for_variant(ctx.variant)
+    if marked.grid and lab.grid_print:
+        grid = grid_latex(marked)
         body = body.replace(r"\GrilleEvaluation", grid) if r"\GrilleEvaluation" in body else body + "\n" + grid
     return fill(template, {
         "course": _tex_escape(course_label(lab.course, cfg)),

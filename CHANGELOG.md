@@ -15,6 +15,13 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   Document import asks for the full LaTeX solutionnaire of each problem by default.
 
 ### Ajouté
+- **Une grille de correction par travail à remettre.** Chaque variante de l'encadré « Travail à remettre » d'un
+  laboratoire peut avoir sa propre grille et ses fichiers attendus (PDF, Excel, image, texte) : un rapport partiel
+  remis en Excel ne se corrige pas comme un rapport complet en PDF. Sans grille propre, la variante garde la grille
+  générale du labo. La grille du travail choisi par l'échéancier est imprimée avec le labo et sert de barème au
+  devoir Moodle ; la correction assistée et les résultats se choisissent par labo *et* travail à remettre, l'IA
+  reçoit la bonne grille et une copie à qui il manque un fichier attendu est signalée.
+  Each lab hand-in variant can have its own grading grid and expected file types.
 - **Vérification de chaque question importée** : variables déclarées et utilisées, valeur du document dans son
   intervalle, noms des équations, solutionnaire présent, réponses calculées sur des valeurs tirées au hasard dans
   les intervalles (une version impossible est signalée), chaque `\Res` calculé avec les valeurs du document et

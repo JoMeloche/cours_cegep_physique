@@ -4,7 +4,7 @@ import { ApiError, csrfToken } from '@/lib/api'
 export type Kind = 'exam' | 'lab'
 export interface Describe { n: number; mean?: number; median?: number; sd?: number; min?: number; max?: number; q1?: number; q3?: number; pass_rate?: number }
 export interface SetSummary {
-  id: string; kind: Kind; course: string; folder: string; makeup: boolean; lab: string; session: string
+  id: string; kind: Kind; course: string; folder: string; makeup: boolean; lab: string; variant?: string; session: string
   exam_number?: number | string | null; date?: string; title: string; professors: string[]; created_at: string; updated_at?: string
   n_students: number; n_graded: number; n_from_correction: number; mean: number | null
 }
@@ -21,7 +21,8 @@ export interface ResultSet extends SetSummary {
 }
 export interface Sources {
   exams: { course: string; folder: string; makeup: boolean; date?: string; session: string; label: string; n_versions?: number | null; professors: string[] }[]
-  labs: { id: string; course: string; title: string; number: number | null; grid_total: number }[]
+  /** one entry per « travail à remettre » with a grid (variant '' = a lab without variants) */
+  labs: { id: string; course: string; title: string; number: number | null; variant: string; grid_total: number }[]
   session: string; teachers: string[]
 }
 export interface Row extends Describe { key: string; label: string; course?: string; session?: string; teacher?: string }
@@ -62,7 +63,7 @@ export const results = {
   sources: () => call<Sources>('GET', `${base}/sources`),
   sets: () => call<SetSummary[]>('GET', `${base}/sets`),
   get: (id: string) => call<ResultSet>('GET', `${base}/sets/${id}`),
-  create: (p: { kind: Kind; course?: string; folder?: string; makeup?: boolean; lab?: string; session?: string; professors?: string[] }) =>
+  create: (p: { kind: Kind; course?: string; folder?: string; makeup?: boolean; lab?: string; variant?: string; session?: string; professors?: string[] }) =>
     call<ResultSet>('POST', `${base}/sets`, p),
   save: (id: string, p: Partial<Pick<ResultSet, 'title' | 'professors' | 'groups' | 'students'>>) => call<ResultSet>('PUT', `${base}/sets/${id}`, p),
   importText: (id: string, text: string, replace = false) =>

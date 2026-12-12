@@ -110,12 +110,14 @@ def sync_corrections() -> None:
                                          makeup=False, session=session, groups=_groups(job["course"], session))
             else:
                 session = _session(job.get("created_at"))
-                rs = store.find(kind="lab", lab=job.get("lab"), session=session)
+                variant = str(job.get("variant") or "")
+                rs = store.find(kind="lab", lab=job.get("lab"), variant=variant, session=session)
                 if rs is None:
                     if not confirmed:
                         continue
                     lab, _ = _api()._get_lab(job["lab"])
-                    rs = RS.new_lab_set(store, lab, session=session, groups=_groups(lab.course, session))
+                    rs = RS.new_lab_set(store, lab.for_variant(variant), session=session, variant=variant,
+                                        groups=_groups(lab.course, session))
         except (HTTPException, RS.ResultsError, KeyError, ValueError, OSError):
             continue
         if RS.sync_job(rs, job):
@@ -136,8 +138,8 @@ def sources() -> dict[str, Any]:
                           "label": RS.exam_label(rq.get("exam_number"), bool(r.get("makeup"))),
                           "n_versions": r.get("n_versions"), "professors": rq.get("professors") or []})
     own, _ = api._labs().all()
-    labs = [{"id": lab.id, "course": lab.course, "title": lab.title, "number": lab.number, "grid_total": lab.grid_total}
-            for lab in own if lab.grid]
+    labs = [{"id": lab.id, "course": lab.course, "title": lab.title, "number": lab.number, **g}
+            for lab in own for g in lab.gradings()]
     return {"exams": exams, "labs": labs, "session": _session(None), "teachers": _teachers()}
 
 
@@ -161,11 +163,15 @@ def create_set(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
                                  session=session, groups=_groups(course, session))
         elif kind == "lab":
             lab, _ = _api()._get_lab(str(payload.get("lab") or ""))
-            if not lab.grid:
-                raise HTTPException(422, "Ce laboratoire n'a pas de grille d'évaluation : ajoutez-en une dans Laboratoires")
+            variant = str(payload.get("variant") or "").strip()
+            if variant and lab.variant(variant) is None:
+                raise HTTPException(422, f"Travail à remettre inconnu pour ce laboratoire : {variant}")
+            if not lab.grid_for(variant):
+                raise HTTPException(422, "Ce travail à remettre n'a pas de grille d'évaluation : ajoutez-en une dans Laboratoires")
             session = str(payload.get("session") or "").strip().upper() or _session(None)
             profs = [str(p) for p in payload.get("professors") or []]
-            rs = RS.new_lab_set(store, lab, session=session, professors=profs, groups=_groups(lab.course, session))
+            rs = RS.new_lab_set(store, lab.for_variant(variant), session=session, professors=profs, variant=variant,
+                                groups=_groups(lab.course, session))
         else:
             raise HTTPException(422, "Type d'évaluation inconnu")
     except RS.ResultsError as exc:

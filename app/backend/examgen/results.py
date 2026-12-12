@@ -302,13 +302,17 @@ def new_exam_set(store: Store, lib, *, course: str, folder: str, record: dict[st
 
 
 def new_lab_set(store: Store, lab, *, session: str, professors: list[str] | None = None,
-                groups: list[dict[str, str]] | None = None) -> dict[str, Any]:
-    found = store.find(kind="lab", lab=lab.id, session=session)
+                groups: list[dict[str, str]] | None = None, variant: str = "") -> dict[str, Any]:
+    """One set per lab, « travail à remettre » and semester: each way of handing in has its own grid.
+    `lab` is the lab as marked for that variant (Lab.for_variant)."""
+    found = store.find(kind="lab", lab=lab.id, variant=variant, session=session)
     if found:
         return found
     title = (f"Laboratoire {lab.number} : " if lab.number else "Laboratoire : ") + lab.title
+    if variant:
+        title += f" ({variant})"
     rs = {"id": uuid.uuid4().hex[:12], "kind": "lab", "course": lab.course, "folder": "", "makeup": False,
-          "lab": lab.id, "session": session, "exam_number": None, "date": "", "title": f"{title} · {session}",
+          "lab": lab.id, "variant": variant, "session": session, "exam_number": None, "date": "", "title": f"{title} · {session}",
           "professors": professors or [], "groups": groups or [], "criteria": lab_structure(lab), "students": [],
           "created_at": dt.datetime.now().isoformat(timespec="seconds")}
     return store.save(rs)
@@ -317,7 +321,7 @@ def new_lab_set(store: Store, lab, *, session: str, professors: list[str] | None
 def summary(rs: dict[str, Any]) -> dict[str, Any]:
     res = [r for r in (row_result(rs, s) for s in rs.get("students") or []) if r]
     pcts = [r["pct"] for r in res]
-    return {k: rs.get(k) for k in ("id", "kind", "course", "folder", "makeup", "lab", "session", "exam_number", "date",
+    return {k: rs.get(k) for k in ("id", "kind", "course", "folder", "makeup", "lab", "variant", "session", "exam_number", "date",
                                      "title", "professors", "created_at", "updated_at")} | {
         "n_students": len(rs.get("students") or []), "n_graded": len(res),
         "n_from_correction": sum(1 for s in rs.get("students") or [] if str(s.get("source", "")).startswith("correction")),
