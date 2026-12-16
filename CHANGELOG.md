@@ -15,6 +15,11 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   Document import asks for the full LaTeX solutionnaire of each problem by default.
 
 ### Ajouté
+- **Modifier une question pendant la création d'un examen.** Un crayon sur chaque question de l'aperçu (examen,
+  devoir, exercices) ouvre l'éditeur par-dessus la page, sans la quitter. À l'enregistrement, la question est
+  verrouillée dans l'examen et l'aperçu est refait avec le même numéro de tirage. Une question d'un collègue est
+  d'abord copiée dans votre banque ; c'est la copie qui est modifiée et placée dans l'examen.
+  Edit a drawn question in place while building an exam.
 - **Correction d'un examen sans document produit dans l'application.** Correction assistée → « Examen avec un
   barème » : le professeur entre le barème (questions, parties, valeurs attendues et unités, choix multiples,
   critères à corriger à la main, points) et importe seulement les copies. Lecture par l'IA, calcul de la note,
