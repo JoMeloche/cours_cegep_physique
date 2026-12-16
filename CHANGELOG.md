@@ -6,6 +6,14 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [3.2.0] - 2026-12-16
+
+Correction assistée d'un examen à partir d'un barème saisi, une grille de correction par travail à remettre d'un
+labo, des questions importées complètes et vérifiées du premier coup, la modification d'une question pendant la
+création d'un examen, et l'app Windows qui démarre de nouveau.
+Assisted grading from a typed grading scheme, a grading grid per lab hand-in, imported questions that come complete
+and checked, editing a question while building an exam, and the Windows app starting again.
+
 ### Modifié
 - **Import de documents : des questions complètes du premier coup.** Le prompt demande maintenant, par défaut, le
   solutionnaire complet de chaque problème en LaTeX (les 5 étapes, chaque résultat en `\Res{formule}{unité}` qui
@@ -45,6 +53,11 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 - **YAML réparé à la lecture** : tabulations, LaTeX entre guillemets doubles, texte sur une ligne sans `|`, lignes
   d'un bloc mal indentées, réponse coupée ; une question illisible n'empêche plus de lire les autres.
   Malformed AI YAML is repaired; one unreadable question no longer loses the others.
+
+### Corrigé
+- **Windows : l'app ne démarrait plus.** Dans l'exécutable sans console, la configuration des journaux plantait ;
+  les messages vont maintenant dans `~/exam_app/examgen.log`.
+  The Windows app crashed on start (no console); logs now go to `~/exam_app/examgen.log`.
 
 ## [3.1.0] - 2026-12-07
 
@@ -637,7 +650,8 @@ Première version publique / First public release.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.1.0...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.2.0...HEAD
+[3.2.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.6...v3.1.0
 [3.0.6]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.5...v3.0.6
 [3.0.5]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.4...v3.0.5
