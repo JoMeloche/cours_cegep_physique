@@ -13,7 +13,7 @@ import { useConfirm } from '@/components/ui/confirm'
 import { LatexEditor } from '@/components/LatexEditor'
 import { PdfView } from '@/components/PdfView'
 import { ShareDialog } from '@/components/ShareDialog'
-import { api, ApiError, type Config, type GridCriterion, type LabFull, type LabMeta, type LabSummary, type LabVariant } from '@/lib/api'
+import { api, ApiError, type Config, type GridCriterion, type LabFull, type LabMeta, type LabFileKind, type LabSummary, type LabVariant } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { cn, sessionCode } from '@/lib/utils'
 import { pickCourse, useRememberCourse } from '@/lib/nav'
@@ -76,6 +76,14 @@ function blankDraft(course: string): Draft {
   }
 }
 
+const FILE_KINDS: { value: LabFileKind; label: string }[] = [
+  { value: 'pdf', label: 'PDF' }, { value: 'excel', label: 'Excel' }, { value: 'image', label: 'Image' }, { value: 'texte', label: 'Texte' },
+]
+
+function cleanGrid(g: GridCriterion[]): GridCriterion[] {
+  return g.filter((c) => c.criterion.trim()).map((c) => ({ criterion: c.criterion.trim(), points: Number(c.points) || 0, ...(c.description?.trim() ? { description: c.description.trim() } : {}) }))
+}
+
 function toMeta(d: Draft): LabMeta {
   const num = d.number.trim() === '' ? null : Number(d.number)
   const dur = d.duration.trim() === '' ? null : Number(d.duration.replace(',', '.'))
@@ -83,10 +91,14 @@ function toMeta(d: Draft): LabMeta {
     ...d.extra, title: d.title.trim(), ...(num != null ? { number: num } : {}), ...(dur ? { duration_h: dur } : {}),
     figures: d.figures, tags: d.tags.split(',').map((t) => t.trim()).filter(Boolean),
     remettre: { title: d.boxTitle.trim() || 'Travail à remettre', ...(d.defaultVariant ? { default: d.defaultVariant } : {}),
-      variants: d.variants.map((v) => ({ name: v.name.trim(), text: v.text })) },
+      variants: d.variants.map((v) => ({
+        name: v.name.trim(), text: v.text,
+        ...(v.fichiers?.length ? { fichiers: v.fichiers } : {}),
+        ...(v.grille ? { grille: cleanGrid(v.grille) } : {}),
+      })) },
     ...(d.grid.some((g) => g.criterion.trim()) ? {
       grille: {
-        criteria: d.grid.filter((g) => g.criterion.trim()).map((g) => ({ criterion: g.criterion.trim(), points: Number(g.points) || 0, ...(g.description?.trim() ? { description: g.description.trim() } : {}) })),
+        criteria: cleanGrid(d.grid),
         ...(d.gridPrint ? {} : { print: false }),
       },
     } : {}),
@@ -358,6 +370,32 @@ function LabEditor({ draft, edit, courses, config, dirty, busy, setBusy, preview
                 {!ro && <Button variant="ghost" size="sm" aria-label="Retirer la variante" onClick={() => edit({ variants: draft.variants.filter((_, j) => j !== i), ...(draft.defaultVariant === v.name ? { defaultVariant: '' } : {}) })}><Trash2 className="h-4 w-4" /></Button>}
               </div>
               <LatexEditor value={v.text} onChange={(t) => !ro && setVariantAt(i, { text: t })} minHeight="70px" />
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Fichiers attendus : ${v.name || `variante ${i + 1}`}`}>
+                  <span className="text-xs font-medium text-muted-foreground">Fichiers attendus</span>
+                  {FILE_KINDS.map((k) => {
+                    const on = !!v.fichiers?.includes(k.value)
+                    return (
+                      <button key={k.value} type="button" disabled={ro} aria-pressed={on}
+                        onClick={() => setVariantAt(i, { fichiers: on ? v.fichiers!.filter((x) => x !== k.value) : [...(v.fichiers ?? []), k.value] })}
+                        className={cn('rounded-md border px-2 py-0.5 text-xs font-medium transition-colors', on ? 'border-primary bg-accent text-primary' : 'text-muted-foreground hover:text-foreground', !ro && 'cursor-pointer')}>
+                        {k.label}
+                      </button>
+                    )
+                  })}
+                </div>
+                <label className="flex items-center gap-2 text-sm">
+                  <Switch checked={!!v.grille} aria-label={`Grille propre à : ${v.name || `variante ${i + 1}`}`}
+                    onChange={(on) => !ro && setVariantAt(i, { grille: on ? (draft.grid.length ? draft.grid.map((g) => ({ ...g })) : [{ criterion: '', points: 0 }]) : undefined })} />
+                  Grille de correction propre à ce travail
+                </label>
+                {!v.grille && <span className="text-xs text-muted-foreground">{draft.grid.length ? 'Corrigé avec la grille générale' : 'Aucune grille : ce travail ne peut pas être corrigé'}</span>}
+              </div>
+              {v.grille && (
+                <div className="rounded-md bg-muted/50 p-2">
+                  <GridEditor grid={v.grille} ro={ro} onChange={(g) => setVariantAt(i, { grille: g })} />
+                </div>
+              )}
             </div>
           ))}
           {!ro && <Button variant="outline" size="sm" onClick={() => edit({ variants: [...draft.variants, { name: '', text: '' }] })}><Plus className="h-4 w-4" />Variante</Button>}
@@ -396,31 +434,42 @@ function LabEditor({ draft, edit, courses, config, dirty, busy, setBusy, preview
   )
 }
 
-/** The lab's grading grid: printed after the lab (or where \\GrilleEvaluation is), and in the Moodle assignment. */
+/** The lab's general grading grid, for the variants without their own: printed after the lab (or where
+ *  \\GrilleEvaluation is), and in the Moodle assignment. */
 function GridCard({ draft, ro, edit }: { draft: Draft; ro: boolean; edit: (p: Partial<Draft>) => void }) {
-  const total = draft.grid.reduce((a, g) => a + (Number(g.points) || 0), 0)
-  const set = (i: number, p: Partial<GridCriterion>) => edit({ grid: draft.grid.map((g, j) => (j === i ? { ...g, ...p } : g)) })
+  const own = draft.variants.filter((v) => v.grille).length
+  const anyGrid = draft.grid.length > 0 || own > 0
   return (
     <Card>
-      <CardHeader title="Grille d'évaluation"
-        description={<>Critères et points, imprimés à la fin du labo (ou à l'endroit de <code className="text-xs">\GrilleEvaluation</code>). Dans le cours Moodle, le devoir est noté sur le total de la grille.</>}
-        action={draft.grid.length > 0 && <Badge tone="primary">Total {String(total).replace('.', ',')} pts</Badge>} />
+      <CardHeader title="Grille d'évaluation générale"
+        description={<>Utilisée par chaque travail à remettre qui n'a pas sa propre grille (un fichier Excel seul ne se corrige pas comme un rapport complet : donnez-lui sa grille dans l'encadré ci-dessus). La grille du travail choisi par l'échéancier est imprimée à la fin du labo (ou à l'endroit de <code className="text-xs">\GrilleEvaluation</code>) et sert de barème au devoir Moodle et à la correction.</>}
+        action={own > 0 && <Badge>{own} grille{own > 1 ? 's' : ''} propre{own > 1 ? 's' : ''} à un travail</Badge>} />
       <CardBody className="space-y-2">
-        {draft.grid.map((g, i) => (
-          <div key={i} className="grid grid-cols-12 items-end gap-2">
-            <Field label={i === 0 ? 'Critère' : ''} className="col-span-5"><Input disabled={ro} className="h-8 text-xs" value={g.criterion} placeholder="Tableau des mesures avec incertitudes" aria-label={`Critère ${i + 1}`} onChange={(e) => set(i, { criterion: e.target.value })} /></Field>
-            <Field label={i === 0 ? 'Points' : ''} className="col-span-2"><Input disabled={ro} className="h-8 px-2 text-xs" type="number" min={0} step="0.5" value={g.points} aria-label={`Points du critère ${i + 1}`} onChange={(e) => set(i, { points: Number(e.target.value) })} /></Field>
-            <Field label={i === 0 ? 'Ce qui est attendu (optionnel)' : ''} className="col-span-4"><Input disabled={ro} className="h-8 text-xs" value={g.description ?? ''} aria-label={`Description du critère ${i + 1}`} onChange={(e) => set(i, { description: e.target.value })} /></Field>
-            <div className="col-span-1 flex justify-end">{!ro && <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Retirer le critère ${i + 1}`} onClick={() => edit({ grid: draft.grid.filter((_, j) => j !== i) })}><Trash2 className="h-3.5 w-3.5" /></Button>}</div>
-          </div>
-        ))}
-        {!ro && (
-          <div className="flex flex-wrap items-center gap-4 pt-1">
-            <Button variant="outline" size="sm" onClick={() => edit({ grid: [...draft.grid, { criterion: '', points: 0 }] })}><Plus className="h-4 w-4" />Critère</Button>
-            {draft.grid.length > 0 && <label className="flex items-center gap-2 text-sm"><Switch checked={draft.gridPrint} onChange={(v) => edit({ gridPrint: v })} aria-label="Imprimer la grille avec le labo" />Imprimer la grille avec le labo</label>}
-          </div>
-        )}
+        <GridEditor grid={draft.grid} ro={ro} onChange={(grid) => edit({ grid })} />
+        {!ro && anyGrid && <label className="flex items-center gap-2 pt-1 text-sm"><Switch checked={draft.gridPrint} onChange={(v) => edit({ gridPrint: v })} aria-label="Imprimer la grille avec le labo" />Imprimer la grille avec le labo</label>}
       </CardBody>
     </Card>
+  )
+}
+
+/** Criteria and points of one grid, with its total. */
+function GridEditor({ grid, ro, onChange }: { grid: GridCriterion[]; ro: boolean; onChange: (g: GridCriterion[]) => void }) {
+  const total = grid.reduce((a, g) => a + (Number(g.points) || 0), 0)
+  const set = (i: number, p: Partial<GridCriterion>) => onChange(grid.map((g, j) => (j === i ? { ...g, ...p } : g)))
+  return (
+    <div className="space-y-2">
+      {grid.map((g, i) => (
+        <div key={i} className="grid grid-cols-12 items-end gap-2">
+          <Field label={i === 0 ? 'Critère' : ''} className="col-span-5"><Input disabled={ro} className="h-8 text-xs" value={g.criterion} placeholder="Tableau des mesures avec incertitudes" aria-label={`Critère ${i + 1}`} onChange={(e) => set(i, { criterion: e.target.value })} /></Field>
+          <Field label={i === 0 ? 'Points' : ''} className="col-span-2"><Input disabled={ro} className="h-8 px-2 text-xs" type="number" min={0} step="0.5" value={g.points} aria-label={`Points du critère ${i + 1}`} onChange={(e) => set(i, { points: Number(e.target.value) })} /></Field>
+          <Field label={i === 0 ? 'Ce qui est attendu (optionnel)' : ''} className="col-span-4"><Input disabled={ro} className="h-8 text-xs" value={g.description ?? ''} aria-label={`Description du critère ${i + 1}`} onChange={(e) => set(i, { description: e.target.value })} /></Field>
+          <div className="col-span-1 flex justify-end">{!ro && <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Retirer le critère ${i + 1}`} onClick={() => onChange(grid.filter((_, j) => j !== i))}><Trash2 className="h-3.5 w-3.5" /></Button>}</div>
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        {!ro && <Button variant="outline" size="sm" onClick={() => onChange([...grid, { criterion: '', points: 0 }])}><Plus className="h-4 w-4" />Critère</Button>}
+        {grid.length > 0 && <Badge tone="primary">Total {String(total).replace('.', ',')} pts</Badge>}
+      </div>
+    </div>
   )
 }

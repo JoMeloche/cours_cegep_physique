@@ -1,6 +1,8 @@
 # Laboratoire de la banque : le texte est dans transferts_chaleur.tex.
 # « remettre » : les variantes de l'encadré « Travail à remettre ». L'échéancier de chaque session choisit
 # la variante (ou aucune) ; <<date_remise>> est remplacé par la date calculée par l'échéancier.
+# Chaque variante peut avoir ses fichiers attendus (« fichiers ») et sa propre grille de correction (« grille ») :
+# un fichier Excel seul ne se corrige pas comme un rapport complet.
 title: Transferts de chaleur
 number: 8
 duration_h: 3
@@ -13,10 +15,35 @@ remettre:
   default: Fichier Excel
   variants:
   - name: Fichier Excel
+    fichiers:
+    - excel
+    grille:
+    - criterion: Tableau des mesures complet, avec unités et incertitudes
+      points: 4
+    - criterion: Graphiques de la température en fonction du temps
+      points: 4
+    - criterion: Coefficients de convection calculés
+      points: 2
     text: |-
       Remettez votre fichier \textit{Excel} complété en ligne sur le site \textit{Moodle} avant le <<date_remise>> à 8\,h\,10.
       Vous n'avez besoin de faire qu'un seul dépôt par équipe de laboratoire ; cependant, il faut que tous les membres de l'équipe confirment le dépôt pour qu'il soit accepté.
   - name: Rapport complet
+    fichiers:
+    - excel
+    - pdf
+    grille:
+    - criterion: Tableau des mesures complet, avec unités et incertitudes
+      points: 4
+    - criterion: Graphiques sur des feuilles séparées
+      points: 4
+    - criterion: Réponses aux questions a) à d) de l'analyse
+      points: 6
+      description: Calcul des incertitudes inclus
+    - criterion: Conclusion
+      points: 4
+      description: Compare les trois coefficients et explique l'effet du ventilateur
+    - criterion: Présentation et qualité de la langue
+      points: 2
     text: |-
       Remettez un rapport complet (une remise par équipe) sur \textit{Moodle} avant le <<date_remise>> à 8\,h\,10 :
       \begin{itemize}

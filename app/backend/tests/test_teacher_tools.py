@@ -121,6 +121,39 @@ def test_lab_grid():
     assert lab.meta_dict()["grille"]["criteria"][1] == {"criterion": "Analyse", "points": 4}
 
 
+def test_grid_per_travail_a_remettre():
+    """An Excel file alone and a full PDF report are not marked with the same grid."""
+    from examgen import labs as LB
+    meta = {"title": "T", "grille": [{"criterion": "Général", "points": 5}],
+            "remettre": {"default": "Excel", "variants": [
+                {"name": "Excel", "text": "x", "fichiers": ["xlsx"], "grille": [{"criterion": "Tableau", "points": 10}]},
+                {"name": "Rapport complet", "text": "y", "fichiers": ["pdf", "excel"],
+                 "grille": {"criteria": [{"criterion": "Analyse", "points": 12}, {"criterion": "Conclusion", "points": 8}]}},
+                {"name": "Sans grille", "text": "z"}]}}
+    lab = Lab.from_dict("C", "n", meta, "corps")
+    assert [c.criterion for c in lab.grid_for("Excel")] == ["Tableau"]
+    assert sum(c.points for c in lab.grid_for("Rapport complet")) == 20
+    assert [c.criterion for c in lab.grid_for("Sans grille")] == ["Général"]      # falls back on the lab's grid
+    assert lab.grid_for("") == lab.grid_for("Excel")                              # the default variant
+    assert lab.grid_for(LB.NO_BOX) == lab.grid
+    assert lab.for_variant("Rapport complet").grid_total == 20 and lab.grid_total == 5
+    v = lab.variant("Excel")
+    assert v.files == ["excel"] and ".csv" in v.extensions
+    assert [(g["variant"], g["grid_total"], g["own_grid"]) for g in lab.gradings()] == [
+        ("Excel", 10, True), ("Rapport complet", 20, True), ("Sans grille", 5, False)]
+    back = Lab.from_dict("C", "n", lab.meta_dict(), "corps")      # round trip through the YAML
+    assert back.meta_dict() == lab.meta_dict()
+    assert back.meta_dict()["remettre"]["variants"][2] == {"name": "Sans grille", "text": "z"}
+    # the printed grid follows the variant of the échéancier
+    tex = LB.render_tex("<<body>>", lab, LB.LabContext(variant="Rapport complet"), {})
+    assert "Conclusion" in tex and "Tableau" not in tex and "/20" in tex
+    with pytest.raises(LB.LabError):
+        Lab.from_dict("C", "n", {"title": "T", "remettre": {"variants": [{"name": "A", "text": "", "fichiers": ["docx"]}]}}, "")
+    empty = Lab.from_dict("C", "n", {"title": "T", "remettre": {"variants": [{"name": "A", "text": "", "grille": []}]}}, "c")
+    assert empty.grid_for("A") == [] and not empty.has_grid
+    assert any("sans critère" in p for p in empty.problems())
+
+
 @pytest.mark.skipif(not HAS_TEX, reason="pdflatex absent")
 def test_export_key_bundle_adapted_and_makeup(client):
     req = {"course": "203-SN3-RE", "exam_number": 1, "date": "2026-09-28", "professors": ["A"], "n_versions": 2,

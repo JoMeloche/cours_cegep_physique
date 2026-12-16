@@ -8,7 +8,8 @@ export interface CorrectionStatus extends CorrectionSettings {
 }
 export interface CorrectionSources {
   exams: { course: string; folder: string; date?: string; n_versions?: number | null; modified?: string }[]
-  labs: { id: string; course: string; title: string; number: number | null; grid_total: number; n_criteria: number }[]
+  /** one entry per « travail à remettre » with a grid (variant '' = a lab without variants) */
+  labs: { id: string; course: string; title: string; number: number | null; variant: string; own_grid: boolean; files: string[]; grid_total: number; n_criteria: number }[]
 }
 export type CopyStatus = 'pending' | 'queued' | 'running' | 'done' | 'error'
 export interface Read { question: number; part: string; value: string; unit: string; choice: string; confidence: number; page?: number | null }
@@ -22,14 +23,14 @@ export interface GradedCriterion {
   index: number; criterion: string; description: string; points_max: number; points_auto: number; points: number
   comment: string; comment_auto: string; confidence: number; flagged: boolean; overridden: boolean
 }
-export interface CopyResult { total: number; max: number; flags: number; questions?: GradedQuestion[]; criteria?: GradedCriterion[] }
+export interface CopyResult { total: number; max: number; flags: number; missing_files?: string[]; questions?: GradedQuestion[]; criteria?: GradedCriterion[] }
 export interface Copy {
   id: string; files: string[]; student: string; status: CopyStatus; error?: string; confirmed: boolean
   version?: number; version_source?: string; reads?: Read[]; overrides?: Record<string, unknown>
   pages?: string[]; result?: CopyResult; summary?: string; model?: string
 }
 export interface JobSummary {
-  id: string; kind: 'exam' | 'lab'; title: string; course: string; folder: string; lab: string
+  id: string; kind: 'exam' | 'lab'; title: string; course: string; folder: string; lab: string; variant?: string
   created_at: string; updated_at?: string; status: string; error?: string; running: boolean
   n_copies: number; n_done: number; n_confirmed: number; n_flags: number; n_errors: number
 }
@@ -47,7 +48,7 @@ export interface TypedKey { questions: TypedQuestion[] }
 export interface Job extends JobSummary {
   key?: TypedKey; typed_key?: boolean
   copies: Copy[]; versions?: Record<string, KeyQuestion[]>; grid?: { criterion: string; points: number; description?: string }[]
-  lab_title?: string; key_error?: string
+  lab_title?: string; variant_name?: string; expected_files?: string[]; key_error?: string
 }
 
 async function call<T>(method: string, url: string, body?: unknown | FormData): Promise<T> {
@@ -71,10 +72,10 @@ export const correction = {
   sources: () => call<CorrectionSources>('GET', `${base}/sources`),
   jobs: () => call<JobSummary[]>('GET', `${base}/jobs`),
   job: (id: string) => call<Job>('GET', `${base}/jobs/${id}`),
-  create: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; files: File[]; phone?: string; title?: string; key?: TypedKey }) => {
+  create: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; variant?: string; files: File[]; phone?: string; title?: string; key?: TypedKey }) => {
     const fd = new FormData()
     fd.append('kind', p.kind)
-    for (const k of ['course', 'folder', 'lab', 'phone', 'title'] as const) if (p[k]) fd.append(k, p[k]!)
+    for (const k of ['course', 'folder', 'lab', 'variant', 'phone', 'title'] as const) if (p[k]) fd.append(k, p[k]!)
     if (p.key) fd.append('key', JSON.stringify(p.key))
     for (const f of p.files) fd.append('files', f)
     return call<Job>('POST', `${base}/jobs`, fd)
@@ -82,7 +83,7 @@ export const correction = {
   run: (id: string, copies?: string[]) => call<Job>('POST', `${base}/jobs/${id}/run`, { copies: copies ?? [] }),
   review: (id: string, copy: string, p: Record<string, unknown>) => call<Copy>('PUT', `${base}/jobs/${id}/copies/${copy}`, p),
   setKey: (id: string, key: TypedKey, title?: string) => call<Job>('PUT', `${base}/jobs/${id}/key`, { key, title }),
-  phoneStart: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; replace?: string; typed_key?: boolean; title?: string }) =>
+  phoneStart: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; variant?: string; replace?: string; typed_key?: boolean; title?: string }) =>
     call<PhoneSession & { url: string; qr: string; warning: string }>('POST', `${base}/phone`, p),
   phoneStatus: (id: string) => call<PhoneSession>('GET', `${base}/phone/${id}`),
   phoneRemove: (id: string, file: string) => call<PhoneSession>('DELETE', `${base}/phone/${id}/copies/${encodeURIComponent(file)}`),

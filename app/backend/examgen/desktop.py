@@ -41,9 +41,27 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
+def _ensure_std_streams(root: Path) -> None:
+    """A windowed build (Windows .exe, macOS .app) has no console: sys.stdout and sys.stderr are None,
+    and uvicorn's log setup crashes on them ('NoneType' object has no attribute 'isatty').
+    Send them to a log file in the library instead, which also keeps errors for troubleshooting."""
+    if sys.stdout is not None and sys.stderr is not None:
+        return
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+        log = open(root / "examgen.log", "a", encoding="utf-8", buffering=1)
+    except OSError:
+        log = open(os.devnull, "w", encoding="utf-8")
+    if sys.stdout is None:
+        sys.stdout = log
+    if sys.stderr is None:
+        sys.stderr = log
+
+
 def main() -> None:
     root = Path(os.environ.get("EXAM_APP_HOME", Path.home() / "exam_app")).expanduser()
     os.environ["EXAM_APP_HOME"] = str(root)
+    _ensure_std_streams(root)
     os.environ["EXAMGEN_DESKTOP"] = "1"
     _seed_library(root)
 

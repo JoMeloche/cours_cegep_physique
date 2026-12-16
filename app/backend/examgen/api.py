@@ -2059,8 +2059,9 @@ def _course_labs(plan: PL.CoursePlan, cal: PL.Calendar, work: Path) -> list[CX.L
         except LatexError:
             pdf = None
         what, html, t = _box_html(lab, ctx, cfg)
+        marked = lab.for_variant(ctx.variant)   # the grid of the « travail à remettre » this échéancier asks for
         out.append(CX.LabItem(ctx.number, lab.title, ctx.lab_date, ctx.due_date, pdf, _lab_file_name(lab, ctx, plan),
-                              what, html, t, LB.grid_html(lab), lab.grid_total or None))
+                              what, html, t, LB.grid_html(marked), marked.grid_total or None))
     return out
 
 

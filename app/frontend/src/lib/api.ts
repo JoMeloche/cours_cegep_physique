@@ -346,7 +346,10 @@ export interface MoodleCourseResult { id: string; name: string; size: number; re
 export const moodleCourseUrl = (id: string) => `/api/moodle-course/${id}.mbz`
 
 /* ---------- lab bank */
-export interface LabVariant { name: string; text: string }
+/** One way of handing in a lab. fichiers: expected kinds of file; grille: its own grading grid (absent = the lab's). */
+export type LabFileKind = 'pdf' | 'excel' | 'image' | 'texte'
+export interface LabVariant { name: string; text: string; fichiers?: LabFileKind[]; grille?: GridCriterion[] }
+export interface LabGrading { variant: string; own_grid: boolean; files: LabFileKind[]; grid_total: number; n_criteria: number }
 export interface GridCriterion { criterion: string; points: number; description?: string }
 export interface LabMeta {
   title: string; number?: number | null; duration_h?: number | null; figures?: string[]; tags?: string[]
@@ -355,7 +358,7 @@ export interface LabMeta {
 }
 export interface LabSummary {
   id: string; course: string; name: string; title: string; number: number | null; duration_h: number | null
-  tags: string[]; figures: string[]; variants: string[]; default_variant: string
+  tags: string[]; figures: string[]; variants: string[]; default_variant: string; gradings?: LabGrading[]
   shared_by?: string; read_only?: boolean; my_share?: 'all' | 'users' | null
 }
 export interface LabFull extends LabSummary { meta: LabMeta; body: string; problems: string[] }
