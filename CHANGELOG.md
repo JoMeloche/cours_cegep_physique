@@ -15,6 +15,12 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   Document import asks for the full LaTeX solutionnaire of each problem by default.
 
 ### Ajouté
+- **Correction d'un examen sans document produit dans l'application.** Correction assistée → « Examen avec un
+  barème » : le professeur entre le barème (questions, parties, valeurs attendues et unités, choix multiples,
+  critères à corriger à la main, points) et importe seulement les copies. Lecture par l'IA, calcul de la note,
+  révision, notes CSV, envoi vers Notes et sauvegarde comme pour un examen produit. Le barème se modifie après la
+  lecture et les copies sont recalculées sans nouvel appel à l'IA.
+  Grade an exam the app did not generate: type the grading scheme, import only the students' copies.
 - **Une grille de correction par travail à remettre.** Chaque variante de l'encadré « Travail à remettre » d'un
   laboratoire peut avoir sa propre grille et ses fichiers attendus (PDF, Excel, image, texte) : un rapport partiel
   remis en Excel ne se corrige pas comme un rapport complet en PDF. Sans grille propre, la variante garde la grille
