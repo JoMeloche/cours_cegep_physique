@@ -59,10 +59,13 @@ function emptyVar(name: string, text = ''): VarRow {
   return { name, type: 'decimal', min: 1, max: 10, step: 0.1, unit, label: '', ...(si ? { si: si[0], si_unit: si[1] } : {}) }
 }
 
-export default function QuestionEditor() {
+/** The question page, or (with `id`) the same editor opened over another page, such as an exam being made:
+ *  saving then hands the saved id to `onSaved` instead of leaving the page. */
+export default function QuestionEditor({ id, onSaved, onClose }: { id?: string; onSaved?: (id: string) => void; onClose?: () => void } = {}) {
   const nav = useNavigate()
   const loc = useLocation()
-  const editId = loc.pathname.startsWith('/question/edit/') ? decodeURIComponent(loc.pathname.slice('/question/edit/'.length)) : null
+  const embedded = id !== undefined
+  const editId = embedded ? id : loc.pathname.startsWith('/question/edit/') ? decodeURIComponent(loc.pathname.slice('/question/edit/'.length)) : null
 
   const [courses, setCourses] = useState<Course[]>([])
   const [course, setCourse] = useState('')
@@ -195,6 +198,7 @@ export default function QuestionEditor() {
     try {
       const q = await api.saveQuestion({ ...payload(), reviewed: true })
       toast.success('Question enregistrée')
+      if (embedded) { onSaved?.(q.id); return }
       if (q.id !== editId) nav(`/question/edit/${q.id}`, { replace: true })
     } catch (e) { toast.error((e as Error).message, { duration: 10000 }) } finally { setBusy(null) }
   }
@@ -217,12 +221,13 @@ export default function QuestionEditor() {
   return (
     <div>
       <PageHeader title={editId ? 'Modifier la question' : 'Importer une question'}
-        subtitle={editId ? <span className="font-mono text-xs">{editId}</span> : 'Écrivez la question en LaTeX ; chaque \\v{nom} devient une variable.'}
+        subtitle={embedded ? <>La question est modifiée dans votre banque, puis l'aperçu est refait. <span className="font-mono text-xs">{editId}</span></> : editId ? <span className="font-mono text-xs">{editId}</span> : 'Écrivez la question en LaTeX ; chaque \\v{nom} devient une variable.'}
         actions={<>
           {editId && <Button variant="ghost" onClick={() => setHistoryOpen(true)}><History className="h-4 w-4" />Historique</Button>}
-          {editId && <Button variant="ghost" onClick={remove}><Trash2 className="h-4 w-4" />Supprimer</Button>}
+          {editId && !embedded && <Button variant="ghost" onClick={remove}><Trash2 className="h-4 w-4" />Supprimer</Button>}
           <Button variant="outline" onClick={runTest} disabled={!!busy}>{busy === 'test' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FlaskConical className="h-4 w-4" />}Tester (5 tirages)</Button>
-          <Button onClick={save} disabled={!!busy || !fileName} title={fileName ? undefined : 'Donnez un titre ou un nom de fichier'}>{busy === 'save' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Enregistrer</Button>
+          <Button onClick={save} disabled={!!busy || !fileName} title={fileName ? undefined : 'Donnez un titre ou un nom de fichier'}>{busy === 'save' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{embedded ? 'Enregistrer et mettre à jour' : 'Enregistrer'}</Button>
+          {onClose && <Button size="icon" variant="ghost" aria-label="Fermer sans enregistrer" title="Fermer sans enregistrer" onClick={onClose}><X className="h-4 w-4" /></Button>}
         </>} />
 
       <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 lg:p-8 2xl:grid-cols-[minmax(0,1fr)_520px]">

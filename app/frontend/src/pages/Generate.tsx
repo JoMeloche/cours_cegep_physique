@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
   AlertTriangle, ArrowLeftRight, Clock, Download, FileCheck2, FolderOpen, Loader2, Lock, Minus, Plus,
-  RefreshCw, Sparkles, Trash2, Unlock, UserPlus, Wand2, X, FilePlus2, GraduationCap,
+  Pencil, RefreshCw, Sparkles, Trash2, Unlock, UserPlus, Wand2, X, FilePlus2, GraduationCap,
 } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
@@ -10,11 +10,13 @@ import { Badge, Card, CardBody, CardHeader, Difficulty } from '@/components/ui/c
 import { BankSourcePicker, rememberedSources } from '@/components/BankSourcePicker'
 import { DatePicker } from '@/components/ui/datepicker'
 import { Dialog } from '@/components/ui/dialog'
+import * as RD from '@radix-ui/react-dialog'
+import QuestionEditor from '@/pages/QuestionEditor'
 import { Field, Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Segmented, Switch } from '@/components/ui/switch'
 import {
-  api, exportZipUrl, type Config, type Course, type ExamDef, type ExamId, type ExamRequest, type ExportResult, type Placed, type Plan,
+  api, shareApi, exportZipUrl, type Config, type Course, type ExamDef, type ExamId, type ExamRequest, type ExportResult, type Placed, type Plan,
   type ExamSlot, type QType, type QuestionSummary, type Topic,
 } from '@/lib/api'
 import { cn, durationText, examLabel, fileBaseName, frNumber, isoDate, sessionCode } from '@/lib/utils'
@@ -97,6 +99,7 @@ export default function Generate({ material = 'examen' }: { material?: Material 
   const [result, setResult] = useState<ExportResult | null>(null)
   const [activeVersion, setActiveVersion] = useState(1)
   const [swapSlot, setSwapSlot] = useState<{ key: string; version: number; current: string } | null>(null)
+  const [editSlot, setEditSlot] = useState<{ key: string; version: number; original: string; id: string } | null>(null)
   const [addProfOpen, setAddProfOpen] = useState(false)
   const [desktop, setDesktop] = useState(false)
   const [sources, setSources] = useState<BankSources>(rememberedSources)
@@ -237,6 +240,29 @@ export default function Generate({ material = 'examen' }: { material?: Material 
     locks[k] = newId
     setLocked((s) => new Set(s).add(k))
     setSwapSlot(null)
+    await runPlan({ ...lastReq, locks })
+  }
+
+  /** Open a drawn question in the editor, over the exam. A colleague's question is first copied into my bank. */
+  async function openEditor(p: Placed, version: number) {
+    const slot = { key: p.slot, version, original: p.question_id }
+    if (!p.shared_by) { setEditSlot({ ...slot, id: p.question_id }); return }
+    try {
+      const r = await shareApi.copy(p.question_id)
+      toast.success('Copiée dans votre banque', { description: `La question de ${p.shared_by} reste intacte ; vous modifiez votre copie.` })
+      setEditSlot({ ...slot, id: r.id })
+    } catch (e) { toast.error((e as Error).message) }
+  }
+
+  /** Saved: the exam keeps this question (under its new id if it was renamed or copied) and the preview is drawn again with the same draw number. */
+  async function questionSaved(newId: string) {
+    if (!editSlot || !lastReq) { setEditSlot(null); return }
+    const locks = currentLocks(plan, false)
+    for (const k of Object.keys(locks)) if (locks[k] === editSlot.original) locks[k] = newId
+    const k = lockKey(editSlot.version, editSlot.key)
+    locks[k] = newId
+    setLocked((s) => new Set(s).add(k))
+    setEditSlot(null)
     await runPlan({ ...lastReq, locks })
   }
 
@@ -474,7 +500,8 @@ export default function Generate({ material = 'examen' }: { material?: Material 
                           <QuestionRow key={p.slot + i} p={p} index={i + 1} topicLabel={topicLabel(p.topic ?? '') + (p.subtopic ? ` › ${p.subtopic}` : '')}
                             locked={locked.has(lockKey(version.number, p.slot))}
                             onLock={() => setLocked((s) => { const n = new Set(s); const k = lockKey(version.number, p.slot); if (n.has(k)) n.delete(k); else n.add(k); return n })}
-                            onSwap={() => setSwapSlot({ key: p.slot, version: version.number, current: p.question_id })} />
+                            onSwap={() => setSwapSlot({ key: p.slot, version: version.number, current: p.question_id })}
+                            onEdit={() => openEditor(p, version.number)} />
                         ))}
                       </div>
                     </div>
@@ -512,6 +539,7 @@ export default function Generate({ material = 'examen' }: { material?: Material 
         </div>
       </div>
 
+      <EditQuestionDialog id={editSlot?.id ?? null} onClose={() => setEditSlot(null)} onSaved={questionSaved} />
       <SwapDialog open={!!swapSlot} onClose={() => setSwapSlot(null)} req={lastReq} slot={swapSlot}
         exclude={version?.placed.map((p) => p.question_id) ?? []} onPick={applySwap} />
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}
@@ -569,7 +597,7 @@ function fmtValues(v: Record<string, unknown>) {
   return Object.entries(v).map(([k, x]) => `${k} = ${typeof x === 'number' ? String(x).replace('.', ',') : String(x).slice(0, 18)}`).join('  ·  ')
 }
 
-function QuestionRow({ p, index, topicLabel, locked, onLock, onSwap }: { p: Placed; index: number; topicLabel: string; locked: boolean; onLock: () => void; onSwap: () => void }) {
+function QuestionRow({ p, index, topicLabel, locked, onLock, onSwap, onEdit }: { p: Placed; index: number; topicLabel: string; locked: boolean; onLock: () => void; onSwap: () => void; onEdit: () => void }) {
   return (
     <div className="group flex items-center gap-4 px-4 py-3">
       <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-muted text-sm font-semibold tabular-nums">{index}</div>
@@ -588,12 +616,29 @@ function QuestionRow({ p, index, topicLabel, locked, onLock, onSwap }: { p: Plac
         <span className="w-12 text-right font-medium tabular-nums text-foreground">{Number.isInteger(p.points) ? p.points : frNumber(p.points, 2)} pts</span>
       </div>
       <div className="flex items-center gap-1">
+        <Button size="icon" variant="ghost" title={p.shared_by ? 'Modifier une copie de cette question' : 'Modifier cette question'} aria-label={`Modifier la question ${index} : ${p.title}`} onClick={onEdit}><Pencil className="h-4 w-4" /></Button>
         <Button size="icon" variant="ghost" title="Remplacer cette question" aria-label={`Remplacer la question ${index} : ${p.title}`} onClick={onSwap}><ArrowLeftRight className="h-4 w-4" /></Button>
         <Button size="icon" variant={locked ? 'subtle' : 'ghost'} title={locked ? 'Déverrouiller' : 'Verrouiller (garder lors de la régénération)'} aria-label={locked ? `Déverrouiller la question ${index}` : `Verrouiller la question ${index}`} aria-pressed={locked} onClick={onLock}>
           {locked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4 opacity-50" />}
         </Button>
       </div>
     </div>
+  )
+}
+
+/** The question editor, nearly full screen, over the exam being made. */
+function EditQuestionDialog({ id, onClose, onSaved }: { id: string | null; onClose: () => void; onSaved: (id: string) => void }) {
+  return (
+    <RD.Root open={!!id} onOpenChange={(v) => !v && onClose()}>
+      <RD.Portal>
+        <RD.Overlay className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px]" />
+        <RD.Content aria-describedby={undefined} onEscapeKeyDown={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()}
+          className="fixed inset-2 z-50 overflow-auto rounded-xl border bg-background shadow-2xl sm:inset-4 lg:inset-6">
+          <RD.Title className="sr-only">Modifier la question</RD.Title>
+          {id && <QuestionEditor key={id} id={id} onSaved={onSaved} onClose={onClose} />}
+        </RD.Content>
+      </RD.Portal>
+    </RD.Root>
   )
 }
 
