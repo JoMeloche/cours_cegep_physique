@@ -97,6 +97,13 @@ def exam_structure(lib, record: dict[str, Any]) -> dict[str, list[dict[str, Any]
                 except (KeyError, AttributeError):
                     t = ""
             topics[(int(v.get("number") or 0), i)] = str(t or "")
+    return key_structure(keys, topics)
+
+
+def key_structure(keys: dict[int, list[Any]], topics: dict[tuple[int, int], str] | None = None
+                  ) -> dict[str, list[dict[str, Any]]]:
+    """The structure of a result set from an answer key ({version: [QuestionKey]})."""
+    topics = topics or {}
     out: dict[str, list[dict[str, Any]]] = {}
     for vnum, qs in keys.items():
         out[str(vnum)] = [{
@@ -297,6 +304,27 @@ def new_exam_set(store: Store, lib, *, course: str, folder: str, record: dict[st
           "lab": "", "session": session, "exam_number": rq.get("exam_number"), "date": str(rq.get("date") or "")[:10],
           "title": f"{exam_label(rq.get('exam_number'), makeup)} · {session}", "professors": [str(p) for p in profs],
           "groups": groups or [], "versions": exam_structure(lib, record), "students": [],
+          "created_at": dt.datetime.now().isoformat(timespec="seconds")}
+    return store.save(rs)
+
+
+def typed_exam_set(store: Store, job: dict[str, Any], *, session: str,
+                   groups: list[dict[str, str]] | None = None) -> dict[str, Any]:
+    """The result set of a correction graded with a barème typed by the teacher (no generated exam):
+    found by the correction's id, its structure follows the barème."""
+    from .correction import typed_key
+    versions = key_structure(typed_key(job["key"]))
+    found = store.find(kind="exam", job=job["id"])
+    if found:
+        if found.get("versions") != versions:
+            found["versions"] = versions
+            found["title"] = f"{job.get('title') or 'Examen'} · {session}"
+            store.save(found)
+        return found
+    rs = {"id": uuid.uuid4().hex[:12], "kind": "exam", "course": job.get("course") or "", "folder": "",
+          "makeup": False, "lab": "", "job": job["id"], "session": session, "exam_number": None,
+          "date": str(job.get("created_at") or "")[:10], "title": f"{job.get('title') or 'Examen'} · {session}",
+          "professors": [], "groups": groups or [], "versions": versions, "students": [],
           "created_at": dt.datetime.now().isoformat(timespec="seconds")}
     return store.save(rs)
 
