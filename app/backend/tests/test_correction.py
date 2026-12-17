@@ -498,3 +498,100 @@ def test_typed_key_job_flow(client, monkeypatch):
     assert sum(p["points"] for q in full["versions"]["1"] for p in q["parts"]) == 7
     csv = client.get(f"/api/correction/jobs/{job['id']}/grades.csv")
     assert "Léa Tremblay" in csv.text
+
+
+def test_partial_points_from_the_demarche():
+    # generic démarche when the barème has none: 40 % principle, 30 % development, half points rounded down
+    assert CR.default_steps(5) == [{"text": CR.DEFAULT_STEPS[0][0], "points": 2.0}, {"text": CR.DEFAULT_STEPS[1][0], "points": 1.5}]
+    assert CR.default_steps(0.5) == []
+    assert CR.steps_from_note("2 pts schéma, 3 pts équation; 1 pt unité", 6) == [
+        {"text": "schéma", "points": 2}, {"text": "équation", "points": 3}, {"text": "unité", "points": 1}]
+    assert CR.steps_from_note("2 pts schéma, 5 pts équation", 6) == []   # more than the part: ignored
+    spec = json.loads(json.dumps(BAREME))
+    spec["questions"][0]["parts"][0]["steps"] = [{"text": "Période d'un pendule T = 2π√(L/g)", "points": 1.5},
+                                                 {"text": "", "points": 9}]   # an empty row is dropped
+    k = CR.clean_key(spec)
+    assert k["questions"][0]["parts"][0]["steps"] == [{"text": "Période d'un pendule T = 2π√(L/g)", "points": 1.5}]
+    qs = CR.typed_key(k)[1]
+    a = qs[0].parts[0]
+    assert a.steps and not a.default_steps
+    assert not qs[0].parts[1].steps          # a part graded by hand gets no generic démarche
+    txt = CR.structure_prompt(qs)
+    assert "étape 1. Période d'un pendule" in txt and "2,01" not in txt
+    bad = json.loads(json.dumps(spec))
+    bad["questions"][0]["parts"][0]["steps"] = [{"text": "x", "points": 99}]
+    with pytest.raises(CR.CorrectionError):
+        CR.clean_key(bad)
+    # wrong final answer: the steps seen done earn their points; a right one earns the whole part
+    reads = [{"question": 1, "part": "a", "value": "9", "unit": "s", "choice": "", "confidence": 0.9}]
+    dm = [{"question": 1, "part": "a", "step": 1, "found": True, "confidence": 0.9}]
+    g = CR.grade_exam(qs, reads, {}, 2.0, 0.7, dm)
+    pa = g["questions"][0]["parts"][0]
+    assert not pa["correct"] and pa["points"] == 1.5 and pa["steps"][0]["found"] and not pa["flagged"]
+    assert any("démarche" in n for n in pa["notes"])
+    # an unsure judgment is flagged for the teacher
+    g = CR.grade_exam(qs, reads, {}, 2.0, 0.7, [{**dm[0], "confidence": 0.3}])
+    assert g["questions"][0]["parts"][0]["flagged"]
+    reads[0]["value"] = "2,01"
+    g = CR.grade_exam(qs, reads, {}, 2.0, 0.7, dm)
+    assert g["questions"][0]["parts"][0]["points"] == 3
+    # merged over the pages: seen done on any page wins
+    merged = CR.merge_demarche([{"page": 1, "steps": [{"question": 1, "part": "a)", "step": 1, "found": False, "confidence": 0.9}]},
+                                {"page": 2, "steps": [{"question": 1, "part": "a", "step": 1, "found": True, "confidence": 0.6}]}])
+    assert merged == [{"question": 1, "part": "a", "step": 1, "found": True, "confidence": 0.6, "page": 2}]
+
+
+def test_bank_bareme_steps_scaled():
+    from examgen.generate import scaled_bareme
+    from examgen.model import GradeItem
+    item = GradeItem.from_dict({"part": "a", "points": 10, "steps": [{"text": "Équation", "points": 4}, {"text": "", "points": 1}]})
+    assert item.steps == [{"text": "Équation", "points": 4.0}] and item.to_dict()["steps"] == [{"text": "Équation", "points": 4}]
+
+    class Q:
+        bareme = [item, GradeItem("b", 10)]
+    out = scaled_bareme(Q, 10)
+    assert out[0].points == 5 and out[0].steps == [{"text": "Équation", "points": 2.0}]
+    steps, generic = CR._steps_of(out[1], 5, True)
+    assert generic and sum(s["points"] for s in steps) <= 5
+
+
+class SloppyOllama(FakeOllama):
+    """Reads a copy whose final answer of 1 a) is wrong but whose principle is right."""
+
+    def chat(self, model, prompt, *, system="", images=None, schema=None, num_ctx=16384):
+        out = super().chat(model, prompt, system=system, images=images, schema=schema, num_ctx=num_ctx)
+        assert "Démarche de la question 1 a)" in prompt
+        for a in out["answers"]:
+            if a["question"] == 1 and a["part"] == "a":
+                a["value"] = "7,5"
+        out["steps"] = [{"question": 1, "part": "a", "step": 1, "found": True, "confidence": 0.95},
+                        {"question": 1, "part": "a", "step": 2, "found": False, "confidence": 0.9}]
+        return out
+
+
+def test_demarche_job_flow(client, monkeypatch):
+    monkeypatch.setattr(CR, "Ollama", SloppyOllama)
+    FakeOllama.key = CR.typed_key(CR.clean_key(BAREME))
+    cfg = client.get("/api/config").json()
+    client.put("/api/config", json={"correction": {**cfg["correction"], "url": "http://localhost:11434"}})
+    r = client.post("/api/correction/jobs", data={"kind": "exam", "title": "Mini-test 3", "key": json.dumps(BAREME)},
+                    files=[("files", ("gagnon_max.png", _png(), "image/png"))])
+    assert r.status_code == 200, r.text
+    job = _wait(client, r.json()["id"])
+    c = job["copies"][0]
+    assert c["status"] == "done", c.get("error")
+    a = c["result"]["questions"][0]["parts"][0]
+    # 3 points: generic démarche 1 pt (principle) + 0,5 pt (development); the principle was seen
+    assert not a["correct"] and a["default_steps"] and [s["found"] for s in a["steps"]] == [True, False]
+    assert a["points"] == 1 and c["result"]["total"] == 2
+    assert job["versions"]["1"][0]["parts"][0]["steps"]
+    # the teacher ticks the development too
+    dm = [{**d, "found": True, "confidence": 1} for d in c["demarche"]]
+    r = client.put(f"/api/correction/jobs/{job['id']}/copies/{c['id']}", json={"demarche": dm})
+    assert r.status_code == 200 and r.json()["result"]["questions"][0]["parts"][0]["points"] == 1.5
+    # the barème gets its own démarche: graded again without the AI, unknown steps count as not seen
+    new = json.loads(json.dumps(BAREME))
+    new["questions"][0]["parts"][0]["steps"] = [{"text": "Bonne formule", "points": 2}]
+    j = client.put(f"/api/correction/jobs/{job['id']}/key", json={"key": new}).json()
+    a = j["copies"][0]["result"]["questions"][0]["parts"][0]
+    assert a["points"] == 2 and not a["default_steps"]

@@ -12,11 +12,17 @@ export interface CorrectionSources {
   labs: { id: string; course: string; title: string; number: number | null; variant: string; own_grid: boolean; files: string[]; grid_total: number; n_criteria: number }[]
 }
 export type CopyStatus = 'pending' | 'queued' | 'running' | 'done' | 'error'
+/** A step of the démarche: earns partial points when the final answer is wrong. */
+export interface Step { text: string; points: number | string }
+/** The AI's (or the teacher's) judgment of one step on a copy. */
+export interface StepJudgment { question: number; part: string; step: number; found: boolean; confidence: number; page?: number | null }
+export interface GradedStep { index: number; text: string; points: number; found: boolean; judged: boolean; confidence: number }
 export interface Read { question: number; part: string; value: string; unit: string; choice: string; confidence: number; page?: number | null }
 export interface GradedPart {
   key: string; label: string; expected: number | string | null; unit: string; sigfigs: number
   student_raw: string; student_unit: string; student_value: number | null; confidence: number; correct: boolean
   points_max: number; points_auto: number; points: number; overridden: boolean; flagged: boolean; notes: string[]; page?: number | null
+  steps?: GradedStep[]; points_partial?: number; default_steps?: boolean
 }
 export interface GradedQuestion { number: number; question_id: string; title: string; type: string; points: number; score: number; parts: GradedPart[] }
 export interface GradedCriterion {
@@ -26,7 +32,7 @@ export interface GradedCriterion {
 export interface CopyResult { total: number; max: number; flags: number; missing_files?: string[]; questions?: GradedQuestion[]; criteria?: GradedCriterion[] }
 export interface Copy {
   id: string; files: string[]; student: string; status: CopyStatus; error?: string; confirmed: boolean
-  version?: number; version_source?: string; reads?: Read[]; overrides?: Record<string, unknown>
+  version?: number; version_source?: string; reads?: Read[]; demarche?: StepJudgment[]; overrides?: Record<string, unknown>
   pages?: string[]; result?: CopyResult; summary?: string; model?: string
 }
 export interface JobSummary {
@@ -39,10 +45,10 @@ export interface PhoneSession {
   id: string; kind: 'exam' | 'lab'; title: string; expires_at: string; active: boolean; copies: PhoneCopy[]
   url?: string; qr?: string; warning?: string
 }
-export interface KeyPart { key: string; label: string; value: number | null; unit: string; points: number; sigfigs: number }
+export interface KeyPart { key: string; label: string; value: number | null; unit: string; points: number; sigfigs: number; steps?: Step[]; default_steps?: boolean }
 export interface KeyQuestion { number: number; question_id: string; title: string; type: string; points: number; parts: KeyPart[]; answer: string }
 /** Barème typed by the teacher, for an exam the app did not generate. */
-export interface TypedPart { key?: string; label: string; value: number | string | null; unit: string; points: number | string; criteria: string }
+export interface TypedPart { key?: string; label: string; value: number | string | null; unit: string; points: number | string; criteria: string; steps?: Step[] }
 export interface TypedQuestion { title: string; type: 'developpement' | 'conceptuel'; points: number | string; answer: string; n_choices: number; parts: TypedPart[] }
 export interface TypedKey { questions: TypedQuestion[] }
 export interface Job extends JobSummary {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
-  AlertTriangle, ArrowLeft, Bot, Check, CheckCircle2, CircleDashed, Cpu, Download, FileSpreadsheet, FileText, FlaskConical,
+  AlertTriangle, ArrowLeft, Bot, Check, CheckCircle2, CircleDashed, Cpu, Download, FileSpreadsheet, FileText, FlaskConical, Footprints,
   ImageIcon, ListChecks, Loader2, Pencil, RotateCcw, Smartphone, QrCode, ScanLine, Settings as SettingsIcon, Trash2, Upload, X, XCircle, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import { PageHeader } from '@/App'
@@ -646,6 +646,13 @@ function ExamReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: 
       : [...reads, { question: q, part, value: '', unit: '', choice: '', confidence: 1, ...patch }]
     save({ reads: next })
   }
+  const demarche = useMemo(() => copy.demarche ?? [], [copy.demarche])
+  function setStep(q: number, part: string, step: number, found: boolean) {
+    const k = part.toLowerCase()
+    const old = demarche.find((d) => d.question === q && d.part === k && d.step === step)
+    const next = old ? demarche.map((d) => (d === old ? { ...d, found, confidence: 1 } : d)) : [...demarche, { question: q, part: k, step, found, confidence: 1 }]
+    save({ demarche: next })
+  }
   function setPoints(key: string, v: number | null) {
     const o = { ...overrides }
     if (v === null) delete o[key]; else o[key] = v
@@ -680,7 +687,8 @@ function ExamReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: 
                 </tr>,
                 ...q.parts.map((p) => (
                   <PartRow key={`${q.number}/${p.key}`} q={q.number} conceptual={q.type === 'conceptuel'} p={p}
-                    onRead={(patch) => setRead(q.number, p.key, patch)} onPoints={(v) => setPoints(`${q.number}/${p.key}`, v)} />
+                    onRead={(patch) => setRead(q.number, p.key, patch)} onPoints={(v) => setPoints(`${q.number}/${p.key}`, v)}
+                    onStep={(step, found) => setStep(q.number, p.key, step, found)} />
                 )),
               ])}
             </tbody>
@@ -692,8 +700,9 @@ function ExamReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: 
   )
 }
 
-function PartRow({ q, conceptual, p, onRead, onPoints }: {
+function PartRow({ q, conceptual, p, onRead, onPoints, onStep }: {
   q: number; conceptual: boolean; p: GradedPart; onRead: (patch: Partial<Read>) => void; onPoints: (v: number | null) => void
+  onStep: (step: number, found: boolean) => void
 }) {
   const [val, setVal] = useState(p.student_raw)
   const [unit, setUnit] = useState(p.student_unit)
@@ -704,7 +713,8 @@ function PartRow({ q, conceptual, p, onRead, onPoints }: {
   }
   const criterion = !conceptual && typeof p.expected === 'string' && p.expected ? p.expected : ''
   const expected = conceptual ? String(p.expected ?? '') : typeof p.expected === 'number' ? `${fmtSig(p.expected, p.sigfigs)} ${p.unit}` : '—'
-  return (
+  const steps = !conceptual && !p.correct ? p.steps ?? [] : []
+  return (<>
     <tr className={cn('align-top', p.flagged && 'bg-warning/5')}>
       <td className="px-4 py-2 pt-3.5 text-muted-foreground sm:pl-5" title={p.label}>{p.key ? `${p.key})` : ''}</td>
       <td className="px-2 py-2">
@@ -727,6 +737,42 @@ function PartRow({ q, conceptual, p, onRead, onPoints }: {
         {criterion && <span className="block max-w-[16rem] whitespace-normal pt-1 text-xs text-muted-foreground" title="Critère de votre barème">{criterion}</span>}
       </td>
       <td className="px-4 py-2 sm:pr-5"><PointsInput value={p.points} max={p.points_max} auto={p.points_auto} onCommit={onPoints} /></td>
+    </tr>
+    {steps.length > 0 && <StepsRow q={q} p={p} steps={steps} onStep={onStep} />}
+  </>)
+}
+
+/* the démarche of a part whose final answer is wrong: the steps the AI saw done earn partial points; one click toggles */
+function StepsRow({ q, p, steps, onStep }: { q: number; p: GradedPart; steps: NonNullable<GradedPart['steps']>; onStep: (step: number, found: boolean) => void }) {
+  return (
+    <tr className={cn('align-top', p.flagged && 'bg-warning/5')}>
+      <td />
+      <td colSpan={3} className="px-2 pb-2.5 pr-4 sm:pr-5">
+        <div className="rounded-lg border border-dashed bg-muted/30 px-2.5 py-1.5">
+          <div className="mb-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <Footprints className="h-3 w-3" />
+            <span>Démarche{p.default_steps ? ' (par défaut)' : ''} · points partiels</span>
+            <span className="ml-auto font-medium tabular-nums text-foreground">{pts(p.points_partial ?? 0)} pt</span>
+          </div>
+          <ul className="space-y-0.5">
+            {steps.map((s) => (
+              <li key={s.index}>
+                <button type="button" role="checkbox" aria-checked={s.found} onClick={() => onStep(s.index, !s.found)}
+                  aria-label={`Question ${q}${p.key ? ` ${p.key}` : ''}, étape ${s.index} : ${s.text}`}
+                  className="flex w-full cursor-pointer items-start gap-2 rounded px-1 py-0.5 text-left text-xs hover:bg-muted">
+                  <span className={cn('mt-0.5 grid h-3.5 w-3.5 shrink-0 place-items-center rounded border', s.found ? 'border-success bg-success text-white' : 'border-muted-foreground/40')}>
+                    {s.found && <Check className="h-2.5 w-2.5" />}
+                  </span>
+                  <span className={cn('min-w-0 flex-1', !s.found && 'text-muted-foreground')}>{s.text}</span>
+                  {s.judged && s.confidence < 1 && <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground" title="Certitude de l'IA">IA {Math.round(s.confidence * 100)} %</span>}
+                  {!s.judged && <span className="shrink-0 text-[10px] text-muted-foreground" title="L'IA n'a pas jugé cette étape">non vue</span>}
+                  <span className="shrink-0 tabular-nums text-muted-foreground">{pts(s.points)} pt</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </td>
     </tr>
   )
 }

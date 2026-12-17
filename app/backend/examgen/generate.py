@@ -608,6 +608,13 @@ def scaled_bareme(q: Question, points: float) -> list[GradeItem]:
         return list(q.bareme)
     out = [GradeItem(b.part, round(b.points * points / total * 2) / 2, b.note) for b in q.bareme]
     out[-1].points = round(points - sum(b.points for b in out[:-1]), 2)   # keep the exact total
+    for b, src in zip(out, q.bareme):   # the démarche follows its part, never above it
+        f = b.points / src.points if src.points else 0
+        left = b.points
+        for st in src.steps:
+            sp = min(left, round(st["points"] * f * 2) / 2)
+            left -= sp
+            b.steps.append({"text": st["text"], "points": sp})
     return out
 
 
@@ -629,8 +636,13 @@ def bareme_table(items: list[GradeItem], disp: dict[str, str], si: dict[str, str
     """The grading scale in the solutionnaire, with what earns the points."""
     if not items:
         return ""
-    rows = [rf"{_part_label(b.part)} & {_fmt_points(b.points)} & {latex.substitute(b.note, disp, si) if b.note else ''} \\ \hline"
-            for b in items]
+    def crit(b: GradeItem) -> str:
+        bits = [latex.substitute(b.note, disp, si)] if b.note else []
+        if b.steps:
+            bits.append(r"\textit{Démarche :} " + " ; ".join(
+                rf"{latex.substitute(st['text'], disp, si)} ({_fmt_points(st['points'])})" for st in b.steps))
+        return r" \newline ".join(bits)
+    rows = [rf"{_part_label(b.part)} & {_fmt_points(b.points)} & {crit(b)} \\ \hline" for b in items]
     return (r"\par\medskip\noindent{\small\begin{tabular}{|l|r|p{0.7\linewidth}|}\hline" "\n"
             r"\textbf{Partie} & \textbf{Points} & \textbf{Critères} \\ \hline" "\n" + "\n".join(rows) + "\n"
             r"\end{tabular}}\par")

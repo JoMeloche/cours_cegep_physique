@@ -139,7 +139,7 @@ export interface BankInfo {
   teachers: { id: number; name: string; count: number }[]
 }
 /** One line of a question's grading scale: a part and its points. */
-export interface GradeItem { part: string; points: number; note?: string }
+export interface GradeItem { part: string; points: number; note?: string; steps?: { text: string; points: number | string }[] }
 export interface VariableSpec {
   type: 'integer' | 'decimal' | 'sigfig' | 'choice' | 'text'
   min?: number; max?: number; step?: number; decimals?: number; sigfigs?: number; values?: (string | number)[]
