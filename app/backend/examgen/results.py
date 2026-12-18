@@ -369,15 +369,28 @@ def set_students(rs: dict[str, Any], rows: list[dict[str, Any]]) -> None:
 
 
 # ------------------------------------------------------------------ from the Correction assistée
-def copy_row(job: dict[str, Any], copy: dict[str, Any]) -> dict[str, Any]:
+def copy_rows(job: dict[str, Any], copy: dict[str, Any]) -> list[dict[str, Any]]:
+    """One row per student of the copy: a team's copy gives each member the same points. The first member keeps
+    the source of a copy handed in alone (« correction:<job>/<copy> »), the others get « #2 », « #3 »…"""
     res = copy.get("result") or {}
     if job["kind"] == "exam":
         scores = {f"{q['number']}/{p['key']}": p["points"] for q in res.get("questions") or [] for p in q["parts"]}
     else:
         scores = {str(c["index"]): c["points"] for c in res.get("criteria") or []}
-    return {"name": copy.get("student") or " + ".join(copy.get("files") or []) or copy["id"], "version": copy.get("version"),
-            "scores": scores, "source": f"correction:{job['id']}/{copy['id']}", "synced": copy.get("confirmed_at") or "",
-            "job": job.get("title") or ""}
+    names = copy.get("members") or [copy.get("student") or " + ".join(copy.get("files") or []) or copy["id"]]
+    src = f"correction:{job['id']}/{copy['id']}"
+    return [{"name": n, "version": copy.get("version"), "scores": dict(scores), "source": src if k == 1 else f"{src}#{k}",
+             "synced": copy.get("confirmed_at") or "", "job": job.get("title") or ""}
+            for k, n in enumerate(names, start=1)]
+
+
+def copy_row(job: dict[str, Any], copy: dict[str, Any]) -> dict[str, Any]:
+    return copy_rows(job, copy)[0]
+
+
+def _of_copy(source: str, prefix: str) -> str:
+    """« correction:<job>/c3#2 » → « c3 »."""
+    return source[len(prefix):].split("#", 1)[0]
 
 
 def sync_job(rs: dict[str, Any], job: dict[str, Any]) -> bool:
@@ -387,34 +400,41 @@ def sync_job(rs: dict[str, Any], job: dict[str, Any]) -> bool:
     prefix = f"correction:{job['id']}/"
     by_src = {s.get("source"): s for s in rs.get("students") or [] if str(s.get("source", "")).startswith(prefix)}
     for c in job.get("copies") or []:
-        src = prefix + c["id"]
-        row = by_src.get(src)
+        mine = {src: row for src, row in by_src.items() if _of_copy(src, prefix) == c["id"]}
         if not c.get("confirmed") or not c.get("result"):
-            if row is not None:
+            for row in mine.values():
                 rs["students"].remove(row)
                 changed = True
             continue
-        if row is not None and row.get("synced") == (c.get("confirmed_at") or ""):
+        news = copy_rows(job, c)
+        if len(mine) == len(news) and all(r.get("synced") == (c.get("confirmed_at") or "") for r in mine.values()):
             continue
-        new = copy_row(job, c)
-        if row is not None:
-            new.update(id=row["id"], group=row.get("group", ""), teacher=row.get("teacher", ""),
-                       name=row.get("name") or new["name"])
-            try:
-                rs["students"][rs["students"].index(row)] = clean_row(rs, new)
-            except ResultsError:
+        for row in [r for src, r in mine.items() if src not in {n["source"] for n in news}]:   # a member removed
+            rs["students"].remove(row)
+            changed = True
+        for new in news:
+            row = mine.get(new["source"])
+            if row is not None and row.get("synced") == new["synced"]:
                 continue
-        else:
-            same = next((s for s in rs.get("students") or [] if s.get("source") == "manuel"
-                         and norm_name(s["name"]) == norm_name(new["name"])), None)
-            if same is not None:   # the teacher had typed this student: the AI correction replaces the points
-                new.update(id=same["id"], group=same.get("group", ""), teacher=same.get("teacher", ""), name=same["name"])
-                rs["students"].remove(same)
-            try:
-                rs.setdefault("students", []).append(clean_row(rs, new))
-            except ResultsError:
-                continue
-        changed = True
+            if row is not None:
+                # alone: the name typed in the results stays; a team: the members listed in the correction decide
+                new.update(id=row["id"], group=row.get("group", ""), teacher=row.get("teacher", ""),
+                           name=new["name"] if c.get("members") else (row.get("name") or new["name"]))
+                try:
+                    rs["students"][rs["students"].index(row)] = clean_row(rs, new)
+                except ResultsError:
+                    continue
+            else:
+                same = next((s for s in rs.get("students") or [] if s.get("source") == "manuel"
+                             and norm_name(s["name"]) == norm_name(new["name"])), None)
+                if same is not None:   # the teacher had typed this student: the AI correction replaces the points
+                    new.update(id=same["id"], group=same.get("group", ""), teacher=same.get("teacher", ""), name=same["name"])
+                    rs["students"].remove(same)
+                try:
+                    rs.setdefault("students", []).append(clean_row(rs, new))
+                except ResultsError:
+                    continue
+            changed = True
     return changed
 
 
@@ -428,7 +448,7 @@ _HEAD = {
     "total": {"total", "note", "resultat", "score", "points"},
     "da": {"da", "noda", "numeroda", "numerodeda", "nodeda", "matricule", "nodossier", "numerodossier",
            "numerodedossier", "studentid"},
-    "skip": {"sur", "max", "fichier", "confirmee", "pourcentage", "pct", "commentaire"},
+    "skip": {"sur", "max", "fichier", "equipe", "confirmee", "pourcentage", "pct", "commentaire"},
 }
 
 

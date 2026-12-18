@@ -6,6 +6,15 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté
+- **Correction : déposer le zip des travaux remis de Moodle ou d'Omnivox.** Le zip « Télécharger tous les travaux
+  remis » donne une copie par étudiant, avec le nom de la plateforme ; les fichiers d'un même étudiant restent
+  ensemble même si tous s'appellent « rapport.pdf ». Textes en ligne, rétroactions et fichiers non pris en charge
+  sont ignorés et listés. Le serveur web (Caddy) accepte 600 Mo pour cet envoi.
+- **Travaux remis en équipe.** Une copie peut lister les membres d'une équipe (lus par l'IA sur la copie, modifiables
+  avant de confirmer) : chacun reçoit la note dans le fichier de notes et dans Résultats. Un devoir Moodle remis en
+  groupe arrive une fois, sous le nom du groupe.
+
 ## [3.3.0] - 2026-12-18
 
 Des points partiels selon la démarche dans la correction assistée, et les copies prises au cellulaire page après

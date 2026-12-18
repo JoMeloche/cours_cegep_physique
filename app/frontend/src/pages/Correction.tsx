@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
-  AlertTriangle, ArrowLeft, Bot, Check, CheckCircle2, CircleDashed, Cpu, Download, FileSpreadsheet, FileText, FlaskConical, Footprints,
-  ImageIcon, ListChecks, Loader2, Pencil, RotateCcw, Smartphone, QrCode, ScanLine, Settings as SettingsIcon, Trash2, Upload, X, XCircle, ZoomIn, ZoomOut,
+  AlertTriangle, ArrowLeft, Bot, Check, CheckCircle2, CircleDashed, Cpu, Download, FileArchive, FileSpreadsheet, FileText, FlaskConical, Footprints,
+  ImageIcon, ListChecks, Users, Loader2, Pencil, RotateCcw, Smartphone, QrCode, ScanLine, Settings as SettingsIcon, Trash2, Upload, X, XCircle, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
@@ -147,6 +147,7 @@ function fileIcon(name: string) {
   const n = name.toLowerCase()
   if (/\.(xlsx|xlsm|csv)$/.test(n)) return <FileSpreadsheet className="h-4 w-4 text-success" />
   if (/\.(png|jpe?g|webp)$/.test(n)) return <ImageIcon className="h-4 w-4 text-primary" />
+  if (n.endsWith('.zip')) return <FileArchive className="h-4 w-4 text-primary" />
   return <FileText className="h-4 w-4 text-danger" />
 }
 
@@ -204,7 +205,7 @@ function NewCorrection() {
   }
   const phoneCopies = phone?.copies ?? []
   useEffect(() => { correction.sources().then((s) => { setSrc(s); setExam(s.exams[0] ? `${s.exams[0].course}|${s.exams[0].folder}` : ''); setLab(s.labs[0] ? labKey(s.labs[0]) : '') }).catch((e) => toast.error(e.message)) }, [])
-  const accept = kind !== 'lab' ? '.pdf,.png,.jpg,.jpeg,.webp' : '.pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xlsm,.csv'
+  const accept = (kind !== 'lab' ? '.pdf,.png,.jpg,.jpeg,.webp' : '.pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xlsm,.csv') + ',.zip'
   const ok = (f: File) => accept.split(',').some((e) => f.name.toLowerCase().endsWith(e))
   function add(list: FileList | File[]) {
     const all = Array.from(list)
@@ -212,8 +213,11 @@ function NewCorrection() {
     if (bad.length) toast.error(`Ignoré : ${bad.map((f) => f.name).join(', ')}`)
     setFiles((cur) => [...cur, ...all.filter((f) => ok(f) && !cur.some((c) => c.name === f.name && c.size === f.size))])
   }
-  // same stem = one student's copy (rapport.pdf + données.xlsx)
-  const nCopies = new Set(files.map((f) => f.name.replace(/\.[^.]+$/, '').toLowerCase())).size + phoneCopies.length
+  // same stem = one student's copy (rapport.pdf + données.xlsx); a Moodle or Omnivox zip: one copy per student,
+  // counted by the server
+  const isZip = (f: File) => f.name.toLowerCase().endsWith('.zip')
+  const zips = files.filter(isZip)
+  const nCopies = new Set(files.filter((f) => !isZip(f)).map((f) => f.name.replace(/\.[^.]+$/, '').toLowerCase())).size + phoneCopies.length
   async function go() {
     setBusy(true)
     try {
@@ -223,7 +227,11 @@ function NewCorrection() {
         : { kind, ...labTarget(lab), files, phone: phone?.id })
       setPhone(null)   // the server moved the phone's copies into the correction
       if (kind === 'typed') { setBareme(emptyKey()); setTitle('') }
-      toast.success(`${job.copies.length} copie${job.copies.length > 1 ? 's' : ''} en lecture`)
+      const z = (job as Job & { zip?: { source: string; copies: number; n_skipped: number; skipped: string[] } }).zip
+      toast.success(`${job.copies.length} copie${job.copies.length > 1 ? 's' : ''} en lecture`, z ? {
+        description: `${z.copies} remise${z.copies > 1 ? 's' : ''} trouvée${z.copies > 1 ? 's' : ''} dans le zip (${z.source})`
+          + (z.n_skipped ? ` · ${z.n_skipped} fichier${z.n_skipped > 1 ? 's' : ''} ignoré${z.n_skipped > 1 ? 's' : ''} : ${z.skipped.slice(0, 4).join(', ')}${z.n_skipped > 4 ? '…' : ''}` : ''),
+      } : undefined)
       navigate(`/correction/${job.id}`)
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
   }
@@ -234,7 +242,7 @@ function NewCorrection() {
   const target = kind === 'exam' ? exam : kind === 'typed' ? (total > 0 ? 'bareme' : '') : lab
   return (
     <Card>
-      <CardHeader title="Nouvelle correction" description={kind === 'typed' ? 'Un examen qui n’a pas été produit ici : entrez le barème, puis déposez les copies (un fichier par étudiant).' : 'Un fichier par étudiant. Pour un laboratoire, un PDF et un Excel du même nom forment une seule copie.'} />
+      <CardHeader title="Nouvelle correction" description={kind === 'typed' ? 'Un examen qui n’a pas été produit ici : entrez le barème, puis déposez les copies (un fichier par étudiant).' : 'Un fichier par étudiant, ou le zip des travaux remis exporté de Moodle ou d’Omnivox. Pour un laboratoire, un PDF et un Excel du même nom forment une seule copie.'} />
       <CardBody className="space-y-5">
         <Segmented value={kind} onChange={(v) => { setKind(v); setFiles([]) }} aria-label="Type de correction"
           options={[{ value: 'exam', label: <span className="flex items-center gap-1.5"><ScanLine className="h-4 w-4" />Examen produit</span> },
@@ -265,6 +273,7 @@ function NewCorrection() {
           <div className="grid h-11 w-11 place-items-center rounded-full bg-accent text-primary"><Upload className="h-5 w-5" /></div>
           <div className="text-sm font-medium">Déposez les copies ici, ou cliquez pour choisir</div>
           <div className="text-xs text-muted-foreground">{kind !== 'lab' ? 'PDF numérisés, PDF remplis ou photos (PNG, JPG)' : 'PDF, photos, Excel (.xlsx) ou CSV'}</div>
+          <div className="text-xs text-muted-foreground">ou le <span className="font-medium text-foreground">zip des travaux remis</span> téléchargé de Moodle ou d’Omnivox : une copie par étudiant ou par équipe</div>
           <input ref={input} type="file" multiple accept={accept} className="hidden" onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = '' }} />
         </div>
         <button type="button" onClick={() => (phone?.active ? setQrOpen(true) : openPhone(phone?.id))} disabled={!target}
@@ -293,7 +302,7 @@ function NewCorrection() {
         {!!files.length && (
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>{files.length} fichier{files.length > 1 ? 's' : ''} · {nCopies} copie{nCopies > 1 ? 's' : ''}</span>
+              <span>{files.length} fichier{files.length > 1 ? 's' : ''}{nCopies ? ` · ${nCopies} copie${nCopies > 1 ? 's' : ''}` : ''}{zips.length ? `${nCopies ? ' + ' : ' · '}les copies du zip, une par remise` : ''}</span>
               <button className="cursor-pointer hover:text-foreground" onClick={() => setFiles([])}>Tout retirer</button>
             </div>
             <div className="flex max-h-48 flex-wrap gap-1.5 overflow-auto">
@@ -308,7 +317,7 @@ function NewCorrection() {
         )}
         <div className="flex items-center justify-between gap-3 border-t pt-4">
           <p className="text-xs text-muted-foreground">Les copies restent dans votre bibliothèque (dossier .correction), jamais dans Git.</p>
-          <Button onClick={go} disabled={busy || !nCopies || !target}>
+          <Button onClick={go} disabled={busy || (!nCopies && !zips.length) || !target}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />}Lancer la lecture
           </Button>
         </div>
@@ -481,7 +490,8 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
                   className={cn('flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors cursor-pointer', c.id === sel ? 'bg-accent' : 'hover:bg-muted')}>
                   {statusIcon(c)}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{c.student || 'Sans nom'}</span>
+                    <span className="flex items-center gap-1 truncate text-sm font-medium">{c.members?.length ? <Users className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="Équipe" /> : null}<span className="truncate">{c.student || 'Sans nom'}</span></span>
+                    {!!c.members?.length && <span className="block truncate text-[11px] text-muted-foreground" title={c.members.join(', ')}>{c.members.join(' · ')}</span>}
                     <span className="block truncate text-[11px] text-muted-foreground">{c.version ? `v${c.version} · ` : ''}{c.files.join(' + ')}</span>
                   </span>
                   {c.result && <span className="shrink-0 text-xs font-semibold tabular-nums">{pts(c.result.total)}<span className="font-normal text-muted-foreground">/{pts(c.result.max)}</span></span>}
@@ -623,6 +633,23 @@ function ScoreHeader({ copy, children }: { copy: Copy; children: React.ReactNode
   )
 }
 
+/* a copy handed in by a team: every member listed here gets its points (grades file, Résultats) */
+function TeamField({ copy, save }: { copy: Copy; save: (p: Record<string, unknown>) => void }) {
+  const initial = (copy.members ?? []).join(' ; ')
+  const [text, setText] = useState(initial)
+  useEffect(() => setText(initial), [initial])
+  const n = text.split(/[;\n]+/).map((x) => x.trim()).filter(Boolean).length
+  return (
+    <div className="sm:col-span-2">
+      <Field label={`Équipe${n > 1 ? ` · ${n} membres, chacun reçoit cette note` : ''}`}
+        hint={n > 1 ? undefined : 'Travail remis en équipe : un nom par membre, séparés par « ; ». Vide pour un travail individuel.'}>
+        <Input value={text} placeholder="ex. Marie Tremblay ; Jean Roy ; Léa Côté" onChange={(e) => setText(e.target.value)}
+          onBlur={() => text.trim() !== initial && save({ members: text })} />
+      </Field>
+    </div>
+  )
+}
+
 function useReview(job: Job, copy: Copy, onChange: (c: Copy) => void, onNext: () => void) {
   const [saving, setSaving] = useState(false)
   const save = useCallback(async (p: Record<string, unknown>) => {
@@ -667,6 +694,7 @@ function ExamReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: 
           {job.typed_key ? <Field label="Barème"><div className="flex h-9 items-center text-sm text-muted-foreground">Saisi dans l’application · {pts(copy.result?.max ?? 0)} points</div></Field> : <Field label={`Version${copy.version_source ? ` · ${copy.version_source === 'professeur' ? 'choisie par vous' : copy.version_source === 'défaut' ? 'non trouvée, à vérifier' : `lue (${copy.version_source})`}` : ''}`}>
             <Select value={String(copy.version ?? '')} onChange={(v) => save({ version: Number(v) })} options={versions.map((v) => ({ value: v, label: `Version ${v}` }))} />
           </Field>}
+          <TeamField copy={copy} save={save} />
         </ScoreHeader>
         <div className="min-w-0 flex-1 overflow-x-auto">
           <table className="w-full text-sm">
@@ -800,6 +828,7 @@ function LabReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: C
         <ScoreHeader copy={copy}>
           <Field label="Étudiant"><Input value={student} onChange={(e) => setStudent(e.target.value)} onBlur={() => student !== copy.student && save({ student })} /></Field>
           <Field label="Laboratoire"><div className="flex h-9 items-center truncate text-sm" title={job.variant_name ? `Travail à remettre : ${job.variant_name}` : undefined}>{job.lab_title}{job.variant_name ? ` · ${job.variant_name}` : ''}</div></Field>
+          <TeamField copy={copy} save={save} />
         </ScoreHeader>
         {copy.result?.missing_files?.length ? (
           <p className="flex items-center gap-2 border-b bg-warning/10 px-4 py-2 text-sm text-warning sm:px-5">

@@ -597,6 +597,7 @@ READ_SCHEMA = {
     "type": "object",
     "properties": {
         "student_name": {"type": "string"},
+        "team_members": {"type": "array", "items": {"type": "string"}},
         "version": {"type": ["integer", "null"]},
         "answers": {"type": "array", "items": {"type": "object", "properties": {
             "question": {"type": "integer"}, "part": {"type": "string"},
@@ -623,7 +624,8 @@ def read_prompt(structure: str, page: int, n_pages: int, text: str = "") -> str:
             "Pour chaque étape de démarche listée dont le travail se trouve sur cette page, donne dans steps : question, "
             "part, step (numéro de l'étape), found (true seulement si l'étudiant a fait cette étape correctement, "
             "false si elle manque ou est fausse) et confidence (ta certitude). Ne juge pas la réponse finale. "
-            "Donne aussi student_name (le nom écrit sur la copie, sinon \"\") et version (le numéro de version imprimé, "
+            "Donne aussi student_name (le nom écrit sur la copie, sinon \"\"), team_members (tous les noms d'étudiants "
+            "écrits sur la copie si elle est remise en équipe, sinon []) et version (le numéro de version imprimé, "
             "sinon null).")
 
 
@@ -639,6 +641,7 @@ LAB_SCHEMA = {
     "type": "object",
     "properties": {
         "student_name": {"type": "string"},
+        "team_members": {"type": "array", "items": {"type": "string"}},
         "criteria": {"type": "array", "items": {"type": "object", "properties": {
             "index": {"type": "integer"}, "points": {"type": "number"}, "comment": {"type": "string"},
             "confidence": {"type": "number"}}, "required": ["index", "points", "comment", "confidence"]}},
@@ -669,7 +672,8 @@ def lab_prompt(lab, report: str, examples: list[dict] | None = None, variant: st
             f"Rapport de l'étudiant :\n<<<\n{report[:40000]}\n>>>\n\n"
             "Pour chaque critère (index de 1 à n), propose des points (entre 0 et le maximum du critère, par demi-point) "
             "et un commentaire de une ou deux phrases adressé à l'étudiant. confidence : ta certitude (0 à 1). "
-            "summary : un commentaire général de deux ou trois phrases. student_name : le nom sur le rapport, sinon \"\".")
+            "summary : un commentaire général de deux ou trois phrases. student_name : le nom sur le rapport, sinon \"\". "
+            "team_members : si le rapport est remis en équipe, le nom de chaque membre tel qu'écrit, sinon [].")
 
 
 # ------------------------------------------------------------------ grading (deterministic)
@@ -837,6 +841,31 @@ def name_from_file(name: str) -> str:
     return re.sub(r"[_\-]+", " ", stem).strip().title()
 
 
+def clean_members(raw: Any) -> list[str]:
+    """The names of a team: a list, or a text with one name per line or separated by « ; » (a comma stays inside
+    a name: « Tremblay, Marie »). Duplicates and empty names dropped, at most 12."""
+    items = raw if isinstance(raw, list) else re.split(r"[;\n]+", str(raw or ""))
+    out: list[str] = []
+    for x in items:
+        n = re.sub(r"\s+", " ", str(x or "")).strip()[:120]
+        if n and n.lower() not in {o.lower() for o in out}:
+            out.append(n)
+    return out[:12]
+
+
+def members_of(copy: dict[str, Any]) -> list[str]:
+    """Who gets the grade of this copy: the team's members, or the one student."""
+    return copy.get("members") or [copy.get("student") or ""]
+
+
+def _team(copy: dict, read: Any) -> dict[str, Any]:
+    """members from what the AI read, unless the teacher already gave them; only when 2 names or more."""
+    if copy.get("members_from") == "professeur":
+        return {}
+    names = clean_members(read if isinstance(read, list) else [])
+    return {"members": names} if len(names) > 1 else {}
+
+
 class Store:
     """<library>/.correction/jobs/<id>/{job.json, files/, pages/}"""
 
@@ -953,31 +982,51 @@ def group_files(names: list[str]) -> list[list[str]]:
 
 
 def new_job(store: Store, *, kind: str, title: str, files: list[tuple[str, bytes]], course: str = "",
-            folder: str = "", lab: str = "", variant: str = "", key: dict[str, Any] | None = None) -> dict[str, Any]:
+            folder: str = "", lab: str = "", variant: str = "", key: dict[str, Any] | None = None,
+            groups: list[tuple[str, list[tuple[str, bytes]]]] | None = None, source: str = "") -> dict[str, Any]:
+    """files: one by one, same stem = one copy. groups: (student, files) already gathered per student, e.g. from a
+    Moodle or Omnivox zip (see lms_zip); the student's name then comes from the platform, not from the AI."""
     if kind not in {"exam", "lab"}:
         raise CorrectionError("Type de correction inconnu")
     allowed = EXAM_EXT if kind == "exam" else LAB_EXT
-    if not files:
+    groups = groups or []
+    if not files and not any(g for _, g in groups):
         raise CorrectionError("Ajoutez au moins une copie")
     job_id = uuid.uuid4().hex[:12]
     d = store.job_dir(job_id)
     (d / "files").mkdir(parents=True, exist_ok=True)
     names: list[str] = []
-    for name, data in files:
+
+    def write(name: str, data: bytes, prefix: str = "") -> str:
         n = safe_name(name)
         if Path(n).suffix not in allowed:
             shutil.rmtree(d, ignore_errors=True)
             raise CorrectionError(f"Type de fichier non pris en charge : {name}")
+        if prefix:   # everyone hands in « rapport.pdf »: the student's name keeps the files apart
+            n = safe_name(f"{prefix}__{Path(n).stem}{Path(n).suffix}")
         base, k = n, 2
         while n in names:
             n = f"{Path(base).stem}_{k}{Path(base).suffix}"
             k += 1
         (d / "files" / n).write_bytes(data)
         names.append(n)
-    copies = [{"id": f"c{i}", "files": g, "student": name_from_file(g[0]), "status": "pending", "confirmed": False}
-              for i, g in enumerate(group_files(names), start=1)]
+        return n
+
+    loose = [write(name, data) for name, data in files]
+    copies = [{"files": g, "student": name_from_file(g[0])} for g in group_files(loose)]
+    for i, (student, gfiles) in enumerate(groups, start=1):
+        if not gfiles:
+            continue
+        written = [write(name, data, prefix=student or f"etudiant{i}") for name, data in gfiles]
+        c: dict[str, Any] = {"files": written, "student": student or name_from_file(gfiles[0][0])}
+        if student:
+            c["student_from"] = source or "zip"
+        copies.append(c)
+    copies = [{"id": f"c{i}", **c, "status": "pending", "confirmed": False} for i, c in enumerate(copies, start=1)]
     job = {"id": job_id, "kind": kind, "title": title, "course": course, "folder": folder, "lab": lab, "variant": variant,
            "created_at": dt.datetime.now().isoformat(timespec="seconds"), "status": "pending", "copies": copies}
+    if source:
+        job["source"] = source
     if key is not None:
         job["key"] = key
     store.save(job)
@@ -1126,8 +1175,10 @@ def _process_exam(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
             raw_pages.append({"page": i, "source": "image", **(out if isinstance(out, dict) else {})})
     reads: dict[tuple[int, str], dict] = {}
     student = ""
+    team: list[str] = []
     for rp in raw_pages:
         student = student or str(rp.get("student_name") or "").strip()
+        team += [str(x) for x in rp.get("team_members") or [] if isinstance(x, str)]
         if version is None and isinstance(rp.get("version"), int) and rp["version"] in ctx.exam:
             version = rp["version"]
         for a in rp.get("answers") or []:
@@ -1149,7 +1200,8 @@ def _process_exam(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
         result["flags"] += 1
     return {"version": version, "version_source": version_source, "reads": list(reads.values()), "demarche": demarche,
             "raw": raw_pages, "pages": [p.name for p in images], "overrides": {},
-            "student": student or copy.get("student") or "", "result": result,
+            "student": (copy.get("student") if copy.get("student_from") else "") or student or copy.get("student") or "",
+            "result": result, **_team(copy, team),
             "model": ctx.settings["vision_model"] if not texts else ctx.settings["text_model"]}
 
 
@@ -1188,8 +1240,9 @@ def _process_lab(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
     (jd / "text" / f"{copy['id']}.txt").write_text(report, encoding="utf-8")
     return {"drafted": drafted, "summary": str(out.get("summary") or ""), "summary_auto": str(out.get("summary") or ""),
             "pages": [p.name for p in images], "overrides": {},
-            "student": str(out.get("student_name") or "").strip() or copy.get("student") or "",
-            "result": result, "model": ctx.settings["text_model"]}
+            "student": (copy.get("student") if copy.get("student_from") else "") or str(out.get("student_name") or "").strip()
+            or copy.get("student") or "",
+            "result": result, **_team(copy, out.get("team_members")), "model": ctx.settings["text_model"]}
 
 
 # ------------------------------------------------------------------ teacher's review
@@ -1197,6 +1250,12 @@ def review(ctx: Context, job: dict, copy: dict, payload: dict[str, Any]) -> dict
     """Apply the teacher's edits (student, version, corrected reads, points, comments) and grade again."""
     if "student" in payload:
         copy["student"] = str(payload["student"] or "").strip()[:120]
+    if "members" in payload:   # the teacher's list wins over the AI's from now on (an empty list: no team)
+        m = clean_members(payload["members"])
+        copy["members"] = m if len(m) > 1 else []
+        copy["members_from"] = "professeur"
+        if copy.get("confirmed") and "confirmed" not in payload:   # the results follow at the next sync
+            copy["confirmed_at"] = dt.datetime.now().isoformat(timespec="seconds")
     if job["kind"] == "exam":
         assert ctx.exam
         if payload.get("version") is not None:
@@ -1308,28 +1367,38 @@ def _record_training(ctx: Context, job: dict, copy: dict) -> None:
 
 # ------------------------------------------------------------------ grades export
 def grades_csv(job: dict) -> str:
+    """One row per student: a copy handed in by a team gives the same points to each member."""
     buf = io.StringIO()
     w = csvsafe.writer(buf, delimiter=";")
     copies = [c for c in job.get("copies") or [] if c.get("result")]
+    teams = any(c.get("members") for c in copies)
+    team_head = ["Équipe"] if teams else []
+
+    def team(c: dict) -> list[str]:
+        return [" ; ".join(c["members"]) if c.get("members") else ""] if teams else []
+
     if job["kind"] == "exam":
         nums = []
         for c in copies:
             for q in c["result"]["questions"]:
                 if q["number"] not in nums:
                     nums.append(q["number"])
-        w.writerow(["Étudiant", "Fichier", "Version", *[f"Q{n}" for n in nums], "Total", "Sur", "Confirmée"])
+        w.writerow(["Étudiant", *team_head, "Fichier", "Version", *[f"Q{n}" for n in nums], "Total", "Sur", "Confirmée"])
         for c in copies:
             per = {q["number"]: q["score"] for q in c["result"]["questions"]}
-            w.writerow([c.get("student", ""), " + ".join(c["files"]), c.get("version", ""),
-                        *[_fr(per.get(n, "")) for n in nums], _fr(c["result"]["total"]), _fr(c["result"]["max"]),
-                        "oui" if c.get("confirmed") else "non"])
+            for m in members_of(c):
+                w.writerow([m, *team(c), " + ".join(c["files"]), c.get("version", ""),
+                            *[_fr(per.get(n, "")) for n in nums], _fr(c["result"]["total"]), _fr(c["result"]["max"]),
+                            "oui" if c.get("confirmed") else "non"])
     else:
         crit = copies[0]["result"]["criteria"] if copies else []
-        w.writerow(["Étudiant", "Fichier", *[c["criterion"] for c in crit], "Total", "Sur", "Commentaire", "Confirmée"])
+        w.writerow(["Étudiant", *team_head, "Fichier", *[c["criterion"] for c in crit], "Total", "Sur", "Commentaire",
+                    "Confirmée"])
         for c in copies:
-            w.writerow([c.get("student", ""), " + ".join(c["files"]), *[_fr(x["points"]) for x in c["result"]["criteria"]],
-                        _fr(c["result"]["total"]), _fr(c["result"]["max"]), c.get("summary", ""),
-                        "oui" if c.get("confirmed") else "non"])
+            for m in members_of(c):
+                w.writerow([m, *team(c), " + ".join(c["files"]), *[_fr(x["points"]) for x in c["result"]["criteria"]],
+                            _fr(c["result"]["total"]), _fr(c["result"]["max"]), c.get("summary", ""),
+                            "oui" if c.get("confirmed") else "non"])
     return "\ufeff" + buf.getvalue()   # BOM: Excel opens the accents right
 
 
