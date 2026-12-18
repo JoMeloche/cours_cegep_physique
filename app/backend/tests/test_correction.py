@@ -501,8 +501,8 @@ def test_typed_key_job_flow(client, monkeypatch):
 
 
 def test_partial_points_from_the_demarche():
-    # generic démarche when the barème has none: 40 % principle, 30 % development, half points rounded down
-    assert CR.default_steps(5) == [{"text": CR.DEFAULT_STEPS[0][0], "points": 2.0}, {"text": CR.DEFAULT_STEPS[1][0], "points": 1.5}]
+    # generic démarche when the barème has none: 40 % understanding, 40 % development, half points rounded down
+    assert CR.default_steps(5) == [{"text": CR.DEFAULT_STEPS[0][0], "points": 2.0}, {"text": CR.DEFAULT_STEPS[1][0], "points": 2.0}]
     assert CR.default_steps(0.5) == []
     assert CR.steps_from_note("2 pts schéma, 3 pts équation; 1 pt unité", 6) == [
         {"text": "schéma", "points": 2}, {"text": "équation", "points": 3}, {"text": "unité", "points": 1}]
@@ -581,14 +581,14 @@ def test_demarche_job_flow(client, monkeypatch):
     c = job["copies"][0]
     assert c["status"] == "done", c.get("error")
     a = c["result"]["questions"][0]["parts"][0]
-    # 3 points: generic démarche 1 pt (principle) + 0,5 pt (development); the principle was seen
+    # 3 points: generic démarche 1 pt (understanding) + 1 pt (development); the understanding was seen
     assert not a["correct"] and a["default_steps"] and [s["found"] for s in a["steps"]] == [True, False]
     assert a["points"] == 1 and c["result"]["total"] == 2
     assert job["versions"]["1"][0]["parts"][0]["steps"]
     # the teacher ticks the development too
     dm = [{**d, "found": True, "confidence": 1} for d in c["demarche"]]
     r = client.put(f"/api/correction/jobs/{job['id']}/copies/{c['id']}", json={"demarche": dm})
-    assert r.status_code == 200 and r.json()["result"]["questions"][0]["parts"][0]["points"] == 1.5
+    assert r.status_code == 200 and r.json()["result"]["questions"][0]["parts"][0]["points"] == 2
     # the barème gets its own démarche: graded again without the AI, unknown steps count as not seen
     new = json.loads(json.dumps(BAREME))
     new["questions"][0]["parts"][0]["steps"] = [{"text": "Bonne formule", "points": 2}]

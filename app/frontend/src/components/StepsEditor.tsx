@@ -16,12 +16,12 @@ const num = (x: number | string | null | undefined) => {
 const fmt = (x: number) => (Number.isInteger(x) ? String(x) : String(Math.round(x * 100) / 100).replace('.', ','))
 const halfDown = (x: number) => Math.floor(x * 2 + 1e-9) / 2
 
-/** Same as the server (correction.default_steps): 40 % principle, 30 % development, half points rounded down. */
+/** Same as the server (correction.default_steps): 40 % understanding, 40 % development, half points rounded down. */
 export function defaultSteps(points: number): EditStep[] {
   if (points < 1) return []
   return [
-    { text: 'Bon principe physique ou bonne équation de départ', points: halfDown(points * 0.4) },
-    { text: 'Données bien identifiées et substituées, développement cohérent', points: halfDown(points * 0.3) },
+    { text: 'Données initiales, bonnes équations ou schéma cohérent (compréhension adéquate du problème)', points: halfDown(points * 0.4) },
+    { text: 'Démarche et utilisation correcte des équations', points: halfDown(points * 0.4) },
   ].filter((s) => s.points > 0)
 }
 
@@ -51,7 +51,7 @@ export function StepsEditor({ steps, onChange, max, generic = true, label }: {
           {!steps.length && (
             <p className="text-muted-foreground">
               {defaults.length
-                ? <>Sans étapes, l’application accorde {defaults.map((d) => `${fmt(num(d.points))} pt pour « ${d.text.toLowerCase()} »`).join(' et ')}. Une réponse finale juste vaut toujours tous les points.</>
+                ? <>Sans étapes, l’application accorde {defaults.map((d) => `${fmt(num(d.points))} pt pour « ${d.text.toLowerCase()} »`).join(' et ')}. Le reste va à la réponse finale juste et à son interprétation ; une réponse finale juste vaut toujours tous les points.</>
                 : 'Ajoutez les étapes qui méritent des points partiels.'}
               {defaults.length > 0 && <button type="button" className="ml-1 cursor-pointer text-primary hover:underline" onClick={() => onChange(defaults)}>Partir de celles-ci</button>}
             </p>

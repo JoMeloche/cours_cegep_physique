@@ -27,9 +27,10 @@ dépasser les points de la partie.
   points. Exemple pour une partie de 5 points : « Bonne équation de Doppler (source qui s'approche) » 2 pts,
   « Bonnes vitesses et bons signes » 1,5 pt ; le dernier 1,5 pt va à la réponse finale juste.
 - Les critères d'un barème de la banque écrits comme « 2 pts schéma, 3 pts équation » servent aussi d'étapes.
-- **Sans étapes, une démarche par défaut s'applique** à chaque partie numérique d'un point ou plus : 40 % pour le
-  bon principe ou la bonne équation de départ, 30 % pour les données bien substituées et un développement cohérent
-  (arrondis au demi-point inférieur). Les 30 % restants ne vont qu'à la réponse finale juste.
+- **Sans étapes, une démarche par défaut s'applique** à chaque partie numérique d'un point ou plus : 40 % pour les
+  données initiales, les bonnes équations ou un schéma cohérent (une compréhension adéquate du problème), 40 % pour
+  la démarche et l'utilisation correcte des équations (arrondis au demi-point inférieur). Les 20 % restants vont à
+  la réponse finale juste et à son interprétation.
 - **À la révision**, sous chaque partie fausse, les étapes s'affichent avec la certitude de l'IA : un clic coche ou
   décoche une étape et la note se recalcule. Une étape jugée avec peu de certitude met la partie en orange (à vérifier).
   Vous pouvez toujours taper directement les points de la partie.

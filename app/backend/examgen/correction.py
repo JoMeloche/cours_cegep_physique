@@ -244,8 +244,8 @@ def _power_of_ten_off(student: float | None, expected: float) -> int | None:
 # the démarche the AI saw done correctly on the copy (the teacher checks them). Without a démarche in the barème,
 # a numeric part gets a generic one so partial points work on every exam.
 MAX_STEPS = 8
-DEFAULT_STEPS = (("Bon principe physique ou bonne équation de départ", 0.4),
-                 ("Données bien identifiées et substituées, développement cohérent", 0.3))
+DEFAULT_STEPS = (("Données initiales, bonnes équations ou schéma cohérent (compréhension adéquate du problème)", 0.4),
+                 ("Démarche et utilisation correcte des équations", 0.4))
 
 
 def _half_down(x: float) -> float:
@@ -253,8 +253,8 @@ def _half_down(x: float) -> float:
 
 
 def default_steps(points: float) -> list[dict]:
-    """The generic démarche of a part worth `points`: 40 % for the principle, 30 % for the development (half points,
-    rounded down); the rest only for the right final answer. None for a part under one point."""
+    """The generic démarche of a part worth `points`: 40 % for the understanding (data, equations, diagram), 40 % for
+    the development (half points, rounded down); the rest (20 %) only for the right final answer and its interpretation. None for a part under one point."""
     if points < 1:
         return []
     return [{"text": t, "points": _half_down(points * f)} for t, f in DEFAULT_STEPS if _half_down(points * f) > 0]
