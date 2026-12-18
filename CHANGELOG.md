@@ -667,14 +667,14 @@ Première version publique / First public release.
 - Le nom du fichier d'une nouvelle question est déduit du titre s'il est laissé vide.
 - Nombres affichés à la française (2,7) et confirmations dans l'application plutôt que celles du navigateur.
 
-[3.3.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.2.0...v3.3.0
 ### Corrigé / Fixed
 - Accessibilité : étiquettes reliées aux champs, boutons-icônes nommés, état des interrupteurs annoncé, titre de
   l'onglet selon l'écran.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.2.0...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.3.0...HEAD
+[3.3.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.6...v3.1.0
 [3.0.6]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.5...v3.0.6
