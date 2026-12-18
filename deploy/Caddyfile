@@ -1,6 +1,12 @@
 {$EXAMGEN_DOMAIN} {
 	encode zstd gzip
-	request_body {
+	# the zip of « télécharger tous les travaux remis » (Moodle, Omnivox) of a whole group, scans included
+	@lms_zip path /api/correction/jobs
+	request_body @lms_zip {
+		max_size 600MB
+	}
+	@other not path /api/correction/jobs
+	request_body @other {
 		max_size 25MB
 	}
 	header {

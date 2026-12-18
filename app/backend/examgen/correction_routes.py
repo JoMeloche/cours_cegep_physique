@@ -8,11 +8,12 @@ from typing import Any
 from fastapi import APIRouter, Body, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 
-from . import correction as CR, correction_phone as PH
+from . import correction as CR, correction_phone as PH, lms_zip as LZ
 
 router = APIRouter(prefix="/api/correction")
 MAX_FILE = 40 * 1024 * 1024
 MAX_FILES = 300
+MAX_ZIP = 600 * 1024 * 1024    # « télécharger tous les travaux remis » of a whole group, scans included
 
 
 def _api():
@@ -155,7 +156,8 @@ async def create_job(kind: str = Form(...), course: str = Form(""), folder: str 
                      variant: str = Form(""),
                      title: str = Form(""), start: bool = Form(True), phone: str = Form(""), key: str = Form(""),
                      files: list[UploadFile] = File(default=[])) -> dict[str, Any]:
-    """files: uploaded from the computer; phone: id of a phone session whose copies are added (and then cleared).
+    """files: uploaded from the computer, or the zip exported by Moodle or Omnivox (one copy per student, see lms_zip);
+    phone: id of a phone session whose copies are added (and then cleared).
     key: the barème typed by the teacher (JSON, see correction.clean_key), for an exam the app did not generate."""
     s = _enabled()
     if len(files) > MAX_FILES:
@@ -175,11 +177,27 @@ async def create_job(kind: str = Form(...), course: str = Form(""), folder: str 
         lb, variant = _lab_variant(lab, variant)
         title = title or f"{lb.course} · {lb.title}" + (f" · {variant}" if variant else "")
     data = []
+    groups: list[tuple[str, list[tuple[str, bytes]]]] = []
+    sources: list[str] = []
+    skipped: list[str] = []
+    allowed = CR.EXAM_EXT if kind == "exam" else CR.LAB_EXT
     for f in files:
+        name = f.filename or "copie"
+        if name.lower().endswith(".zip"):
+            if (f.size or 0) > MAX_ZIP:
+                raise HTTPException(413, f"Zip trop gros : {name} (600 Mo au plus)")
+            try:
+                ex = LZ.read_export(f.file, allowed)   # read where the upload was spooled, not copied in memory
+            except LZ.ZipImportError as exc:
+                raise HTTPException(422, f"{name} : {exc}") from exc
+            groups += [(s.student, s.files) for s in ex.submissions]
+            sources.append(ex.source)
+            skipped += ex.skipped
+            continue
         b = await f.read(MAX_FILE + 1)
         if len(b) > MAX_FILE:
-            raise HTTPException(413, f"Fichier trop gros : {f.filename} (40 Mo au plus)")
-        data.append((f.filename or "copie", b))
+            raise HTTPException(413, f"Fichier trop gros : {name} (40 Mo au plus)")
+        data.append((name, b))
     ph = None
     if phone:
         try:
@@ -189,7 +207,8 @@ async def create_job(kind: str = Form(...), course: str = Form(""), folder: str 
         data += PH.files_for_job(ph)
     try:
         job = CR.new_job(_store(), kind=kind, title=title[:160], files=data, course=course, folder=folder, lab=lab,
-                         variant=variant if kind == "lab" else "", key=typed)
+                         variant=variant if kind == "lab" else "", key=typed, groups=groups,
+                         source=" + ".join(dict.fromkeys(sources)))
     except CR.CorrectionError as exc:
         raise _err(exc) from exc
     if ph is not None:
@@ -198,7 +217,11 @@ async def create_job(kind: str = Form(...), course: str = Form(""), folder: str 
     if start:
         CR.start(ctx, job["id"])
         job = ctx.store.load(job["id"])
-    return _with_key(job, ctx)
+    out = _with_key(job, ctx)
+    if sources:
+        out["zip"] = {"source": " + ".join(dict.fromkeys(sources)), "copies": len(groups), "skipped": skipped[:50],
+                      "n_skipped": len(skipped)}
+    return out
 
 
 # ------------------------------------------------------------------ copies sent from a phone (QR code)

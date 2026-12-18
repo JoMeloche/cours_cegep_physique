@@ -34,6 +34,8 @@ export interface Copy {
   id: string; files: string[]; student: string; status: CopyStatus; error?: string; confirmed: boolean
   version?: number; version_source?: string; reads?: Read[]; demarche?: StepJudgment[]; overrides?: Record<string, unknown>
   pages?: string[]; result?: CopyResult; summary?: string; model?: string
+  /** a copy handed in by a team: each member gets its points */
+  members?: string[]; student_from?: string
 }
 export interface JobSummary {
   id: string; kind: 'exam' | 'lab'; title: string; course: string; folder: string; lab: string; variant?: string

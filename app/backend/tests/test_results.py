@@ -167,3 +167,26 @@ def test_lab_criteria_stats():
     assert s["summary"]["n"] == 2 and s["by_kind"][0]["label"] == "Laboratoires"
     assert [c["criterion"] for c in s["criteria"]] == ["Tableau", "Analyse"]
     assert s["by_teacher"][0]["key"] == "Jo"
+
+
+def test_a_team_copy_gives_each_member_its_points(client, exported):
+    L, plan = exported
+    key = CR.exam_key(L, plan.to_dict(L))
+    cstore = CR.Store(L.root)
+    job = CR.new_job(cstore, kind="exam", title="t", course=C, folder="Examen_1_A26", files=[("equipe3.png", b"x")])
+    reads = [{"question": q.number, "part": p.key, "value": str(p.value), "unit": p.unit, "choice": q.answer,
+              "confidence": 1} for q in key[1] for p in q.parts]
+    job["copies"][0].update(status="done", version=1, reads=reads, result=CR.grade_exam(key[1], reads, {}, 2, 0.7),
+                            members=["Marie Tremblay", "Jean Roy", "Léa Côté"], confirmed=True,
+                            confirmed_at="2026-10-20T10:00:00")
+    cstore.save(job)
+    rs = client.get(f"/api/resultats/sets/{client.get('/api/resultats/sets').json()[0]['id']}").json()
+    assert sorted(s["name"] for s in rs["students"]) == ["Jean Roy", "Léa Côté", "Marie Tremblay"]
+    assert len({json.dumps(s["scores"], sort_keys=True) for s in rs["students"]}) == 1
+    csv = CR.grades_csv(cstore.load(job["id"]))
+    assert csv.count("Marie Tremblay ; Jean Roy ; Léa Côté") == 3 and "Équipe" in csv
+    # a member leaves the team: one row less at the next confirmation
+    cstore.update(job["id"], lambda j: j["copies"][0].update(members=["Marie Tremblay", "Jean Roy"],
+                                                            confirmed_at="2026-10-21T10:00:00"))
+    rs = client.get(f"/api/resultats/sets/{rs['id']}").json()
+    assert sorted(s["name"] for s in rs["students"]) == ["Jean Roy", "Marie Tremblay"]

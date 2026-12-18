@@ -165,6 +165,24 @@ de bureau, un petit serveur s'ouvre sur le réseau local (port 8766) qui ne sert
 d'autoriser l'accès réseau la première fois : choisissez **réseaux privés**. Conseils photo : feuille à plat, bien
 éclairée, sans ombre, toute la page dans le cadre.
 
+## Déposer le zip des travaux remis (Moodle, Omnivox)
+
+Plutôt que de déposer les copies une à une, déposez directement le **zip téléchargé de la plateforme** : dans
+Moodle, *Devoir → Télécharger tous les travaux remis* ; dans Omnivox (Léa), le téléchargement de toutes les copies
+remises. CourseGen en tire **une copie par étudiant** et garde le nom inscrit sur la plateforme (l'IA ne le devine
+pas). Les fichiers d'un même étudiant (rapport PDF + Excel) forment une seule copie, même si tout le monde a nommé
+son fichier « rapport.pdf ». Un zip remis par l'étudiant est ouvert lui aussi. Les textes en ligne, les fichiers de
+rétroaction et les types non pris en charge (Word, etc.) sont ignorés, et la liste s'affiche au lancement.
+Zip de 600 Mo au plus.
+
+### Travaux remis en équipe
+
+Une copie peut appartenir à une équipe : le champ **Équipe** de la copie liste ses membres (séparés par « ; »), et
+**chaque membre reçoit la note** dans le fichier de notes et dans Résultats. L'IA remplit ce champ quand elle lit
+plusieurs noms sur la copie (page titre d'un rapport, par exemple) ; vérifiez-le avant de confirmer. Un devoir
+Moodle « remis en groupe » arrive une seule fois, sous le nom du groupe (« Équipe 3 »). Videz le champ pour une
+copie individuelle.
+
 ## Corriger un examen
 
 1. L'examen doit avoir été **produit par l'application** (Générer un examen) : la clé de chaque version vient de la
