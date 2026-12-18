@@ -6,6 +6,13 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Modifié
+- **Copies par cellulaire : page suivante sans revenir au menu.** En HTTPS, le bouton Photo ouvre l'appareil photo
+  dans la page : il reste ouvert, un toucher par page, et « Envoyer » part de là pour passer à l'étudiant suivant.
+  En HTTP (app de bureau sur le réseau local), après chaque photo un panneau offre « Page suivante » en un toucher,
+  « Envoyer la copie » ou « Revoir les pages ».
+  Phone upload: take page after page without going back to the menu.
+
 ## [3.2.0] - 2026-12-16
 
 Correction assistée d'un examen à partir d'un barème saisi, une grille de correction par travail à remettre d'un

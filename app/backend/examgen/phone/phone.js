@@ -40,7 +40,97 @@
     s.disabled = busy || !pages.length
     s.textContent = busy ? 'Envoi…' : pages.length ? 'Envoyer la copie (' + pages.length + ' page' + (pages.length > 1 ? 's' : '') + ')' : 'Envoyer la copie'
     $('shoot').textContent = pages.length ? '📷 Page suivante' : '📷 Photo'
+    renderCam()
   }
+
+  function plural(n) { return n + ' page' + (n > 1 ? 's' : '') }
+
+  // ---- In-page camera (HTTPS only): the viewfinder stays open, one tap per page, send from there. ----
+  var stream = null, track = null, shooting = false
+  var liveCam = !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
+
+  function renderCam() {
+    var n = pages.length, name = $('name').value.trim()
+    $('camWho').textContent = (name ? name + ' · ' : '') + 'Page ' + (n + 1)
+    $('camLbl').textContent = n ? 'Page suivante' : 'Photo'
+    $('camCount').textContent = n + ' p.'
+    var t = $('camThumb')
+    if (n) {
+      if (t.tagName !== 'IMG') { var img = document.createElement('img'); img.id = 'camThumb'; t.parentNode.replaceChild(img, t); t = img }
+      t.src = pages[n - 1].url; t.alt = 'Page ' + n
+    } else if (t.tagName === 'IMG') {
+      var ph = document.createElement('span'); ph.className = 'ph'; ph.id = 'camThumb'; t.parentNode.replaceChild(ph, t)
+    }
+    $('camSend').disabled = busy || !n
+    $('camSend').textContent = busy ? 'Envoi…' : 'Envoyer ➜'
+    $('camShoot').disabled = shooting || busy
+    $('camShoot').classList.toggle('busy', shooting)
+  }
+
+  function openCamera() {
+    var constraints = { audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } }
+    navigator.mediaDevices.getUserMedia(constraints).then(function (s) {
+      stream = s
+      track = s.getVideoTracks()[0]
+      var v = $('video')
+      v.srcObject = s
+      v.play().catch(function () {})
+      $('camview').classList.add('open')
+      document.body.style.overflow = 'hidden'
+      renderCam()
+    }).catch(function () {
+      // Permission refused or no camera: fall back to the phone's camera app.
+      liveCam = false
+      $('cam').click()
+    })
+  }
+
+  function closeCamera() {
+    if (stream) stream.getTracks().forEach(function (t) { t.stop() })
+    stream = track = null
+    $('video').srcObject = null
+    $('camview').classList.remove('open')
+    document.body.style.overflow = ''
+  }
+
+  function frameBlob() {
+    var v = $('video')
+    return new Promise(function (resolve, reject) {
+      var w = v.videoWidth, h = v.videoHeight
+      if (!w || !h) return reject(new Error('Caméra pas encore prête'))
+      var k = Math.min(1, 2200 / Math.max(w, h))
+      var c = document.createElement('canvas')
+      c.width = Math.round(w * k); c.height = Math.round(h * k)
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height)
+      c.toBlob(function (b) { b ? resolve(b) : reject(new Error('Photo impossible')) }, 'image/jpeg', 0.85)
+    })
+  }
+
+  function snap() {
+    if (shooting || busy || !track) return
+    shooting = true; renderCam()
+    var f = $('flash'); f.classList.add('on'); setTimeout(function () { f.classList.remove('on') }, 60)
+    if (navigator.vibrate) navigator.vibrate(30)
+    // Full-resolution still when the browser offers it (Chrome on Android), else the video frame.
+    var still = window.ImageCapture
+      ? new window.ImageCapture(track).takePhoto().then(shrink).catch(frameBlob)
+      : frameBlob()
+    still.then(function (b) { pages.push({ blob: b, url: URL.createObjectURL(b) }); render() })
+      .catch(function (e) { toast(e.message || 'Photo impossible', true) })
+      .then(function () { shooting = false; renderCam() })
+  }
+
+  // ---- Phone's own camera app (plain HTTP): after each photo, a sheet offers the next page in one tap. ----
+  function openSheet() {
+    var n = pages.length
+    if (!n) return
+    $('sheetImg').src = pages[n - 1].url
+    $('sheetTitle').textContent = 'Page ' + n + ' ajoutée'
+    $('sheetSub').textContent = plural(n) + ' pour cette copie.'
+    $('sheetSend').textContent = 'Envoyer la copie (' + plural(n) + ')'
+    $('sheet').classList.add('open')
+  }
+  function closeSheet() { $('sheet').classList.remove('open') }
 
   function renderSent() {
     var ul = $('sent')
@@ -74,10 +164,11 @@
 
   function addFiles(list) {
     var files = Array.prototype.slice.call(list || [])
-    if (!files.length) return
-    Promise.all(files.map(shrink)).then(function (blobs) {
+    if (!files.length) return Promise.resolve(false)
+    return Promise.all(files.map(shrink)).then(function (blobs) {
       blobs.forEach(function (b) { pages.push({ blob: b, url: URL.createObjectURL(b) }) })
       render()
+      return true
     })
   }
 
@@ -98,15 +189,25 @@
         $('meta').textContent = res.d.n_copies + ' copie' + (res.d.n_copies > 1 ? 's' : '') + ' envoyée' + (res.d.n_copies > 1 ? 's' : '')
         renderSent()
         toast('Copie envoyée ✓ Étudiant suivant')
-        window.scrollTo({ top: 0, behavior: 'smooth' })
+        closeSheet()
+        if (!stream) window.scrollTo({ top: 0, behavior: 'smooth' })
       })
       .catch(function (e) { toast(e.message || 'Envoi impossible', true) })
       .then(function () { busy = false; render() })
   }
 
-  $('shoot').onclick = function () { $('cam').click() }
+  $('shoot').onclick = function () { liveCam ? openCamera() : $('cam').click() }
   $('pick').onclick = function () { $('gal').click() }
-  $('cam').onchange = function (e) { addFiles(e.target.files); e.target.value = '' }
+  $('cam').onchange = function (e) { addFiles(e.target.files).then(function (added) { if (added) openSheet() }); e.target.value = '' }
+  $('sheetNext').onclick = function () { closeSheet(); $('cam').click() }
+  $('sheetSend').onclick = send
+  $('sheetDone').onclick = closeSheet
+  $('camShoot').onclick = snap
+  $('camSend').onclick = send
+  $('camClose').onclick = closeCamera
+  $('camDone').onclick = closeCamera
+  $('name').oninput = renderCam
+  document.addEventListener('visibilitychange', function () { if (document.hidden && stream) closeCamera() })
   $('gal').onchange = function (e) { addFiles(e.target.files); e.target.value = '' }
   $('send').onclick = send
 
