@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { deletedToast } from '@/lib/undo'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ArrowDown, ArrowLeft, ArrowUp, Building2, Copy, Download, Eye, FileCode2, Loader2, Plus, Save, Star, Trash2, Type, Upload } from 'lucide-react'
@@ -87,7 +88,10 @@ export default function OutlineTemplates() {
   }
   async function remove() {
     if (!t || ro || !(await ask({ title: `Supprimer « ${t.name} » ?`, description: 'Les cours qui l’utilisent reprendront le modèle par défaut.' }))) return
-    try { await api.deleteOutlineTemplate(t.id); await reload(data?.default === t.id ? 'defaut' : data?.default ?? 'defaut'); toast.success('Modèle supprimé') }
+    try {
+      const r = await api.deleteOutlineTemplate(t.id); await reload(data?.default === t.id ? 'defaut' : data?.default ?? 'defaut')
+      deletedToast('Modèle supprimé', r.trash_id, () => void reload(t.id))
+    }
     catch (e) { toast.error((e as Error).message) }
   }
   async function makeDefault() {

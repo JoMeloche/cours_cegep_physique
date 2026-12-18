@@ -41,6 +41,7 @@ from .opener import open_with_os
 from . import course_pack as CP, labs as LB, pdc_templates as PT, plan_cours as PC, planner as PL, slides as SL
 from . import sources as SRC, sync as SY, topic_status as TS
 from . import update_check as UC
+from . import corbeille as CB
 from .solve import SolveError, solve_parts
 from .validate import validate_question
 
@@ -608,10 +609,13 @@ def put_exam_def(course: str, number: str, payload: dict[str, Any] = Body(...), 
 
 @app.delete("/api/exams/{course}/{number}")
 def delete_exam_def(course: str, number: str, material: str = "examen") -> dict[str, Any]:
-    """Forget a saved exam structure (generated PDFs are kept)."""
+    """Forget a saved exam structure (generated PDFs are kept). It goes to the trash."""
     L = lib()
     m = _material(material)
-    return {"deleted": L.delete_exam_def(course, _exam_id(number), m), "exams": L.exam_numbers(course, m)}
+    n = _exam_id(number)
+    tid = _to_trash("exam", f"Structure : {course} · {m} {n}", [("root", L.exam_path(course, n, m))],
+                    course=course, material=m, number=n)
+    return {"deleted": tid is not None, "trash_id": tid, "exams": L.exam_numbers(course, m)}
 
 
 @app.post("/api/exams/plan")
@@ -938,14 +942,14 @@ def zip_export(course: str, folder: str, which: str = Query("all", pattern="^(al
 
 
 @app.delete("/api/exports/{course}/{folder}")
-def delete_export(course: str, folder: str) -> dict[str, bool]:
-    """Delete one generated exam (its PDFs and LaTeX sources). Usage history is kept."""
+def delete_export(course: str, folder: str) -> dict[str, Any]:
+    """Delete one generated exam (its PDFs and LaTeX sources): it goes to the trash. Usage history is kept."""
     L = lib()
     d = _export_folder(L, course, folder)
-    shutil.rmtree(d)
+    tid = _to_trash("export", f"Document produit : {course} · {folder}", [("exports", d)], course=course)
     if d.parent.parent.resolve() == L.exports_dir.resolve() and d.parent.is_dir() and not any(d.parent.iterdir()):
         d.parent.rmdir()   # exports/<course>/ (before 2.0); a course folder's Examens/ stays
-    return {"ok": True}
+    return {"ok": True, "trash_id": tid}
 
 
 @app.get("/api/exports/{course}/{folder}/{name}")
@@ -1018,12 +1022,13 @@ def put_calendar(code: str, payload: dict[str, Any] = Body(...)) -> dict[str, An
 
 
 @app.delete("/api/calendars/{code}")
-def delete_calendar(code: str) -> dict[str, bool]:
+def delete_calendar(code: str) -> dict[str, Any]:
     st = _plans()
     used = [f"{c}/{n}" for c, n in st.plan_ids() if _plan_calendar(st, c, n) == code]
     if used:
         raise HTTPException(409, "Ce calendrier sert aux plans : " + ", ".join(used))
-    return {"deleted": st.delete_calendar(code)}
+    tid = _to_trash("calendar", f"Calendrier : {code}", [("root", st.calendars_dir / f"{PL.check_code(code, 'Calendrier')}.yaml")])
+    return {"deleted": tid is not None, "trash_id": tid}
 
 
 def _plan_calendar(st: PL.PlanStore, course: str, name: str) -> str:
@@ -1088,11 +1093,12 @@ def plan_folder(course: str, name: str) -> dict[str, str]:
 
 
 @app.delete("/api/plans/{course}/{name}")
-def delete_plan(course: str, name: str) -> dict[str, bool]:
-    deleted = _plans().delete_plan(course, name)
+def delete_plan(course: str, name: str) -> dict[str, Any]:
+    tid = _to_trash("plan", f"Échéancier : {course} · {name}", [("root", _plans().plan_path(course, name))])
+    deleted = tid is not None
     if deleted and sharing_on():
         sharing.unshare_question(auth.current_user.get(), sharing.course_target(course, name))  # type: ignore[arg-type]
-    return {"deleted": deleted}
+    return {"deleted": deleted, "trash_id": tid}
 
 
 def _plan_and_calendar(payload: dict[str, Any]) -> tuple[PL.CoursePlan, PL.Calendar]:
@@ -1257,12 +1263,16 @@ def save_lab(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
 def delete_lab(course: str, name: str) -> dict[str, Any]:
     if LB.split_shared(f"{course}/{name}"):
         raise HTTPException(403, "Laboratoire partagé : seul son auteur peut le supprimer.")
-    if not _labs().delete(course, name):
+    y = _labs().path(course, name)
+    tid = _to_trash("lab", f"Laboratoire : {course} · {name}", [("root", y), ("root", y.with_suffix(".tex"))])
+    if tid is None:
         raise HTTPException(404, "Laboratoire introuvable")
+    if y.parent.exists() and not any(y.parent.iterdir()):
+        y.parent.rmdir()
     if sharing_on():
         auth.store().x("DELETE FROM shares WHERE owner_id = ? AND target = ?",
                        (auth.current_user.get().id, f"lab:{course}/{name}"))  # type: ignore[union-attr]
-    return {"deleted": f"{course}/{name}"}
+    return {"deleted": f"{course}/{name}", "trash_id": tid}
 
 
 @app.post("/api/labs/copy")
@@ -1602,8 +1612,9 @@ def put_quiz(course: str, name: str, payload: dict[str, Any] = Body(...)) -> dic
 
 
 @app.delete("/api/quizzes/{course}/{name}")
-def delete_quiz(course: str, name: str) -> dict[str, bool]:
+def delete_quiz(course: str, name: str) -> dict[str, Any]:
     st = _plans()
+    links: list[list[Any]] = []   # [plan, session index]: put back if the quiz is restored
     for c, n in st.plan_ids():  # unlink it from the échéanciers first
         if c != course:
             continue
@@ -1612,13 +1623,16 @@ def delete_quiz(course: str, name: str) -> dict[str, bool]:
         except (PL.PlanError, ValueError, OSError):
             continue
         changed = False
-        for s in plan.sessions:
+        for i, s in enumerate(plan.sessions):
             if s.extra.get("quiz") == name:
                 s.extra.pop("quiz")
+                links.append([n, i])
                 changed = True
         if changed:
             st.save_plan(plan)
-    return {"deleted": _quizzes().delete(course, name)}
+    tid = _to_trash("quiz", f"Quiz : {course} · {name}", [("root", _quizzes().path(course, name))],
+                    course=course, name=name, links=links)
+    return {"deleted": tid is not None, "trash_id": tid}
 
 
 @app.post("/api/quizzes/suggest")
@@ -2209,6 +2223,79 @@ def empty_trash(id: str | None = None, version: str | None = None) -> dict[str, 
         raise HTTPException(404, "Version introuvable") from exc
 
 
+# ------------------------------------------------------------------ corbeille: everything else that gets deleted
+def _trash() -> CB.Trash:
+    L = own_lib()
+    return CB.Trash(L.root, {"root": L.root, "exports": L.exports_dir})
+
+
+def _to_trash(kind: str, label: str, paths: list[tuple[str, Path]], **extra: Any) -> str | None:
+    """Move what is being deleted to the trash (instead of erasing it). Returns the trash id for « Annuler »."""
+    try:
+        return _trash().put(kind, label, paths, extra=extra, author=_author())
+    except CB.TrashError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+def trash_item(kind: str, label: str, paths: list[tuple[str, Path]], **extra: Any) -> str | None:
+    """For the routers (correction, results, simulations)."""
+    return _to_trash(kind, label, paths, **extra)
+
+
+def _after_restore(m: dict[str, Any]) -> None:
+    """What a delete undid besides moving files: put it back too."""
+    x = m.get("extra") or {}
+    if m["kind"] == "quiz" and x.get("links"):
+        st = _plans()
+        for plan_name, i in x["links"]:
+            try:
+                plan = st.plan(x["course"], plan_name)
+            except (PL.PlanError, ValueError, OSError):
+                continue
+            if 0 <= i < len(plan.sessions) and not plan.sessions[i].extra.get("quiz"):
+                plan.sessions[i].extra["quiz"] = x["name"]
+                st.save_plan(plan)
+    elif m["kind"] == "pdc_template" and x.get("default"):
+        L = lib()
+        cfg = L.config
+        if not cfg.get("plan_de_cours_template"):
+            cfg["plan_de_cours_template"] = x.get("tid", "")
+            L.save_config(cfg)
+
+
+@app.get("/api/corbeille")
+def list_corbeille() -> dict[str, Any]:
+    return {"items": _trash().items(), "keep_days": CB.KEEP_DAYS}
+
+
+@app.post("/api/corbeille/{tid}/restore")
+def restore_corbeille(tid: str, payload: dict[str, Any] = Body(default={})) -> dict[str, Any]:
+    try:
+        m = _trash().restore(tid, overwrite=bool(payload.get("overwrite")))
+    except KeyError as exc:
+        raise HTTPException(404, "Élément introuvable dans la corbeille") from exc
+    except CB.Conflict as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except CB.TrashError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    _after_restore(m)
+    return {"restored": tid, "kind": m["kind"], "label": m["label"], "extra": m.get("extra") or {}}
+
+
+@app.delete("/api/corbeille/{tid}")
+def purge_corbeille_item(tid: str) -> dict[str, int]:
+    try:
+        return {"deleted": _trash().purge(tid)}
+    except KeyError as exc:
+        raise HTTPException(404, "Élément introuvable dans la corbeille") from exc
+
+
+@app.delete("/api/corbeille")
+def purge_corbeille() -> dict[str, int]:
+    """Empty the whole trash: these items and the deleted questions."""
+    return {"deleted": _trash().purge() + _history_lib().purge_trash()}
+
+
 # ------------------------------------------------------------------ formula sheets (aide-mémoire)
 def _sheet_number(exam: str | None) -> int | str | None:
     return _exam_id(exam) if exam not in (None, "") else None
@@ -2451,12 +2538,14 @@ def delete_template(tid: str) -> dict[str, Any]:
     if tid == PT.BUILTIN_ID:
         raise HTTPException(422, "Le modèle de base ne se supprime pas")
     L = lib()
-    _templates().delete(tid)
     cfg = L.config
-    if cfg.get("plan_de_cours_template") == tid:
+    was_default = cfg.get("plan_de_cours_template") == tid
+    trash_id = _to_trash("pdc_template", f"Modèle de plan de cours : {tid}", [("root", _templates().path(tid))],
+                         tid=tid, default=was_default)
+    if was_default:
         cfg["plan_de_cours_template"] = ""
         L.save_config(cfg)
-    return {"ok": True}
+    return {"ok": True, "trash_id": trash_id}
 
 
 @app.post("/api/pdc-modeles/{tid}/default")

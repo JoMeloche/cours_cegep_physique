@@ -94,7 +94,7 @@ export const correction = {
   phoneStatus: (id: string) => call<PhoneSession>('GET', `${base}/phone/${id}`),
   phoneRemove: (id: string, file: string) => call<PhoneSession>('DELETE', `${base}/phone/${id}/copies/${encodeURIComponent(file)}`),
   phoneClose: (id: string) => call<{ closed: boolean }>('DELETE', `${base}/phone/${id}`),
-  remove: (id: string) => call<{ deleted: boolean }>('DELETE', `${base}/jobs/${id}`),
+  remove: (id: string) => call<{ deleted: boolean; trash_id?: string | null }>('DELETE', `${base}/jobs/${id}`),
 }
 export const pageUrl = (job: string, name: string) => `${base}/jobs/${job}/pages/${encodeURIComponent(name)}`
 export const phoneFileUrl = (id: string, file: string) => `${base}/phone/${id}/files/${encodeURIComponent(file)}`

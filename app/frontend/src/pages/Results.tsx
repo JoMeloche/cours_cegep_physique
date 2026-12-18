@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { deletedToast } from '@/lib/undo'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ArrowLeft, BarChart3, Bot, ClipboardList, ClipboardPaste, Download, FileText, FlaskConical, Loader2, Plus, Save, Trash2, Upload, Users } from 'lucide-react'
@@ -176,7 +177,9 @@ function SetEditor({ id }: { id: string }) {
   }
   const remove = async () => {
     if (!(await confirm({ title: 'Supprimer ces notes ?', description: 'Les notes de cette évaluation sortent des statistiques. Les corrections de l’IA restent dans Correction assistée.' }))) return
-    await results.remove(id)
+    const r = await results.remove(id).catch((e) => { toast.error((e as Error).message); return null })
+    if (!r) return
+    deletedToast('Notes supprimées', r.trash_id, () => nav(`/resultats/${id}`))
     nav('/resultats')
   }
   if (!rs) return <div className="grid min-h-[50vh] place-items-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>

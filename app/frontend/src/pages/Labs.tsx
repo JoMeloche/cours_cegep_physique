@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { deletedToast } from '@/lib/undo'
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
@@ -187,7 +188,8 @@ export default function Labs() {
 
   async function remove() {
     if (!draft?.original_id || !(await ask({ title: `Supprimer « ${draft.title} » ?`, description: 'Les échéanciers qui le lient afficheront un avertissement.' }))) return
-    await api.deleteLab(draft.original_id).catch((e) => toast.error(e.message))
+    const r = await api.deleteLab(draft.original_id).catch((e) => { toast.error(e.message); return null })
+    if (r) deletedToast(`« ${draft.title} » supprimé`, r.trash_id, () => setReloadKey((k) => k + 1))
     setDraft(null); setDirty(false); setParams({}); setReloadKey((k) => k + 1)
   }
 

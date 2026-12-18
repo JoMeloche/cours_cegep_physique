@@ -9,7 +9,7 @@
     POST   /api/simulations/{course}/{slug}/revise       new instructions: the AI changes the current code (« Modifier avec l'IA »)
     POST   /api/simulations/{course}/{slug}/revise-prompt   the same request, as a prompt to paste into another AI
     POST   /api/simulations/{course}/{slug}/restore/{v}  go back to an earlier version (history/, kept before each change)
-    DELETE /api/simulations/{course}/{slug}              move to the trash (simulations/.corbeille/)
+    DELETE /api/simulations/{course}/{slug}              move to the trash (<library>/.corbeille/, restorable)
     GET    /api/simulations/{course}/{slug}/page         the page for the preview iframe (sandboxed, reports its errors)
     GET    /api/simulations/{course}/{slug}/video/{q}    preview.mp4 / final.mp4
     GET    /api/simulations/{course}/{slug}/download/{what}   sim.html (self-contained), scene.py or the video
@@ -388,10 +388,10 @@ def restore(course: str, slug: str, version: str, request: Request) -> dict[str,
 
 
 @router.delete("/{course}/{slug}")
-def delete(course: str, slug: str) -> dict[str, str]:
-    _get(course, slug)
-    _store().trash(course, slug)
-    return {"deleted": f"{course}/{slug}"}
+def delete(course: str, slug: str) -> dict[str, Any]:
+    sim = _get(course, slug)
+    tid = _api().trash_item("simulation", f"Simulation : {course} · {sim.title or slug}", [("root", _store().dir(course, slug))])
+    return {"deleted": f"{course}/{slug}", "trash_id": tid}
 
 
 def _page_response(html: str, *, report_errors: bool, download: str = "") -> Response:
