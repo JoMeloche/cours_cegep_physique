@@ -13,6 +13,7 @@ import { Select } from '@/components/ui/select'
 import { Segmented } from '@/components/ui/switch'
 import { api, type Course, type GradeItem, type PartSpec, type QType, type QuestionFull, type QuestionMeta, type TestResult, type VariableSpec } from '@/lib/api'
 import { QuestionHistoryDialog } from '@/components/HistoryDialog'
+import { cleanSteps, StepsEditor } from '@/components/StepsEditor'
 import { cn } from '@/lib/utils'
 import { pickCourse, useRememberCourse } from '@/lib/nav'
 
@@ -179,7 +180,13 @@ export default function QuestionEditor({ id, onSaved, onClose }: { id?: string; 
       solution: { mode, ...(Object.keys(partsOut).length ? { parts: partsOut } : {}) },
     }
     const scale = bareme.filter((b) => b.part.trim())
-    if (!isConcept && scale.length) meta.bareme = scale.map((b) => (b.note?.trim() ? { part: b.part.trim(), points: Number(b.points) || 0, note: b.note.trim() } : { part: b.part.trim(), points: Number(b.points) || 0 }))
+    if (!isConcept && scale.length) meta.bareme = scale.map((b) => {
+      const item: GradeItem = { part: b.part.trim(), points: Number(b.points) || 0 }
+      if (b.note?.trim()) item.note = b.note.trim()
+      const steps = cleanSteps(b.steps)
+      if (steps.length) item.steps = steps
+      return item
+    })
     if (isConcept) {
       if (answer) meta.answer = answer
       if (explanation) meta.explanation = explanation
@@ -424,6 +431,7 @@ function BaremeCard({ value, onChange, points, items }: { value: GradeItem[]; on
             <Field label={i === 0 ? 'Points' : ''} className="col-span-2"><Input className="h-8 px-2 text-xs" type="number" step="0.5" min={0} value={b.points} aria-label={`Points de la partie ${b.part}`} onChange={(e) => set(i, { points: Number(e.target.value) })} /></Field>
             <Field label={i === 0 ? 'Critères de correction (optionnel)' : ''} className="col-span-7"><Input className="h-8 text-xs" value={b.note ?? ''} placeholder="Ex. 2 pts schéma, 3 pts équation, 1 pt unité" aria-label={`Critères, partie ${b.part}`} onChange={(e) => set(i, { note: e.target.value })} /></Field>
             <div className="col-span-1 flex justify-end"><Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Retirer la partie ${b.part}`} onClick={() => onChange(value.filter((_, j) => j !== i))}><Trash2 className="h-3.5 w-3.5" /></Button></div>
+            <div className="col-span-10 col-start-3"><StepsEditor label={`de ${b.part}`} steps={b.steps ?? []} max={Number(b.points) || 0} onChange={(steps) => set(i, { steps })} /></div>
           </div>
         ))}
         {off && <p className="text-xs text-warning">La somme des parties ({String(total).replace('.', ',')}) doit égaler les points de la question ({points}).</p>}

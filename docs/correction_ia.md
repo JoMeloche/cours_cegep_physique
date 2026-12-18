@@ -11,12 +11,31 @@ l'utilisent pas ne la voient pas.
 |---|---|
 | Lire la copie : nom, version, réponse finale de chaque partie (valeur, unité, lettre) | Modèle de vision (`qwen3.5:9b` par défaut) pour les numérisations et les photos ; modèle texte pour les PDF remplis à l'ordinateur |
 | Comparer la réponse à la clé **de la version de l'étudiant** | L'application, par calcul (tolérance de 2 % par défaut). L'IA ne voit jamais les bonnes réponses : elle ne peut pas « être d'accord » avec la clé |
+| Repérer les étapes de la démarche faites correctement (points partiels quand la réponse finale est fausse) | Le même modèle, pendant la lecture de la page ; il voit les étapes décrites dans le barème, jamais les valeurs attendues. Vous cochez ou décochez chaque étape |
 | Signaler ce qui est douteux | L'application : lecture peu certaine, réponse non trouvée, unité différente, facteur 10³ (préfixe oublié), signe |
 | Points et commentaires d'un rapport de laboratoire, selon la grille | Modèle texte (`qwen3.5:9b` par défaut), qui propose ; vous décidez |
 | Note finale | **Vous** : chaque copie est confirmée à la main |
 
-La démarche d'un problème n'est pas jugée par l'IA : les points d'une partie sont donnés quand la réponse finale est
-juste, et vous ajustez les points partiels directement dans le tableau.
+## Points partiels selon la démarche
+
+Une **réponse finale juste** (valeur dans la tolérance) donne **tous les points** de la partie. Une réponse fausse ou
+absente donne les points des **étapes de la démarche** que l'IA a vues faites correctement sur la copie, sans
+dépasser les points de la partie.
+
+- **Les étapes viennent du barème.** Dans la banque de questions (carte **Barème** de l'éditeur, lien **Démarche**
+  sous chaque partie) ou dans un barème saisi (lien **Démarche** sous chaque partie) : une ligne par étape, avec ses
+  points. Exemple pour une partie de 5 points : « Bonne équation de Doppler (source qui s'approche) » 2 pts,
+  « Bonnes vitesses et bons signes » 1,5 pt ; le dernier 1,5 pt va à la réponse finale juste.
+- Les critères d'un barème de la banque écrits comme « 2 pts schéma, 3 pts équation » servent aussi d'étapes.
+- **Sans étapes, une démarche par défaut s'applique** à chaque partie numérique d'un point ou plus : 40 % pour les
+  données initiales, les bonnes équations ou un schéma cohérent (une compréhension adéquate du problème), 40 % pour
+  la démarche et l'utilisation correcte des équations (arrondis au demi-point inférieur). Les 20 % restants vont à
+  la réponse finale juste et à son interprétation.
+- **À la révision**, sous chaque partie fausse, les étapes s'affichent avec la certitude de l'IA : un clic coche ou
+  décoche une étape et la note se recalcule. Une étape jugée avec peu de certitude met la partie en orange (à vérifier).
+  Vous pouvez toujours taper directement les points de la partie.
+- Changer les étapes du barème après la lecture recalcule les copies sans nouvel appel à l'IA ; les étapes nouvelles
+  comptent comme « non vues » tant que la copie n'est pas relue (**Relire avec l'IA**) ou cochée à la main.
 
 ## Quel ordinateur faut-il ?
 
@@ -154,8 +173,8 @@ d'autoriser l'accès réseau la première fois : choisissez **réseaux privés**
    JPG) fonctionnent aussi.
 3. **Correction assistée → Nouvelle correction → Examen**, choisissez l'examen, déposez les fichiers, **Lancer la lecture**.
 4. Pour chaque copie : les pages à gauche, ce qui a été lu à droite avec la clé de la version. Les lignes orangées sont à
-   vérifier. Corrigez une valeur mal lue (la note se recalcule), changez la version si elle est mal lue, ajustez les
-   points partiels, puis **Confirmer et suivante**.
+   vérifier. Corrigez une valeur mal lue (la note se recalcule), changez la version si elle est mal lue, cochez ou
+   décochez les étapes de la démarche d'une réponse fausse (points partiels), puis **Confirmer et suivante**.
 5. **Notes (CSV)** : une ligne par étudiant, une colonne par question, prête pour Excel ou votre logiciel de notes.
 
 Astuce : les réponses **encadrées** sont beaucoup mieux lues. Le pied de page « Version 2 » imprimé par l'application
@@ -169,7 +188,8 @@ les copies.
 1. **Correction assistée → Nouvelle correction → Examen avec un barème**, donnez un titre.
 2. Pour chaque question : **Développement** (une partie par réponse : ce qui est demandé, la **valeur attendue** et
    son unité, les points) ou **Choix multiple** (nombre de choix, bonne lettre, points). Une partie sans nombre
-   (explication, schéma) reçoit un **critère** : elle vous est présentée pour la corriger à la main.
+   (explication, schéma) reçoit un **critère** : elle vous est présentée pour la corriger à la main. Sous chaque
+   partie, **Démarche** liste les étapes qui donnent des points partiels (voir plus haut).
 3. Déposez les copies (ou photographiez-les avec un téléphone), **Lancer la lecture**. L'IA ne voit jamais le
    barème : elle lit les réponses finales, l'application les compare aux valeurs attendues (tolérance des paramètres).
 4. Le bouton **Barème** de la correction permet de le modifier après coup : toutes les copies sont recalculées sans

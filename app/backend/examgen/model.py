@@ -183,6 +183,9 @@ class GradeItem:
     part: str                     # "a", "b", "c" or any label the teacher uses ("a et b", "Schéma")
     points: float
     note: str = ""                # what earns the points, printed in the solutionnaire (LaTeX)
+    # the démarche: steps that earn partial points when the final answer is wrong (correction assistée),
+    # [{"text": "Bonne équation de Doppler", "points": 2}] ; their sum stays within the part's points
+    steps: list[dict[str, Any]] = field(default_factory=list)
 
     @classmethod
     def from_dict(cls, d: Any) -> "GradeItem":
@@ -194,12 +197,25 @@ class GradeItem:
             pts = float(str(d.get("points", 0)).replace(",", "."))
         except ValueError as exc:
             raise QuestionError(f"barème : points invalides pour {part!r}") from exc
-        return cls(part, pts, str(d.get("note", "") or "").strip())
+        steps = []
+        for s in d.get("steps") or []:
+            s = s if isinstance(s, dict) else {"text": s}
+            text = str(s.get("text", "") or "").strip()
+            if not text:
+                continue
+            try:
+                sp = float(str(s.get("points", 0)).replace(",", "."))
+            except ValueError as exc:
+                raise QuestionError(f"barème : points invalides pour une étape de {part!r}") from exc
+            steps.append({"text": text, "points": sp})
+        return cls(part, pts, str(d.get("note", "") or "").strip(), steps)
 
     def to_dict(self) -> dict[str, Any]:
         d: dict[str, Any] = {"part": self.part, "points": _intify(self.points)}
         if self.note:
             d["note"] = self.note
+        if self.steps:
+            d["steps"] = [{"text": s["text"], "points": _intify(s["points"])} for s in self.steps]
         return d
 
 
@@ -320,6 +336,11 @@ class Question:
             if any(b.points < 0 for b in self.bareme):
                 errs.append("barème : points négatifs")
             tot = sum(b.points for b in self.bareme)
+            for b in self.bareme:
+                if any(st["points"] < 0 for st in b.steps):
+                    errs.append(f"barème : points négatifs dans la démarche de {b.part!r}")
+                elif sum(st["points"] for st in b.steps) > b.points + 1e-6:
+                    errs.append(f"barème : les étapes de la démarche de {b.part!r} valent plus que la partie")
             if abs(tot - self.points) > 1e-6:
                 errs.append(f"barème : la somme des parties ({_intify(round(tot, 4))}) n'égale pas les points "
                             f"de la question ({_intify(self.points)})")
