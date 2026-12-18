@@ -6,6 +6,13 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [3.3.0] - 2026-12-18
+
+Des points partiels selon la démarche dans la correction assistée, et les copies prises au cellulaire page après
+page sans revenir au menu.
+Partial credit for the steps of the student's work in assisted grading, and phone uploads page after page without
+going back to the menu.
+
 ### Modifié
 - **Copies par cellulaire : page suivante sans revenir au menu.** En HTTPS, le bouton Photo ouvre l'appareil photo
   dans la page : il reste ouvert, un toucher par page, et « Envoyer » part de là pour passer à l'étudiant suivant.
@@ -666,7 +673,8 @@ Première version publique / First public release.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.2.0...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.3.0...HEAD
+[3.3.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.6...v3.1.0
 [3.0.6]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.5...v3.0.6
