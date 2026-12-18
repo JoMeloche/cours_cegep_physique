@@ -239,6 +239,54 @@ def _power_of_ten_off(student: float | None, expected: float) -> int | None:
     return None
 
 
+# ------------------------------------------------------------------ démarche (partial points)
+# A right final answer earns all the points of its part. A wrong or missing one earns the points of the steps of
+# the démarche the AI saw done correctly on the copy (the teacher checks them). Without a démarche in the barème,
+# a numeric part gets a generic one so partial points work on every exam.
+MAX_STEPS = 8
+DEFAULT_STEPS = (("Données initiales, bonnes équations ou schéma cohérent (compréhension adéquate du problème)", 0.4),
+                 ("Démarche et utilisation correcte des équations", 0.4))
+
+
+def _half_down(x: float) -> float:
+    return math.floor(x * 2 + 1e-9) / 2
+
+
+def default_steps(points: float) -> list[dict]:
+    """The generic démarche of a part worth `points`: 40 % for the understanding (data, equations, diagram), 40 % for
+    the development (half points, rounded down); the rest (20 %) only for the right final answer and its interpretation. None for a part under one point."""
+    if points < 1:
+        return []
+    return [{"text": t, "points": _half_down(points * f)} for t, f in DEFAULT_STEPS if _half_down(points * f) > 0]
+
+
+_NOTE_STEP_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*pts?\b\.?\s*(?:pour\s+)?([^,;+\n]+)", re.I)
+
+
+def steps_from_note(note: str, points: float) -> list[dict]:
+    """« 2 pts schéma, 3 pts équation, 1 pt unité » (criteria of a bank barème) -> steps, when they add up."""
+    out = []
+    for m in _NOTE_STEP_RE.finditer(note or ""):
+        text = re.sub(r"\s+", " ", m.group(2)).strip(" .:-")
+        v = parse_number(m.group(1))
+        if text and v is not None and v > 0:
+            out.append({"text": text[:200], "points": v})
+    if not out or len(out) > MAX_STEPS or sum(x["points"] for x in out) > points + 1e-9:
+        return []
+    return out
+
+
+def _steps_of(item, points: float, numeric: bool) -> tuple[list[dict], bool]:
+    """(steps, generic?) of a part from its barème line (GradeItem or None)."""
+    if item is not None and item.steps:
+        return [dict(x) for x in item.steps], False
+    if item is not None and item.note:
+        st = steps_from_note(item.note, points)
+        if st:
+            return st, False
+    return (default_steps(points), True) if numeric else ([], False)
+
+
 # ------------------------------------------------------------------ answer key from an exported exam
 @dataclass
 class PartKey:
@@ -249,6 +297,8 @@ class PartKey:
     points: float
     sigfigs: int = 3
     criteria: str = ""       # what the teacher looks for, when there is no number to compare (barème saisi)
+    steps: list[dict] = field(default_factory=list)   # the démarche: [{"text", "points"}] for partial points
+    default_steps: bool = False                          # True: the app's generic démarche (none in the barème)
 
 
 @dataclass
@@ -296,16 +346,19 @@ def exam_key(lib, record: dict[str, Any]) -> dict[int, list[QuestionKey]]:
                     answers = {}
             meta = {p.key: p for p in (q.parts if q else [])}
             keys = list(answers) or list(meta)
-            bareme = {b.part.strip().lower().rstrip(")"): b.points for b in (scaled_bareme(q, points) if q else [])}
+            bareme = {b.part.strip().lower().rstrip(")"): b for b in (scaled_bareme(q, points) if q else [])}
             share = points / len(keys) if keys else points
             for k in keys:
                 a = answers.get(k) or {}
                 pm = meta.get(k)
+                item = bareme.get(k.lower())
+                pts = float(item.points if item is not None else share)
+                value = float(a["value"]) if a.get("value") is not None else None
+                steps, generic = _steps_of(item, pts, value is not None)
                 qk.parts.append(PartKey(
-                    k, (pm.label or pm.find) if pm else str(a.get("name") or k),
-                    float(a["value"]) if a.get("value") is not None else None,
-                    str(a.get("unit") or (pm.unit if pm else "")),
-                    float(bareme.get(k.lower(), share)), pm.sigfigs if pm else 3))
+                    k, (pm.label or pm.find) if pm else str(a.get("name") or k), value,
+                    str(a.get("unit") or (pm.unit if pm else "")), pts, pm.sigfigs if pm else 3,
+                    steps=steps, default_steps=generic))
             if not qk.parts:   # no computed answer: one line for the teacher to grade
                 qk.parts = [PartKey("", "Correction manuelle", None, "", points)]
             qs.append(qk)
@@ -380,9 +433,23 @@ def clean_key(spec: Any) -> dict[str, Any]:
             criteria = _txt(p.get("criteria"), 500)
             if value is None and not criteria:
                 raise CorrectionError(f"{where} : entrez la réponse attendue ou un critère de correction")
+            points = _pts(p.get("points"), where)
+            steps_in = p.get("steps") or []
+            if not isinstance(steps_in, list):
+                raise CorrectionError(f"{where} : démarche illisible")
+            steps = []
+            for n, st in enumerate(steps_in, start=1):
+                st = st if isinstance(st, dict) else {}
+                text = _txt(st.get("text"), 200)
+                if not text:
+                    continue
+                steps.append({"text": text, "points": _pts(st.get("points"), f"{where} étape {n}")})
+            if len(steps) > MAX_STEPS:
+                raise CorrectionError(f"{where} : au plus {MAX_STEPS} étapes de démarche")
+            if sum(st["points"] for st in steps) > points + 1e-9:
+                raise CorrectionError(f"{where} : les étapes de la démarche valent plus que la partie")
             parts.append({"key": key, "label": _txt(p.get("label"), 120), "value": value,
-                          "unit": _txt(p.get("unit"), 30), "points": _pts(p.get("points"), where),
-                          "criteria": criteria})
+                          "unit": _txt(p.get("unit"), 30), "points": points, "criteria": criteria, "steps": steps})
         out.append({"title": title, "type": qtype, "points": round(sum(p["points"] for p in parts), 2),
                     "answer": "", "n_choices": 0, "parts": parts})
     if not any(q["points"] for q in out):
@@ -399,9 +466,14 @@ def typed_key(spec: dict[str, Any]) -> dict[int, list[QuestionKey]]:
         if q["type"] == "conceptuel":
             qk.parts = [PartKey("", "Choix de réponse", None, "", float(q["points"]))]
         else:
-            qk.parts = [PartKey(p["key"], p.get("label") or "", p.get("value"), p.get("unit") or "",
-                                float(p["points"]), _sigfigs(p.get("value")), p.get("criteria") or "")
-                        for p in q.get("parts") or []]
+            for p in q.get("parts") or []:
+                steps = [dict(x) for x in p.get("steps") or []]
+                generic = not steps and p.get("value") is not None
+                if generic:
+                    steps = default_steps(float(p["points"]))
+                qk.parts.append(PartKey(p["key"], p.get("label") or "", p.get("value"), p.get("unit") or "",
+                                        float(p["points"]), _sigfigs(p.get("value")), p.get("criteria") or "",
+                                        steps=steps, default_steps=generic))
         qs.append(qk)
     return {1: qs}
 
@@ -424,6 +496,10 @@ def structure_prompt(questions: list[QuestionKey]) -> str:
             parts = ", ".join(f"{p.key}) {p.label}" + (f" [{p.unit}]" if p.unit else "") for p in q.parts if p.key)
             lines.append(f"- Question {q.number}" + (f" : {q.title}" if q.title else "")
                          + (f" — parties : {parts}" if parts else " — réponse finale"))
+            for p in q.parts:   # what earns partial points: methods, never the expected values
+                if p.steps:
+                    lines.append(f"    Démarche de la question {q.number}" + (f" {p.key})" if p.key else "") + " : "
+                                 + " ; ".join(f"étape {i}. {st['text']}" for i, st in enumerate(p.steps, start=1)))
     return "\n".join(lines)
 
 
@@ -527,8 +603,12 @@ READ_SCHEMA = {
             "value": {"type": "string"}, "unit": {"type": "string"}, "choice": {"type": "string"},
             "confidence": {"type": "number"}},
             "required": ["question", "part", "value", "unit", "choice", "confidence"]}},
+        "steps": {"type": "array", "items": {"type": "object", "properties": {
+            "question": {"type": "integer"}, "part": {"type": "string"}, "step": {"type": "integer"},
+            "found": {"type": "boolean"}, "confidence": {"type": "number"}},
+            "required": ["question", "part", "step", "found", "confidence"]}},
     },
-    "required": ["student_name", "version", "answers"],
+    "required": ["student_name", "version", "answers", "steps"],
 }
 
 
@@ -540,6 +620,9 @@ def read_prompt(structure: str, page: int, n_pages: int, text: str = "") -> str:
             "question (numéro), part (lettre a, b, c… ou \"\" pour une question à choix), value (le nombre tel qu'écrit, "
             "ex. « 3,2 × 10^4 »), unit (telle qu'écrite), choice (la lettre encerclée pour une question à choix, sinon \"\"), "
             "confidence (0 à 1 : ta certitude d'avoir bien lu). N'invente aucune réponse absente de la page. "
+            "Pour chaque étape de démarche listée dont le travail se trouve sur cette page, donne dans steps : question, "
+            "part, step (numéro de l'étape), found (true seulement si l'étudiant a fait cette étape correctement, "
+            "false si elle manque ou est fausse) et confidence (ta certitude). Ne juge pas la réponse finale. "
             "Donne aussi student_name (le nom écrit sur la copie, sinon \"\") et version (le numéro de version imprimé, "
             "sinon null).")
 
@@ -590,9 +673,40 @@ def lab_prompt(lab, report: str, examples: list[dict] | None = None, variant: st
 
 
 # ------------------------------------------------------------------ grading (deterministic)
+def _demarche_key(d: dict) -> tuple[int, str, int] | None:
+    try:
+        return int(d.get("question")), str(d.get("part") or "").strip().lower().rstrip(")"), int(d.get("step"))
+    except (TypeError, ValueError):
+        return None
+
+
+def merge_demarche(pages: list[dict]) -> list[dict]:
+    """The steps judged on every page, one per step: seen done on any page wins (with its best confidence)."""
+    out: dict[tuple[int, str, int], dict] = {}
+    for rp in pages:
+        for d in rp.get("steps") or []:
+            if not isinstance(d, dict):
+                continue
+            k = _demarche_key(d)
+            if k is None:
+                continue
+            e = {"question": k[0], "part": k[1], "step": k[2], "found": bool(d.get("found")),
+                 "confidence": max(0.0, min(1.0, float(d.get("confidence") or 0))), "page": rp.get("page")}
+            old = out.get(k)
+            if old is None or (e["found"], e["confidence"]) > (old["found"], old["confidence"]):
+                out[k] = e
+    return list(out.values())
+
+
 def grade_exam(questions: list[QuestionKey], reads: list[dict], overrides: dict[str, float],
-               tol_pct: float, min_conf: float) -> dict[str, Any]:
-    """The grade of a copy from what was read: no AI here."""
+               tol_pct: float, min_conf: float, demarche: list[dict] | None = None) -> dict[str, Any]:
+    """The grade of a copy from what was read: no AI here. A right final answer earns the part; otherwise the
+    steps of the démarche judged done earn partial points (within the part)."""
+    judged: dict[tuple[int, str, int], dict] = {}
+    for d in demarche or []:
+        k = _demarche_key(d)
+        if k is not None:
+            judged[k] = d
     by_key: dict[tuple[int, str], dict] = {}
     for r in reads:
         try:
@@ -635,11 +749,21 @@ def grade_exam(questions: list[QuestionKey], reads: list[dict], overrides: dict[
                     notes.append("signe")
             if not r:
                 notes.append("réponse non trouvée")
-            auto = p.points if ok else 0.0
+            steps = []
+            for i, st in enumerate(p.steps if q.type != "conceptuel" else [], start=1):
+                d = judged.get((q.number, p.key.lower(), i))
+                steps.append({"index": i, "text": st["text"], "points": float(st["points"]),
+                              "found": bool(d and d.get("found")), "judged": d is not None,
+                              "confidence": round(float(d.get("confidence", 0) or 0), 2) if d else 0.0})
+            partial = min(p.points, sum(st["points"] for st in steps if st["found"]))
+            if not ok and partial:
+                notes.append(f"démarche : {partial:g} pt".replace(".", ","))
+            auto = p.points if ok else partial
             okey = f"{q.number}/{p.key}"
             pts = float(overrides[okey]) if okey in overrides else auto
             pts = max(0.0, min(p.points, pts))
-            flagged = (not r) or conf < min_conf or (not unit_ok) or (p.value is None and q.type != "conceptuel")
+            flagged = ((not r) or conf < min_conf or (not unit_ok) or (p.value is None and q.type != "conceptuel")
+                       or (not ok and any(st["judged"] and st["confidence"] < min_conf for st in steps)))
             flags += flagged and okey not in overrides
             total += pts
             maxi += p.points
@@ -647,7 +771,8 @@ def grade_exam(questions: list[QuestionKey], reads: list[dict], overrides: dict[
                           "student_raw": raw, "student_unit": str(r.get("unit") or "") if r else "",
                           "student_value": student_value, "confidence": round(conf, 2), "correct": ok,
                           "points_max": p.points, "points_auto": auto, "points": pts, "overridden": okey in overrides,
-                          "flagged": bool(flagged), "notes": notes, "page": r.get("page") if r else None})
+                          "flagged": bool(flagged), "notes": notes, "page": r.get("page") if r else None,
+                          "steps": steps, "points_partial": partial, "default_steps": p.default_steps})
         out_q.append({"number": q.number, "question_id": q.question_id, "title": q.title, "type": q.type,
                       "points": q.points, "parts": parts, "score": round(sum(x["points"] for x in parts), 2)})
     return {"questions": out_q, "total": round(total, 2), "max": round(maxi, 2), "flags": int(flags)}
@@ -1017,11 +1142,12 @@ def _process_exam(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
     if version is None:
         version = next(iter(ctx.exam))
         version_source = "défaut"
+    demarche = merge_demarche(raw_pages)
     result = grade_exam(ctx.exam[version], list(reads.values()), {}, ctx.settings["tolerance_pct"],
-                        ctx.settings["min_confidence"])
+                        ctx.settings["min_confidence"], demarche)
     if version_source == "défaut" and len(ctx.exam) > 1:
         result["flags"] += 1
-    return {"version": version, "version_source": version_source, "reads": list(reads.values()),
+    return {"version": version, "version_source": version_source, "reads": list(reads.values()), "demarche": demarche,
             "raw": raw_pages, "pages": [p.name for p in images], "overrides": {},
             "student": student or copy.get("student") or "", "result": result,
             "model": ctx.settings["vision_model"] if not texts else ctx.settings["text_model"]}
@@ -1086,11 +1212,15 @@ def review(ctx: Context, job: dict, copy: dict, payload: dict[str, Any]) -> dict
                               "choice": str(r.get("choice") or ""), "page": r.get("page"),
                               "confidence": float(r.get("confidence", 1) or 0)}
                              for r in payload["reads"] if r.get("question") is not None]
+        if isinstance(payload.get("demarche"), list):   # the teacher ticks the steps really done
+            copy["demarche"] = [{"question": k[0], "part": k[1], "step": k[2], "found": bool(d.get("found")),
+                                 "confidence": max(0.0, min(1.0, float(d.get("confidence", 1) or 0))), "page": d.get("page")}
+                                for d in payload["demarche"] if isinstance(d, dict) and (k := _demarche_key(d))]
         if isinstance(payload.get("overrides"), dict):
             copy["overrides"] = {str(k): float(v) for k, v in payload["overrides"].items() if v is not None}
         version = copy.get("version") or next(iter(ctx.exam))
         copy["result"] = grade_exam(ctx.exam[version], copy.get("reads") or [], copy.get("overrides") or {},
-                                    ctx.settings["tolerance_pct"], ctx.settings["min_confidence"])
+                                    ctx.settings["tolerance_pct"], ctx.settings["min_confidence"], copy.get("demarche"))
     else:
         if isinstance(payload.get("overrides"), dict):
             copy["overrides"] = {str(k): {kk: vv for kk, vv in (v or {}).items() if kk in {"points", "comment"}}
@@ -1119,7 +1249,7 @@ def regrade(ctx: Context, job: dict) -> None:
         v = c["version"] if c["version"] in ctx.exam else next(iter(ctx.exam))
         c["version"] = v
         c["result"] = grade_exam(ctx.exam[v], c.get("reads") or [], c.get("overrides") or {},
-                                 ctx.settings["tolerance_pct"], ctx.settings["min_confidence"])
+                                 ctx.settings["tolerance_pct"], ctx.settings["min_confidence"], c.get("demarche"))
         if c.get("confirmed"):   # the points changed: the results follow at the next sync
             c["confirmed_at"] = dt.datetime.now().isoformat(timespec="seconds")
 
@@ -1158,6 +1288,8 @@ def _record_training(ctx: Context, job: dict, copy: dict) -> None:
             "structure": structure, "version": copy.get("version"),
             "model_reads": list(model_reads.values()), "teacher": {"student_name": copy.get("student"), "version": copy.get("version"), "answers": teacher},
             "changed": _changed(model_reads, teacher),
+            "model_demarche": merge_demarche(copy.get("raw") or []),
+            "teacher_demarche": [{k: d.get(k) for k in ("question", "part", "step", "found")} for d in copy.get("demarche") or []],
         })
     else:
         res = copy.get("result") or {}

@@ -1,11 +1,13 @@
 /* Barème typed by the teacher, for an exam the app did not generate: questions, parts, expected answers, points.
-   A part with a number is graded automatically (tolerance of the settings); a part with a criterion is graded by hand. */
+   A part with a number is graded automatically (tolerance of the settings); a part with a criterion is graded by hand.
+   A wrong final answer still earns the steps of its démarche that the AI saw done (generic démarche by default). */
 import { CircleDot, ListChecks, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/switch'
 import type { TypedKey, TypedPart, TypedQuestion } from '@/lib/correction'
 import { cn } from '@/lib/utils'
+import { StepsEditor } from '@/components/StepsEditor'
 
 export interface EditPart extends TypedPart { manual?: boolean }
 export interface EditQuestion extends Omit<TypedQuestion, 'parts'> { parts: EditPart[] }
@@ -114,6 +116,7 @@ export function BaremeEditor({ value, onChange }: { value: EditKey; onChange: (k
                         <button type="button" className="cursor-pointer text-[11px] text-primary hover:underline" onClick={() => setP(i, k, { manual: !p.manual })}>
                           {p.manual ? 'Une valeur numérique à la place (corrigée automatiquement)' : 'Pas de nombre ? Un critère à corriger à la main'}
                         </button>
+                        <StepsEditor steps={p.steps ?? []} onChange={(steps) => setP(i, k, { steps })} max={num(p.points)} generic={!p.manual} />
                       </div>
                       <Input aria-label="Points" inputMode="decimal" className="h-8 px-2 text-right tabular-nums" value={p.points} onChange={(e) => setP(i, k, { points: e.target.value })} />
                       <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Retirer la partie ${'abcdefghijklmno'[k]}`} disabled={q.parts.length < 2}

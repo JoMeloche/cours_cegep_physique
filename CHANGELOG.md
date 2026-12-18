@@ -6,6 +6,15 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté
+- **Correction assistée : points partiels selon la démarche.** Une réponse finale juste donne tous les points de la
+  partie ; sinon, l'IA repère pendant la lecture les étapes de la démarche faites correctement et chacune donne ses
+  points. Les étapes se définissent dans le barème d'une question de la banque ou dans un barème saisi ; sans
+  étapes, une démarche par défaut s'applique (40 % compréhension : données, équations ou schéma ; 40 % démarche et
+  utilisation des équations ; 20 % réponse et interprétation). À la
+  révision, un clic coche ou décoche chaque étape ; les étapes figurent aussi dans le tableau du solutionnaire.
+  Assisted grading gives partial credit for the steps of the student's work.
+
 ## [3.2.0] - 2026-12-16
 
 Correction assistée d'un examen à partir d'un barème saisi, une grille de correction par travail à remettre d'un
