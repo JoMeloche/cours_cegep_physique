@@ -292,11 +292,16 @@ def students_for_makeup(course: str = Query(...), exam_number: str = Query(...),
 
 
 @router.delete("/sets/{set_id}")
-def delete_set(set_id: str) -> dict[str, bool]:
+def delete_set(set_id: str) -> dict[str, Any]:
     try:
-        return {"deleted": _store().delete(set_id)}
+        st = _store()
+        p = st.path(set_id)
+        rs = st.load(set_id) if p.is_file() else {}
     except RS.ResultsError as exc:
         raise _err(exc) from exc
+    label = " · ".join(str(x) for x in (rs.get("course"), rs.get("title") or rs.get("folder")) if x)
+    tid = _api().trash_item("results", f"Notes : {label or set_id}", [("root", p)])
+    return {"deleted": tid is not None, "trash_id": tid}
 
 
 # ------------------------------------------------------------------ dashboard

@@ -68,7 +68,7 @@ export const results = {
   save: (id: string, p: Partial<Pick<ResultSet, 'title' | 'professors' | 'groups' | 'students'>>) => call<ResultSet>('PUT', `${base}/sets/${id}`, p),
   importText: (id: string, text: string, replace = false) =>
     call<ResultSet & { imported: number; ignored_columns: string[] }>('POST', `${base}/sets/${id}/import`, { text, replace }),
-  remove: (id: string) => call<{ deleted: boolean }>('DELETE', `${base}/sets/${id}`),
+  remove: (id: string) => call<{ deleted: boolean; trash_id?: string | null }>('DELETE', `${base}/sets/${id}`),
   stats: (f: Record<string, string>) => call<Stats>('GET', `${base}/stats?${new URLSearchParams(Object.entries(f).filter(([, v]) => v))}`),
 }
 export const notesCsvUrl = (id: string) => `${base}/sets/${id}/notes.csv`

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { deletedToast } from '@/lib/undo'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Dices, Download, FileText, FolderOpen, Loader2, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
@@ -66,8 +67,8 @@ export default function Exports() {
     if (!deleting) return
     setBusy(true)
     try {
-      await api.deleteExport(deleting.course, deleting.name)
-      toast.success('Examen supprimé')
+      const r = await api.deleteExport(deleting.course, deleting.name)
+      deletedToast('Examen supprimé', r.trash_id, () => void load())
       setDeleting(null); await load()
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
   }

@@ -397,10 +397,14 @@ def grades(job_id: str) -> Response:
 
 
 @router.delete("/jobs/{job_id}")
-def delete_job(job_id: str) -> dict[str, bool]:
+def delete_job(job_id: str) -> dict[str, Any]:
     if CR.is_running(job_id):
         raise HTTPException(409, "Attendez la fin de la lecture avant de supprimer")
     try:
-        return {"deleted": _store().delete(job_id)}
+        st = _store()
+        d = st.job_dir(job_id)
+        title = str(st.load(job_id).get("title") or job_id) if d.is_dir() else job_id
     except CR.CorrectionError as exc:
         raise _err(exc) from exc
+    tid = _api().trash_item("correction", f"Correction : {title}", [("root", d)])
+    return {"deleted": tid is not None, "trash_id": tid}

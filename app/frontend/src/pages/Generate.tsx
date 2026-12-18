@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { deletedToast } from '@/lib/undo'
 import { toast } from 'sonner'
 import {
   AlertTriangle, ArrowLeftRight, Clock, Download, FileCheck2, FolderOpen, Loader2, Lock, Minus, Plus,
@@ -292,14 +293,15 @@ export default function Generate({ material = 'examen' }: { material?: Material 
 
   async function removeExam() {
     try {
-      const { exams } = await api.deleteExamDef(course, examNumber, material)
+      const { exams, trash_id } = await api.deleteExamDef(course, examNumber, material)
+      const restored = () => void refreshCourses()
       await refreshCourses()
       setDeleteOpen(false)
       if (typeof examNumber === 'number' && examNumber <= 3) {
-        toast.success(`${numbered(examNumber)} réinitialisé`)
+        deletedToast(`${numbered(examNumber)} réinitialisé`, trash_id, restored)
         const d = await api.examDef(course, examNumber, isoDate(date), material); setExamDef(d); setDuration(examLayout ? d.duration_min || 120 : 600)
       } else {
-        toast.success(`${numbered(examNumber, examDef?.title)} retiré`, { description: 'Les PDF déjà exportés sont conservés.' })
+        deletedToast(`${numbered(examNumber, examDef?.title)} retiré`, trash_id, restored)
         setExamNumber(exams[0] ?? 1)
       }
     } catch (e) { toast.error((e as Error).message) }

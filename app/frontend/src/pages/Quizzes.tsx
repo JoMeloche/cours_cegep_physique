@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { deletedToast } from '@/lib/undo'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
@@ -149,7 +150,8 @@ export default function Quizzes() {
 
   async function remove() {
     if (!quiz || !(await ask({ title: `Supprimer le quiz « ${quiz.title} » ?`, description: 'Il est aussi retiré des séances de l\'échéancier. Les questions restent dans la banque.' }))) return
-    await api.deleteQuiz(course, quiz.name).catch(() => null)
+    const r = await api.deleteQuiz(course, quiz.name).catch((e) => { toast.error(e.message); return null })
+    if (r) deletedToast(`Quiz « ${quiz.title} » supprimé`, r.trash_id, () => void refresh())
     setQuiz(null); setDirty(false); setParam('quiz', '')
     await refresh()
   }
