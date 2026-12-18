@@ -212,7 +212,13 @@ export default function QuestionEditor({ id, onSaved, onClose }: { id?: string; 
 
   async function remove() {
     if (!editId || !(await ask({ title: 'Supprimer cette question ?', description: `« ${title || name} » sera retirée de votre banque et placée dans la corbeille (Bibliothèque › Corbeille). Les examens déjà produits ne changent pas.` }))) return
-    try { await api.deleteQuestion(editId); toast.success('Question supprimée'); nav('/library') } catch (e) { toast.error((e as Error).message) }
+    try {
+      const r = await api.deleteQuestion(editId); nav('/library')
+      const qid = editId
+      toast.success('Question placée dans la corbeille', { duration: 10000, action: { label: 'Annuler', onClick: async () => {
+        try { await api.restoreQuestion(qid, r.version, true); toast.success('Suppression annulée'); nav(`/question/edit/${qid}`) } catch (e) { toast.error((e as Error).message) }
+      } } })
+    } catch (e) { toast.error((e as Error).message) }
   }
 
   async function uploadFigure(f: File) {

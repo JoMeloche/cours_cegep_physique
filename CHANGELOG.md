@@ -6,6 +6,15 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté
+- **Corbeille pour tout ce qu'on supprime, et « Annuler ».** Supprimer une structure d'examen, un document produit,
+  une correction, des notes, un échéancier, un calendrier, un quiz, un labo, une simulation ou un modèle de plan de
+  cours ne l'efface plus : il va dans la corbeille (`<bibliothèque>/.corbeille/`). Le message qui confirme la
+  suppression offre « Annuler » pendant 10 secondes, et la nouvelle page **Corbeille** (menu de gauche) liste tout,
+  questions comprises, pour restaurer ou effacer pour de bon. Les éléments sont effacés après 30 jours. Un quiz
+  restauré retrouve ses séances dans l'échéancier.
+  A trash for everything that gets deleted, with Undo and a Trash page; items are purged after 30 days.
+
 ## [3.3.0] - 2026-12-18
 
 Des points partiels selon la démarche dans la correction assistée, et les copies prises au cellulaire page après

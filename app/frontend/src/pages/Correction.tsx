@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { deletedToast } from '@/lib/undo'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
@@ -443,8 +444,9 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
     try { setJob(await correction.run(job!.id, copies)) } catch (e) { toast.error((e as Error).message) }
   }
   async function remove() {
-    if (!(await ask({ title: 'Supprimer cette correction ?', description: 'Les copies déposées, les images et les notes seront effacées. Les copies déjà confirmées restent comme exemples d’entraînement (dossier .correction/training).' }))) return
-    try { await correction.remove(job!.id); navigate('/correction') } catch (e) { toast.error((e as Error).message) }
+    if (!(await ask({ title: 'Supprimer cette correction ?', description: 'Les copies déposées, les images et les notes vont dans la corbeille, d’où vous pouvez les remettre. Les copies déjà confirmées restent comme exemples d’entraînement (dossier .correction/training).' }))) return
+    const id = job!.id
+    try { const r = await correction.remove(id); deletedToast('Correction supprimée', r.trash_id, () => navigate(`/correction/${id}`)); navigate('/correction') } catch (e) { toast.error((e as Error).message) }
   }
   const avg = (() => {
     const done = job.copies.filter((c) => c.result)

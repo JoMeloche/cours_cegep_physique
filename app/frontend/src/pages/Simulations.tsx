@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { deletedToast } from '@/lib/undo'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
@@ -265,8 +266,8 @@ function SimView({ sim, setSim, info, autoRepair, onDeleted, onChanged, ask }: {
     ...(view === 'video' && hasScene && info?.manim ? { quality: 'draft' as SimQuality } : {}),
   }), 'Enregistré')
   async function remove() {
-    if (!(await ask({ title: `Supprimer « ${sim.meta.title} » ?`, description: 'Elle va dans la corbeille des simulations (simulations/.corbeille).', confirmLabel: 'Supprimer', danger: true }))) return
-    try { await api.deleteSimulation(sim.course, sim.slug); toast.success('Simulation supprimée'); onDeleted() } catch (e) { toast.error((e as Error).message) }
+    if (!(await ask({ title: `Supprimer « ${sim.meta.title} » ?`, description: 'Elle va dans la corbeille, d’où vous pouvez la remettre.', confirmLabel: 'Supprimer', danger: true }))) return
+    try { const r = await api.deleteSimulation(sim.course, sim.slug); deletedToast('Simulation supprimée', r.trash_id); onDeleted() } catch (e) { toast.error((e as Error).message) }
   }
   async function copyLink() {
     const url = sim.public.page || sim.public.video

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { deletedToast } from '@/lib/undo'
 import { Link, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
@@ -191,7 +192,9 @@ export default function Planner() {
 
   async function removePlan() {
     if (!plan || !confirm(`Supprimer l'échéancier ${plan.course} · ${plan.name} ?`)) return
-    await api.deleteCoursePlan(plan.course, plan.name)
+    const r = await api.deleteCoursePlan(plan.course, plan.name)
+    const { course: pc, name: pn } = plan
+    deletedToast(`Échéancier ${pc} · ${pn} supprimé`, r.trash_id, () => { void refreshLists().then(() => open(pc, pn)) })
     setPlan(null); setCalendar(null)
     const ps = await refreshLists()
     const first = ps.find((p) => !p.error)

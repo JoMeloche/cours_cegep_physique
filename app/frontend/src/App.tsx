@@ -1,5 +1,5 @@
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { BarChart3, Bot, BookOpenCheck, Clapperboard, ClipboardList, CalendarDays, Dumbbell, FileText, FileUp, FlaskConical, GraduationCap, Home as HomeIcon, ListChecks, Library as LibraryIcon, LogOut, Menu, Moon, NotebookPen, PlusCircle, Settings as SettingsIcon, Sun, Sparkles, Users, X } from 'lucide-react'
+import { BarChart3, Bot, BookOpenCheck, Clapperboard, ClipboardList, CalendarDays, Dumbbell, FileText, FileUp, FlaskConical, GraduationCap, Home as HomeIcon, ListChecks, Library as LibraryIcon, LogOut, Menu, Moon, NotebookPen, PlusCircle, Settings as SettingsIcon, Sun, Sparkles, Trash2, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/api'
@@ -21,6 +21,7 @@ import Results from '@/pages/Results'
 import Stats from '@/pages/Stats'
 import Importer from '@/pages/Importer'
 import Simulations from '@/pages/Simulations'
+import Trash from '@/pages/Trash'
 import { correction } from '@/lib/correction'
 import { useAuth } from '@/lib/auth'
 import { setDarkMode, useBranding } from '@/lib/theme'
@@ -57,7 +58,7 @@ export const sections: Section[] = [
   ] },
 ]
 const allTabs: NavItem[] = sections.flatMap((s) => s.tabs ?? [s])
-const nav: NavItem[] = [...allTabs, { to: '/settings', label: 'Paramètres', icon: SettingsIcon }]
+const nav: NavItem[] = [...allTabs, { to: '/corbeille', label: 'Corbeille', icon: Trash2 }, { to: '/settings', label: 'Paramètres', icon: SettingsIcon }]
 const matches = (n: NavItem, path: string) => (n.end ? path === n.to : [n.to, ...(n.also ?? [])].some((p) => path === p || path.startsWith(p + '/')))
 const sectionOf = (path: string) => sections.find((s) => (s.tabs ?? [s]).some((t) => matches(t, path)))
 /** A menu entry or a tab leads back to the last page seen there (with its course and filters), not to its first page. */
@@ -136,6 +137,7 @@ export default function App() {
           })}
         </div>
         <div className="flex flex-col gap-1 border-t pt-3">
+        <NavLink to="/corbeille" className={linkClass}><Trash2 className="h-4 w-4" aria-hidden />Corbeille</NavLink>
         <NavLink to="/settings" className={linkClass}><SettingsIcon className="h-4 w-4" aria-hidden />Paramètres</NavLink>
         {isAdmin && (
           <NavLink to="/admin" className={linkClass}>
@@ -219,6 +221,7 @@ export default function App() {
           <Route path="/resultats" element={<Results />} />
           <Route path="/resultats/:id" element={<Results />} />
           <Route path="/statistiques" element={<Stats />} />
+          <Route path="/corbeille" element={<Trash />} />
           <Route path="/settings" element={<Settings />} />
           {isAdmin && <Route path="/admin" element={<Admin />} />}
           <Route path="*" element={<NotFound />} />

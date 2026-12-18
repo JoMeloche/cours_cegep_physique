@@ -202,6 +202,9 @@ export interface ExportItem {
 /* ---------- bank history and trash */
 export interface HistoryEntry { version: string; date: string; author: string; reason: string; title: string }
 export interface TrashEntry extends HistoryEntry { id: string }
+/** Something else deleted (an exam, a document, a correction, notes…), kept in the corbeille for a while. */
+export type TrashKind = 'exam' | 'export' | 'calendar' | 'plan' | 'lab' | 'quiz' | 'pdc_template' | 'correction' | 'results' | 'simulation'
+export interface TrashItem { id: string; kind: TrashKind; label: string; deleted_at: string; expires_at: string; author: string; size: number; extra: Record<string, unknown> }
 
 /* ---------- plan de cours and competency */
 export interface Competency { code: string; statement: string; elements: { id: string; text: string }[] }
@@ -553,13 +556,13 @@ export const api = {
     req<{ exam_def: ExamDef; topics: string[]; taught: TaughtTopics }>('POST', '/api/exams/suggest', p),
   topicCheck: (p: { course: string; exam_number: ExamId; date: string; exam_def?: ExamDef; placed_topics?: string[] }) =>
     req<TopicCheck>('POST', '/api/exams/topic-check', p),
-  deleteExamDef: (course: string, n: ExamId, material: Material = 'examen') => req<{ deleted: boolean; exams: ExamId[] }>('DELETE', `/api/exams/${encodeURIComponent(course)}/${n}?material=${material}`),
+  deleteExamDef: (course: string, n: ExamId, material: Material = 'examen') => req<{ deleted: boolean; trash_id?: string | null; exams: ExamId[] }>('DELETE', `/api/exams/${encodeURIComponent(course)}/${n}?material=${material}`),
   saveExamDef: (e: ExamDef) => req<ExamDef>('PUT', `/api/exams/${encodeURIComponent(e.course)}/${e.number}`, e),
   plan: (r: ExamRequest) => req<Plan>('POST', '/api/exams/plan', r),
   alternatives: (r: ExamRequest & { slot: string; exclude: string[] }) => req<QuestionSummary[]>('POST', '/api/exams/alternatives', r),
   exportExam: (r: ExamRequest) => req<ExportResult>('POST', '/api/exams/export', r),
   exports: () => req<ExportItem[]>('GET', '/api/exports'),
-  deleteExport: (course: string, name: string) => req<{ ok: boolean }>('DELETE', `/api/exports/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
+  deleteExport: (course: string, name: string) => req<{ ok: boolean; trash_id?: string | null }>('DELETE', `/api/exports/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
   coursePlanFolder: (course: string, name: string) =>
     req<{ path: string; relative: string }>('POST', `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}/folder`, {}),
   exportsLocation: () => req<ExportsLocation>('GET', '/api/exports/location'),
@@ -607,11 +610,11 @@ export const api = {
       : formPost('/api/import/fix', importFields({ ...p, background: true }))),
   calendar: (code: string) => req<SemesterCalendar>('GET', `/api/calendars/${encodeURIComponent(code)}`),
   saveCalendar: (c: SemesterCalendar) => req<SemesterCalendar>('PUT', `/api/calendars/${encodeURIComponent(c.code)}`, c),
-  deleteCalendar: (code: string) => req<{ deleted: boolean }>('DELETE', `/api/calendars/${encodeURIComponent(code)}`),
+  deleteCalendar: (code: string) => req<{ deleted: boolean; trash_id?: string | null }>('DELETE', `/api/calendars/${encodeURIComponent(code)}`),
   plans: () => req<PlanSummary[]>('GET', '/api/plans'),
   coursePlan: (course: string, name: string) => req<CoursePlan>('GET', `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
   saveCoursePlan: (p: CoursePlan) => req<CoursePlan>('PUT', `/api/plans/${encodeURIComponent(p.course)}/${encodeURIComponent(p.name)}`, p),
-  deleteCoursePlan: (course: string, name: string) => req<{ deleted: boolean }>('DELETE', `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
+  deleteCoursePlan: (course: string, name: string) => req<{ deleted: boolean; trash_id?: string | null }>('DELETE', `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
   schedule: (plan: CoursePlan, calendar?: SemesterCalendar, group?: string) => req<Schedule>('POST', '/api/plans/schedule', { plan, calendar, group }),
   planPdf: (plan: CoursePlan, calendar?: SemesterCalendar, group?: string, version: 'etudiant' | 'enseignant' = 'etudiant') =>
     req<{ pdf: string }>('POST', '/api/plans/pdf', { plan, calendar, group, version }),
@@ -626,7 +629,7 @@ export const api = {
   },
   lab: (id: string) => req<LabFull>('GET', `/api/labs/${enc(id)}`),
   saveLab: (p: { course: string; name: string; meta: LabMeta; body: string; original_id?: string; overwrite?: boolean }) => req<LabFull>('PUT', '/api/labs', p),
-  deleteLab: (id: string) => req<{ deleted: string }>('DELETE', `/api/labs/${enc(id)}`),
+  deleteLab: (id: string) => req<{ deleted: string; trash_id?: string | null }>('DELETE', `/api/labs/${enc(id)}`),
   copyLab: (id: string) => req<{ id: string }>('POST', '/api/labs/copy', { id }),
   simInfo: () => req<SimInfo>('GET', '/api/simulations/info'),
   simulations: (course: string) => req<{ items: SimSummary[]; errors: Record<string, string> }>('GET', simBase(course)),
@@ -638,7 +641,7 @@ export const api = {
   reviseSimulation: (course: string, slug: string, p: { instruction: string; target: 'html' | 'scene'; reply?: string; accent?: string }) => req<SimFull>('POST', `${simBase(course, slug)}/revise`, p),
   revisePrompt: (course: string, slug: string, p: { instruction: string; target: 'html' | 'scene'; accent?: string }) => req<{ prompt: string }>('POST', `${simBase(course, slug)}/revise-prompt`, p),
   restoreSimulation: (course: string, slug: string, version: string) => req<SimFull>('POST', `${simBase(course, slug)}/restore/${encodeURIComponent(version)}`),
-  deleteSimulation: (course: string, slug: string) => req<{ deleted: string }>('DELETE', simBase(course, slug)),
+  deleteSimulation: (course: string, slug: string) => req<{ deleted: string; trash_id?: string | null }>('DELETE', simBase(course, slug)),
   previewLab: (p: { course: string; name: string; meta: LabMeta; body: string; options?: LabPreviewOptions }) =>
     req<{ pdf: string | null; problems: string[]; log?: string }>('POST', '/api/labs/preview', p),
   planLabPdf: (plan: CoursePlan, lab: string, calendar?: SemesterCalendar, group?: string) => req<{ pdf: string; name: string }>('POST', '/api/plans/lab-pdf', { plan, calendar, lab, group }),
@@ -651,7 +654,7 @@ export const api = {
   quiz: (course: string, name: string) => req<Quiz>('GET', `/api/quizzes/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
   saveQuiz: (q: Quiz, attach?: { plan: string; session: number }) =>
     req<Quiz>('PUT', `/api/quizzes/${encodeURIComponent(q.course)}/${encodeURIComponent(q.name)}`, { ...q, attach }),
-  deleteQuiz: (course: string, name: string) => req<{ deleted: boolean }>('DELETE', `/api/quizzes/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
+  deleteQuiz: (course: string, name: string) => req<{ deleted: boolean; trash_id?: string | null }>('DELETE', `/api/quizzes/${encodeURIComponent(course)}/${encodeURIComponent(name)}`),
   previewQuiz: (q: Quiz) => req<QuizPreview>('POST', '/api/quizzes/preview', q),
   suggestQuestions: (p: { course: string; topics: string[]; n?: number; numeric?: boolean; exclude?: string[]; sources?: BankSources }) => req<QuestionSummary[]>('POST', '/api/quizzes/suggest', p),
   moodleReport: (course: string, o: { plan?: string; names?: string[]; group?: string } = {}) =>
@@ -676,6 +679,11 @@ export const api = {
   restoreQuestion: (id: string, version: string, trash = false, overwrite = false) =>
     req<QuestionFull>('POST', '/api/history/restore', { id, version, trash, overwrite }),
   trash: () => req<TrashEntry[]>('GET', '/api/trash'),
+  corbeille: () => req<{ items: TrashItem[]; keep_days: number }>('GET', '/api/corbeille'),
+  restoreTrashItem: (id: string, overwrite = false) =>
+    req<{ restored: string; kind: TrashKind; label: string; extra: Record<string, unknown> }>('POST', `/api/corbeille/${encodeURIComponent(id)}/restore`, { overwrite }),
+  purgeTrashItem: (id: string) => req<{ deleted: number }>('DELETE', `/api/corbeille/${encodeURIComponent(id)}`),
+  emptyCorbeille: () => req<{ deleted: number }>('DELETE', '/api/corbeille'),
   purgeTrash: (id?: string, version?: string) =>
     req<{ deleted: number }>('DELETE', `/api/trash${id && version ? `?id=${encodeURIComponent(id)}&version=${encodeURIComponent(version)}` : ''}`),
   formulaSheet: (course: string, exam?: ExamId) =>
@@ -695,7 +703,7 @@ export const api = {
   outlineTemplates: () => req<OutlineTemplates>('GET', '/api/pdc-modeles'),
   createOutlineTemplate: (name: string, from?: string) => req<OutlineTemplate>('POST', '/api/pdc-modeles', { name, from }),
   saveOutlineTemplate: (t: OutlineTemplate) => req<OutlineTemplate>('PUT', `/api/pdc-modeles/${encodeURIComponent(t.id)}`, t),
-  deleteOutlineTemplate: (id: string) => req<{ ok: boolean }>('DELETE', `/api/pdc-modeles/${encodeURIComponent(id)}`),
+  deleteOutlineTemplate: (id: string) => req<{ ok: boolean; trash_id?: string | null }>('DELETE', `/api/pdc-modeles/${encodeURIComponent(id)}`),
   setDefaultOutlineTemplate: (id: string) => req<{ default: string }>('POST', `/api/pdc-modeles/${encodeURIComponent(id)}/default`, {}),
   importOutlineTemplate: (file: File) => upload<OutlineTemplate>('/api/pdc-modeles/import', file),
   uploadFigure: async (file: File) => {
