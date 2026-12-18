@@ -6,6 +6,13 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [3.3.0] - 2026-12-18
+
+Des points partiels selon la démarche dans la correction assistée, et les copies prises au cellulaire page après
+page sans revenir au menu.
+Partial credit for the steps of the student's work in assisted grading, and phone uploads page after page without
+going back to the menu.
+
 ### Modifié
 - **Copies par cellulaire : page suivante sans revenir au menu.** En HTTPS, le bouton Photo ouvre l'appareil photo
   dans la page : il reste ouvert, un toucher par page, et « Envoyer » part de là pour passer à l'étudiant suivant.
@@ -660,6 +667,7 @@ Première version publique / First public release.
 - Le nom du fichier d'une nouvelle question est déduit du titre s'il est laissé vide.
 - Nombres affichés à la française (2,7) et confirmations dans l'application plutôt que celles du navigateur.
 
+[3.3.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.2.0...v3.3.0
 ### Corrigé / Fixed
 - Accessibilité : étiquettes reliées aux champs, boutons-icônes nommés, état des interrupteurs annoncé, titre de
   l'onglet selon l'écran.
