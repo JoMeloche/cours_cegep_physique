@@ -7,6 +7,17 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté
+- **Barème par défaut pour un examen qui n'a pas été produit par l'application.** Dans « Examen avec un barème »,
+  déposez le questionnaire (PDF, Word, photos, .tex) et son corrigé si vous l'avez : chaque page est examinée par le
+  modèle de vision et le barème arrive prêt à ajuster (questions, sous-questions, choix, points imprimés ; sinon
+  20 points par question à développement et 20 points pour les choix multiples, ramenés au total imprimé). Les
+  valeurs du corrigé rendent les parties corrigeables automatiquement. Sans IA, le barème est tiré du texte.
+  A default barème drafted from the exam's own file for exams made outside the app.
+- **Rien n'est manqué dans les fichiers.** Les graphiques et schémas dessinés en vectoriel dans un PDF (LaTeX/TikZ,
+  Word, Excel) sont maintenant repérés et importés comme figures, à leur place dans le texte ; les graphiques Word et
+  Excel sont lus avec leurs données (axes, séries, courbe de tendance) ; un schéma en formes Word est signalé. En
+  correction, l'image de chaque page est regardée même pour un PDF tapé (réponses au stylet, lettres encerclées,
+  schémas), et les figures d'un rapport de laboratoire tapé sont décrites avant la correction.
 - **Correction : déposer le zip des travaux remis de Moodle ou d'Omnivox.** Le zip « Télécharger tous les travaux
   remis » donne une copie par étudiant, avec le nom de la plateforme ; les fichiers d'un même étudiant restent
   ensemble même si tous s'appellent « rapport.pdf ». Textes en ligne, rétroactions et fichiers non pris en charge

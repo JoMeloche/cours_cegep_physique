@@ -25,6 +25,7 @@ from xml.etree import ElementTree as ET
 import yaml
 
 from . import import_check as IC, import_tikz as TZ, import_vars as IV, labs as LB, omml as OM, plan_cours as PC, planner as PL
+from . import visuals as VS
 from .library import Library
 from .model import NAME_RE, Question, QuestionError
 
@@ -220,7 +221,9 @@ def _pdf(data: bytes) -> Extracted:
     images: list[DocImage] = []
     seen: dict[str, int] = {}
     out = []
-    for page, text in zip(pages, texts):
+    # graphs and diagrams drawn in vectors (LaTeX/TikZ, Word, Excel) are not pictures in the PDF: rendered here
+    vector = VS.pdf_vector_figures_placed(data, max_pages=len(pages), max_figures=MAX_IMAGES)
+    for idx, (page, text) in enumerate(zip(pages, texts)):
         marks = []
         try:
             page_images = list(page.images)
@@ -243,8 +246,31 @@ def _pdf(data: bytes) -> Extracted:
                 seen[fname] = len(images) + 1
                 images.append(DocImage(seen[fname], fname, raw))
             marks.append(f"[Image {seen[fname]}]")
+        for raw, above in vector.get(idx, []):
+            if len(images) >= MAX_IMAGES:
+                break
+            fname = _image_name(raw, ".png")
+            if fname not in seen:
+                seen[fname] = len(images) + 1
+                images.append(DocImage(seen[fname], fname, raw))
+            text = _mark_after(text, above, f"[Image {seen[fname]}]") if above else text
+            if f"[Image {seen[fname]}]" not in text:
+                marks.append(f"[Image {seen[fname]}]")
         out.append(text + ("\n" + " ".join(marks) if marks else ""))
     return Extracted("\n\n".join(out).strip(), images)
+
+
+def _mark_after(text: str, line: str, mark: str) -> str:
+    """The page's text with `mark` on its own line after the line that reads `line` (the text above a figure)."""
+    squash = lambda t: re.sub(r"\s+", "", t)  # noqa: E731 - the two extractions space words differently
+    target = squash(line)
+    if len(target) < 4:
+        return text
+    lines = text.split("\n")
+    for i in range(len(lines) - 1, -1, -1):
+        if target in squash(lines[i]) or (squash(lines[i]) and squash(lines[i]) in target and len(squash(lines[i])) > 8):
+            return "\n".join(lines[: i + 1] + [mark] + lines[i + 1:])
+    return text
 
 
 MAX_DOCX_XML = 200 * 1024 * 1024
@@ -254,6 +280,28 @@ _R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 _A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 _V = "{urn:schemas-microsoft-com:vml}"
 _MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
+_CH = "{http://schemas.openxmlformats.org/drawingml/2006/chart}"
+_WPS = "{http://schemas.microsoft.com/office/word/2010/wordprocessingShape}"
+_GROUPS = {"{http://schemas.microsoft.com/office/word/2010/wordprocessingGroup}wgp",
+           "{http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas}wpc"}
+_VML_SHAPES = {_V + t for t in ("line", "polyline", "oval", "arc", "curve", "shape", "rect", "roundrect")}
+
+
+def _has_shapes(el: ET.Element) -> bool:
+    """True when a Word drawing is made of shapes (arrows, lines, a canvas or a group): a schema, not a text box."""
+    for x in el.iter():
+        if x.tag in _GROUPS:
+            return True
+        if x.tag == _WPS + "wsp" and x.find(_WPS + "txbx") is None:
+            return True
+    if any(x.tag == _A + "graphicData" for x in el.iter()):
+        return False   # modern drawing with only text boxes; its VML fallback would say the same
+    for x in el.iter():
+        if x.tag in _VML_SHAPES and x.find(_V + "textbox") is None and x.find(_V + "imagedata") is None:
+            return True
+    return False
+
+
 _SKIP = {_W + "pPr", _W + "rPr", _W + "delText", _W + "instrText", _W + "del", _MC + "Fallback"}
 
 
@@ -271,10 +319,14 @@ def _docx(data: bytes) -> Extracted:
                         t = r.get("Target", "").lstrip("/")
                         rels[r.get("Id", "")] = t if t.startswith("word/") else "word/" + t
             media = {}
+            charts: dict[str, str] = {}
             for target in set(rels.values()):
                 if (target.startswith("word/media/") and target in z.namelist()
                         and z.getinfo(target).file_size <= 30 * 1024 * 1024):
                     media[target] = z.read(target)
+                elif (target.startswith("word/charts/") and target in z.namelist()
+                        and z.getinfo(target).file_size <= 20 * 1024 * 1024):
+                    charts[target] = VS.chart_text(z.read(target))   # the plotted data is cached in the chart
     except (zipfile.BadZipFile, KeyError, ET.ParseError) as exc:
         raise ImportError_(f"Document Word illisible : {exc}") from exc
 
@@ -282,6 +334,7 @@ def _docx(data: bytes) -> Extracted:
     by_target: dict[str, int] = {}
     skipped: list[str] = []
     unreadable: dict[str, int] = {}
+    drawings: list[int] = []
 
     def image_mark(el: ET.Element) -> str:
         rid = None
@@ -292,6 +345,8 @@ def _docx(data: bytes) -> Extracted:
                 rid = x.get(_R + "id")
             if rid:
                 break
+        if not rid:   # a chart (its data written out) or a drawing made of Word shapes (that cannot be imported)
+            return chart_or_shapes(el)
         target = rels.get(rid or "")
         if not target or target not in media:
             return ""
@@ -309,6 +364,18 @@ def _docx(data: bytes) -> Extracted:
         images.append(DocImage(n, _image_name(raw, ext), raw))
         by_target[target] = n
         return f"[Image {n}]"
+
+    def chart_or_shapes(el: ET.Element) -> str:
+        for x in el.iter(_CH + "chart"):
+            t = charts.get(rels.get(x.get(_R + "id") or "", ""), "")
+            if t:
+                return "\n[" + t + "]\n"
+        if _has_shapes(el):
+            n = len(images) + len(unreadable) + len(drawings) + 1
+            drawings.append(n)
+            skipped.append(f"Dessin {n} (formes Word)")
+            return f"[Dessin {n} : schéma en formes Word, à ajouter en image]"
+        return ""
 
     def walk(el: ET.Element, parts: list[str]) -> None:
         for c in el:

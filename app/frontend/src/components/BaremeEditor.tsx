@@ -1,7 +1,7 @@
 /* Barème typed by the teacher, for an exam the app did not generate: questions, parts, expected answers, points.
    A part with a number is graded automatically (tolerance of the settings); a part with a criterion is graded by hand.
    A wrong final answer still earns the steps of its démarche that the AI saw done (generic démarche by default). */
-import { CircleDot, ListChecks, Plus, Trash2 } from 'lucide-react'
+import { CircleDot, ImageIcon, ListChecks, Plus, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/switch'
@@ -74,6 +74,13 @@ export function BaremeEditor({ value, onChange }: { value: EditKey; onChange: (k
             <div className="space-y-2.5 p-3">
               <Input aria-label={`Titre de la question ${i + 1}`} placeholder="Titre ou sujet (aide l'IA à repérer la question, facultatif)"
                 value={q.title} onChange={(e) => setQ(i, { title: e.target.value })} />
+              {q.context && (
+                <div className="flex items-start gap-1.5 rounded-md bg-muted/60 px-2.5 py-1.5 text-xs text-muted-foreground">
+                  <ImageIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                  <span className="min-w-0 flex-1"><span className="font-medium text-foreground">Figure ou données lues dans l’examen : </span>{q.context}</span>
+                  <button type="button" aria-label="Retirer cette note" className="cursor-pointer hover:text-foreground" onClick={() => setQ(i, { context: '' })}><X className="h-3 w-3" /></button>
+                </div>
+              )}
               {q.type === 'conceptuel' ? (
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                   <span className="flex items-center gap-1.5">
