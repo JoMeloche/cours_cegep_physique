@@ -34,7 +34,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from . import csvsafe
+from . import csvsafe, visuals as VS
 
 DEFAULTS: dict[str, Any] = {
     "url": "",                         # http://localhost:11434 ; empty = feature off
@@ -389,6 +389,7 @@ def clean_key(spec: Any) -> dict[str, Any]:
     """The barème as the teacher typed it, checked and normalized (stored in the job, edited again later).
 
     {"questions": [{"title", "type": "developpement"|"conceptuel", "points", "answer", "n_choices",
+                    "context" (figures and data the question relies on, for the teacher),
                     "parts": [{"label", "value", "unit", "points", "criteria"}]}]}
     A part with a value is graded automatically (tolerance); a part with only a criterion is graded by hand."""
     if isinstance(spec, str):
@@ -414,7 +415,7 @@ def clean_key(spec: Any) -> dict[str, Any]:
             if answer not in _LETTERS[:n]:
                 raise CorrectionError(f"Question {i} : choisissez la bonne réponse (A à {_LETTERS[n - 1]})")
             out.append({"title": title, "type": qtype, "points": _pts(q.get("points"), f"Question {i}"),
-                        "answer": answer, "n_choices": n, "parts": []})
+                        "answer": answer, "n_choices": n, "parts": [], "context": _txt(q.get("context"), 600)})
             continue
         parts_in = q.get("parts") or []
         if not isinstance(parts_in, list) or not parts_in:
@@ -451,7 +452,7 @@ def clean_key(spec: Any) -> dict[str, Any]:
             parts.append({"key": key, "label": _txt(p.get("label"), 120), "value": value,
                           "unit": _txt(p.get("unit"), 30), "points": points, "criteria": criteria, "steps": steps})
         out.append({"title": title, "type": qtype, "points": round(sum(p["points"] for p in parts), 2),
-                    "answer": "", "n_choices": 0, "parts": parts})
+                    "answer": "", "n_choices": 0, "parts": parts, "context": _txt(q.get("context"), 600)})
     if not any(q["points"] for q in out):
         raise CorrectionError("Le barème vaut 0 point")
     return {"questions": out}
@@ -613,8 +614,17 @@ READ_SCHEMA = {
 }
 
 
-def read_prompt(structure: str, page: int, n_pages: int, text: str = "") -> str:
-    src = ("Voici le texte de la page :\n<<<\n" + text[:12000] + "\n>>>\n") if text else "L'image jointe est la page.\n"
+def read_prompt(structure: str, page: int, n_pages: int, text: str = "", *, image: bool = False) -> str:
+    if image and text:
+        src = ("L'image jointe est la page : regarde-la en entier, y compris ce qui est écrit à la main ou au stylet, "
+               "les lettres encerclées, les schémas et les graphiques. Le texte imprimé extrait de la page t'aide à lire "
+               "les parties tapées, mais les réponses de l'étudiant peuvent n'apparaître que dans l'image :\n<<<\n"
+               + text[:12000] + "\n>>>\n")
+    elif text:
+        src = "Voici le texte de la page :\n<<<\n" + text[:12000] + "\n>>>\n"
+    else:
+        src = ("L'image jointe est la page : regarde-la en entier, y compris les marges, les schémas, les graphiques "
+               "et ce qui est écrit à la main.\n")
     return (f"Page {page} de {n_pages} d'une copie d'examen.\n{src}\n"
             f"L'examen contient ces questions :\n{structure}\n\n"
             "Pour chaque réponse FINALE visible sur cette page (souvent encadrée ou soulignée), donne : "
@@ -630,8 +640,17 @@ def read_prompt(structure: str, page: int, n_pages: int, text: str = "") -> str:
 
 
 TRANSCRIBE_PROMPT = ("Transcris fidèlement tout le contenu de cette page d'un rapport de laboratoire : texte, tableaux "
-                     "(une ligne par rangée, colonnes séparées par des tabulations), équations en LaTeX, légendes et "
-                     "titres des graphiques. N'ajoute aucun commentaire.")
+                     "(une ligne par rangée, colonnes séparées par des tabulations), équations en LaTeX. Pour chaque "
+                     "graphique ou figure, décris le titre, les axes (grandeur et unité), les points ou la courbe tracés, "
+                     "la droite de tendance et son équation, les barres d'erreur et la légende. Rien n'est à omettre, "
+                     "même dans les marges. N'ajoute aucun commentaire.")
+
+FIGURES_PROMPT = ("Cette page d'un rapport de laboratoire contient des graphiques, des figures, des schémas ou des tableaux "
+                  "en image. Décris chacun en détail, sans rien omettre : pour un graphique, le titre, les axes (grandeur "
+                  "et unité), l'échelle, les points ou la courbe tracés, la droite ou courbe de tendance et son équation, "
+                  "les barres d'erreur, la légende ; pour un tableau, toutes ses valeurs (une ligne par rangée, colonnes "
+                  "séparées par des tabulations) ; pour un schéma, ce qu'il montre et ses étiquettes. Ne juge pas, "
+                  "n'ajoute aucun commentaire. S'il n'y a aucune figure, réponds « Aucune figure ».")
 
 LAB_SYSTEM = ("Tu aides un professeur de physique au cégep à corriger des rapports de laboratoire. Tu es juste, précis "
               "et bienveillant. Tu proposes des points selon la grille et un commentaire court et concret par critère "
@@ -1149,30 +1168,41 @@ def process_copy(ctx: Context, job: dict, copy: dict) -> dict[str, Any]:
     return _process_lab(ctx, jd, copy)
 
 
+def _page_list(texts: list[str], images: list[Path]) -> list[tuple[str, Path | None]]:
+    """(text, image) of each page of one file: a typed PDF has both, a scan or a photo only the image."""
+    n = max(len(texts), len(images))
+    return [(texts[i] if i < len(texts) else "", images[i] if i < len(images) else None) for i in range(n)]
+
+
 def _process_exam(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
     assert ctx.exam
     ai = _ollama(ctx)
     texts: list[str] = []
     images: list[Path] = []
+    pages: list[tuple[str, Path | None]] = []
     for f in copy["files"]:
         t, im = _pages(ctx, jd, f)
         texts += t
         images += im
+        pages += _page_list(t, im)
     version = find_version(texts, ctx.version_label) if texts else None
     if len(ctx.exam) == 1:
         version = next(iter(ctx.exam))
     structure = structure_prompt(ctx.exam.get(version or 0) or next(iter(ctx.exam.values())))
     raw_pages: list[dict] = []
-    if texts:   # typed copy: the text model reads the text of each page
-        for i, t in enumerate(texts, start=1):
-            out = ai.chat(ctx.settings["text_model"], read_prompt(structure, i, len(texts), t), system=READ_SYSTEM,
+    # Every page is LOOKED at, not only read as text: a typed PDF often carries what its text misses (answers
+    # written by hand or with a stylus over the printed questions, a graph, a diagram, a circled letter). The vision
+    # model gets the page image, and the page's text when there is one to help it read the typed parts.
+    for i, (t, p) in enumerate(pages, start=1):
+        if p is not None:
+            out = ai.chat(ctx.settings["vision_model"], read_prompt(structure, i, len(pages), t, image=True),
+                          system=READ_SYSTEM, images=[p.read_bytes()], schema=READ_SCHEMA)
+            source = "texte + image" if t else "image"
+        else:   # no image of the page (no PDF renderer): the text alone
+            out = ai.chat(ctx.settings["text_model"], read_prompt(structure, i, len(pages), t), system=READ_SYSTEM,
                           schema=READ_SCHEMA)
-            raw_pages.append({"page": i, "source": "texte", **(out if isinstance(out, dict) else {})})
-    else:       # scan or photo: the vision model reads each page image
-        for i, p in enumerate(images, start=1):
-            out = ai.chat(ctx.settings["vision_model"], read_prompt(structure, i, len(images)), system=READ_SYSTEM,
-                          images=[p.read_bytes()], schema=READ_SCHEMA)
-            raw_pages.append({"page": i, "source": "image", **(out if isinstance(out, dict) else {})})
+            source = "texte"
+        raw_pages.append({"page": i, "source": source, **(out if isinstance(out, dict) else {})})
     reads: dict[tuple[int, str], dict] = {}
     student = ""
     team: list[str] = []
@@ -1202,7 +1232,7 @@ def _process_exam(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
             "raw": raw_pages, "pages": [p.name for p in images], "overrides": {},
             "student": (copy.get("student") if copy.get("student_from") else "") or student or copy.get("student") or "",
             "result": result, **_team(copy, team),
-            "model": ctx.settings["vision_model"] if not texts else ctx.settings["text_model"]}
+            "model": ctx.settings["vision_model"] if images else ctx.settings["text_model"]}
 
 
 def _process_lab(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
@@ -1217,11 +1247,23 @@ def _process_lab(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
         ext = Path(f).suffix.lower()
         if ext in {".xlsx", ".xlsm", ".csv", ".txt"}:
             chunks.append(f"## Données ({f})\n" + sheet_text(jd / "files" / f))
+            if ext in {".xlsx", ".xlsm"}:   # the graphs of the workbook: openpyxl does not read them
+                charts = VS.xlsx_charts(jd / "files" / f)
+                if charts:
+                    chunks.append(f"## Graphiques du classeur ({f})\n" + "\n\n".join(charts))
             continue
         texts, im = _pages(ctx, jd, f)
         images += im
         if texts:
             chunks.append(f"## Rapport ({f})\n" + "\n\n".join(texts))
+            # the text of a typed report says nothing of its graphs, figures and tables drawn as pictures: the vision
+            # model looks at each page that has one, and describes it
+            visual = VS.pdf_visual_pages(jd / "files" / f) if ext == ".pdf" else set()
+            for i in sorted(visual):
+                if i < len(im):
+                    t = ai.chat(ctx.settings["vision_model"], FIGURES_PROMPT, images=[im[i].read_bytes()])
+                    if t.strip():
+                        chunks.append(f"## Figures et graphiques ({f}), page {i + 1}\n{t}")
         else:   # scanned report: the vision model transcribes it first
             for i, p in enumerate(im, start=1):
                 t = ai.chat(ctx.settings["vision_model"], TRANSCRIBE_PROMPT, images=[p.read_bytes()])
