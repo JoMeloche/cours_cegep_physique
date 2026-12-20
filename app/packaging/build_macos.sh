@@ -36,6 +36,9 @@ if [ ! -x "$TT/bin/universal-darwin/pdflatex" ]; then
 fi
 TLBIN="$TT/bin/universal-darwin"
 "$TLBIN/tlmgr" option repository ctan
+# a TinyTeX installed (or cached) before CTAN's last tlmgr update refuses every install with « tlmgr itself needs to
+# be updated »: update it first
+"$TLBIN/tlmgr" update --self || echo "     (tlmgr self-update failed, trying the installs anyway)"
 # packages merged into others in recent TeX Live (l3backend, xfp -> l3kernel) are reported "not present";
 # that is not fatal, the self-test below checks that everything the exams need compiles.
 "$TLBIN/tlmgr" install $(cat $PKG/tex-packages.txt) || echo "     (tlmgr reported missing packages, checking with a test document)"

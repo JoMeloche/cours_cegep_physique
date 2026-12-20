@@ -58,7 +58,7 @@ def test_names_and_session_fields():
         PL.Session.from_dict({"slides": "../../secret.pptx"})
 
 
-def test_upload_converts_and_links(client):
+def test_upload_converts_and_links(client, in_session):
     r = upload(client, "Cours 1.pptx").json()
     assert r == {"slides": "Cours 1.pptx", "slides_pdf": "Cours 1.pdf", "converted": True, "warning": None}
     assert (client.root / "slides" / C / "Cours 1.pptx").is_file()
