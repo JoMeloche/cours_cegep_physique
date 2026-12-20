@@ -6,14 +6,23 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [3.4.0] - 2026-12-18
+
+Le zip des travaux remis de Moodle ou d'Omnivox déposé tel quel dans la correction, les travaux remis en équipe, et
+une corbeille avec « Annuler » pour tout ce qu'on supprime.
+Drop the Moodle or Omnivox submissions zip straight into grading, team submissions, and a trash with Undo for
+everything that gets deleted.
+
 ### Ajouté
 - **Correction : déposer le zip des travaux remis de Moodle ou d'Omnivox.** Le zip « Télécharger tous les travaux
   remis » donne une copie par étudiant, avec le nom de la plateforme ; les fichiers d'un même étudiant restent
   ensemble même si tous s'appellent « rapport.pdf ». Textes en ligne, rétroactions et fichiers non pris en charge
   sont ignorés et listés. Le serveur web (Caddy) accepte 600 Mo pour cet envoi.
+  Grading accepts the Moodle or Omnivox "download all submissions" zip, one copy per student.
 - **Travaux remis en équipe.** Une copie peut lister les membres d'une équipe (lus par l'IA sur la copie, modifiables
   avant de confirmer) : chacun reçoit la note dans le fichier de notes et dans Résultats. Un devoir Moodle remis en
   groupe arrive une fois, sous le nom du groupe.
+  Team submissions: every member of the team gets the grade.
 - **Corbeille pour tout ce qu'on supprime, et « Annuler ».** Supprimer une structure d'examen, un document produit,
   une correction, des notes, un échéancier, un calendrier, un quiz, un labo, une simulation ou un modèle de plan de
   cours ne l'efface plus : il va dans la corbeille (`<bibliothèque>/.corbeille/`). Le message qui confirme la
@@ -689,7 +698,8 @@ Première version publique / First public release.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.3.0...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.4.0...HEAD
+[3.4.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.0.6...v3.1.0
