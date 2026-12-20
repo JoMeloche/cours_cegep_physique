@@ -224,6 +224,46 @@ async def create_job(kind: str = Form(...), course: str = Form(""), folder: str 
     return out
 
 
+# ------------------------------------------------------------------ default barème from the exam's own file
+MAX_EXAM_FILE = 25 * 1024 * 1024
+
+
+@router.post("/bareme/draft")
+async def bareme_draft(files: list[UploadFile] = File(...)) -> dict[str, Any]:
+    """A default barème for an exam made outside the app, from its questionnaire (and its corrigé): every page is
+    looked at by the vision model (figures, graphs and tables included). Runs in the background: answers a job id,
+    asked about at GET /bareme/draft/{job}."""
+    from . import bareme_auto as BA, import_routes as IR
+    s = _settings()
+    data = []
+    for f in files[:BA.MAX_FILES + 1]:
+        b = await f.read(MAX_EXAM_FILE + 1)
+        if len(b) > MAX_EXAM_FILE:
+            raise HTTPException(413, f"Fichier trop gros : {f.filename} (25 Mo au plus)")
+        data.append((f.filename or "examen.pdf", b))
+    if not data:
+        raise HTTPException(422, "Déposez le fichier de l'examen")
+    if len(data) > BA.MAX_FILES:
+        raise HTTPException(422, f"Au plus {BA.MAX_FILES} fichiers (le questionnaire et son corrigé, par exemple)")
+    bad = [n for n, _ in data if Path(n).suffix.lower() not in BA.EXT]
+    if bad:
+        raise HTTPException(422, f"Format non pris en charge : {', '.join(bad)}")
+
+    def work() -> dict[str, Any]:
+        try:
+            return BA.draft(data, s)
+        except (CR.CorrectionError, CR.OllamaError) as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    return IR._start(work)
+
+
+@router.get("/bareme/draft/{jid}")
+def bareme_draft_status(jid: str) -> dict[str, Any]:
+    from . import import_routes as IR
+    return IR.job_status(jid)
+
+
 # ------------------------------------------------------------------ copies sent from a phone (QR code)
 @router.post("/phone")
 def phone_start(request: Request, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:

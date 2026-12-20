@@ -9,11 +9,11 @@ l'utilisent pas ne la voient pas.
 
 | Étape | Qui s'en charge |
 |---|---|
-| Lire la copie : nom, version, réponse finale de chaque partie (valeur, unité, lettre) | Modèle de vision (`qwen3.5:9b` par défaut) pour les numérisations et les photos ; modèle texte pour les PDF remplis à l'ordinateur |
+| Lire la copie : nom, version, réponse finale de chaque partie (valeur, unité, lettre) | Modèle de vision (`qwen3.5:9b` par défaut), qui regarde **l'image de chaque page**, même d'un PDF tapé (son texte l'accompagne) : réponses écrites à la main ou au stylet par-dessus l'énoncé, lettres encerclées, schémas et graphiques ne sont pas manqués |
 | Comparer la réponse à la clé **de la version de l'étudiant** | L'application, par calcul (tolérance de 2 % par défaut). L'IA ne voit jamais les bonnes réponses : elle ne peut pas « être d'accord » avec la clé |
 | Repérer les étapes de la démarche faites correctement (points partiels quand la réponse finale est fausse) | Le même modèle, pendant la lecture de la page ; il voit les étapes décrites dans le barème, jamais les valeurs attendues. Vous cochez ou décochez chaque étape |
 | Signaler ce qui est douteux | L'application : lecture peu certaine, réponse non trouvée, unité différente, facteur 10³ (préfixe oublié), signe |
-| Points et commentaires d'un rapport de laboratoire, selon la grille | Modèle texte (`qwen3.5:9b` par défaut), qui propose ; vous décidez |
+| Points et commentaires d'un rapport de laboratoire, selon la grille | Modèle texte (`qwen3.5:9b` par défaut), qui propose ; vous décidez. Les graphiques, figures et tableaux en image d'un rapport tapé sont d'abord décrits par le modèle de vision, et les graphiques d'un Excel sont lus avec leurs données (axes, séries, courbe de tendance) |
 | Note finale | **Vous** : chaque copie est confirmée à la main |
 
 ## Points partiels selon la démarche
@@ -204,15 +204,23 @@ Un examen fait ailleurs (Word, LaTeX, papier) se corrige aussi : vous entrez le 
 les copies.
 
 1. **Correction assistée → Nouvelle correction → Examen avec un barème**, donnez un titre.
-2. Pour chaque question : **Développement** (une partie par réponse : ce qui est demandé, la **valeur attendue** et
+2. **Barème par défaut** : déposez le fichier de l'examen (PDF, Word, photos ou `.tex`), et son corrigé si vous
+   l'avez, puis **Préparer le barème**. Chaque page est examinée en entier par le modèle de vision, avec son texte :
+   questions, sous-questions, points imprimés, nombre de choix, et les **figures, graphiques et tableaux** dont chaque
+   question a besoin (notés sous la question). Les points imprimés sont gardés ; sinon **20 points par question à
+   développement et 20 points pour l'ensemble des choix multiples**, ramenés au total imprimé (« /100 ») s'il y en
+   a un. Avec le corrigé, les valeurs attendues et les bonnes lettres sont remplies : ces parties sont corrigées
+   automatiquement, avec la démarche par défaut. Sans IA, le barème est tiré de la numérotation du texte. Tout se
+   modifie ensuite comme un barème entré à la main.
+3. Pour chaque question : **Développement** (une partie par réponse : ce qui est demandé, la **valeur attendue** et
    son unité, les points) ou **Choix multiple** (nombre de choix, bonne lettre, points). Une partie sans nombre
    (explication, schéma) reçoit un **critère** : elle vous est présentée pour la corriger à la main. Sous chaque
    partie, **Démarche** liste les étapes qui donnent des points partiels (voir plus haut).
-3. Déposez les copies (ou photographiez-les avec un téléphone), **Lancer la lecture**. L'IA ne voit jamais le
+4. Déposez les copies (ou photographiez-les avec un téléphone), **Lancer la lecture**. L'IA ne voit jamais le
    barème : elle lit les réponses finales, l'application les compare aux valeurs attendues (tolérance des paramètres).
-4. Le bouton **Barème** de la correction permet de le modifier après coup : toutes les copies sont recalculées sans
+5. Le bouton **Barème** de la correction permet de le modifier après coup : toutes les copies sont recalculées sans
    nouvelle lecture, vos points ajustés à la main sont gardés.
-5. Les copies confirmées arrivent dans **Notes** (une évaluation au titre de la correction) et sont incluses dans la
+6. Les copies confirmées arrivent dans **Notes** (une évaluation au titre de la correction) et sont incluses dans la
    sauvegarde des notes, comme les autres corrections.
 
 ## Corriger des rapports de laboratoire

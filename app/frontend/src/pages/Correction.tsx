@@ -15,6 +15,7 @@ import { Field, Input, Textarea } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Segmented } from '@/components/ui/switch'
 import { BaremeEditor, emptyKey, keyTotal, toEdit, toKey, type EditKey } from '@/components/BaremeEditor'
+import { BaremeFromExam } from '@/components/BaremeFromExam'
 import {
   correction, DOCS_URL, gradesUrl, pageUrl, phoneFileUrl, type Copy, type PhoneSession, type CorrectionSources, type CorrectionStatus, type GradedPart, type Job, type JobSummary, type Read,
 } from '@/lib/correction'
@@ -168,6 +169,7 @@ function NewCorrection() {
   const [bareme, setBareme] = useState<EditKey>(() => { try { const d = localStorage.getItem('correction-bareme'); if (d) return JSON.parse(d) } catch { /* */ } return emptyKey() })
   useEffect(() => { try { localStorage.setItem('correction-bareme', JSON.stringify(bareme)) } catch { /* private mode */ } }, [bareme])
   const [src, setSrc] = useState<CorrectionSources | null>(null)
+  const [confirmReplace, askReplace] = useConfirm()
   const [exam, setExam] = useState('')
   const [lab, setLab] = useState('')
   const [files, setFiles] = useState<File[]>([])
@@ -256,6 +258,12 @@ function NewCorrection() {
                 <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Barème</div>
                 <p className="text-xs text-muted-foreground">L’IA lit les réponses finales sans voir ce barème. Une valeur numérique est comparée à la réponse de l’étudiant (tolérance des paramètres) ; un critère vous est présenté pour corriger à la main. Vous pourrez modifier le barème après la lecture.</p>
               </div>
+              <BaremeFromExam onDraft={async (d) => {
+                const typed = bareme.questions.length > 1 || bareme.questions.some((q) => q.title || q.parts.some((p) => p.label || String(p.value ?? '') || p.criteria))
+                if (typed && !(await askReplace({ title: 'Remplacer le barème entré ?', description: 'Le barème par défaut lu dans l’examen remplace celui que vous avez commencé.', confirmLabel: 'Remplacer', danger: false }))) return
+                setBareme(toEdit(d.key))
+              }} />
+              {confirmReplace}
               <BaremeEditor value={bareme} onChange={setBareme} />
             </div>
           : kind === 'exam'

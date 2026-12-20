@@ -51,7 +51,9 @@ export interface KeyPart { key: string; label: string; value: number | null; uni
 export interface KeyQuestion { number: number; question_id: string; title: string; type: string; points: number; parts: KeyPart[]; answer: string }
 /** Barème typed by the teacher, for an exam the app did not generate. */
 export interface TypedPart { key?: string; label: string; value: number | string | null; unit: string; points: number | string; criteria: string; steps?: Step[] }
-export interface TypedQuestion { title: string; type: 'developpement' | 'conceptuel'; points: number | string; answer: string; n_choices: number; parts: TypedPart[] }
+export interface TypedQuestion { title: string; type: 'developpement' | 'conceptuel'; points: number | string; answer: string; n_choices: number; parts: TypedPart[]; context?: string }
+/** A default barème drafted from the exam's own file (questionnaire, corrigé). */
+export interface BaremeDraft { key: TypedKey; notes: string[]; pages: number; figures: number; source: 'ia' | 'texte' }
 export interface TypedKey { questions: TypedQuestion[] }
 export interface Job extends JobSummary {
   key?: TypedKey; typed_key?: boolean
@@ -90,6 +92,13 @@ export const correction = {
   },
   run: (id: string, copies?: string[]) => call<Job>('POST', `${base}/jobs/${id}/run`, { copies: copies ?? [] }),
   review: (id: string, copy: string, p: Record<string, unknown>) => call<Copy>('PUT', `${base}/jobs/${id}/copies/${copy}`, p),
+  /** Starts reading the exam's file(s) in the background; poll draftStatus with the job id. */
+  draftKey: (files: File[]) => {
+    const fd = new FormData()
+    for (const f of files) fd.append('files', f)
+    return call<{ job: string }>('POST', `${base}/bareme/draft`, fd)
+  },
+  draftStatus: (job: string) => call<{ status: 'running' | 'done' | 'error'; elapsed?: number; result?: BaremeDraft; error?: string }>('GET', `${base}/bareme/draft/${job}`),
   setKey: (id: string, key: TypedKey, title?: string) => call<Job>('PUT', `${base}/jobs/${id}/key`, { key, title }),
   phoneStart: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; variant?: string; replace?: string; typed_key?: boolean; title?: string }) =>
     call<PhoneSession & { url: string; qr: string; warning: string }>('POST', `${base}/phone`, p),
