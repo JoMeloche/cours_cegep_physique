@@ -47,6 +47,9 @@ TT="$(cd "$TT" && pwd)"
 TEXBIN="$TT/bin/x86_64-linux"
 if [ -z "${SKIP_TLMGR:-}" ]; then
   "$TEXBIN/tlmgr" option repository ctan
+  # A TinyTeX installed (or cached) before CTAN's last tlmgr update refuses every install with « tlmgr itself needs
+  # to be updated »: update it first.
+  "$TEXBIN/tlmgr" update --self || echo "  tlmgr: self-update failed, trying the installs anyway"
   # One at a time: some names in the list (xfp, l3backend) were merged into l3kernel in
   # recent TeX Live, and a single unknown name must not stop the others.
   for pkg in $(cat "$APP/packaging/tex-packages.txt"); do

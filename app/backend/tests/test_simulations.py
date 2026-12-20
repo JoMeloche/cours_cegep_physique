@@ -157,7 +157,7 @@ def client(tmp_path, monkeypatch):
     return TestClient(app)
 
 
-def test_api(client, monkeypatch):
+def test_api(client, monkeypatch, in_session):
     monkeypatch.setenv("EXAMGEN_PUBLIC_URL", "https://cours.example.org")
     info = client.get("/api/simulations/info").json()
     assert {t["key"] for t in info["templates"]} >= {"mhs_ressort", "doppler"} and info["vendor"]

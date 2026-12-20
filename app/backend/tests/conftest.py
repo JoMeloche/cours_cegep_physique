@@ -18,3 +18,17 @@ def copy_library(dst: Path) -> Path:
         elif p.is_file():
             shutil.copy2(p, dst / part)
     return dst
+
+
+import datetime as _dt
+import functools as _ft
+
+import pytest as _pytest
+
+
+@_pytest.fixture()
+def in_session(monkeypatch):
+    """Student links expire after the échéancier's last date (A26 of the starter library ends 2026-12-18): the
+    tests that open one check it as on a day of that session, not on the day the tests run."""
+    from examgen import slides as SL
+    monkeypatch.setattr(SL, "check_token", _ft.partial(SL.check_token, today=_dt.date(2026, 10, 1)))
