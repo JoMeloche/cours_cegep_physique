@@ -6,11 +6,13 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
-## [3.4.0] - 2026-12-18
+## [3.4.0] - 2026-12-20
 
-Le zip des travaux remis de Moodle ou d'Omnivox déposé tel quel dans la correction, les travaux remis en équipe, et
-une corbeille avec « Annuler » pour tout ce qu'on supprime.
-Drop the Moodle or Omnivox submissions zip straight into grading, team submissions, and a trash with Undo for
+Un barème par défaut préparé à partir du fichier d'un examen fait ailleurs, les graphiques et schémas des fichiers
+qui ne sont plus manqués, le zip des travaux remis de Moodle ou d'Omnivox déposé tel quel dans la correction, les
+travaux remis en équipe, et une corbeille avec « Annuler » pour tout ce qu'on supprime.
+A default barème drafted from the file of an exam made elsewhere, charts and drawings in files no longer missed,
+the Moodle or Omnivox submissions zip dropped straight into grading, team submissions, and a trash with Undo for
 everything that gets deleted.
 
 ### Ajouté
