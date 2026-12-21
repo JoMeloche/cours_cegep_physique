@@ -35,7 +35,10 @@ if [ ! -x "$TT/bin/universal-darwin/pdflatex" ]; then
   rm -rf "$TT"; cp -R "$HOME/Library/TinyTeX" "$TT"
 fi
 TLBIN="$TT/bin/universal-darwin"
-"$TLBIN/tlmgr" option repository ctan
+# mirror.ctan.org sends each call to another mirror, and they are not all as recent: the self-update could ask an old
+# one (« no self-updates ») and the installs a newer one, which then refuses them. One mirror for every call.
+CTAN="$(curl -fsSIL --max-time 30 -o /dev/null -w '%{url_effective}' https://mirror.ctan.org/systems/texlive/tlnet/)" || CTAN=ctan
+"$TLBIN/tlmgr" option repository "$CTAN"
 # a TinyTeX installed (or cached) before CTAN's last tlmgr update refuses every install with « tlmgr itself needs to
 # be updated »: update it first
 "$TLBIN/tlmgr" update --self || echo "     (tlmgr self-update failed, trying the installs anyway)"
