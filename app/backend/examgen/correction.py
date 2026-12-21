@@ -34,7 +34,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from . import csvsafe, visuals as VS
+from . import copy_view as CV, csvsafe, visuals as VS
 
 DEFAULTS: dict[str, Any] = {
     "url": "",                         # http://localhost:11434 ; empty = feature off
@@ -568,14 +568,15 @@ def sheet_text(path: Path, max_rows: int = 300, max_cols: int = 30) -> str:
     chunks = []
     for ws in wb.worksheets:
         rows = []
-        for r in ws.iter_rows(max_row=max_rows, max_col=max_cols, values_only=True):
+        # each row starts with its number and the columns stay in place (A, B, C…): the AI can cite a cell
+        for n, r in enumerate(ws.iter_rows(max_row=max_rows, max_col=max_cols, values_only=True), start=1):
             cells = ["" if c is None else (f"{c:.6g}" if isinstance(c, float) else str(c)) for c in r]
             while cells and not cells[-1]:
                 cells.pop()
             if cells:
-                rows.append("\t".join(cells))
+                rows.append(f"{n}\t" + "\t".join(cells))
         if rows:
-            chunks.append(f"### Feuille « {ws.title} »\n" + "\n".join(rows))
+            chunks.append(f"### Feuille « {ws.title} » (numéro de ligne, puis les colonnes A, B, C…)\n" + "\n".join(rows))
     wb.close()
     return "\n\n".join(chunks)[:60000]
 
@@ -603,7 +604,7 @@ READ_SCHEMA = {
         "answers": {"type": "array", "items": {"type": "object", "properties": {
             "question": {"type": "integer"}, "part": {"type": "string"},
             "value": {"type": "string"}, "unit": {"type": "string"}, "choice": {"type": "string"},
-            "confidence": {"type": "number"}},
+            "confidence": {"type": "number"}, "y": {"type": "number"}},
             "required": ["question", "part", "value", "unit", "choice", "confidence"]}},
         "steps": {"type": "array", "items": {"type": "object", "properties": {
             "question": {"type": "integer"}, "part": {"type": "string"}, "step": {"type": "integer"},
@@ -630,7 +631,8 @@ def read_prompt(structure: str, page: int, n_pages: int, text: str = "", *, imag
             "Pour chaque réponse FINALE visible sur cette page (souvent encadrée ou soulignée), donne : "
             "question (numéro), part (lettre a, b, c… ou \"\" pour une question à choix), value (le nombre tel qu'écrit, "
             "ex. « 3,2 × 10^4 »), unit (telle qu'écrite), choice (la lettre encerclée pour une question à choix, sinon \"\"), "
-            "confidence (0 à 1 : ta certitude d'avoir bien lu). N'invente aucune réponse absente de la page. "
+            "confidence (0 à 1 : ta certitude d'avoir bien lu), y (la hauteur de la réponse sur la page, de 0 en haut "
+            "à 1 en bas). N'invente aucune réponse absente de la page. "
             "Pour chaque étape de démarche listée dont le travail se trouve sur cette page, donne dans steps : question, "
             "part, step (numéro de l'étape), found (true seulement si l'étudiant a fait cette étape correctement, "
             "false si elle manque ou est fausse) et confidence (ta certitude). Ne juge pas la réponse finale. "
@@ -663,7 +665,11 @@ LAB_SCHEMA = {
         "team_members": {"type": "array", "items": {"type": "string"}},
         "criteria": {"type": "array", "items": {"type": "object", "properties": {
             "index": {"type": "integer"}, "points": {"type": "number"}, "comment": {"type": "string"},
-            "confidence": {"type": "number"}}, "required": ["index", "points", "comment", "confidence"]}},
+            "confidence": {"type": "number"},
+            # where the comment belongs on the copy (optional): a page of the report, a quote of it, a cell
+            "page": {"type": "integer"}, "quote": {"type": "string"}, "sheet": {"type": "string"},
+            "cell": {"type": "string"}},
+            "required": ["index", "points", "comment", "confidence"]}},
         "summary": {"type": "string"},
     },
     "required": ["student_name", "criteria", "summary"],
@@ -691,6 +697,9 @@ def lab_prompt(lab, report: str, examples: list[dict] | None = None, variant: st
             f"Rapport de l'étudiant :\n<<<\n{report[:40000]}\n>>>\n\n"
             "Pour chaque critère (index de 1 à n), propose des points (entre 0 et le maximum du critère, par demi-point) "
             "et un commentaire de une ou deux phrases adressé à l'étudiant. confidence : ta certitude (0 à 1). "
+            "Indique où chaque commentaire s'applique, si possible : page (le numéro de page du rapport, tel que dans "
+            "« Page n »), quote (quelques mots copiés exactement du passage visé) ; pour des données d'un classeur, "
+            "sheet (le nom de la feuille) et cell (la cellule, ex. C12). "
             "summary : un commentaire général de deux ou trois phrases. student_name : le nom sur le rapport, sinon \"\". "
             "team_members : si le rapport est remis en équipe, le nom de chaque membre tel qu'écrit, sinon [].")
 
@@ -719,6 +728,15 @@ def merge_demarche(pages: list[dict]) -> list[dict]:
             if old is None or (e["found"], e["confidence"]) > (old["found"], old["confidence"]):
                 out[k] = e
     return list(out.values())
+
+
+def _frac(v: Any) -> float | None:
+    """A height on the page (0 top, 1 bottom) as the AI gave it, or None."""
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return round(min(1.0, max(0.0, f)), 3) if f == f else None
 
 
 def grade_exam(questions: list[QuestionKey], reads: list[dict], overrides: dict[str, float],
@@ -795,6 +813,7 @@ def grade_exam(questions: list[QuestionKey], reads: list[dict], overrides: dict[
                           "student_value": student_value, "confidence": round(conf, 2), "correct": ok,
                           "points_max": p.points, "points_auto": auto, "points": pts, "overridden": okey in overrides,
                           "flagged": bool(flagged), "notes": notes, "page": r.get("page") if r else None,
+                          "y": _frac(r.get("y")) if r else None,
                           "steps": steps, "points_partial": partial, "default_steps": p.default_steps})
         out_q.append({"number": q.number, "question_id": q.question_id, "title": q.title, "type": q.type,
                       "points": q.points, "parts": parts, "score": round(sum(x["points"] for x in parts), 2)})
@@ -832,7 +851,8 @@ def grade_lab(lab, drafted: list[dict], overrides: dict[str, Any], min_conf: flo
         total += pts
         crit.append({"index": i, "criterion": g.criterion, "description": g.description, "points_max": g.points,
                      "points_auto": auto, "points": pts, "comment": comment, "comment_auto": str(d.get("comment") or ""),
-                     "confidence": round(conf, 2), "flagged": bool(flagged), "overridden": bool(o)})
+                     "confidence": round(conf, 2), "flagged": bool(flagged), "overridden": bool(o),
+                     "anchor": d.get("anchor")})
     return {"criteria": crit, "total": round(total, 2), "max": round(lab.grid_total, 2), "flags": int(flags)}
 
 
@@ -1243,19 +1263,26 @@ def _process_lab(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
     ai = _ollama(ctx)
     chunks: list[str] = []
     images: list[Path] = []
+    sheets: dict[str, list[str]] = {}
+    lines: list[list[tuple[float, float, str]]] = []   # text runs of each page image, to place a quoted comment
     for f in copy["files"]:
         ext = Path(f).suffix.lower()
         if ext in {".xlsx", ".xlsm", ".csv", ".txt"}:
             chunks.append(f"## Données ({f})\n" + sheet_text(jd / "files" / f))
+            if ext in CV.SHEET_EXT:
+                sheets[f] = CV.sheet_names(jd / "files" / f)
             if ext in {".xlsx", ".xlsm"}:   # the graphs of the workbook: openpyxl does not read them
                 charts = VS.xlsx_charts(jd / "files" / f)
                 if charts:
                     chunks.append(f"## Graphiques du classeur ({f})\n" + "\n\n".join(charts))
             continue
         texts, im = _pages(ctx, jd, f)
+        first = len(images) + 1      # pages are numbered across the copy, as the viewer shows them
         images += im
+        runs = CV.pdf_lines(jd / "files" / f) if texts and ext == ".pdf" else []
+        lines += [runs[i] if i < len(runs) else [] for i in range(len(im))]
         if texts:
-            chunks.append(f"## Rapport ({f})\n" + "\n\n".join(texts))
+            chunks.append(f"## Rapport ({f})\n" + "\n\n".join(f"### Page {first + i}\n{t}" for i, t in enumerate(texts)))
             # the text of a typed report says nothing of its graphs, figures and tables drawn as pictures: the vision
             # model looks at each page that has one, and describes it
             visual = VS.pdf_visual_pages(jd / "files" / f) if ext == ".pdf" else set()
@@ -1263,17 +1290,21 @@ def _process_lab(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
                 if i < len(im):
                     t = ai.chat(ctx.settings["vision_model"], FIGURES_PROMPT, images=[im[i].read_bytes()])
                     if t.strip():
-                        chunks.append(f"## Figures et graphiques ({f}), page {i + 1}\n{t}")
+                        chunks.append(f"## Figures et graphiques ({f}), Page {first + i}\n{t}")
         else:   # scanned report: the vision model transcribes it first
-            for i, p in enumerate(im, start=1):
+            for i, p in enumerate(im):
                 t = ai.chat(ctx.settings["vision_model"], TRANSCRIBE_PROMPT, images=[p.read_bytes()])
-                chunks.append(f"## Rapport ({f}), page {i}\n{t}")
+                chunks.append(f"## Rapport ({f}), Page {first + i}\n{t}")
     report = "\n\n".join(chunks)
     out = ai.chat(ctx.settings["text_model"],
                   lab_prompt(lab, report, ctx.store.lab_examples(lab.id, grid=lab.grid), ctx.variant),
                   system=LAB_SYSTEM, schema=LAB_SCHEMA, num_ctx=32768)
     out = out if isinstance(out, dict) else {}
-    drafted = out.get("criteria") or []
+    drafted = [c for c in out.get("criteria") or [] if isinstance(c, dict)]
+    for c in drafted:
+        a = draft_anchor(c, len(images), sheets, lines)
+        if a:
+            c["anchor"] = a
     result = grade_lab(lab, drafted, {}, ctx.settings["min_confidence"])
     missing = missing_files(lab, ctx.variant, copy["files"])
     if missing:
@@ -1281,10 +1312,39 @@ def _process_lab(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
     (jd / "text").mkdir(exist_ok=True)
     (jd / "text" / f"{copy['id']}.txt").write_text(report, encoding="utf-8")
     return {"drafted": drafted, "summary": str(out.get("summary") or ""), "summary_auto": str(out.get("summary") or ""),
-            "pages": [p.name for p in images], "overrides": {},
+            "pages": [p.name for p in images], "sheets": sheets, "overrides": {}, "anchors": {},
             "student": (copy.get("student") if copy.get("student_from") else "") or str(out.get("student_name") or "").strip()
             or copy.get("student") or "",
             "result": result, **_team(copy, out.get("team_members")), "model": ctx.settings["text_model"]}
+
+
+def draft_anchor(c: dict, n_pages: int, sheets: dict[str, list[str]],
+                 lines: list[list[tuple[float, float, str]]]) -> dict[str, Any] | None:
+    """Where the AI says a comment belongs: a cell it names, else the page it names (at the height of its quote
+    when the quote is found in the PDF's text), else wherever its quote is found."""
+    if sheets and CV.clean_cell(c.get("cell")):
+        a = CV.clean_anchor({"file": next((f for f in sheets if str(c.get("sheet") or "") in sheets[f]), ""),
+                             "sheet": c.get("sheet"), "cell": c.get("cell")}, n_pages, sheets)
+        if a:
+            return a
+    try:
+        page = int(c.get("page"))
+    except (TypeError, ValueError):
+        page = 0
+    hit = CV.locate_quote(lines, str(c.get("quote") or ""), page - 1 if page else None) if lines else None
+    if hit and (not page or hit[0] == page - 1):
+        return {"page": hit[0] + 1, "y": hit[1]}
+    if 1 <= page <= n_pages:
+        return {"page": page}
+    return {"page": hit[0] + 1, "y": hit[1]} if hit else None
+
+
+def _sheets_of(ctx: Context, job: dict, copy: dict) -> dict[str, list[str]]:
+    if "sheets" not in copy:   # a copy read before the viewer existed
+        jd = ctx.store.job_dir(job["id"])
+        copy["sheets"] = {f: CV.sheet_names(jd / "files" / f) for f in copy.get("files") or []
+                          if Path(f).suffix.lower() in CV.SHEET_EXT}
+    return copy["sheets"]
 
 
 # ------------------------------------------------------------------ teacher's review
@@ -1310,7 +1370,7 @@ def review(ctx: Context, job: dict, copy: dict, payload: dict[str, Any]) -> dict
         if isinstance(payload.get("reads"), list):
             copy["reads"] = [{"question": int(r["question"]), "part": str(r.get("part") or ""),
                               "value": str(r.get("value") or ""), "unit": str(r.get("unit") or ""),
-                              "choice": str(r.get("choice") or ""), "page": r.get("page"),
+                              "choice": str(r.get("choice") or ""), "page": r.get("page"), "y": _frac(r.get("y")),
                               "confidence": float(r.get("confidence", 1) or 0)}
                              for r in payload["reads"] if r.get("question") is not None]
         if isinstance(payload.get("demarche"), list):   # the teacher ticks the steps really done
@@ -1333,6 +1393,17 @@ def review(ctx: Context, job: dict, copy: dict, payload: dict[str, Any]) -> dict
         missing = missing_files(ctx.lab, ctx.variant, copy.get("files") or [])
         if missing:
             copy["result"]["missing_files"] = missing
+    if isinstance(payload.get("anchors"), dict):   # the teacher moved comments on the copy: key → anchor (None: AI's)
+        n_pages, sheets = len(copy.get("pages") or []), _sheets_of(ctx, job, copy)
+        anchors = dict(copy.get("anchors") or {})
+        for k, a in payload["anchors"].items():
+            k = str(k)[:20]
+            a = CV.clean_anchor(a, n_pages, sheets) if a is not None else None
+            if a is None:
+                anchors.pop(k, None)
+            else:
+                anchors[k] = a
+        copy["anchors"] = anchors
     if "confirmed" in payload:
         copy["confirmed"] = bool(payload["confirmed"])
         copy["confirmed_at"] = dt.datetime.now().isoformat(timespec="seconds") if copy["confirmed"] else None

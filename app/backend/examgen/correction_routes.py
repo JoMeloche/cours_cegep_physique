@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import APIRouter, Body, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 
-from . import correction as CR, correction_phone as PH, lms_zip as LZ
+from . import copy_view as CV, correction as CR, correction_phone as PH, lms_zip as LZ
 
 router = APIRouter(prefix="/api/correction")
 MAX_FILE = 40 * 1024 * 1024
@@ -426,6 +426,19 @@ def page_image(job_id: str, name: str):
         if p.is_file():
             return FileResponse(p, headers={"Cache-Control": "private, max-age=3600"})
     raise HTTPException(404, "Page introuvable")
+
+
+@router.get("/jobs/{job_id}/sheets/{name}")
+def sheet_view(job_id: str, name: str) -> dict[str, Any]:
+    """An Excel or CSV file of a copy as a grid of cells, for the viewer beside the grading."""
+    d = _store().job_dir(job_id) if CR._ID_RE.match(job_id) else None
+    p = d / "files" / name if d is not None and Path(name).name == name else None
+    if p is None or not p.is_file() or p.suffix.lower() not in CV.SHEET_EXT:
+        raise HTTPException(404, "Fichier introuvable")
+    try:
+        return CV.sheet_grid(p)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(422, f"Classeur illisible : {name}") from exc
 
 
 @router.get("/jobs/{job_id}/grades.csv")

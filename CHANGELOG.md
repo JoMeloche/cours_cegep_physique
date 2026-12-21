@@ -6,6 +6,14 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté
+- **Correction : les commentaires sur la copie, et un visualiseur Excel.** Chaque commentaire d'un rapport de
+  laboratoire, et chaque partie corrigée d'un examen, est épinglé à l'endroit qu'il vise (page et hauteur, ou cellule
+  d'un classeur) et s'affiche dans la marge de la copie, à la même hauteur ; on modifie points et commentaire
+  directement sur la copie, on glisse une pastille pour la déplacer. Les fichiers Excel et CSV d'une copie s'ouvrent
+  dans un onglet (feuilles, cellules, formules, graphiques). Mode « Copie en grand » pour corriger sans côte à côte.
+  Comments pinned on the student's pages and cells, an Excel/CSV viewer, and a full-width copy mode in grading.
+
 ## [3.4.0] - 2026-12-20
 
 Un barème par défaut préparé à partir du fichier d'un examen fait ailleurs, les graphiques et schémas des fichiers

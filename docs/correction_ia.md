@@ -236,6 +236,21 @@ modèle texte propose des points et un commentaire par critère. Les deux derni�
 pour le même laboratoire, avec la même grille, lui sont données en exemple : ses propositions se rapprochent de votre façon de corriger dès
 les premières copies.
 
+### Les commentaires sur la copie
+
+Dans l'écran de révision, chaque commentaire (et, pour un examen, chaque partie corrigée) est **épinglé sur la copie**,
+à l'endroit qu'il vise : une pastille numérotée sur la page, et le commentaire dans la marge, à la même hauteur. Le
+modèle indique la page, un passage cité du rapport (retrouvé dans le texte du PDF) ou une cellule de l'Excel ; pour un
+examen, la hauteur de la réponse lue. L'onglet du fichier **Excel ou CSV** montre le classeur tel qu'il a été remis :
+ses feuilles, ses cellules, les formules (barre ƒx) et la description de ses graphiques, avec les cellules commentées
+en surbrillance.
+
+- Cliquez sur une pastille ou un commentaire de la marge pour modifier les points et le commentaire **sur la copie**.
+- **Glissez** une pastille pour la déplacer (sur une autre page aussi), ou **Déplacer** puis cliquez sur la page ou la
+  cellule visée. Un commentaire sans emplacement attend en haut de la copie (**Placer**).
+- **Copie en grand** met la copie en pleine largeur avec la note et **Confirmer** dans sa barre ; **Côte à côte**
+  revient à la copie à gauche et la correction à droite.
+
 ## Vie privée (Loi 25)
 
 - Les copies, les images des pages et les notes sont dans le dossier `.correction/` de votre bibliothèque, sur votre

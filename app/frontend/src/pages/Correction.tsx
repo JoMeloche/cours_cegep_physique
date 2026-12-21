@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
   AlertTriangle, ArrowLeft, Bot, Check, CheckCircle2, CircleDashed, Cpu, Download, FileArchive, FileSpreadsheet, FileText, FlaskConical, Footprints,
-  ImageIcon, ListChecks, Users, Loader2, Pencil, RotateCcw, Smartphone, QrCode, ScanLine, Settings as SettingsIcon, Trash2, Upload, X, XCircle, ZoomIn, ZoomOut,
+  Columns2, ImageIcon, ListChecks, MapPin, Maximize2, Users, Loader2, Pencil, RotateCcw, Smartphone, QrCode, ScanLine, Settings as SettingsIcon, Trash2, Upload, X, XCircle,
 } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
@@ -16,8 +16,10 @@ import { Select } from '@/components/ui/select'
 import { Segmented } from '@/components/ui/switch'
 import { BaremeEditor, emptyKey, keyTotal, toEdit, toKey, type EditKey } from '@/components/BaremeEditor'
 import { BaremeFromExam } from '@/components/BaremeFromExam'
+import { anchorLabel, CopyViewer, type CopyNote } from '@/components/CopyViewer'
+import { useStoredState } from '@/lib/nav'
 import {
-  correction, DOCS_URL, gradesUrl, pageUrl, phoneFileUrl, type Copy, type PhoneSession, type CorrectionSources, type CorrectionStatus, type GradedPart, type Job, type JobSummary, type Read,
+  correction, DOCS_URL, gradesUrl, phoneFileUrl, type Anchor, type Copy, type PhoneSession, type CorrectionSources, type CorrectionStatus, type GradedPart, type Job, type JobSummary, type Read,
 } from '@/lib/correction'
 import { cn } from '@/lib/utils'
 
@@ -567,33 +569,66 @@ function CopyPending({ copy, onRetry }: { copy: Copy; onRetry: () => void }) {
   )
 }
 
-function Pages({ job, copy }: { job: Job; copy: Copy }) {
-  const [zoom, setZoom] = useState(1)
-  const pages = copy.pages ?? []
-  if (!pages.length) return (
-    <Card className="grid place-items-center p-8 text-center text-sm text-muted-foreground">
-      <div>{copy.files.map((f) => <div key={f} className="flex items-center justify-center gap-2">{fileIcon(f)}{f}</div>)}<p className="mt-2 text-xs">Fichier lu comme texte : aucune image à afficher.</p></div>
-    </Card>
+/* the copy and the grading: side by side, or the copy in full width with the comments in its margin */
+function useCopyView(save: (p: Record<string, unknown>) => unknown) {
+  const [active, setActive] = useState<string | null>(null)
+  const [placing, setPlacing] = useState<string | null>(null)
+  const [layout, setLayout] = useStoredState<'side' | 'copy'>('correction.layout', 'side')
+  const onPlace = useCallback((key: string, a: Anchor | null) => { save({ anchors: { [key]: a } }) }, [save])
+  const focus = useCallback((k: string) => { setActive(k) }, [])
+  return { active, setActive, placing, setPlacing, onPlace, layout, setLayout, focus }
+}
+
+function ReviewLayout({ view, viewer, panel }: { view: ReturnType<typeof useCopyView>; viewer: (toolbar: React.ReactNode, wide: boolean) => React.ReactNode; panel: React.ReactNode }) {
+  const wide = view.layout === 'copy'
+  const toggle = (
+    <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => view.setLayout(wide ? 'side' : 'copy')}
+      title={wide ? 'La copie à gauche, la correction à droite' : 'La copie en pleine largeur, les commentaires dans sa marge'}>
+      {wide ? <Columns2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}{wide ? 'Côte à côte' : 'Copie en grand'}
+    </Button>
   )
   return (
-    <Card className="flex max-h-[80vh] min-h-[20rem] flex-col overflow-hidden">
-      <div className="flex items-center justify-between border-b px-3 py-1.5 text-xs text-muted-foreground">
-        <span>{pages.length} page{pages.length > 1 ? 's' : ''}</span>
-        <span className="flex gap-1">
-          <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Réduire" onClick={() => setZoom((z) => Math.max(0.6, z - 0.2))}><ZoomOut className="h-3.5 w-3.5" /></Button>
-          <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Agrandir" onClick={() => setZoom((z) => Math.min(3, z + 0.2))}><ZoomIn className="h-3.5 w-3.5" /></Button>
-        </span>
-      </div>
-      <div className="min-h-0 flex-1 space-y-3 overflow-auto bg-muted/60 p-3">
-        {pages.map((p, i) => (
-          <figure key={p} id={`page-${copy.id}-${i + 1}`} className="mx-auto" style={{ width: `${zoom * 100}%` }}>
-            <img src={pageUrl(job.id, p)} alt={`Page ${i + 1}`} loading="lazy" className="w-full rounded-md bg-white shadow-sm ring-1 ring-border" />
-            <figcaption className="mt-1 text-center text-[11px] text-muted-foreground">Page {i + 1}</figcaption>
-          </figure>
-        ))}
-      </div>
-    </Card>
+    <div className={cn('grid gap-4', !wide && 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]')}>
+      {viewer(toggle, wide)}
+      {panel}
+    </div>
   )
+}
+
+/** Where a comment is on the copy, in the grading panel: a click shows it there; the pin icon places it. */
+function AnchorChip({ anchor, moved, onShow, onPlace }: { anchor: Anchor | null | undefined; moved?: boolean; onShow: () => void; onPlace: () => void }) {
+  const label = anchorLabel(anchor)
+  return label
+    ? <button type="button" onClick={onShow} title={`Voir sur la copie${moved ? ' (placé par vous)' : ''}`}
+        className="inline-flex cursor-pointer items-center gap-0.5 rounded-full border px-1.5 py-px text-[10px] font-medium text-muted-foreground hover:border-primary hover:text-primary">
+        <MapPin className="h-2.5 w-2.5" />{label}
+      </button>
+    : <button type="button" onClick={onPlace} title="Placer ce commentaire sur la copie"
+        className="inline-flex cursor-pointer items-center gap-0.5 rounded-full border border-dashed px-1.5 py-px text-[10px] text-muted-foreground hover:border-primary hover:text-primary">
+        <MapPin className="h-2.5 w-2.5" />Placer
+      </button>
+}
+
+function tone(points: number, max: number): CopyNote['tone'] {
+  return points >= max ? 'ok' : points > 0 ? 'partial' : 'wrong'
+}
+
+function ScoreChip({ copy, saving, onConfirm }: { copy: Copy; saving: boolean; onConfirm: () => void }) {
+  return (
+    <span className="mr-1 flex items-center gap-2 border-r pr-2">
+      <span className="text-sm font-semibold tabular-nums text-foreground">{pts(copy.result?.total ?? 0)}<span className="font-normal text-muted-foreground">/{pts(copy.result?.max ?? 0)}</span></span>
+      <Button size="sm" className="h-7 px-2 text-xs" onClick={onConfirm} disabled={saving} variant={copy.confirmed ? 'outline' : 'default'}>
+        {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}{copy.confirmed ? 'Suivante' : 'Confirmer'}
+      </Button>
+    </span>
+  )
+}
+
+/** The comment of a criterion, edited in its bubble on the copy. */
+function NoteComment({ value, label, onCommit }: { value: string; label: string; onCommit: (t: string) => void }) {
+  const [txt, setTxt] = useState(value)
+  useEffect(() => setTxt(value), [value])
+  return <Textarea aria-label={`Commentaire : ${label}`} autoFocus className="min-h-[72px] text-xs" value={txt} onChange={(e) => setTxt(e.target.value)} onBlur={() => txt !== value && onCommit(txt)} />
 }
 
 function Confidence({ value, flagged }: { value: number; flagged: boolean }) {
@@ -695,9 +730,31 @@ function ExamReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: 
     if (v === null) delete o[key]; else o[key] = v
     save({ overrides: o })
   }
+  const view = useCopyView(save)
+  const notes: CopyNote[] = (copy.result?.questions ?? []).flatMap((q) => q.parts.map((p) => {
+    const key = `${q.number}/${p.key}`
+    const conceptual = q.type === 'conceptuel'
+    const expected = conceptual ? String(p.expected ?? '') : typeof p.expected === 'number' ? `${fmtSig(p.expected, p.sigfigs)} ${p.unit}` : ''
+    const read = p.student_raw ? `${p.student_raw}${p.student_unit ? ` ${p.student_unit}` : ''}` : 'non trouvée'
+    const auto = p.page ? { page: p.page, ...(p.y != null ? { y: p.y } : {}) } : null
+    return {
+      key, label: `${q.number}${p.key}`, title: `Question ${q.number}${p.key ? ` ${p.key})` : ''}`, score: `${pts(p.points)}/${pts(p.points_max)}`,
+      tone: tone(p.points, p.points_max), flagged: p.flagged, text: [`Lu : ${read}${expected ? ` · clé : ${expected}` : ''}`, ...p.notes].join('\n'),
+      anchor: copy.anchors?.[key] ?? auto, moved: !!copy.anchors?.[key],
+      editor: <div className="flex items-center justify-between gap-2 text-xs"><span className="text-muted-foreground">Points</span><PointsInput value={p.points} max={p.points_max} auto={p.points_auto} onCommit={(v) => setPoints(key, v)} /></div>,
+    }
+  }))
+  const chip = (key: string) => {
+    const n = notes.find((x) => x.key === key)
+    return <AnchorChip anchor={n?.anchor} moved={n?.moved} onShow={() => view.focus(key)} onPlace={() => view.setPlacing(key)} />
+  }
+  const confirmNow = () => confirm(student !== copy.student ? { student } : {})
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-      <Pages job={job} copy={copy} />
+    <ReviewLayout view={view}
+      viewer={(toolbar, wide) => <CopyViewer job={job} copy={copy} notes={notes} active={view.active} onActive={view.setActive}
+        placing={view.placing} onPlacing={view.setPlacing} onPlace={view.onPlace} wide={wide}
+        toolbar={<>{wide && <ScoreChip copy={copy} saving={saving} onConfirm={confirmNow} />}{toolbar}</>} />}
+      panel={
       <Card className="flex min-w-0 flex-col">
         <ScoreHeader copy={copy}>
           <Field label="Étudiant"><Input value={student} onChange={(e) => setStudent(e.target.value)} onBlur={() => student !== copy.student && save({ student })} /></Field>
@@ -724,7 +781,7 @@ function ExamReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: 
                   </td>
                 </tr>,
                 ...q.parts.map((p) => (
-                  <PartRow key={`${q.number}/${p.key}`} q={q.number} conceptual={q.type === 'conceptuel'} p={p}
+                  <PartRow key={`${q.number}/${p.key}`} q={q.number} conceptual={q.type === 'conceptuel'} p={p} chip={chip(`${q.number}/${p.key}`)}
                     onRead={(patch) => setRead(q.number, p.key, patch)} onPoints={(v) => setPoints(`${q.number}/${p.key}`, v)}
                     onStep={(step, found) => setStep(q.number, p.key, step, found)} />
                 )),
@@ -732,14 +789,13 @@ function ExamReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: 
             </tbody>
           </table>
         </div>
-        <ReviewFooter copy={copy} saving={saving} onRerun={onRerun} onConfirm={() => confirm(student !== copy.student ? { student } : {})} />
-      </Card>
-    </div>
+        <ReviewFooter copy={copy} saving={saving} onRerun={onRerun} onConfirm={confirmNow} />
+      </Card>} />
   )
 }
 
-function PartRow({ q, conceptual, p, onRead, onPoints, onStep }: {
-  q: number; conceptual: boolean; p: GradedPart; onRead: (patch: Partial<Read>) => void; onPoints: (v: number | null) => void
+function PartRow({ q, conceptual, p, chip, onRead, onPoints, onStep }: {
+  q: number; conceptual: boolean; p: GradedPart; chip?: React.ReactNode; onRead: (patch: Partial<Read>) => void; onPoints: (v: number | null) => void
   onStep: (step: number, found: boolean) => void
 }) {
   const [val, setVal] = useState(p.student_raw)
@@ -765,6 +821,7 @@ function PartRow({ q, conceptual, p, onRead, onPoints, onStep }: {
         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
           {p.student_raw || p.confidence ? <Confidence value={p.confidence} flagged={p.flagged} /> : null}
           {!!p.notes.length && <span className="text-warning">{p.notes.join(' · ')}</span>}
+          {chip}
         </div>
       </td>
       <td className="px-2 py-2">
@@ -831,9 +888,24 @@ function LabReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: C
     save({ overrides: o })
   }
   const pending = () => ({ ...(student !== copy.student ? { student } : {}), ...(summary !== (copy.summary ?? '') ? { summary } : {}) })
+  const view = useCopyView(save)
+  const notes: CopyNote[] = (copy.result?.criteria ?? []).map((c) => {
+    const key = String(c.index)
+    return {
+      key, label: key, title: c.criterion, score: `${pts(c.points)}/${pts(c.points_max)}`, tone: tone(c.points, c.points_max), flagged: c.flagged,
+      text: c.comment, anchor: copy.anchors?.[key] ?? c.anchor ?? null, moved: !!copy.anchors?.[key],
+      editor: <>
+        <div className="flex items-center justify-between gap-2 text-xs"><span className="text-muted-foreground">Points</span><PointsInput value={c.points} max={c.points_max} auto={c.points_auto} onCommit={(v) => setCrit(c.index, { points: v })} /></div>
+        <NoteComment value={c.comment} label={c.criterion} onCommit={(t) => setCrit(c.index, { comment: t })} />
+      </>,
+    }
+  })
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-      <Pages job={job} copy={copy} />
+    <ReviewLayout view={view}
+      viewer={(toolbar, wide) => <CopyViewer job={job} copy={copy} notes={notes} active={view.active} onActive={view.setActive}
+        placing={view.placing} onPlacing={view.setPlacing} onPlace={view.onPlace} wide={wide}
+        toolbar={<>{wide && <ScoreChip copy={copy} saving={saving} onConfirm={() => confirm(pending())} />}{toolbar}</>} />}
+      panel={
       <Card className="flex min-w-0 flex-col">
         <ScoreHeader copy={copy}>
           <Field label="Étudiant"><Input value={student} onChange={(e) => setStudent(e.target.value)} onBlur={() => student !== copy.student && save({ student })} /></Field>
@@ -847,26 +919,26 @@ function LabReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: C
         ) : null}
         <div className="flex-1 divide-y">
           {copy.result?.criteria?.map((c) => (
-            <CriterionRow key={c.index} c={c} onPoints={(v) => setCrit(c.index, { points: v })} onComment={(t) => setCrit(c.index, { comment: t })} />
+            <CriterionRow key={c.index} c={c} chip={<AnchorChip anchor={notes.find((n) => n.key === String(c.index))?.anchor} moved={!!copy.anchors?.[String(c.index)]}
+              onShow={() => view.focus(String(c.index))} onPlace={() => view.setPlacing(String(c.index))} />} onPoints={(v) => setCrit(c.index, { points: v })} onComment={(t) => setCrit(c.index, { comment: t })} />
           ))}
           <div className="space-y-1.5 px-4 py-4 sm:px-5">
             <Field label="Commentaire général"><Textarea value={summary} onChange={(e) => setSummary(e.target.value)} onBlur={() => summary !== (copy.summary ?? '') && save({ summary })} /></Field>
           </div>
         </div>
         <ReviewFooter copy={copy} saving={saving} onRerun={onRerun} onConfirm={() => confirm(pending())} />
-      </Card>
-    </div>
+      </Card>} />
   )
 }
 
-function CriterionRow({ c, onPoints, onComment }: { c: NonNullable<NonNullable<Copy['result']>['criteria']>[number]; onPoints: (v: number | null) => void; onComment: (t: string) => void }) {
+function CriterionRow({ c, chip, onPoints, onComment }: { c: NonNullable<NonNullable<Copy['result']>['criteria']>[number]; chip?: React.ReactNode; onPoints: (v: number | null) => void; onComment: (t: string) => void }) {
   const [txt, setTxt] = useState(c.comment)
   useEffect(() => setTxt(c.comment), [c.comment])
   return (
     <div className={cn('space-y-2 px-4 py-3.5 sm:px-5', c.flagged && 'bg-warning/5')}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-sm font-medium">{c.index}. {c.criterion}</div>
+          <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium">{c.index}. {c.criterion}{chip}</div>
           {c.description && <div className="text-xs text-muted-foreground">{c.description}</div>}
         </div>
         <div className="flex items-center gap-2"><Confidence value={c.confidence} flagged={c.flagged} /><PointsInput value={c.points} max={c.points_max} auto={c.points_auto} onCommit={onPoints} /></div>

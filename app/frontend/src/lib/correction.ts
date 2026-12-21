@@ -11,6 +11,13 @@ export interface CorrectionSources {
   /** one entry per « travail à remettre » with a grid (variant '' = a lab without variants) */
   labs: { id: string; course: string; title: string; number: number | null; variant: string; own_grid: boolean; files: string[]; grid_total: number; n_criteria: number }[]
 }
+/** Where a comment sits on the copy: a page image (1-based) and a spot on it (fractions, 0 = top/left), or a cell of a sheet. */
+export interface Anchor { page?: number; x?: number; y?: number; file?: string; sheet?: string; cell?: string }
+/** An Excel or CSV file of a copy, as the viewer shows it. */
+export interface SheetGrid {
+  sheets: { name: string; rows: string[][]; formulas: Record<string, string>; n_rows: number; n_cols: number; truncated: boolean }[]
+  charts: string[]
+}
 export type CopyStatus = 'pending' | 'queued' | 'running' | 'done' | 'error'
 /** A step of the démarche: earns partial points when the final answer is wrong. */
 export interface Step { text: string; points: number | string }
@@ -21,19 +28,21 @@ export interface Read { question: number; part: string; value: string; unit: str
 export interface GradedPart {
   key: string; label: string; expected: number | string | null; unit: string; sigfigs: number
   student_raw: string; student_unit: string; student_value: number | null; confidence: number; correct: boolean
-  points_max: number; points_auto: number; points: number; overridden: boolean; flagged: boolean; notes: string[]; page?: number | null
+  points_max: number; points_auto: number; points: number; overridden: boolean; flagged: boolean; notes: string[]; page?: number | null; y?: number | null
   steps?: GradedStep[]; points_partial?: number; default_steps?: boolean
 }
 export interface GradedQuestion { number: number; question_id: string; title: string; type: string; points: number; score: number; parts: GradedPart[] }
 export interface GradedCriterion {
   index: number; criterion: string; description: string; points_max: number; points_auto: number; points: number
-  comment: string; comment_auto: string; confidence: number; flagged: boolean; overridden: boolean
+  comment: string; comment_auto: string; confidence: number; flagged: boolean; overridden: boolean; anchor?: Anchor | null
 }
 export interface CopyResult { total: number; max: number; flags: number; missing_files?: string[]; questions?: GradedQuestion[]; criteria?: GradedCriterion[] }
 export interface Copy {
   id: string; files: string[]; student: string; status: CopyStatus; error?: string; confirmed: boolean
   version?: number; version_source?: string; reads?: Read[]; demarche?: StepJudgment[]; overrides?: Record<string, unknown>
   pages?: string[]; result?: CopyResult; summary?: string; model?: string
+  /** comments the teacher placed on the copy (key: criterion index, or « 2/a » for an exam part) */
+  anchors?: Record<string, Anchor>
   /** a copy handed in by a team: each member gets its points */
   members?: string[]; student_from?: string
 }
@@ -105,6 +114,7 @@ export const correction = {
   phoneStatus: (id: string) => call<PhoneSession>('GET', `${base}/phone/${id}`),
   phoneRemove: (id: string, file: string) => call<PhoneSession>('DELETE', `${base}/phone/${id}/copies/${encodeURIComponent(file)}`),
   phoneClose: (id: string) => call<{ closed: boolean }>('DELETE', `${base}/phone/${id}`),
+  sheet: (id: string, file: string) => call<SheetGrid>('GET', `${base}/jobs/${id}/sheets/${encodeURIComponent(file)}`),
   remove: (id: string) => call<{ deleted: boolean; trash_id?: string | null }>('DELETE', `${base}/jobs/${id}`),
 }
 export const pageUrl = (job: string, name: string) => `${base}/jobs/${job}/pages/${encodeURIComponent(name)}`
