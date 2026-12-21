@@ -151,6 +151,13 @@ def test_plan_colors_round_trip_and_validation():
     assert r"\definecolor{catexamen}{HTML}{ABCDEF}" in tex and r"\rowcolor{cattheorie" in tex
 
 
+def test_pdf_leaves_out_the_schedule_warnings():
+    p = plan([{"kind": "theorie"}] * 20 + [{"kind": "labo"}] * 3)
+    warnings = PL.build_schedule(cal(), p).warnings
+    tex = PL.plan_tex(cal(), p, "A26")
+    assert warnings and not any(PL.tex_escape(w) in tex for w in warnings)
+
+
 def test_schedule_payload_gives_the_color_code(client):
     p = client.get("/api/plans/203-SN3-RE/A26-g2").json()
     sch = client.post("/api/plans/schedule", json={"plan": p}).json()
