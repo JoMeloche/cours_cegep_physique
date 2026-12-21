@@ -59,7 +59,7 @@ L'application s'ouvre sur **Mes cours** : les étapes d'une session et une carte
 | **Planifier** | Échéancier · Plan de cours | Calendrier, horaire de chaque groupe, séances datées (labos en local de labo), PDF, agenda, Moodle ; compétence, évaluations, politiques |
 | **Créer du matériel** | Examen · Quiz · Labo · Devoir · Simulation · Exercices | Examens en versions, quiz Moodle, labos LaTeX, devoirs et exercices sans espace de réponse, simulations interactives et vidéos manim |
 | **Évaluer** | Documents produits · Correction assistée · Notes · Statistiques | Tous les PDF et **Refaire**, correction avec une IA locale, notes et export Omnivox |
-| **Banque de questions** | Questions · Nouvelle question · Importer | Banque intégrée, ma banque, banque des collègues ; éditeur LaTeX ; import de .pdf/.docx avec une IA |
+| **Banque de questions** | Questions · Nouvelle question · Importer | Banque intégrée, ma banque, banque des collègues ; éditeur LaTeX ; import de .pdf/.docx avec une IA, ou d'une banque de questions Moodle |
 | **Paramètres** | | Apparence, identité du cégep, serveur du cégep (app de bureau), cours, page couverture |
 
 ### 📝 Examens
@@ -253,6 +253,13 @@ ou `.odt` devient des questions, un labo, un échéancier ou un plan de cours. A
 en copiant un prompt pour ChatGPT, Claude, Copilot ou Gemini et en collant sa réponse. Tout passe par un aperçu, et
 les questions importées arrivent « à vérifier ».
 
+### 🎓 Importer des questions de Moodle
+
+*Banque de questions › Importer › Depuis Moodle* : un export « Format XML Moodle » (dans Moodle : *Banque de questions ›
+Exporter*) ou une sauvegarde de cours `.mbz` qui inclut la banque de questions. Aucune IA. Vous choisissez les catégories
+et le thème qui reçoit chacune ; les questions calculées gardent leurs variables, leurs intervalles et leur formule. Les
+types sans équivalent (glisser-déposer, questions aléatoires, descriptions…) sont listés et laissés de côté.
+
 ### 📅 Échéancier : labos en local de labo
 
 Le placement **Dans l'ordre** (par défaut pour un nouvel échéancier) garde l'ordre des séances : le type d'une
@@ -441,6 +448,7 @@ opens web, e-mail and library links and refuses DNS-rebinding pages; CSV exports
   with solutions.
 - 📚 **Three question banks**: integrated, mine (created, imported or edited questions) and colleagues' (shared, with
   a per-teacher filter); topics split into optional **subtopics**.
+- 🎓 **Import Moodle questions** from a Moodle XML export or a `.mbz` course backup, without an AI.
 - 📥 **Import PDF or Word documents** (.pdf, .docx, .doc, .odt) into questions, a lab, a schedule or a course
   outline, with the local AI or any chatbot through a copied prompt; everything goes through a preview.
 - 📅 **Schedule**: the *Dans l'ordre* placement keeps séances in order and puts labs only in lab rooms, so labs need

@@ -371,6 +371,8 @@ class Library:
         course, topic, name = qid.split("/")
         folder = self.questions_dir / course / topic
         files = [folder / f"{name}.yaml", folder / f"{name}.tex"]
+        if not any(f.is_file() for f in files):   # a new question: no need to read the whole bank (slow, once per import)
+            return []
         try:
             q = self._load_all().get(qid)
         except Exception:  # noqa: BLE001

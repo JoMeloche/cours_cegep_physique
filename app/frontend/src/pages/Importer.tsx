@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { AlertTriangle, BookCheck, Bot, Check, CheckCircle2, ClipboardCopy, Cpu, Eye, FileUp, ImageIcon, Loader2, PenTool, Pin, RefreshCw, ShieldAlert, Shuffle, Undo2, Variable, Wand2, X } from 'lucide-react'
+import { AlertTriangle, BookCheck, Bot, Check, CheckCircle2, ClipboardCopy, Cpu, Eye, FileUp, GraduationCap, ImageIcon, Loader2, PenTool, Pin, RefreshCw, ShieldAlert, Shuffle, Undo2, Variable, Wand2, X } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
@@ -10,6 +10,7 @@ import { Select } from '@/components/ui/select'
 import { Segmented, Switch } from '@/components/ui/switch'
 import { Dialog } from '@/components/ui/dialog'
 import { PdfView } from '@/components/PdfView'
+import { MoodleSource } from '@/components/MoodleSource'
 import { api, type CalendarSummary, type Course, type ImportFailure, type ImportInfo, type ImportKind, type ImportPreview, type ImportQuestionDraft, type ImportVarEdit, type ImportVarEdits, type ImportVariable } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { pickCourse, useRememberCourse } from '@/lib/nav'
@@ -35,7 +36,8 @@ export default function Importer() {
   useRememberCourse(course)
   const [planName, setPlanName] = useState('')
   const [calendar, setCalendar] = useState('')
-  const [route, setRoute] = useState<'other' | 'local'>('other')
+  const [route, setRoute] = useState<'other' | 'local' | 'moodle'>(params.get('source') === 'moodle' ? 'moodle' : 'other')
+  const [moodle, setMoodle] = useState('')   // the Moodle file on the server, once its questions are converted
   const [files, setFiles] = useState<File[]>([])
   const [dragging, setDragging] = useState(false)
   const [reply, setReply] = useState('')
@@ -53,13 +55,15 @@ export default function Importer() {
   const fileInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    api.importInfo().then((i) => { setInfo(i); if (i.local_ai) setRoute('local') }).catch(() => setInfo(null))
+    api.importInfo().then((i) => { setInfo(i); if (i.local_ai) setRoute((r) => (r === 'moodle' ? r : 'local')) }).catch(() => setInfo(null))
     api.courses().then(async (cs) => { setCourses(cs); const d = await pickCourse(cs); setCourse((c) => c || d) }).catch(() => {})
     api.calendars().then((cs) => { setCalendars(cs); setCalendar(cs[cs.length - 1]?.code ?? '') }).catch(() => {})
   }, [])
   useEffect(() => { setPreview(null) }, [kind, course])
   const k = KINDS.find((x) => x.value === kind)!
-  const req = (withEdits = true) => ({ kind, course, reply, name: planName, calendar, auto_variables: autoVars, tikz,
+  const fromMoodle = route === 'moodle' && kind === 'questions'
+  const req = (withEdits = true) => ({ kind, course, reply, name: planName, calendar, auto_variables: autoVars && !fromMoodle, tikz: tikz && !fromMoodle,
+    ...(fromMoodle && moodle ? { moodle } : {}),
     ...(withEdits ? { variables: edits, images_for: [...imagesFor] } : {}) })
   function toggleImages(index: number) {
     setImagesFor((s) => { const n = new Set(s); if (n.has(index)) n.delete(index); else n.add(index); return n })
@@ -76,7 +80,7 @@ export default function Importer() {
   }
 
   // the documents of one import, in order: their images are numbered one after the other
-  const docs = files.length ? files : null
+  const docs = files.length && !fromMoodle ? files : null
   const many = files.length > 1
   function setDocs(list: File[]) {
     setFiles(list); setFound(null)
@@ -123,7 +127,7 @@ export default function Importer() {
     if (!keepEdits) { setEdits({}); setImagesFor(new Set(failed)) } else setImagesFor((s) => new Set([...s, ...failed]))
     setApplied(true)
     // a question that does not compile would break the exam: left out until it is corrected
-    setKeep(new Set((p.questions ?? []).filter((q) => !q.error && !q.compile_error).map((q) => q.index)))
+    setKeep(new Set((p.questions ?? []).filter((q) => !q.error && !q.compile_error && !q.duplicate).map((q) => q.index)))
   }
 
   async function parse() {
@@ -163,13 +167,13 @@ export default function Importer() {
       const r = await api.importSave({ ...req(), keep: [...keep] }, docs)
       toast.success(kind === 'questions' ? `${r.saved.length} question${r.saved.length > 1 ? 's' : ''} ajoutée${r.saved.length > 1 ? 's' : ''} à ma banque` : 'Importé',
         { description: 'Relisez avant de les utiliser.', action: { label: 'Ouvrir', onClick: () => nav(`${k.target}?course=${encodeURIComponent(course)}`) } })
-      setPreview(null); setReply(''); setFiles([]); setFound(null)
+      setPreview(null); setReply(''); setFiles([]); setFound(null); setMoodle('')
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
   }
 
   return (
     <div>
-      <PageHeader title="Importer des documents" subtitle="Vos questions, labos, échéanciers et plans de cours en .pdf, .docx ou .doc, convertis par une IA." />
+      <PageHeader title="Importer des documents" subtitle="Vos questions, labos, échéanciers et plans de cours en .pdf, .docx ou .doc, convertis par une IA, et vos banques de questions Moodle, sans IA." />
       <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6 lg:p-8">
         <Card>
           <CardHeader title="1. Quoi importer" />
@@ -186,13 +190,16 @@ export default function Importer() {
         </Card>
 
         <Card>
-          <CardHeader title="2. Convertir" description="Les deux façons donnent le même format, que vous pouvez corriger avant l'ajout." />
+          <CardHeader title="2. Convertir" description="Toutes les façons donnent le même format, que vous pouvez corriger avant l'ajout." />
           <CardBody className="space-y-4">
-            <Segmented aria-label="Façon de convertir" value={route} onChange={setRoute} options={[
+            <Segmented aria-label="Façon de convertir" value={route === 'moodle' && !fromMoodle ? 'other' : route} onChange={(r) => { setRoute(r); setPreview(null); setReply(''); setMoodle('') }} options={[
+              ...(kind === 'questions' ? [{ value: 'moodle' as const, label: <span className="flex items-center gap-1.5"><GraduationCap className="h-3.5 w-3.5" />Depuis Moodle</span> }] : []),
               { value: 'local', label: <span className="flex items-center gap-1.5"><Cpu className="h-3.5 w-3.5" />IA locale</span> },
               { value: 'other', label: <span className="flex items-center gap-1.5"><Bot className="h-3.5 w-3.5" />Avec une autre IA</span> },
             ]} />
-            <div onDragOver={(e) => { e.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)}
+            {fromMoodle && <MoodleSource course={course} known={(courses.find((c) => c.code === course)?.topics ?? []).map((t) => t.name)} busy={!!busy} onReset={() => { setPreview(null); setReply(''); setMoodle('') }}
+              onQuestions={(token, r) => { setMoodle(token); setReply(r.reply); show(r) }} />}
+            {!fromMoodle && <div onDragOver={(e) => { e.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)}
               onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files) }}
               className={cn('space-y-2 rounded-lg border border-dashed px-3 py-3 transition-colors', dragging && 'border-primary bg-primary/5')}>
               <input ref={fileInput} type="file" multiple className="hidden" accept={(info?.extensions ?? ['.pdf', '.docx', '.doc']).join(',')}
@@ -211,10 +218,10 @@ export default function Importer() {
                   ))}
                 </ul>
               )}
-            </div>
-            {found && found.images > 0 && <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><ImageIcon className="h-3.5 w-3.5" />{found.images} image{found.images > 1 ? 's' : ''} trouvée{found.images > 1 ? 's' : ''} : elles seront ajoutées aux questions qui les utilisent. Les équations Word sont converties en LaTeX.</p>}
-            {found && found.skipped.length > 0 && <p className="flex items-center gap-1.5 text-xs text-warning"><AlertTriangle className="h-3.5 w-3.5" />Non lues : {found.skipped.join(', ')}. Ajoutez-les ensuite avec le bouton Figure de la question (enregistrées en .png depuis Word).</p>}
-            {route === 'local' ? (
+            </div>}
+            {!fromMoodle && found && found.images > 0 && <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><ImageIcon className="h-3.5 w-3.5" />{found.images} image{found.images > 1 ? 's' : ''} trouvée{found.images > 1 ? 's' : ''} : elles seront ajoutées aux questions qui les utilisent. Les équations Word sont converties en LaTeX.</p>}
+            {!fromMoodle && found && found.skipped.length > 0 && <p className="flex items-center gap-1.5 text-xs text-warning"><AlertTriangle className="h-3.5 w-3.5" />Non lues : {found.skipped.join(', ')}. Ajoutez-les ensuite avec le bouton Figure de la question (enregistrées en .png depuis Word).</p>}
+            {fromMoodle ? null : route === 'local' ? (
               info?.local_ai ? (
                 <div className="space-y-2">
                   <Button onClick={runLocal} disabled={!files.length || !!busy}>{busy === 'local' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}Convertir avec {info.model}</Button>
@@ -234,27 +241,27 @@ export default function Importer() {
                 <li>Collez sa réponse ci-dessous{kind === 'questions' ? (many ? ' (gardez les documents choisis ici : leurs images iront avec les questions)' : ' (gardez le document choisi ici : ses images iront avec les questions)') : ''}.</li>
               </ol>
             )}
-            {kind === 'questions' && (
+            {kind === 'questions' && !fromMoodle && (
               <label className="flex items-start gap-3 rounded-lg border px-3 py-2.5 text-sm">
                 <Switch checked={autoVars} onChange={setAutoVars} aria-label="Rendre les données variables" className="mt-0.5" />
                 <span><span className="font-medium">Rendre les données variables</span>
                   <span className="block text-xs text-muted-foreground">Chaque valeur avec une unité (2,5 m, 440 Hz…) devient une variable tirée dans une plage autour de la valeur du document, comme vos questions de la banque. L'IA écrit aussi les formules des réponses quand elle le peut. Vous ajustez les plages à l'étape 3.</span></span>
               </label>
             )}
-            {kind === 'questions' && (
+            {kind === 'questions' && !fromMoodle && (
               <label className="flex items-start gap-3 rounded-lg border px-3 py-2.5 text-sm">
                 <Switch checked={tikz} onChange={setTikz} aria-label="Redessiner les figures en TikZ" className="mt-0.5" />
                 <span><span className="font-medium">Redessiner les figures en TikZ</span>
                   <span className="block text-xs text-muted-foreground">Les schémas du document (ressorts, plans inclinés, cordes, circuits…) sont redessinés en TikZ : nets à toute taille et modifiables. {route === 'local' && info?.local_ai ? "Avec l'IA locale, c'est son modèle de vision qui les dessine (une à deux minutes par image)." : "Recopiez le prompt après avoir changé ce choix."} Une figure qui ne compile pas reprend l'image du document.</span></span>
               </label>
             )}
-            <Field label="Réponse de l'IA (format YAML, modifiable)">
+            {(!fromMoodle || reply) && <Field label={fromMoodle ? 'Questions converties (format YAML, modifiable)' : "Réponse de l'IA (format YAML, modifiable)"}>
               <Textarea rows={8} className="font-mono text-xs" value={reply} onChange={(e) => setReply(e.target.value)} placeholder={'questions:\n  - title: …'} />
-            </Field>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><ShieldAlert className="h-3.5 w-3.5" />Une IA peut se tromper : relisez ce qui est importé.</p>
-              <Button variant="outline" onClick={parse} disabled={!reply.trim() || !!busy || (kind === 'echeancier' && (!planName || !calendar))}>{busy === 'parse' && <Loader2 className="h-4 w-4 animate-spin" />}Lire la réponse</Button>
-            </div>
+            </Field>}
+            {(!fromMoodle || reply) && <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><ShieldAlert className="h-3.5 w-3.5" />{fromMoodle ? 'Relisez ce qui est importé, surtout les questions qui portent une remarque.' : 'Une IA peut se tromper : relisez ce qui est importé.'}</p>
+              <Button variant="outline" onClick={parse} disabled={!reply.trim() || !!busy || (kind === 'echeancier' && (!planName || !calendar))}>{busy === 'parse' && <Loader2 className="h-4 w-4 animate-spin" />}{fromMoodle ? 'Relire après modification' : 'Lire la réponse'}</Button>
+            </div>}
           </CardBody>
         </Card>
 
@@ -332,6 +339,7 @@ function QuestionDrafts({ questions, keep, setKeep, onPreview, edits, onEdit, im
                   {logOpen === q.index && <pre className="max-h-40 overflow-auto rounded-lg bg-muted p-2 text-[11px]">{q.compile_error}{'\n\n'}{q.log}</pre>}
                 </div>
               )}
+              {q.duplicate && <p className="text-xs text-muted-foreground">Déjà dans la banque : <Link to={`/question/edit/${q.duplicate}`} className="text-primary hover:underline">{q.duplicate}</Link></p>}
               {!!q.problems?.length && <p className="text-xs text-warning">{q.problems.join(' · ')}</p>}
               {!!q.issues?.length && (
                 <div className="mt-1 rounded-md border border-danger/30 bg-danger/5 px-2 py-1.5 text-xs">

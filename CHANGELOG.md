@@ -6,6 +6,14 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté
+- **Importer des questions depuis Moodle.** *Banque de questions › Importer › Depuis Moodle* lit un export « Format XML
+  Moodle » ou une sauvegarde de cours (.mbz), sans IA : choisissez les catégories et le thème qui reçoit chacune, puis
+  vérifiez l'aperçu avant l'ajout. Choix multiples, vrai/faux, numériques, réponses courtes, compositions,
+  appariements et cloze sont convertis en LaTeX avec leurs images et leurs équations ; les questions calculées gardent
+  leurs variables, leurs intervalles et leur formule. Les questions déjà dans la banque sont signalées.
+  Import questions from Moodle (Moodle XML export or .mbz course backup), without an AI.
+
 ## [3.4.0] - 2026-12-20
 
 Un barème par défaut préparé à partir du fichier d'un examen fait ailleurs, les graphiques et schémas des fichiers

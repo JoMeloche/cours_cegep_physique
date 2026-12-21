@@ -182,7 +182,7 @@ def _usable_image(raw: bytes, ext: str) -> tuple[bytes, str] | None:
             return buf.getvalue(), ".png"
         except Exception:  # noqa: BLE001
             return None
-    if ext in {".wmf", ".emf"}:
+    if ext in {".wmf", ".emf", ".svg"}:
         pdf = _office_convert("image" + ext, raw, "pdf")
         return (pdf, ".pdf") if pdf else None
     return None
@@ -845,6 +845,22 @@ _IMG_MARK = re.compile(r"\[\s*Image\s+(\d+)[^\]]*\]", re.I)
 _IMG_INCLUDE = re.compile(r"\\includegraphics\s*(?:\[[^\]]*\])?\s*\{\s*(?:Figures/)?image[-_ ]?(\d+)(?:\.\w+)?\s*\}", re.I)
 
 
+def _place_inline(text: str, images: list[DocImage] | None, used: list[str], missing: list[str]) -> str:
+    """The images marked in a choice or an explanation, within its line."""
+    by_n = {im.n: im for im in images or []}
+
+    def repl(m: re.Match) -> str:
+        im = by_n.get(int(m.group(1)))
+        if im is None:
+            if f"Image {m.group(1)}" not in missing:
+                missing.append(f"Image {m.group(1)}")
+            return f"\\fbox{{Image {m.group(1)} manquante}}"
+        if im.name not in used:
+            used.append(im.name)
+        return f"\\includegraphics[width=0.3\\linewidth]{{Figures/{im.name}}}"
+    return _IMG_MARK.sub(repl, text)
+
+
 def _figure_tex(name: str) -> str:
     width = "0.45" if not name.endswith(".pdf") else "0.6"
     return f"\n\\begin{{center}}\n    \\includegraphics[width={width}\\linewidth]{{Figures/{name}}}\n\\end{{center}}\n"
@@ -1028,7 +1044,7 @@ def question_drafts(L: Library, course: str, data: dict[str, Any],
     `tikz`: figures drawn in TikZ (the answer's `tikz:` block) instead of the document's images, except for the
     questions in `images_for` (the teacher's choice, or a drawing that did not compile).
     `check`: each question checked (import_check): `issues` lists what the AI must correct (sent back to it as is),
-    also shown with the `problems`."""
+    also shown with the `problems`. False for questions no AI wrote (moodle_import): only what the teacher must see."""
     raw = data.get("questions")
     if not isinstance(raw, list) or not raw:
         raise ImportError_("Aucune question dans la réponse (une liste « questions: » est attendue).")
@@ -1078,11 +1094,14 @@ def question_drafts(L: Library, course: str, data: dict[str, Any],
             meta["variables"] = variables
         parts = _answers(item, set(variables))
         if qtype == "conceptuel":
-            choices = [str(c).strip() for c in item.get("choices") or [] if str(c).strip()]
+            choices = [_place_inline(str(c).strip(), images, figures, missing) for c in item.get("choices") or []
+                       if str(c).strip()]
             meta["choices"] = choices
             meta["answer"] = str(item.get("answer") or "").strip().upper()[:1]
             if item.get("explanation"):
-                meta["explanation"] = str(item["explanation"]).strip()
+                meta["explanation"] = _place_inline(str(item["explanation"]).strip(), images, figures, missing)
+            if item.get("pin_last"):   # choices whose order is kept (« Toutes ces réponses », Vrai/Faux)
+                meta["pin_last"] = int(_num(item["pin_last"], 0))
             if choices and r"\choices" not in body:
                 body += "\n\n\\choices"
         sol = TZ.strip_inline(str(item.get("solution") or "")).strip()
@@ -1138,7 +1157,8 @@ def question_drafts(L: Library, course: str, data: dict[str, Any],
             draft["solution"] = q.solution_mode
             if q.type == "developpement" and q.solution_mode == "none":
                 draft["problems"].append("Aucun solutionnaire : ni solution dans le document, ni équation des réponses "
-                                         "(ajoutez `answers` à la réponse de l'IA, ou rédigez-la dans l'éditeur).")
+                                         "(ajoutez `answers` à la réponse de l'IA, ou rédigez-la dans l'éditeur)." if check
+                                         else "Aucun solutionnaire : rédigez-le dans l'éditeur.")
             if detected and sol:
                 draft["problems"].append("Valeurs du document devenues variables : les résultats écrits dans la solution "
                                          "restent ceux du document, à remplacer par \\Res{formule}{unité}.")
@@ -1146,6 +1166,10 @@ def question_drafts(L: Library, course: str, data: dict[str, Any],
                 draft["problems"].append(
                     f"{', '.join(missing)} du document introuvable"
                     + (" : choisissez le document (étape 2) pour importer ses images." if images is None else "."))
+            if isinstance(item.get("notes"), list):
+                draft["problems"] += [str(x) for x in item["notes"]]
+            if not check and not why:
+                draft["problems"] += [x for xs in IC.numeric_issues(q, values) for x in xs]
             if check:
                 issues = IC.item_issues(item)
                 if why:
