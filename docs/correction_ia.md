@@ -236,6 +236,14 @@ modèle texte propose des points et un commentaire par critère. Les deux derni�
 pour le même laboratoire, avec la même grille, lui sont données en exemple : ses propositions se rapprochent de votre façon de corriger dès
 les premières copies.
 
+### Note de l'IA : activée ou non
+
+Le commutateur **Note de l'IA** (au dépôt d'un laboratoire, et en haut de l'écran de révision) décide si le modèle
+propose les points. Désactivé, il écrit toujours un commentaire par critère, mais chaque critère attend **votre** note
+(case pointillée, « — ») : vous notez en vous fiant aux commentaires, et l'en-tête compte les critères à noter. Le
+changement s'applique tout de suite aux copies déjà lues, sans nouvelle lecture ; réactivé, les points proposés
+reviennent là où vous n'avez rien mis.
+
 ### Les commentaires sur la copie
 
 Dans l'écran de révision, chaque commentaire (et, pour un examen, chaque partie corrigée) est **épinglé sur la copie**,

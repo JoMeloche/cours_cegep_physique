@@ -65,6 +65,7 @@ def _context(job: dict[str, Any], s: dict[str, Any] | None = None) -> CR.Context
         lab, _ = _api()._get_lab(job["lab"])
         ctx.variant = str(job.get("variant") or "")
         ctx.lab = lab.for_variant(ctx.variant)
+        ctx.ai_points = job.get("ai_points", True) is not False
     return ctx
 
 
@@ -155,6 +156,7 @@ def list_jobs() -> list[dict[str, Any]]:
 async def create_job(kind: str = Form(...), course: str = Form(""), folder: str = Form(""), lab: str = Form(""),
                      variant: str = Form(""),
                      title: str = Form(""), start: bool = Form(True), phone: str = Form(""), key: str = Form(""),
+                     ai_points: bool = Form(True),
                      files: list[UploadFile] = File(default=[])) -> dict[str, Any]:
     """files: uploaded from the computer, or the zip exported by Moodle or Omnivox (one copy per student, see lms_zip);
     phone: id of a phone session whose copies are added (and then cleared).
@@ -208,7 +210,7 @@ async def create_job(kind: str = Form(...), course: str = Form(""), folder: str 
     try:
         job = CR.new_job(_store(), kind=kind, title=title[:160], files=data, course=course, folder=folder, lab=lab,
                          variant=variant if kind == "lab" else "", key=typed, groups=groups,
-                         source=" + ".join(dict.fromkeys(sources)))
+                         source=" + ".join(dict.fromkeys(sources)), ai_points=ai_points)
     except CR.CorrectionError as exc:
         raise _err(exc) from exc
     if ph is not None:
@@ -393,6 +395,23 @@ def edit_key(job_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]
         if str(payload.get("title") or "").strip():
             j["title"] = str(payload["title"]).strip()[:160]
         CR.regrade(ctx, j)
+    return _with_key(ctx.store.update(job_id, apply), ctx)
+
+
+@router.put("/jobs/{job_id}/options")
+def job_options(job_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """ai_points: the AI proposes the points of a lab report (off: it only comments, the teacher gives every point).
+    The copies already read are graded again at once, with no new AI call."""
+    job = _job(job_id)
+    if job["kind"] != "lab" or "ai_points" not in payload:
+        raise HTTPException(422, "Option réservée aux laboratoires : ai_points")
+    on = bool(payload["ai_points"])
+
+    def apply(j: dict[str, Any]) -> None:
+        j["ai_points"] = on
+        ctx.ai_points = on
+        CR.regrade_lab(ctx, j)
+    ctx = _context(job)
     return _with_key(ctx.store.update(job_id, apply), ctx)
 
 

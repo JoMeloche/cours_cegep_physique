@@ -116,3 +116,34 @@ def test_lab_copy_viewer_flow(client, root, monkeypatch):  # noqa: F811
     assert r.status_code == 200 and r.json()["anchors"] == {"1": {"file": "roy.xlsx", "sheet": "Sheet", "cell": "A1"}}
     r = client.put(u, json={"anchors": {"1": None}})
     assert r.json()["anchors"] == {}
+
+
+def test_ai_points_off_teacher_grades_from_the_comments(client, root, monkeypatch):  # noqa: F811
+    import openpyxl
+    from examgen.labs import Lab, LabStore
+    monkeypatch.setattr(CR, "Ollama", FakeOllama)
+    LabStore(root).save(Lab.from_dict(C, "pendule", {"title": "Le pendule", "grille": {"criteria": [
+        {"criterion": "Mesures", "points": 6}, {"criterion": "Analyse", "points": 4}]}}, "corps"))
+    cfg = client.get("/api/config").json()
+    client.put("/api/config", json={"correction": {**cfg["correction"], "url": "http://localhost:11434"}})
+    wb = openpyxl.Workbook()
+    wb.active.append(["L (m)", "T (s)"])
+    b = io.BytesIO()
+    wb.save(b)
+    r = client.post("/api/correction/jobs", data={"kind": "lab", "lab": f"{C}/pendule", "ai_points": "false"},
+                    files=[("files", ("roy.xlsx", b.getvalue(), "application/octet-stream"))])
+    job = _wait(client, r.json()["id"])
+    assert job["ai_points"] is False
+    c = job["copies"][0]
+    res = c["result"]
+    assert res["total"] == 0 and res["to_grade"] == 2 and res["flags"] == 2
+    assert [x["comment"] for x in res["criteria"]] == ["Mesures complètes.", "Analyse courte."]   # comments stay
+    assert not any(x["graded"] for x in res["criteria"])
+    u = f"/api/correction/jobs/{job['id']}/copies/{c['id']}"
+    res = client.put(u, json={"overrides": {"1": {"points": 4}}}).json()["result"]
+    assert res["total"] == 4 and res["to_grade"] == 1 and res["criteria"][0]["graded"]
+    # back on: the AI's points come back where the teacher gave none, no new AI call
+    n = len(FakeOllama.calls)
+    j = client.put(f"/api/correction/jobs/{job['id']}/options", json={"ai_points": True}).json()
+    assert j["ai_points"] is True and j["copies"][0]["result"]["total"] == 8 and len(FakeOllama.calls) == n
+    assert client.put(f"/api/correction/jobs/{job['id']}/options", json={}).status_code == 422

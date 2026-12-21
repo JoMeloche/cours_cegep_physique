@@ -13,7 +13,7 @@ import { useConfirm } from '@/components/ui/confirm'
 import { Dialog } from '@/components/ui/dialog'
 import { Field, Input, Textarea } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { Segmented } from '@/components/ui/switch'
+import { Segmented, Switch } from '@/components/ui/switch'
 import { BaremeEditor, emptyKey, keyTotal, toEdit, toKey, type EditKey } from '@/components/BaremeEditor'
 import { BaremeFromExam } from '@/components/BaremeFromExam'
 import { anchorLabel, CopyViewer, type CopyNote } from '@/components/CopyViewer'
@@ -157,6 +157,22 @@ function fileIcon(name: string) {
 
 /** A lab entry of the sources: the lab and the « travail à remettre » marked, as one select value. */
 const labKey = (l: { id: string; variant: string }) => `${l.id}|${l.variant}`
+/** Lab reports: the AI proposes points with its comments, or only comments and the teacher gives every point. */
+function AiPointsField({ value, onChange, compact }: { value: boolean; onChange: (v: boolean) => void; compact?: boolean }) {
+  return (
+    <label className={cn('flex cursor-pointer items-start gap-3', compact ? 'items-center rounded-lg border px-2.5 py-1.5' : 'rounded-lg border bg-muted/30 p-3')}
+      title={compact ? (value ? 'L’IA propose les points ; vous les ajustez' : 'L’IA écrit seulement les commentaires ; vous donnez chaque note') : undefined}>
+      <Switch checked={value} onChange={onChange} aria-label="Note de l'IA" className={compact ? '' : 'mt-0.5'} />
+      <span className={compact ? 'text-sm font-medium' : 'text-sm'}>
+        <span className="font-medium">Note de l’IA</span>
+        {!compact && <span className="block text-xs text-muted-foreground">{value
+          ? 'L’IA propose les points de chaque critère avec son commentaire ; vous les ajustez.'
+          : 'L’IA écrit seulement les commentaires. Vous donnez vous-même la note de chaque critère, en vous fiant aux commentaires.'}</span>}
+      </span>
+    </label>
+  )
+}
+
 function labTarget(key: string) {
   const i = key.indexOf('|')
   return i < 0 ? { lab: key } : { lab: key.slice(0, i), variant: key.slice(i + 1) || undefined }
@@ -166,6 +182,7 @@ const fileKind = (k: string) => FILE_KIND[k] ?? k
 
 function NewCorrection() {
   const [kind, setKind] = useState<'exam' | 'lab' | 'typed'>('exam')
+  const [aiPoints, setAiPoints] = useStoredState('correction.ai_points', true)
   const [title, setTitle] = useState('')
   // the barème being typed survives a change of page (draft kept in this browser)
   const [bareme, setBareme] = useState<EditKey>(() => { try { const d = localStorage.getItem('correction-bareme'); if (d) return JSON.parse(d) } catch { /* */ } return emptyKey() })
@@ -229,7 +246,7 @@ function NewCorrection() {
       const [course, folder] = exam.split('|')
       const job = await correction.create(kind === 'exam' ? { kind, course, folder, files, phone: phone?.id }
         : kind === 'typed' ? { kind: 'exam', title, key: toKey(bareme), files, phone: phone?.id }
-        : { kind, ...labTarget(lab), files, phone: phone?.id })
+        : { kind, ...labTarget(lab), files, phone: phone?.id, ai_points: aiPoints })
       setPhone(null)   // the server moved the phone's copies into the correction
       if (kind === 'typed') { setBareme(emptyKey()); setTitle('') }
       const z = (job as Job & { zip?: { source: string; copies: number; n_skipped: number; skipped: string[] } }).zip
@@ -326,6 +343,7 @@ function NewCorrection() {
             </div>
           </div>
         )}
+        {kind === 'lab' && <AiPointsField value={aiPoints} onChange={setAiPoints} />}
         <div className="flex items-center justify-between gap-3 border-t pt-4">
           <p className="text-xs text-muted-foreground">Les copies restent dans votre bibliothèque (dossier .correction), jamais dans Git.</p>
           <Button onClick={go} disabled={busy || (!nCopies && !zips.length) || !target}>
@@ -484,6 +502,10 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
         </span>}
         actions={<>
           <ServerBadge status={status} />
+          {job.kind === 'lab' && <AiPointsField compact value={job.ai_points !== false} onChange={async (v) => {
+            try { setJob(await correction.options(job.id, { ai_points: v })); toast.success(v ? 'Les points proposés par l’IA sont remis' : 'Notes de l’IA retirées : les commentaires restent, à vous de noter') }
+            catch (e) { toast.error((e as Error).message) }
+          }} />}
           {!!nErr && !busy && <Button variant="outline" size="sm" onClick={() => rerun()}><RotateCcw className="h-4 w-4" />Relire {nErr} copie{nErr > 1 ? 's' : ''} en erreur</Button>}
           {job.typed_key && <Button variant="outline" size="sm" onClick={() => setKeyDialog(true)} disabled={busy} title={busy ? 'Attendez la fin de la lecture' : undefined}><Pencil className="h-4 w-4" />Barème</Button>}
           <a href={gradesUrl(job.id)}><Button variant="outline" size="sm"><Download className="h-4 w-4" />Notes (CSV)</Button></a>
@@ -636,16 +658,22 @@ function Confidence({ value, flagged }: { value: number; flagged: boolean }) {
   return <Badge tone={tone} className="px-1.5 py-0 text-[10px] tabular-nums" title="Certitude de la lecture par l'IA">lu à {Math.round(value * 100)} %</Badge>
 }
 
-function PointsInput({ value, max, auto, onCommit }: { value: number; max: number; auto: number; onCommit: (v: number | null) => void }) {
-  const [txt, setTxt] = useState(pts(value))
-  useEffect(() => setTxt(pts(value)), [value])
+function PointsInput({ value, max, auto, onCommit, blank, resetTitle }: { value: number; max: number; auto: number; onCommit: (v: number | null) => void; blank?: boolean; resetTitle?: string }) {
+  const [txt, setTxt] = useState(blank ? '' : pts(value))
+  useEffect(() => setTxt(blank ? '' : pts(value)), [value, blank])
   return (
     <span className="flex items-center gap-1 whitespace-nowrap">
-      <Input aria-label="Points" inputMode="decimal" className={cn('h-8 w-14 px-2 text-right tabular-nums', value !== auto && 'border-primary')} value={txt}
+      <Input aria-label="Points" inputMode="decimal" className={cn('h-8 w-14 px-2 text-right tabular-nums', blank ? 'border-dashed border-warning' : value !== auto && 'border-primary')} value={txt}
         onChange={(e) => setTxt(e.target.value)}
-        onBlur={() => { const v = Number(txt.replace(',', '.')); if (!Number.isFinite(v)) { setTxt(pts(value)); return } if (v !== value) onCommit(Math.min(max, Math.max(0, v))) }} />
+        placeholder={blank ? '—' : undefined}
+        onBlur={() => {
+          if (blank && !txt.trim()) return
+          const v = Number(txt.replace(',', '.'))
+          if (!txt.trim() || !Number.isFinite(v)) { setTxt(blank ? '' : pts(value)); return }
+          if (blank || v !== value) onCommit(Math.min(max, Math.max(0, v)))
+        }} />
       <span className="text-xs text-muted-foreground">/{pts(max)}</span>
-      {value !== auto && <button title={`Revenir aux points calculés (${pts(auto)})`} aria-label="Revenir aux points calculés" onClick={() => onCommit(null)} className="cursor-pointer text-muted-foreground hover:text-foreground"><RotateCcw className="h-3 w-3" /></button>}
+      {!blank && value !== auto && <button title={resetTitle ?? `Revenir aux points calculés (${pts(auto)})`} aria-label={resetTitle ?? 'Revenir aux points calculés'} onClick={() => onCommit(null)} className="cursor-pointer text-muted-foreground hover:text-foreground"><RotateCcw className="h-3 w-3" /></button>}
     </span>
   )
 }
@@ -672,7 +700,9 @@ function ScoreHeader({ copy, children }: { copy: Copy; children: React.ReactNode
       <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2">{children}</div>
       <div className="text-right">
         <div className="text-3xl font-semibold tabular-nums tracking-tight">{pts(r.total)}<span className="text-lg font-normal text-muted-foreground"> / {pts(r.max)}</span></div>
-        <div className="text-xs text-muted-foreground">{pc.toLocaleString('fr-CA')} %{r.flags ? <span className="text-warning"> · {r.flags} à vérifier</span> : ''}</div>
+        <div className="text-xs text-muted-foreground">{pc.toLocaleString('fr-CA')} %{r.ai_points === false
+          ? (r.to_grade ? <span className="text-warning"> · {r.to_grade} critère{r.to_grade > 1 ? 's' : ''} à noter</span> : <span className="text-success"> · tout est noté</span>)
+          : r.flags ? <span className="text-warning"> · {r.flags} à vérifier</span> : ''}</div>
       </div>
     </div>
   )
@@ -889,13 +919,15 @@ function LabReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: C
   }
   const pending = () => ({ ...(student !== copy.student ? { student } : {}), ...(summary !== (copy.summary ?? '') ? { summary } : {}) })
   const view = useCopyView(save)
+  const aiOff = job.ai_points === false
   const notes: CopyNote[] = (copy.result?.criteria ?? []).map((c) => {
     const key = String(c.index)
     return {
-      key, label: key, title: c.criterion, score: `${pts(c.points)}/${pts(c.points_max)}`, tone: tone(c.points, c.points_max), flagged: c.flagged,
+      key, label: key, title: c.criterion, score: `${c.graded === false ? '—' : pts(c.points)}/${pts(c.points_max)}`,
+      tone: c.graded === false ? 'todo' : tone(c.points, c.points_max), flagged: c.flagged && c.graded !== false,
       text: c.comment, anchor: copy.anchors?.[key] ?? c.anchor ?? null, moved: !!copy.anchors?.[key],
       editor: <>
-        <div className="flex items-center justify-between gap-2 text-xs"><span className="text-muted-foreground">Points</span><PointsInput value={c.points} max={c.points_max} auto={c.points_auto} onCommit={(v) => setCrit(c.index, { points: v })} /></div>
+        <div className="flex items-center justify-between gap-2 text-xs"><span className="text-muted-foreground">Points</span><PointsInput value={c.points} max={c.points_max} auto={c.points_auto} blank={c.graded === false} resetTitle={aiOff ? 'Retirer votre note' : undefined} onCommit={(v) => setCrit(c.index, { points: v })} /></div>
         <NoteComment value={c.comment} label={c.criterion} onCommit={(t) => setCrit(c.index, { comment: t })} />
       </>,
     }
@@ -919,7 +951,7 @@ function LabReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: C
         ) : null}
         <div className="flex-1 divide-y">
           {copy.result?.criteria?.map((c) => (
-            <CriterionRow key={c.index} c={c} chip={<AnchorChip anchor={notes.find((n) => n.key === String(c.index))?.anchor} moved={!!copy.anchors?.[String(c.index)]}
+            <CriterionRow key={c.index} c={c} aiOff={aiOff} chip={<AnchorChip anchor={notes.find((n) => n.key === String(c.index))?.anchor} moved={!!copy.anchors?.[String(c.index)]}
               onShow={() => view.focus(String(c.index))} onPlace={() => view.setPlacing(String(c.index))} />} onPoints={(v) => setCrit(c.index, { points: v })} onComment={(t) => setCrit(c.index, { comment: t })} />
           ))}
           <div className="space-y-1.5 px-4 py-4 sm:px-5">
@@ -931,7 +963,7 @@ function LabReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: C
   )
 }
 
-function CriterionRow({ c, chip, onPoints, onComment }: { c: NonNullable<NonNullable<Copy['result']>['criteria']>[number]; chip?: React.ReactNode; onPoints: (v: number | null) => void; onComment: (t: string) => void }) {
+function CriterionRow({ c, chip, aiOff, onPoints, onComment }: { c: NonNullable<NonNullable<Copy['result']>['criteria']>[number]; chip?: React.ReactNode; aiOff?: boolean; onPoints: (v: number | null) => void; onComment: (t: string) => void }) {
   const [txt, setTxt] = useState(c.comment)
   useEffect(() => setTxt(c.comment), [c.comment])
   return (
@@ -941,7 +973,7 @@ function CriterionRow({ c, chip, onPoints, onComment }: { c: NonNullable<NonNull
           <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium">{c.index}. {c.criterion}{chip}</div>
           {c.description && <div className="text-xs text-muted-foreground">{c.description}</div>}
         </div>
-        <div className="flex items-center gap-2"><Confidence value={c.confidence} flagged={c.flagged} /><PointsInput value={c.points} max={c.points_max} auto={c.points_auto} onCommit={onPoints} /></div>
+        <div className="flex items-center gap-2"><Confidence value={c.confidence} flagged={c.flagged} /><PointsInput value={c.points} max={c.points_max} auto={c.points_auto} blank={c.graded === false} resetTitle={aiOff ? 'Retirer votre note' : undefined} onCommit={onPoints} /></div>
       </div>
       <Textarea aria-label={`Commentaire : ${c.criterion}`} className="min-h-[52px] text-sm" value={txt} onChange={(e) => setTxt(e.target.value)} onBlur={() => txt !== c.comment && onComment(txt)} />
     </div>

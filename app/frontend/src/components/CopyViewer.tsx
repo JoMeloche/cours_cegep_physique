@@ -11,7 +11,7 @@ export interface CopyNote {
   label: string
   title: string
   score: string
-  tone: 'ok' | 'partial' | 'wrong'
+  tone: 'ok' | 'partial' | 'wrong' | 'todo'
   flagged?: boolean
   text: string
   anchor: Anchor | null
@@ -25,8 +25,9 @@ const TONE: Record<CopyNote['tone'], string> = {
   ok: 'bg-success text-white ring-success/30',
   partial: 'bg-warning text-white ring-warning/30',
   wrong: 'bg-danger text-white ring-danger/30',
+  todo: 'bg-muted-foreground text-white ring-muted-foreground/30',
 }
-const BORDER: Record<CopyNote['tone'], string> = { ok: 'border-l-success', partial: 'border-l-warning', wrong: 'border-l-danger' }
+const BORDER: Record<CopyNote['tone'], string> = { ok: 'border-l-success', partial: 'border-l-warning', wrong: 'border-l-danger', todo: 'border-l-muted-foreground' }
 
 export function anchorLabel(a: Anchor | null | undefined): string {
   if (!a) return ''

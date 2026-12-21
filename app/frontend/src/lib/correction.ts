@@ -35,8 +35,10 @@ export interface GradedQuestion { number: number; question_id: string; title: st
 export interface GradedCriterion {
   index: number; criterion: string; description: string; points_max: number; points_auto: number; points: number
   comment: string; comment_auto: string; confidence: number; flagged: boolean; overridden: boolean; anchor?: Anchor | null
+  /** false: the « note de l'IA » is off and the teacher has not given this criterion's points yet */
+  graded?: boolean
 }
-export interface CopyResult { total: number; max: number; flags: number; missing_files?: string[]; questions?: GradedQuestion[]; criteria?: GradedCriterion[] }
+export interface CopyResult { total: number; max: number; flags: number; ai_points?: boolean; to_grade?: number; missing_files?: string[]; questions?: GradedQuestion[]; criteria?: GradedCriterion[] }
 export interface Copy {
   id: string; files: string[]; student: string; status: CopyStatus; error?: string; confirmed: boolean
   version?: number; version_source?: string; reads?: Read[]; demarche?: StepJudgment[]; overrides?: Record<string, unknown>
@@ -66,6 +68,8 @@ export interface BaremeDraft { key: TypedKey; notes: string[]; pages: number; fi
 export interface TypedKey { questions: TypedQuestion[] }
 export interface Job extends JobSummary {
   key?: TypedKey; typed_key?: boolean
+  /** lab: the AI proposes points (false: comments only, the teacher gives every point) */
+  ai_points?: boolean
   copies: Copy[]; versions?: Record<string, KeyQuestion[]>; grid?: { criterion: string; points: number; description?: string }[]
   lab_title?: string; variant_name?: string; expected_files?: string[]; key_error?: string
 }
@@ -91,11 +95,12 @@ export const correction = {
   sources: () => call<CorrectionSources>('GET', `${base}/sources`),
   jobs: () => call<JobSummary[]>('GET', `${base}/jobs`),
   job: (id: string) => call<Job>('GET', `${base}/jobs/${id}`),
-  create: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; variant?: string; files: File[]; phone?: string; title?: string; key?: TypedKey }) => {
+  create: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; variant?: string; files: File[]; phone?: string; title?: string; key?: TypedKey; ai_points?: boolean }) => {
     const fd = new FormData()
     fd.append('kind', p.kind)
     for (const k of ['course', 'folder', 'lab', 'variant', 'phone', 'title'] as const) if (p[k]) fd.append(k, p[k]!)
     if (p.key) fd.append('key', JSON.stringify(p.key))
+    if (p.ai_points === false) fd.append('ai_points', 'false')
     for (const f of p.files) fd.append('files', f)
     return call<Job>('POST', `${base}/jobs`, fd)
   },
@@ -114,6 +119,7 @@ export const correction = {
   phoneStatus: (id: string) => call<PhoneSession>('GET', `${base}/phone/${id}`),
   phoneRemove: (id: string, file: string) => call<PhoneSession>('DELETE', `${base}/phone/${id}/copies/${encodeURIComponent(file)}`),
   phoneClose: (id: string) => call<{ closed: boolean }>('DELETE', `${base}/phone/${id}`),
+  options: (id: string, p: { ai_points: boolean }) => call<Job>('PUT', `${base}/jobs/${id}/options`, p),
   sheet: (id: string, file: string) => call<SheetGrid>('GET', `${base}/jobs/${id}/sheets/${encodeURIComponent(file)}`),
   remove: (id: string) => call<{ deleted: boolean; trash_id?: string | null }>('DELETE', `${base}/jobs/${id}`),
 }

@@ -13,6 +13,9 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   directement sur la copie, on glisse une pastille pour la déplacer. Les fichiers Excel et CSV d'une copie s'ouvrent
   dans un onglet (feuilles, cellules, formules, graphiques). Mode « Copie en grand » pour corriger sans côte à côte.
   Comments pinned on the student's pages and cells, an Excel/CSV viewer, and a full-width copy mode in grading.
+- **Correction : « Note de l'IA » activée ou non.** Désactivée, l'IA écrit seulement les commentaires d'un rapport de
+  laboratoire et le professeur donne chaque note en s'y fiant ; le commutateur s'applique aussi aux copies déjà lues,
+  sans nouvelle lecture. AI points on/off for lab reports: comments always, the teacher grades.
 
 ## [3.4.0] - 2026-12-20
 

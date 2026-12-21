@@ -830,7 +830,8 @@ def missing_files(lab, variant: str, files: list[str]) -> list[str]:
     return [FILE_KIND_LABELS.get(k, k) for k in v.files if not have & set(FILE_KINDS.get(k, ()))]
 
 
-def grade_lab(lab, drafted: list[dict], overrides: dict[str, Any], min_conf: float) -> dict[str, Any]:
+def grade_lab(lab, drafted: list[dict], overrides: dict[str, Any], min_conf: float, ai_points: bool = True) -> dict[str, Any]:
+    """ai_points False: the AI only comments; every criterion waits for the teacher's points (0 until given)."""
     by_i = {}
     for c in drafted:
         try:
@@ -842,17 +843,22 @@ def grade_lab(lab, drafted: list[dict], overrides: dict[str, Any], min_conf: flo
     for i, g in enumerate(lab.grid, start=1):
         d = by_i.get(i) or {}
         o = overrides.get(str(i)) or {}
-        auto = max(0.0, min(g.points, round(float(d.get("points", 0) or 0) * 2) / 2))
-        pts = max(0.0, min(g.points, float(o["points"]))) if "points" in o else auto
+        proposed = max(0.0, min(g.points, round(float(d.get("points", 0) or 0) * 2) / 2))
+        auto = proposed if ai_points else 0.0
+        graded = "points" in o
+        pts = max(0.0, min(g.points, float(o["points"]))) if graded else auto
         comment = str(o["comment"]) if "comment" in o else str(d.get("comment") or "")
         conf = float(d.get("confidence", 0) or 0)
-        flagged = not d or conf < min_conf
-        flags += flagged and not o
+        flagged = (not d or conf < min_conf) if ai_points else not graded
+        flags += flagged and (not o if ai_points else True)
         total += pts
         crit.append({"index": i, "criterion": g.criterion, "description": g.description, "points_max": g.points,
                      "points_auto": auto, "points": pts, "comment": comment, "comment_auto": str(d.get("comment") or ""),
                      "confidence": round(conf, 2), "flagged": bool(flagged), "overridden": bool(o),
-                     "anchor": d.get("anchor")})
+                     "anchor": d.get("anchor"), "graded": graded or ai_points})
+    if not ai_points:
+        return {"criteria": crit, "total": round(total, 2), "max": round(lab.grid_total, 2), "flags": int(flags),
+                "ai_points": False, "to_grade": sum(1 for c in crit if not c["graded"])}
     return {"criteria": crit, "total": round(total, 2), "max": round(lab.grid_total, 2), "flags": int(flags)}
 
 
@@ -1022,7 +1028,8 @@ def group_files(names: list[str]) -> list[list[str]]:
 
 def new_job(store: Store, *, kind: str, title: str, files: list[tuple[str, bytes]], course: str = "",
             folder: str = "", lab: str = "", variant: str = "", key: dict[str, Any] | None = None,
-            groups: list[tuple[str, list[tuple[str, bytes]]]] | None = None, source: str = "") -> dict[str, Any]:
+            groups: list[tuple[str, list[tuple[str, bytes]]]] | None = None, source: str = "",
+            ai_points: bool = True) -> dict[str, Any]:
     """files: one by one, same stem = one copy. groups: (student, files) already gathered per student, e.g. from a
     Moodle or Omnivox zip (see lms_zip); the student's name then comes from the platform, not from the AI."""
     if kind not in {"exam", "lab"}:
@@ -1066,6 +1073,8 @@ def new_job(store: Store, *, kind: str, title: str, files: list[tuple[str, bytes
            "created_at": dt.datetime.now().isoformat(timespec="seconds"), "status": "pending", "copies": copies}
     if source:
         job["source"] = source
+    if kind == "lab" and not ai_points:
+        job["ai_points"] = False
     if key is not None:
         job["key"] = key
     store.save(job)
@@ -1082,6 +1091,7 @@ class Context:
     lab: Any = None                     # the lab as marked for the job's variant (lab.grid = that variant's grid)
     variant: str = ""
     version_label: str = "Version"
+    ai_points: bool = True              # lab: the AI proposes points (off: comments only, the teacher grades)
 
 
 _queue_lock = threading.Lock()          # one copy at a time on the GPU
@@ -1305,7 +1315,7 @@ def _process_lab(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
         a = draft_anchor(c, len(images), sheets, lines)
         if a:
             c["anchor"] = a
-    result = grade_lab(lab, drafted, {}, ctx.settings["min_confidence"])
+    result = grade_lab(lab, drafted, {}, ctx.settings["min_confidence"], ctx.ai_points)
     missing = missing_files(lab, ctx.variant, copy["files"])
     if missing:
         result["missing_files"] = missing
@@ -1389,7 +1399,7 @@ def review(ctx: Context, job: dict, copy: dict, payload: dict[str, Any]) -> dict
         if "summary" in payload:
             copy["summary"] = str(payload["summary"] or "")
         copy["result"] = grade_lab(ctx.lab, copy.get("drafted") or [], copy.get("overrides") or {},
-                                   ctx.settings["min_confidence"])
+                                   ctx.settings["min_confidence"], ctx.ai_points)
         missing = missing_files(ctx.lab, ctx.variant, copy.get("files") or [])
         if missing:
             copy["result"]["missing_files"] = missing
@@ -1423,6 +1433,21 @@ def regrade(ctx: Context, job: dict) -> None:
         c["result"] = grade_exam(ctx.exam[v], c.get("reads") or [], c.get("overrides") or {},
                                  ctx.settings["tolerance_pct"], ctx.settings["min_confidence"], c.get("demarche"))
         if c.get("confirmed"):   # the points changed: the results follow at the next sync
+            c["confirmed_at"] = dt.datetime.now().isoformat(timespec="seconds")
+
+
+def regrade_lab(ctx: Context, job: dict) -> None:
+    """Grade every read lab copy again (the « note de l'IA » switch changed). No new AI call: the AI's proposed
+    points were kept with its comments."""
+    for c in job.get("copies") or []:
+        if c.get("status") != "done":
+            continue
+        c["result"] = grade_lab(ctx.lab, c.get("drafted") or [], c.get("overrides") or {},
+                                ctx.settings["min_confidence"], ctx.ai_points)
+        missing = missing_files(ctx.lab, ctx.variant, c.get("files") or [])
+        if missing:
+            c["result"]["missing_files"] = missing
+        if c.get("confirmed"):
             c["confirmed_at"] = dt.datetime.now().isoformat(timespec="seconds")
 
 
