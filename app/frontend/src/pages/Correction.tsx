@@ -157,17 +157,17 @@ function fileIcon(name: string) {
 
 /** A lab entry of the sources: the lab and the « travail à remettre » marked, as one select value. */
 const labKey = (l: { id: string; variant: string }) => `${l.id}|${l.variant}`
-/** Lab reports: the AI proposes points with its comments, or only comments and the teacher gives every point. */
+/** Points given automatically (exam: answer compared to the key; lab: proposed by the AI), or the teacher gives every point. */
 function AiPointsField({ value, onChange, compact }: { value: boolean; onChange: (v: boolean) => void; compact?: boolean }) {
   return (
     <label className={cn('flex cursor-pointer items-start gap-3', compact ? 'items-center rounded-lg border px-2.5 py-1.5' : 'rounded-lg border bg-muted/30 p-3')}
-      title={compact ? (value ? 'L’IA propose les points ; vous les ajustez' : 'L’IA écrit seulement les commentaires ; vous donnez chaque note') : undefined}>
+      title={compact ? (value ? 'Les points sont donnés automatiquement ; vous les ajustez' : 'L’IA lit et commente seulement ; vous donnez chaque note') : undefined}>
       <Switch checked={value} onChange={onChange} aria-label="Note de l'IA" className={compact ? '' : 'mt-0.5'} />
       <span className={compact ? 'text-sm font-medium' : 'text-sm'}>
         <span className="font-medium">Note de l’IA</span>
         {!compact && <span className="block text-xs text-muted-foreground">{value
-          ? 'L’IA propose les points de chaque critère avec son commentaire ; vous les ajustez.'
-          : 'L’IA écrit seulement les commentaires. Vous donnez vous-même la note de chaque critère, en vous fiant aux commentaires.'}</span>}
+          ? 'Les points sont donnés automatiquement (réponse comparée à la clé pour un examen, points proposés par l’IA pour un laboratoire) ; vous les ajustez.'
+          : 'L’IA lit les réponses et écrit les commentaires, sans donner de points. Vous donnez vous-même chaque note, en vous fiant à ce qui a été lu, à la clé et aux commentaires.'}</span>}
       </span>
     </label>
   )
@@ -244,8 +244,8 @@ function NewCorrection() {
     setBusy(true)
     try {
       const [course, folder] = exam.split('|')
-      const job = await correction.create(kind === 'exam' ? { kind, course, folder, files, phone: phone?.id }
-        : kind === 'typed' ? { kind: 'exam', title, key: toKey(bareme), files, phone: phone?.id }
+      const job = await correction.create(kind === 'exam' ? { kind, course, folder, files, phone: phone?.id, ai_points: aiPoints }
+        : kind === 'typed' ? { kind: 'exam', title, key: toKey(bareme), files, phone: phone?.id, ai_points: aiPoints }
         : { kind, ...labTarget(lab), files, phone: phone?.id, ai_points: aiPoints })
       setPhone(null)   // the server moved the phone's copies into the correction
       if (kind === 'typed') { setBareme(emptyKey()); setTitle('') }
@@ -343,7 +343,7 @@ function NewCorrection() {
             </div>
           </div>
         )}
-        {kind === 'lab' && <AiPointsField value={aiPoints} onChange={setAiPoints} />}
+        <AiPointsField value={aiPoints} onChange={setAiPoints} />
         <div className="flex items-center justify-between gap-3 border-t pt-4">
           <p className="text-xs text-muted-foreground">Les copies restent dans votre bibliothèque (dossier .correction), jamais dans Git.</p>
           <Button onClick={go} disabled={busy || (!nCopies && !zips.length) || !target}>
@@ -502,8 +502,8 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
         </span>}
         actions={<>
           <ServerBadge status={status} />
-          {job.kind === 'lab' && <AiPointsField compact value={job.ai_points !== false} onChange={async (v) => {
-            try { setJob(await correction.options(job.id, { ai_points: v })); toast.success(v ? 'Les points proposés par l’IA sont remis' : 'Notes de l’IA retirées : les commentaires restent, à vous de noter') }
+          {<AiPointsField compact value={job.ai_points !== false} onChange={async (v) => {
+            try { setJob(await correction.options(job.id, { ai_points: v })); toast.success(v ? 'Les points automatiques sont remis là où vous n’avez rien noté' : 'Points automatiques retirés : la lecture et les commentaires restent, à vous de noter') }
             catch (e) { toast.error((e as Error).message) }
           }} />}
           {!!nErr && !busy && <Button variant="outline" size="sm" onClick={() => rerun()}><RotateCcw className="h-4 w-4" />Relire {nErr} copie{nErr > 1 ? 's' : ''} en erreur</Button>}
@@ -701,7 +701,7 @@ function ScoreHeader({ copy, children }: { copy: Copy; children: React.ReactNode
       <div className="text-right">
         <div className="text-3xl font-semibold tabular-nums tracking-tight">{pts(r.total)}<span className="text-lg font-normal text-muted-foreground"> / {pts(r.max)}</span></div>
         <div className="text-xs text-muted-foreground">{pc.toLocaleString('fr-CA')} %{r.ai_points === false
-          ? (r.to_grade ? <span className="text-warning"> · {r.to_grade} critère{r.to_grade > 1 ? 's' : ''} à noter</span> : <span className="text-success"> · tout est noté</span>)
+          ? (r.to_grade ? <span className="text-warning"> · {r.to_grade} {r.questions ? 'partie' : 'critère'}{r.to_grade > 1 ? 's' : ''} à noter</span> : <span className="text-success"> · tout est noté</span>)
           : r.flags ? <span className="text-warning"> · {r.flags} à vérifier</span> : ''}</div>
       </div>
     </div>
@@ -767,11 +767,12 @@ function ExamReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: 
     const expected = conceptual ? String(p.expected ?? '') : typeof p.expected === 'number' ? `${fmtSig(p.expected, p.sigfigs)} ${p.unit}` : ''
     const read = p.student_raw ? `${p.student_raw}${p.student_unit ? ` ${p.student_unit}` : ''}` : 'non trouvée'
     const auto = p.page ? { page: p.page, ...(p.y != null ? { y: p.y } : {}) } : null
+    const todo = p.graded === false
     return {
-      key, label: `${q.number}${p.key}`, title: `Question ${q.number}${p.key ? ` ${p.key})` : ''}`, score: `${pts(p.points)}/${pts(p.points_max)}`,
-      tone: tone(p.points, p.points_max), flagged: p.flagged, text: [`Lu : ${read}${expected ? ` · clé : ${expected}` : ''}`, ...p.notes].join('\n'),
+      key, label: `${q.number}${p.key}`, title: `Question ${q.number}${p.key ? ` ${p.key})` : ''}`, score: `${todo ? '—' : pts(p.points)}/${pts(p.points_max)}`,
+      tone: todo ? 'todo' : tone(p.points, p.points_max), flagged: p.flagged && !todo, text: [`Lu : ${read}${expected ? ` · clé : ${expected}` : ''}`, ...p.notes].join('\n'),
       anchor: copy.anchors?.[key] ?? auto, moved: !!copy.anchors?.[key],
-      editor: <div className="flex items-center justify-between gap-2 text-xs"><span className="text-muted-foreground">Points</span><PointsInput value={p.points} max={p.points_max} auto={p.points_auto} onCommit={(v) => setPoints(key, v)} /></div>,
+      editor: <div className="flex items-center justify-between gap-2 text-xs"><span className="text-muted-foreground">Points</span><PointsInput value={p.points} max={p.points_max} auto={p.points_auto} blank={todo} resetTitle={job.ai_points === false ? 'Retirer votre note' : undefined} onCommit={(v) => setPoints(key, v)} /></div>,
     }
   }))
   const chip = (key: string) => {
@@ -811,7 +812,7 @@ function ExamReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: 
                   </td>
                 </tr>,
                 ...q.parts.map((p) => (
-                  <PartRow key={`${q.number}/${p.key}`} q={q.number} conceptual={q.type === 'conceptuel'} p={p} chip={chip(`${q.number}/${p.key}`)}
+                  <PartRow key={`${q.number}/${p.key}`} q={q.number} conceptual={q.type === 'conceptuel'} p={p} chip={chip(`${q.number}/${p.key}`)} aiOff={job.ai_points === false}
                     onRead={(patch) => setRead(q.number, p.key, patch)} onPoints={(v) => setPoints(`${q.number}/${p.key}`, v)}
                     onStep={(step, found) => setStep(q.number, p.key, step, found)} />
                 )),
@@ -824,8 +825,8 @@ function ExamReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: 
   )
 }
 
-function PartRow({ q, conceptual, p, chip, onRead, onPoints, onStep }: {
-  q: number; conceptual: boolean; p: GradedPart; chip?: React.ReactNode; onRead: (patch: Partial<Read>) => void; onPoints: (v: number | null) => void
+function PartRow({ q, conceptual, p, chip, aiOff, onRead, onPoints, onStep }: {
+  q: number; conceptual: boolean; p: GradedPart; chip?: React.ReactNode; aiOff?: boolean; onRead: (patch: Partial<Read>) => void; onPoints: (v: number | null) => void
   onStep: (step: number, found: boolean) => void
 }) {
   const [val, setVal] = useState(p.student_raw)
@@ -861,7 +862,7 @@ function PartRow({ q, conceptual, p, chip, onRead, onPoints, onStep }: {
         </span>
         {criterion && <span className="block max-w-[16rem] whitespace-normal pt-1 text-xs text-muted-foreground" title="Critère de votre barème">{criterion}</span>}
       </td>
-      <td className="px-4 py-2 sm:pr-5"><PointsInput value={p.points} max={p.points_max} auto={p.points_auto} onCommit={onPoints} /></td>
+      <td className="px-4 py-2 sm:pr-5"><PointsInput value={p.points} max={p.points_max} auto={p.points_auto} blank={p.graded === false} resetTitle={aiOff ? 'Retirer votre note' : undefined} onCommit={onPoints} /></td>
     </tr>
     {steps.length > 0 && <StepsRow q={q} p={p} steps={steps} onStep={onStep} />}
   </>)

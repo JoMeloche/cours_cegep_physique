@@ -65,7 +65,7 @@ def _context(job: dict[str, Any], s: dict[str, Any] | None = None) -> CR.Context
         lab, _ = _api()._get_lab(job["lab"])
         ctx.variant = str(job.get("variant") or "")
         ctx.lab = lab.for_variant(ctx.variant)
-        ctx.ai_points = job.get("ai_points", True) is not False
+    ctx.ai_points = job.get("ai_points", True) is not False
     return ctx
 
 
@@ -400,17 +400,23 @@ def edit_key(job_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]
 
 @router.put("/jobs/{job_id}/options")
 def job_options(job_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
-    """ai_points: the AI proposes the points of a lab report (off: it only comments, the teacher gives every point).
-    The copies already read are graded again at once, with no new AI call."""
+    """ai_points: points are given automatically (an exam's parts from the key, a lab report's from the AI).
+    Off: the reads, the key and the AI's comments stay, and the teacher gives every point. The copies already
+    read are graded again at once, with no new AI call."""
     job = _job(job_id)
-    if job["kind"] != "lab" or "ai_points" not in payload:
-        raise HTTPException(422, "Option réservée aux laboratoires : ai_points")
+    if "ai_points" not in payload:
+        raise HTTPException(422, "Option attendue : ai_points")
+    if CR.is_running(job_id):
+        raise HTTPException(409, "Attendez la fin de la lecture")
     on = bool(payload["ai_points"])
 
     def apply(j: dict[str, Any]) -> None:
         j["ai_points"] = on
         ctx.ai_points = on
-        CR.regrade_lab(ctx, j)
+        if j["kind"] == "lab":
+            CR.regrade_lab(ctx, j)
+        else:
+            CR.regrade(ctx, j)
     ctx = _context(job)
     return _with_key(ctx.store.update(job_id, apply), ctx)
 

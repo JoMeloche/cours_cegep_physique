@@ -6,7 +6,7 @@ import pytest
 
 from examgen import copy_view as CV
 from examgen import correction as CR
-from test_correction import C, FakeOllama, _wait, client, root  # noqa: F401  (fixtures)
+from test_correction import C, FakeOllama, _png, _wait, client, exported, root  # noqa: F401  (fixtures)
 
 
 def test_cells_and_anchors():
@@ -147,3 +147,25 @@ def test_ai_points_off_teacher_grades_from_the_comments(client, root, monkeypatc
     j = client.put(f"/api/correction/jobs/{job['id']}/options", json={"ai_points": True}).json()
     assert j["ai_points"] is True and j["copies"][0]["result"]["total"] == 8 and len(FakeOllama.calls) == n
     assert client.put(f"/api/correction/jobs/{job['id']}/options", json={}).status_code == 422
+
+
+def test_ai_points_off_for_an_exam(client, exported, monkeypatch):  # noqa: F811
+    L, plan = exported
+    FakeOllama.key = CR.exam_key(L, plan.to_dict(L))
+    monkeypatch.setattr(CR, "Ollama", FakeOllama)
+    cfg = client.get("/api/config").json()
+    client.put("/api/config", json={"correction": {**cfg["correction"], "url": "http://localhost:11434"}})
+    r = client.post("/api/correction/jobs", data={"kind": "exam", "course": C, "folder": "Examen_1_A26", "ai_points": "false"},
+                    files=[("files", ("tremblay_lea.png", _png(), "image/png"))])
+    job = _wait(client, r.json()["id"])
+    c = job["copies"][0]
+    res = c["result"]
+    parts = [p for q in res["questions"] for p in q["parts"]]
+    assert res["total"] == 0 and res["to_grade"] == len(parts) and not any(p["graded"] for p in parts)
+    assert any(p["correct"] and p["points_proposed"] == p["points_max"] for p in parts)   # the key still says right
+    q = res["questions"][0]
+    key = f"{q['number']}/{q['parts'][0]['key']}"
+    res = client.put(f"/api/correction/jobs/{job['id']}/copies/{c['id']}", json={"overrides": {key: 1}}).json()["result"]
+    assert res["total"] == 1 and res["to_grade"] == len(parts) - 1
+    j = client.put(f"/api/correction/jobs/{job['id']}/options", json={"ai_points": True}).json()
+    assert j["ai_points"] is True and j["copies"][0]["result"]["total"] > 1 and "to_grade" not in j["copies"][0]["result"]

@@ -30,6 +30,8 @@ export interface GradedPart {
   student_raw: string; student_unit: string; student_value: number | null; confidence: number; correct: boolean
   points_max: number; points_auto: number; points: number; overridden: boolean; flagged: boolean; notes: string[]; page?: number | null; y?: number | null
   steps?: GradedStep[]; points_partial?: number; default_steps?: boolean
+  /** false: automatic points are off and the teacher has not graded this part yet */
+  graded?: boolean; points_proposed?: number
 }
 export interface GradedQuestion { number: number; question_id: string; title: string; type: string; points: number; score: number; parts: GradedPart[] }
 export interface GradedCriterion {
@@ -68,7 +70,7 @@ export interface BaremeDraft { key: TypedKey; notes: string[]; pages: number; fi
 export interface TypedKey { questions: TypedQuestion[] }
 export interface Job extends JobSummary {
   key?: TypedKey; typed_key?: boolean
-  /** lab: the AI proposes points (false: comments only, the teacher gives every point) */
+  /** points given automatically (false: reads, key and comments only; the teacher gives every point) */
   ai_points?: boolean
   copies: Copy[]; versions?: Record<string, KeyQuestion[]>; grid?: { criterion: string; points: number; description?: string }[]
   lab_title?: string; variant_name?: string; expected_files?: string[]; key_error?: string

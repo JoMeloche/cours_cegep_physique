@@ -740,9 +740,11 @@ def _frac(v: Any) -> float | None:
 
 
 def grade_exam(questions: list[QuestionKey], reads: list[dict], overrides: dict[str, float],
-               tol_pct: float, min_conf: float, demarche: list[dict] | None = None) -> dict[str, Any]:
+               tol_pct: float, min_conf: float, demarche: list[dict] | None = None, ai_points: bool = True) -> dict[str, Any]:
     """The grade of a copy from what was read: no AI here. A right final answer earns the part; otherwise the
-    steps of the démarche judged done earn partial points (within the part)."""
+    steps of the démarche judged done earn partial points (within the part).
+    ai_points False: nothing is given automatically; what was read, the key and the steps stay as the teacher's
+    guide, and every part waits for the teacher's points (0 until given)."""
     judged: dict[tuple[int, str, int], dict] = {}
     for d in demarche or []:
         k = _demarche_key(d)
@@ -799,13 +801,17 @@ def grade_exam(questions: list[QuestionKey], reads: list[dict], overrides: dict[
             partial = min(p.points, sum(st["points"] for st in steps if st["found"]))
             if not ok and partial:
                 notes.append(f"démarche : {partial:g} pt".replace(".", ","))
-            auto = p.points if ok else partial
+            proposed = p.points if ok else partial
+            auto = proposed if ai_points else 0.0
             okey = f"{q.number}/{p.key}"
-            pts = float(overrides[okey]) if okey in overrides else auto
+            graded = okey in overrides
+            pts = float(overrides[okey]) if graded else auto
             pts = max(0.0, min(p.points, pts))
             flagged = ((not r) or conf < min_conf or (not unit_ok) or (p.value is None and q.type != "conceptuel")
                        or (not ok and any(st["judged"] and st["confidence"] < min_conf for st in steps)))
-            flags += flagged and okey not in overrides
+            if not ai_points:
+                flagged = not graded
+            flags += flagged and not graded
             total += pts
             maxi += p.points
             parts.append({"key": p.key, "label": p.label, "expected": expected, "unit": p.unit, "sigfigs": p.sigfigs,
@@ -814,10 +820,14 @@ def grade_exam(questions: list[QuestionKey], reads: list[dict], overrides: dict[
                           "points_max": p.points, "points_auto": auto, "points": pts, "overridden": okey in overrides,
                           "flagged": bool(flagged), "notes": notes, "page": r.get("page") if r else None,
                           "y": _frac(r.get("y")) if r else None,
-                          "steps": steps, "points_partial": partial, "default_steps": p.default_steps})
+                          "steps": steps, "points_partial": partial, "default_steps": p.default_steps,
+                          "points_proposed": proposed, "graded": graded or ai_points})
         out_q.append({"number": q.number, "question_id": q.question_id, "title": q.title, "type": q.type,
                       "points": q.points, "parts": parts, "score": round(sum(x["points"] for x in parts), 2)})
-    return {"questions": out_q, "total": round(total, 2), "max": round(maxi, 2), "flags": int(flags)}
+    out = {"questions": out_q, "total": round(total, 2), "max": round(maxi, 2), "flags": int(flags)}
+    if not ai_points:
+        out.update(ai_points=False, to_grade=sum(1 for q in out_q for x in q["parts"] if not x["graded"]))
+    return out
 
 
 def missing_files(lab, variant: str, files: list[str]) -> list[str]:
@@ -1073,7 +1083,7 @@ def new_job(store: Store, *, kind: str, title: str, files: list[tuple[str, bytes
            "created_at": dt.datetime.now().isoformat(timespec="seconds"), "status": "pending", "copies": copies}
     if source:
         job["source"] = source
-    if kind == "lab" and not ai_points:
+    if not ai_points:
         job["ai_points"] = False
     if key is not None:
         job["key"] = key
@@ -1091,7 +1101,7 @@ class Context:
     lab: Any = None                     # the lab as marked for the job's variant (lab.grid = that variant's grid)
     variant: str = ""
     version_label: str = "Version"
-    ai_points: bool = True              # lab: the AI proposes points (off: comments only, the teacher grades)
+    ai_points: bool = True              # points given automatically (off: comments and reads only, the teacher grades)
 
 
 _queue_lock = threading.Lock()          # one copy at a time on the GPU
@@ -1255,7 +1265,7 @@ def _process_exam(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
         version_source = "défaut"
     demarche = merge_demarche(raw_pages)
     result = grade_exam(ctx.exam[version], list(reads.values()), {}, ctx.settings["tolerance_pct"],
-                        ctx.settings["min_confidence"], demarche)
+                        ctx.settings["min_confidence"], demarche, ctx.ai_points)
     if version_source == "défaut" and len(ctx.exam) > 1:
         result["flags"] += 1
     return {"version": version, "version_source": version_source, "reads": list(reads.values()), "demarche": demarche,
@@ -1391,7 +1401,8 @@ def review(ctx: Context, job: dict, copy: dict, payload: dict[str, Any]) -> dict
             copy["overrides"] = {str(k): float(v) for k, v in payload["overrides"].items() if v is not None}
         version = copy.get("version") or next(iter(ctx.exam))
         copy["result"] = grade_exam(ctx.exam[version], copy.get("reads") or [], copy.get("overrides") or {},
-                                    ctx.settings["tolerance_pct"], ctx.settings["min_confidence"], copy.get("demarche"))
+                                    ctx.settings["tolerance_pct"], ctx.settings["min_confidence"], copy.get("demarche"),
+                                    ctx.ai_points)
     else:
         if isinstance(payload.get("overrides"), dict):
             copy["overrides"] = {str(k): {kk: vv for kk, vv in (v or {}).items() if kk in {"points", "comment"}}
@@ -1431,7 +1442,8 @@ def regrade(ctx: Context, job: dict) -> None:
         v = c["version"] if c["version"] in ctx.exam else next(iter(ctx.exam))
         c["version"] = v
         c["result"] = grade_exam(ctx.exam[v], c.get("reads") or [], c.get("overrides") or {},
-                                 ctx.settings["tolerance_pct"], ctx.settings["min_confidence"], c.get("demarche"))
+                                 ctx.settings["tolerance_pct"], ctx.settings["min_confidence"], c.get("demarche"),
+                                 ctx.ai_points)
         if c.get("confirmed"):   # the points changed: the results follow at the next sync
             c["confirmed_at"] = dt.datetime.now().isoformat(timespec="seconds")
 

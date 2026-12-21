@@ -238,9 +238,11 @@ les premières copies.
 
 ### Note de l'IA : activée ou non
 
-Le commutateur **Note de l'IA** (au dépôt d'un laboratoire, et en haut de l'écran de révision) décide si le modèle
-propose les points. Désactivé, il écrit toujours un commentaire par critère, mais chaque critère attend **votre** note
-(case pointillée, « — ») : vous notez en vous fiant aux commentaires, et l'en-tête compte les critères à noter. Le
+Le commutateur **Note de l'IA** (au dépôt de n'importe quelle correction, et en haut de l'écran de révision) décide si
+les points sont donnés automatiquement. Désactivé, rien ne change dans la lecture : pour un examen, la réponse lue, la
+clé (✓/✗) et les étapes de la démarche restent affichées ; pour un laboratoire, le modèle écrit toujours un
+commentaire par critère. Mais chaque partie ou critère attend **votre** note (case pointillée, « — ») : vous notez
+en vous fiant à ces indications, et l'en-tête compte ce qui reste à noter. Le
 changement s'applique tout de suite aux copies déjà lues, sans nouvelle lecture ; réactivé, les points proposés
 reviennent là où vous n'avez rien mis.
 
