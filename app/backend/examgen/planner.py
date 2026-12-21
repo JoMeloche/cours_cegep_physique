@@ -432,6 +432,7 @@ class Group:
     meetings: list[Meeting] = field(default_factory=list)
     days_off: list[DayOff] = field(default_factory=list)   # extra days without class for this group only
     swaps: list[Swap] = field(default_factory=list)        # extra day swaps for this group only
+    teacher: str = ""             # who teaches this group (default: the plan's teacher)
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "Group":
@@ -446,12 +447,15 @@ class Group:
         cal = Calendar.from_dict("x", {"start": "2000-01-01", "end": "2000-01-01", "days_off": d.get("days_off") or [],
                                        "swaps": d.get("swaps") or []})
         return cls(code=code, title=str(d.get("title") or "").strip(),
-                   meetings=sorted(meetings, key=lambda m: (m.day, m.kind)), days_off=cal.days_off, swaps=cal.swaps)
+                   meetings=sorted(meetings, key=lambda m: (m.day, m.kind)), days_off=cal.days_off, swaps=cal.swaps,
+                   teacher=" ".join(str(d.get("teacher") or "").split())[:120])
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {"code": self.code}
         if self.title:
             out["title"] = self.title
+        if self.teacher:
+            out["teacher"] = self.teacher
         out["meetings"] = [m.to_dict() for m in self.meetings]
         if self.days_off:
             out["days_off"] = [o.to_dict() for o in self.days_off]
@@ -462,7 +466,7 @@ class Group:
     @property
     def simple(self) -> bool:
         """Nothing but a code and a schedule: can be written in the one-group form of the file."""
-        return not (self.title or self.days_off or self.swaps)
+        return not (self.title or self.teacher or self.days_off or self.swaps)
 
 
 @dataclass
@@ -568,6 +572,11 @@ class CoursePlan:
     @property
     def meetings(self) -> list[Meeting]:
         return self.active.meetings
+
+    @property
+    def group_teachers(self) -> list[str]:
+        """The teachers of the groups, once each, in the order of the groups."""
+        return list(dict.fromkeys(t for t in (g.teacher or self.teacher for g in self.groups) if t))
 
     @property
     def group_codes(self) -> list[str]:
@@ -1098,6 +1107,8 @@ def plan_tex(cal: Calendar, plan: CoursePlan, session_code: str, *, course_title
     meet = " • ".join(f"{WEEKDAYS[m.day].capitalize()} : {KINDS[m.kind].lower()}"
                       + (f" ({hours_text(m.hours)})" if m.hours else "") + (f", {m.room}" if m.room else "")
                       for m in plan.meetings)
+    if plan.active.teacher:
+        meet = f"Enseignant : {plan.active.teacher}" + (f" • {meet}" if meet else "")
     body = []
     last_week = None
     used: list[str] = []

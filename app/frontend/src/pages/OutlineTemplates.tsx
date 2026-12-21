@@ -1,3 +1,4 @@
+import { fileUrl } from '@/lib/space'
 import { useEffect, useRef, useState } from 'react'
 import { deletedToast } from '@/lib/undo'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -160,7 +161,7 @@ export default function OutlineTemplates() {
               <Card>
                 <CardHeader title="Identité du cégep" action={<div className="flex flex-wrap gap-1">
                   {data?.default !== t.id && <Button size="sm" variant="ghost" onClick={makeDefault}><Star className="h-3.5 w-3.5" />Par défaut</Button>}
-                  <a href={`/api/pdc-modeles/${encodeURIComponent(t.id)}/export`} download className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-medium hover:bg-muted"><Download className="h-3.5 w-3.5" />Exporter</a>
+                  <a href={fileUrl(`/api/pdc-modeles/${encodeURIComponent(t.id)}/export`)} download className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-medium hover:bg-muted"><Download className="h-3.5 w-3.5" />Exporter</a>
                   {!ro && <Button size="sm" variant="ghost" onClick={remove} aria-label="Supprimer le modèle"><Trash2 className="h-3.5 w-3.5" /></Button>}
                 </div>} />
                 <CardBody className="grid gap-3 sm:grid-cols-2">
@@ -287,13 +288,13 @@ function Placeholders({ list }: { list: Record<string, string> }) {
 /** A thumbnail of the first page: title block, colour and the order of the sections. */
 function MiniPage({ t, blocks }: { t: OutlineTemplate; blocks: Record<string, string> }) {
   const accent = `#${t.accent}`
-  const logo = t.logo ? <img src={`/api/figures/${encodeURIComponent(t.logo)}`} alt="" className="max-h-6 max-w-12 object-contain" /> : t.builtin ? null : <Building2 className="h-5 w-5 text-neutral-300" />
+  const logo = t.logo ? <img src={fileUrl(`/api/figures/${encodeURIComponent(t.logo)}`)} alt="" className="max-h-6 max-w-12 object-contain" /> : t.builtin ? null : <Building2 className="h-5 w-5 text-neutral-300" />
   const titleLines = <><div className="text-[10px] font-bold leading-tight" style={{ color: t.title_style === 'bandeau' ? '#fff' : accent }}>{t.title || 'Plan de cours'}</div><div className="text-[7px] leading-tight opacity-80">{t.school || 'Cégep'}</div></>
   return (
     <div className="hidden xl:block" aria-hidden>
       <div className="sticky top-24 aspect-[8.5/11] overflow-hidden rounded-md border bg-white p-3 text-neutral-800 shadow-md">
         <div className="mb-2 flex justify-between text-[6px] text-neutral-400">
-          <span className="flex items-center gap-1">{t.logo_position === 'entete' && t.logo && <img src={`/api/figures/${encodeURIComponent(t.logo)}`} alt="" className="h-2.5" />}{t.header_left}</span><span>{t.header_right}</span>
+          <span className="flex items-center gap-1">{t.logo_position === 'entete' && t.logo && <img src={fileUrl(`/api/figures/${encodeURIComponent(t.logo)}`)} alt="" className="h-2.5" />}{t.header_left}</span><span>{t.header_right}</span>
         </div>
         {t.title_style === 'bandeau' ? (
           <div className={cn('flex items-center gap-2', t.logo_position !== 'gauche' && 'flex-col items-stretch')}>

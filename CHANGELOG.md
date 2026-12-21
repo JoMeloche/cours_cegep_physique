@@ -6,6 +6,20 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté
+- **Donner un cours à plusieurs.** Dans l'application web, le bouton « Donner un cours à plusieurs » (accueil) ou
+  « Collaborer » (échéancier) crée une équipe à partir d'une version d'un cours. Tous les membres travaillent sur le
+  même échéancier, les mêmes examens, questions, labos, quiz et diapositives. Si un collègue a enregistré entre-temps,
+  l'application le dit avant de remplacer sa version. Les notes, les corrections et les copies restent propres à
+  chaque enseignant.
+  Co-teaching teams: several teachers edit the same version of a course; marks stay private to each teacher.
+- **Un enseignant par groupe.** Onglet Horaire de l'échéancier : le nom choisi est imprimé sur l'échéancier du groupe
+  et dans son cours Moodle, et l'échéancier s'ouvre sur votre groupe.
+  A teacher for each group.
+- **Accueil : n'afficher qu'une session.** Le menu en haut de « Mes cours » garde seulement les cours de la session
+  choisie ; le choix est mémorisé.
+  The home page can show a single session.
+
 ## [3.4.0] - 2026-12-20
 
 Un barème par défaut préparé à partir du fichier d'un examen fait ailleurs, les graphiques et schémas des fichiers

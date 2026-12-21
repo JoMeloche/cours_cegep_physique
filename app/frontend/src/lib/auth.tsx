@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { authApi, type AuthState } from '@/lib/api'
+import { openSpace, space } from '@/lib/space'
 
 interface AuthCtx { state: AuthState; refresh: () => Promise<void>; logout: () => Promise<void> }
 const Ctx = createContext<AuthCtx | null>(null)
@@ -34,6 +35,7 @@ export function AuthProvider({ children, signedOut }: { children: React.ReactNod
 
   if (failed) return <div className="grid h-full place-items-center text-sm text-muted-foreground">Serveur injoignable. <button className="ml-2 underline" onClick={refresh}>Réessayer</button></div>
   if (!state) return null
+  if (space() && state.user && !state.teams?.some((t) => t.id === space())) { openSpace(0); return null }   // no longer in this team
   if (state.enabled && !state.user) return <>{signedOut(state, refresh)}</>
   return <Ctx.Provider value={{ state, refresh, logout }}>{children}</Ctx.Provider>
 }

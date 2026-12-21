@@ -48,6 +48,20 @@ On peut les **copier dans sa banque** pour les modifier. Dans **Générer**, l'i
 Arrêter un partage retire l'accès immédiatement. Les copies identiques à la banque de départ ne sont pas
 répétées quand une banque entière est partagée.
 
+## Équipes (cours donné à plusieurs)
+
+Une équipe a sa propre bibliothèque, `<EXAM_APP_HOME>/equipes/<id>/`, que tous ses membres peuvent modifier. Un
+responsable ajoute ou retire des membres ; un membre retiré perd l'accès immédiatement.
+
+- **Notes, corrections et copies numérisées** : jamais communes. Elles sont dans `equipes/<id>/membres/u<id>/`, et
+  l'application ne les montre qu'à l'enseignant qui les a faites. Qui quitte l'équipe n'y a plus accès.
+- **Modifications simultanées** : un enregistrement fait à partir d'une version dépassée est refusé, avec le nom du
+  collègue ; on choisit alors de remplacer sa version ou non.
+- **Suppression d'une équipe** : ses fichiers sont mis de côté dans `equipes/.archives/`, pas effacés.
+- La synchronisation avec l'application de bureau porte sur la banque personnelle, pas sur les équipes.
+
+## Banque commune
+
 Pour une seule banque commune à tous (département), mettez `EXAMGEN_LIBRARY_MODE=shared` dans `.env`.
 
 ## App de bureau reliée au serveur

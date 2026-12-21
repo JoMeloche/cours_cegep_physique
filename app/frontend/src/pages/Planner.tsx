@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
   AlertTriangle, ArrowDown, Clapperboard, ArrowUp, CalendarDays, Copy, CopyPlus, Download, ExternalLink, FileArchive, FileDown, FileUp, FlaskConical,
-  FolderOpen, GraduationCap, ListChecks, Loader2, Plus, Presentation, Save, Share2, Sparkles, Trash2, UserRound, X } from 'lucide-react'
+  FolderOpen, GraduationCap, ListChecks, Loader2, Plus, Presentation, Save, Share2, Sparkles, Trash2, UserRound, Users, X } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
@@ -17,7 +17,9 @@ import { Segmented } from '@/components/ui/switch'
 import { PdfView } from '@/components/PdfView'
 import { ShareDialog } from '@/components/ShareDialog'
 import { DuplicateDialog, ImportCourseDialog, SharedCoursesDialog } from '@/components/CourseDialogs'
+import { NewTeamDialog, TeamDialog } from '@/components/TeamDialogs'
 import { useAuth } from '@/lib/auth'
+import { space } from '@/lib/space'
 import {
   api, courseExportUrl, courseTarget, slidesUrl, type CalendarSummary, type Course, type CoursePlan, type DayOff, type ExamId, type LabSummary, type Meeting,
   type MeetingKind, type PlanCategory, type PlanCategoryInfo, type PlanGroup, type PlanLabUse, type PlanSession, type PlanSummary, type Schedule, type ScheduleRow, type SemesterCalendar, type SimSummary, type Weekday,
@@ -32,6 +34,7 @@ const KIND_LABEL: Record<string, string> = { theorie: 'Théorie', labo: 'Labo', 
 const tint = (color: string | null | undefined, alpha = '1f') => (color ? `${color}${alpha}` : undefined)
 const planKey = (p: { course: string; name: string }) => `${p.course}/${p.name}`
 const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean)
+const sameName = (a?: string, b?: string) => !!a && !!b && a.trim().toLocaleLowerCase('fr') === b.trim().toLocaleLowerCase('fr')
 /** The selected group (by its number), or the first one. */
 const groupIndex = (p: CoursePlan, code: string) => Math.max(0, p.groups.findIndex((g) => g.code === code))
 /** Link to the Quiz screen for this échéancier and group. */
@@ -61,13 +64,14 @@ export default function Planner() {
   const [labBusy, setLabBusy] = useState<string | null>(null)
   const [pdf, setPdf] = useState<string | null>(null)
   const [newOpen, setNewOpen] = useState(false)
-  const [dialog, setDialog] = useState<'duplicate' | 'import' | 'shared' | 'share' | 'moodle' | 'ics' | null>(null)
+  const [dialog, setDialog] = useState<'duplicate' | 'import' | 'shared' | 'share' | 'moodle' | 'ics' | 'team' | null>(null)
   const [desktop, setDesktop] = useState(false)
   const [converter, setConverter] = useState(true)
   const [pdfVersion, setPdfVersion] = useState<'etudiant' | 'enseignant'>('etudiant')
   const [teachers, setTeachers] = useState<{ list: string[]; default: string }>({ list: [], default: '' })
   useEffect(() => { api.config().then((c) => setTeachers({ list: c.professors ?? [], default: c.default_professor || c.professors?.[0] || '' })).catch(() => {}) }, [])
   const { state: auth } = useAuth()
+  const team = auth.teams?.find((t) => t.id === space())
   useEffect(() => { api.health().then((h) => { setDesktop(h.desktop); setConverter(h.slides_converter ?? true) }).catch(() => {}) }, [])
 
   async function refreshLists() {
@@ -94,7 +98,9 @@ export default function Planner() {
     try {
       const p = await api.coursePlan(course, name)
       setPlan(p)
-      setGroup(p.groups[0]?.code ?? '')
+      // the teacher's own group first
+      const mine = auth.user && p.groups.find((g) => sameName(g.teacher, auth.user!.name))
+      setGroup((mine ?? p.groups[0])?.code ?? '')
       setCalendar(await api.calendar(p.calendar).catch(() => null))
       setDirty({ plan: false, calendar: false })
     } catch (e) { toast.error((e as Error).message) }
@@ -237,6 +243,12 @@ export default function Planner() {
               <Button variant="outline"><ListChecks className="h-4 w-4" />Quiz</Button>
             </Link>
             <Button variant="outline" onClick={() => setDialog('duplicate')} disabled={isDirty} title={isDirty ? 'Enregistrez d\'abord' : 'Dupliquer pour une autre session ou un autre groupe'}><CopyPlus className="h-4 w-4" />Dupliquer</Button>
+            {auth.teams && (
+              <Button variant="outline" onClick={() => setDialog('team')} disabled={!team && isDirty}
+                title={team ? 'Les membres de l\'équipe' : isDirty ? 'Enregistrez d\'abord' : 'Travailler à plusieurs enseignants sur ce même cours'}>
+                <Users className="h-4 w-4" />{team ? `Équipe (${team.members.length})` : 'Collaborer'}
+              </Button>
+            )}
             {auth.sharing && (
               <Button variant="outline" onClick={() => setDialog('share')} title="Partager ce cours avec des collègues">
                 <Share2 className="h-4 w-4" />{plans.find((p) => p.course === plan.course && p.name === plan.name)?.my_share ? 'Partagé' : 'Partager'}
@@ -310,6 +322,8 @@ export default function Planner() {
           title={`${plan.course} · ${plan.name}`} onChanged={refreshLists} />
       )}
 
+      {plan && team && <TeamDialog team={team} plan={plan} open={dialog === 'team'} onOpenChange={(v) => setDialog(v ? 'team' : null)} />}
+      {plan && auth.teams && !team && <NewTeamDialog plans={plans} initial={plan} open={dialog === 'team'} onOpenChange={(v) => setDialog(v ? 'team' : null)} />}
       {plan && <MoodleCourseDialog open={dialog === 'moodle'} onOpenChange={(v) => setDialog(v ? 'moodle' : null)} plan={plan} group={group}
         calendar={calendar ?? undefined} dirty={isDirty} />}
       {plan && <CalendarFileDialog open={dialog === 'ics'} onOpenChange={(v) => setDialog(v ? 'ics' : null)} plan={plan} group={group}
@@ -581,7 +595,7 @@ function GroupBar({ plan, group, onGroup, edit, schedule }: {
     while (codes.includes(String(n))) n++
     const code = /^0\d+$/.test(first) ? String(n).padStart(first.length, '0') : String(n)
     const base = plan.groups[cur]
-    edit((p) => ({ ...p, groups: [...p.groups.map((g, i) => (i === 0 && !g.code ? { ...g, code: '1' } : g)), { code, meetings: base.meetings.map((m) => ({ ...m })) }] }))
+    edit((p) => ({ ...p, groups: [...p.groups.map((g, i) => (i === 0 && !g.code ? { ...g, code: '1' } : g)), { code, teacher: base.teacher, meetings: base.meetings.map((m) => ({ ...m })) }] }))
     onGroup(code)
     toast.info(`Groupe ${code} ajouté avec l'horaire du groupe ${base.code || '1'} : ajustez ses jours dans l'onglet Horaire.`)
   }
@@ -590,10 +604,10 @@ function GroupBar({ plan, group, onGroup, edit, schedule }: {
       <span className="mr-1 text-sm text-muted-foreground">Groupe{plan.groups.length > 1 ? 's' : ''}</span>
       {plan.groups.map((g, i) => (
         <button key={i} type="button" onClick={() => onGroup(g.code)} aria-pressed={i === cur}
-          title={warnings.get(g.code) ? `${warnings.get(g.code)} avertissement(s) pour ce groupe` : undefined}
+          title={[g.teacher, warnings.get(g.code) ? `${warnings.get(g.code)} avertissement(s) pour ce groupe` : ''].filter(Boolean).join(' · ') || undefined}
           className={cn('inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-sm font-medium cursor-pointer',
             i === cur ? 'border-primary bg-accent text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
-          {g.code || 'sans numéro'}
+          {g.code || 'sans numéro'}{g.teacher && <span className="font-normal text-muted-foreground">{g.teacher.split(' ')[0]}</span>}
           {!!warnings.get(g.code) && <AlertTriangle className="h-3.5 w-3.5 text-warning" />}
         </button>
       ))}
@@ -675,11 +689,23 @@ function ScheduleEditor({ plan, categories, teachers, group, onGroup, edit, cale
           </div>
         </CardBody>
       </Card>
+      {many && <Card>
+        <CardHeader title="Enseignant de chaque groupe" description="Son nom est imprimé sur l'échéancier du groupe et dans son cours Moodle." />
+        <CardBody className="space-y-2">
+          {plan.groups.map((x, j) => (
+            <div key={j} className="flex items-center gap-3">
+              <span className="w-24 shrink-0 text-sm font-medium">Groupe {x.code || '?'}</span>
+              <Input list="planner-teachers" aria-label={`Enseignant du groupe ${x.code}`} value={x.teacher ?? ''} placeholder={plan.teacher || teachers.default}
+                onChange={(e) => { const v = e.target.value; edit((p) => ({ ...p, groups: p.groups.map((y, k) => (k === j ? { ...y, teacher: v } : y)) })) }} />
+            </div>
+          ))}
+        </CardBody>
+      </Card>}
       <Card>
         <CardHeader title="Session et titre" description={many ? 'Communs à tous les groupes.' : undefined} />
         <CardBody className="grid gap-3 sm:grid-cols-2">
           <Field label="Calendrier de la session" className="sm:col-span-2"><Select value={plan.calendar} onChange={onCalendar} options={calendars.filter((c) => !c.error).map((c) => ({ value: c.code, label: c.title ? `${c.code} · ${c.title}` : c.code }))} /></Field>
-          <Field label="Enseignant" className="sm:col-span-2"
+          <Field label={many ? 'Enseignant par défaut' : 'Enseignant'} className="sm:col-span-2"
             hint={`Nomme le dossier du cours${plan.folder ? ` : ${plan.folder}` : ' : Cours/Session/Prénom'}, partagé par tous les groupes.`}>
             <Input list="planner-teachers" value={plan.teacher ?? ''} placeholder={teachers.default} onChange={(e) => edit((p) => ({ ...p, teacher: e.target.value }))} />
             <datalist id="planner-teachers">{teachers.list.map((t) => <option key={t} value={t} />)}</datalist>

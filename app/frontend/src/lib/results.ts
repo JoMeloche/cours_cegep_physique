@@ -1,4 +1,5 @@
 /* Résultats et statistiques: the marks of corrected exams and labs, and the dashboard. Kept apart from api.ts. */
+import { checkSpace, fileUrl, spaceHeaders } from './space'
 import { ApiError, csrfToken } from '@/lib/api'
 
 export type Kind = 'exam' | 'lab'
@@ -48,10 +49,11 @@ export interface Stats {
 }
 
 async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = {}
+  const headers: Record<string, string> = spaceHeaders()
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (method !== 'GET') headers['X-CSRF-Token'] = csrfToken()
   const r = await fetch(url, { method, credentials: 'same-origin', headers, body: body !== undefined ? JSON.stringify(body) : undefined })
+  checkSpace(r)
   let data = null
   try { data = await r.json() } catch { data = null }
   if (!r.ok) throw new ApiError(typeof data?.detail === 'string' ? data.detail : `Erreur ${r.status}`, r.status, data)
@@ -71,7 +73,7 @@ export const results = {
   remove: (id: string) => call<{ deleted: boolean; trash_id?: string | null }>('DELETE', `${base}/sets/${id}`),
   stats: (f: Record<string, string>) => call<Stats>('GET', `${base}/stats?${new URLSearchParams(Object.entries(f).filter(([, v]) => v))}`),
 }
-export const notesCsvUrl = (id: string) => `${base}/sets/${id}/notes.csv`
+export const notesCsvUrl = (id: string) => fileUrl(`${base}/sets/${id}/notes.csv`)
 
 /** Export for Omnivox / Léa: the mark on which scale, for which group. */
 export type OmnivoxScale = 'pct' | 'points' | 'sur20' | 'sur10'
@@ -82,7 +84,7 @@ export interface OmnivoxPreview {
 }
 const omnivoxQuery = (o: OmnivoxOptions) => new URLSearchParams({ scale: o.scale, group: o.group, decimals: String(o.decimals), absent: o.absent })
 export const omnivoxPreview = (id: string, o: OmnivoxOptions) => call<OmnivoxPreview>('GET', `${base}/sets/${id}/omnivox?${omnivoxQuery(o)}`)
-export const omnivoxCsvUrl = (id: string, o: OmnivoxOptions) => `${base}/sets/${id}/omnivox.csv?${omnivoxQuery(o)}`
+export const omnivoxCsvUrl = (id: string, o: OmnivoxOptions) => fileUrl(`${base}/sets/${id}/omnivox.csv?${omnivoxQuery(o)}`)
 
 /** The students of a course this semester, to choose who writes a reprise. */
 export interface KnownStudent { name: string; da: string; group: string; in_exam: boolean; absent: boolean; version: number | null; pct: number | null }

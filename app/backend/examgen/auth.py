@@ -252,6 +252,25 @@ CREATE TABLE IF NOT EXISTS share_members (
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   PRIMARY KEY (share_id, user_id)
 );
+CREATE TABLE IF NOT EXISTS teams (   -- co-teaching: a course several teachers work on (teams.py)
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  created_at REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS team_members (
+  team_id INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL DEFAULT 'membre',
+  added_at REAL NOT NULL,
+  PRIMARY KEY (team_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS team_edits (   -- who last saved each shared file
+  team_id INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  key TEXT NOT NULL,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  at REAL NOT NULL,
+  PRIMARY KEY (team_id, key)
+);
 """
 _USER_COLS = "id, email, name, role, status, reason, library, created_at, decided_at, decided_by, note, last_login"
 

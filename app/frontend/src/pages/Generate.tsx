@@ -26,6 +26,7 @@ import { CopiesCard, CoverageView, DEFAULT_ADAPT, FormulaSheetRow, SeedBadge, Se
 import type { AdaptOptions, BankSources, Material } from '@/lib/api'
 import { ExamTopicsCard, statusSuffix } from '@/components/TopicStatus'
 import { MakeupStudentsCard, type MakeupStudent } from '@/components/MakeupStudents'
+import { fileUrl } from '@/lib/space'
 import { pickCourse, useRememberCourse } from '@/lib/nav'
 
 const PROFS_KEY = 'examgen.professors.'
@@ -528,7 +529,7 @@ export default function Generate({ material = 'examen' }: { material?: Material 
                   : <a href={exportZipUrl(result.course, result.name)} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90"><Download className="h-3.5 w-3.5" />Tout télécharger (ZIP)</a>} />
               <CardBody className="grid gap-2 sm:grid-cols-2">
                 {result.files.map((f) => (
-                  <a key={f.name} href={f.url} target="_blank" rel="noreferrer"
+                  <a key={f.name} href={fileUrl(f.url)} target="_blank" rel="noreferrer"
                     onClick={(e) => { if (desktop) { e.preventDefault(); api.open(f.path) } }}
                     className={cn('flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm hover:bg-muted', isSol(f.name) && 'bg-accent/40')}>
                     <FileText2 solution={isSol(f.name)} kind={f.kind} />

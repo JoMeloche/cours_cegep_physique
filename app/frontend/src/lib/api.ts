@@ -19,6 +19,7 @@ export type ExamId = number | 'final'
 export interface Course { code: string; print_code?: string; title?: string; full_title?: string; group?: string; topics: Topic[]; exams: ExamId[]; exam_titles?: Record<string, string>; homework?: Partial<Record<Material, ExamId[]>> }
 /** What a structure of the bank makes: an exam, a homework (devoir) or extra exercises. */
 import type { Branding } from './theme'
+import { checkSpace, fileUrl, rememberRev, revHeaders, spaceHeaders } from './space'
 /** The desktop app connected to the cégep's server: synchronisation both ways and the colleagues' bank. */
 export interface RemoteState {
   connected: boolean; url: string; email: string; user: string; auto: boolean; last_sync: string | null; last_error: string
@@ -193,6 +194,8 @@ export interface TestResult { problems: string[]; pdf: string | null; draws: Rec
 export interface ExportItem {
   course: string; name: string; files: string[]; folder: string; modified: string
   date?: string; professor?: string; professors?: string[]; n_versions?: number | null
+  /** session code of the exam's date, e.g. A26 */
+  session?: string
   pairs?: { exam: string | null; solution: string | null }[]
   seed?: number
   extras?: { name: string; kind: ExportFileKind }[]
@@ -233,7 +236,7 @@ export interface OutlineTemplates { templates: OutlineTemplate[]; default: strin
 
 /** Link to a ZIP of one generated exam's PDFs. */
 export function exportZipUrl(course: string, name: string, which: 'all' | 'exams' | 'solutions' = 'all') {
-  return `/api/exports/${encodeURIComponent(course)}/${encodeURIComponent(name)}.zip?which=${which}`
+  return fileUrl(`/api/exports/${encodeURIComponent(course)}/${encodeURIComponent(name)}.zip?which=${which}`)
 }
 
 
@@ -268,7 +271,12 @@ export interface PlanSession {
   [key: string]: unknown
 }
 /** One group of a course: its weekly schedule, and the days that differ from the semester calendar for it only. */
-export interface PlanGroup { code: string; title?: string; meetings: Meeting[]; days_off?: DayOff[]; swaps?: DaySwap[] }
+export interface PlanGroup {
+  code: string; title?: string
+  /** who teaches this group; empty: the plan's teacher */
+  teacher?: string
+  meetings: Meeting[]; days_off?: DayOff[]; swaps?: DaySwap[]
+}
 export type PlanPlacement = 'type' | 'ordre'
 export interface CoursePlan {
   course: string; name: string; calendar: string; title?: string; intro?: string
@@ -286,7 +294,9 @@ export interface CoursePlan {
 export type PlanCategory = 'theorie' | 'labo' | 'examen' | 'quiz' | 'evaluation' | 'revision' | 'conge'
 /** One color of the échéancier's color code. */
 export interface PlanCategoryInfo { key: PlanCategory; label: string; color: string; default: string }
-export interface PlanSummary { course: string; name: string; calendar?: string; title?: string; group?: string; groups?: string[]; n_sessions?: number; error?: string; my_share?: 'all' | 'users' | null }
+export interface PlanSummary { course: string; name: string; calendar?: string; title?: string; group?: string; groups?: string[]; n_sessions?: number; error?: string
+  /** session code (A26), and the teacher of each group, in the order of `groups` */
+  session?: string; teachers?: string[]; my_share?: 'all' | 'users' | null }
 
 /* ---------- whole courses: .cours files, duplicates, sharing */
 export interface CoursePackSummary {
@@ -309,7 +319,7 @@ export interface SharedCourseView {
   owner: string; plan: CoursePlan; calendar: SemesterCalendar | null; summary: CoursePackSummary; report: ImportReport
 }
 export const courseTarget = (course: string, name: string) => `cours:${course}/${name}`
-export const courseExportUrl = (course: string, name: string) => `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}/export`
+export const courseExportUrl = (course: string, name: string) => fileUrl(`/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}/export`)
 export interface ScheduleRow {
   date: string; end: string | null; date_label: string; weekday: Weekday; week: number
   status: 'class' | 'off' | 'cancelled' | 'free' | 'final'; kind: MeetingKind | 'final' | ''; number: number
@@ -324,7 +334,7 @@ export interface ScheduleRow {
 }
 export interface SlidesUpload { slides: string | null; slides_pdf: string | null; converted: boolean; warning: string | null }
 /** The teacher's own copy of a class's slides (presentation or PDF). */
-export const slidesUrl = (course: string, name: string) => `/api/slides/${encodeURIComponent(course)}/${encodeURIComponent(name)}`
+export const slidesUrl = (course: string, name: string) => fileUrl(`/api/slides/${encodeURIComponent(course)}/${encodeURIComponent(name)}`)
 export interface PlanLabUse { number: number | null; sessions: number[]; lab_date: string | null; due_date: string | null; remettre: string }
 export interface Schedule {
   rows: ScheduleRow[]; warnings: string[]; session: string; placement?: PlanPlacement
@@ -398,13 +408,13 @@ export function moodleXmlUrl(course: string, o: { plan?: string; names?: string[
   if (o.plan) s.set('plan', o.plan)
   if (o.group) s.set('group', o.group)
   if (o.names?.length) s.set('names', o.names.join(','))
-  return `/api/quizzes/${encodeURIComponent(course)}/export/moodle.xml?${s}`
+  return fileUrl(`/api/quizzes/${encodeURIComponent(course)}/export/moodle.xml?${s}`)
 }
 export type IcsVersion = 'etudiant' | 'enseignant'
 export const planIcsUrl = (course: string, name: string, group?: string, version: IcsVersion = 'etudiant') => {
   const q = new URLSearchParams({ version })
   if (group) q.set('group', group)
-  return `/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}/calendar.ics?${q}`
+  return fileUrl(`/api/plans/${encodeURIComponent(course)}/${encodeURIComponent(name)}/calendar.ics?${q}`)
 }
 
 export class ApiError extends Error {
@@ -415,7 +425,13 @@ export interface AuthUser { id: number; email: string; name: string; role: 'admi
 export interface AuthState {
   enabled: boolean; user: AuthUser | null; needs_setup?: boolean; pending?: number
   library_mode: 'per-user' | 'shared' | 'local'; sharing: boolean
+  /** the co-teaching teams of the teacher; absent or null where there are no teams (desktop app, shared bank) */
+  teams?: Team[] | null
 }
+export type TeamRole = 'responsable' | 'membre'
+export interface TeamMember extends Person { role: TeamRole }
+/** Teachers who work on the same version of a course, in a library of their own. */
+export interface Team { id: number; name: string; members: TeamMember[]; can_manage: boolean; last_edit: { by: string; at: string } | null }
 export type UserStatus = 'pending' | 'approved' | 'rejected' | 'disabled'
 export interface AdminUser extends AuthUser {
   status: UserStatus; reason: string; note: string; created_at: string; decided_at: string | null
@@ -430,24 +446,42 @@ export function csrfToken(): string {
   return m ? decodeURIComponent(m[1]) : ''
 }
 
-function headersFor(method: string, json: boolean): Record<string, string> {
-  const h: Record<string, string> = {}
+function headersFor(method: string, json: boolean, team?: number): Record<string, string> {
+  const h: Record<string, string> = spaceHeaders(team)
   if (json) h['Content-Type'] = 'application/json'
   if (!['GET', 'HEAD'].includes(method)) h['X-CSRF-Token'] = csrfToken()
   return h
 }
 
-async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
+interface ReqOptions {
+  /** another library than the one this tab works in (the home page shows them all) */
+  team?: number
+  /** the shared file a save opened and the one it writes, when the address does not say it */
+  from?: string; to?: string
+  /** save over a colleague's version */
+  force?: boolean
+}
+
+async function req<T>(method: string, url: string, body?: unknown, o: ReqOptions = {}): Promise<T> {
+  const from = o.from ?? url
   const r = await fetch(url, {
     method,
     credentials: 'same-origin',
-    headers: headersFor(method, body !== undefined),
+    headers: { ...headersFor(method, body !== undefined, o.team), ...(method === 'PUT' ? revHeaders(from, o.to ?? from, o.force) : {}) },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
+  checkSpace(r)
+  if (o.team === undefined && (method === 'GET' || (method === 'PUT' && r.ok))) rememberRev(o.to ?? from, r)
   const text = await r.text()
   let data = null
   try { data = text ? JSON.parse(text) : null } catch { data = null }
   if (r.status === 401 && !url.startsWith('/api/auth/')) window.dispatchEvent(new Event('examgen:signed-out'))
+  if (r.status === 409 && data?.conflict) {
+    if (window.confirm(`${data.detail}\n\nOK : enregistrer votre version par-dessus.\nAnnuler : ne rien enregistrer. Rechargez la page pour voir la version de l'équipe.`)) {
+      return req<T>(method, url, body, { ...o, force: true })
+    }
+    throw new ApiError("Rien n'a été enregistré. Rechargez la page pour voir la version de l'équipe.", 409, data)
+  }
   if (!r.ok) {
     let msg = `Erreur ${r.status}`
     const d = data?.detail
@@ -462,6 +496,7 @@ async function upload<T>(url: string, file: File | File[], fields: Record<string
   const fd = new FormData(); for (const f of Array.isArray(file) ? file : [file]) fd.append('file', f)
   for (const [k, v] of Object.entries(fields)) fd.append(k, v)
   const r = await fetch(url, { method: 'POST', body: fd, credentials: 'same-origin', headers: headersFor('POST', false) })
+  checkSpace(r)
   let data = null
   try { data = await r.json() } catch { data = null }
   if (!r.ok) throw new ApiError(typeof data?.detail === 'string' ? data.detail : `Erreur ${r.status}`, r.status, data)
@@ -498,6 +533,7 @@ async function formPost<T>(url: string, fields: Record<string, string>): Promise
   const fd = new FormData()
   for (const [k, v] of Object.entries(fields)) fd.append(k, v)
   const r = await fetch(url, { method: 'POST', body: fd, credentials: 'same-origin', headers: headersFor('POST', false) })
+  checkSpace(r)
   let data = null
   try { data = await r.json() } catch { data = null }
   if (!r.ok) throw new ApiError(typeof data?.detail === 'string' ? data.detail : `Erreur ${r.status}`, r.status, data)
@@ -527,9 +563,9 @@ export interface SimFull {
 }
 export interface SimGenerate { mode: SimMode; prompt?: string; title?: string; source_question?: string; template?: string; reply?: string; accent?: string }
 const simBase = (course: string, slug?: string) => `/api/simulations/${encodeURIComponent(course)}${slug ? `/${encodeURIComponent(slug)}` : ''}`
-export const simPageUrl = (course: string, slug: string, v = 0) => `${simBase(course, slug)}/page?v=${v}`
-export const simVideoUrl = (course: string, slug: string, q: SimQuality, v = 0) => `${simBase(course, slug)}/video/${q}?v=${v}`
-export const simDownloadUrl = (course: string, slug: string, what: 'html' | 'scene' | 'video') => `${simBase(course, slug)}/download/${what}`
+export const simPageUrl = (course: string, slug: string, v = 0) => fileUrl(`${simBase(course, slug)}/page?v=${v}`)
+export const simVideoUrl = (course: string, slug: string, q: SimQuality, v = 0) => fileUrl(`${simBase(course, slug)}/video/${q}?v=${v}`)
+export const simDownloadUrl = (course: string, slug: string, what: 'html' | 'scene' | 'video') => fileUrl(`${simBase(course, slug)}/download/${what}`)
 
 export const api = {
   health: () => req<{ version: string; root: string; desktop: boolean; latex: string | null; platform: string; auth?: boolean; latex_locked?: boolean; slides_converter?: boolean }>('GET', '/api/health'),
@@ -543,7 +579,10 @@ export const api = {
     return req<{ items: QuestionSummary[]; errors: Record<string, string> }>('GET', `/api/questions?${s}`)
   },
   question: (id: string) => req<QuestionFull>('GET', `/api/questions/${enc(id)}`),
-  saveQuestion: (p: unknown) => req<QuestionFull>('PUT', '/api/questions', p),
+  saveQuestion: (p: { course: string; topic: string; name: string; original_id?: string | null; [key: string]: unknown }) => {
+    const to = `/api/questions/${enc(`${p.course}/${p.topic}/${p.name}`)}`
+    return req<QuestionFull>('PUT', '/api/questions', p, { from: p.original_id ? `/api/questions/${enc(p.original_id)}` : to, to })
+  },
   deleteQuestion: (id: string) => req<{ deleted: string; version: string }>('DELETE', `/api/questions/${enc(id)}`),
   /** Several at once: each goes to the trash (`version` puts it back with restoreQuestion(id, version, true)). */
   deleteQuestions: (ids: string[]) => req<{ deleted: { id: string; version: string }[]; errors: { id: string; error: string }[] }>('POST', '/api/questions/delete', { ids }),
@@ -557,7 +596,8 @@ export const api = {
   topicCheck: (p: { course: string; exam_number: ExamId; date: string; exam_def?: ExamDef; placed_topics?: string[] }) =>
     req<TopicCheck>('POST', '/api/exams/topic-check', p),
   deleteExamDef: (course: string, n: ExamId, material: Material = 'examen') => req<{ deleted: boolean; trash_id?: string | null; exams: ExamId[] }>('DELETE', `/api/exams/${encodeURIComponent(course)}/${n}?material=${material}`),
-  saveExamDef: (e: ExamDef) => req<ExamDef>('PUT', `/api/exams/${encodeURIComponent(e.course)}/${e.number}`, e),
+  saveExamDef: (e: ExamDef) => req<ExamDef>('PUT', `/api/exams/${encodeURIComponent(e.course)}/${e.number}`, e,
+    { from: `/api/exams/${encodeURIComponent(e.course)}/${e.number}?material=${e.material ?? 'examen'}` }),
   plan: (r: ExamRequest) => req<Plan>('POST', '/api/exams/plan', r),
   alternatives: (r: ExamRequest & { slot: string; exclude: string[] }) => req<QuestionSummary[]>('POST', '/api/exams/alternatives', r),
   exportExam: (r: ExamRequest) => req<ExportResult>('POST', '/api/exams/export', r),
@@ -571,7 +611,7 @@ export const api = {
   setBackup: (p: Partial<Pick<BackupStatus, 'folder' | 'every_hours' | 'keep' | 'copies'>>) => req<BackupStatus>('PUT', '/api/sauvegarde', p),
   backupNow: () => req<BackupStatus & { name: string; path: string }>('POST', '/api/sauvegarde/now', {}),
   openBackupFolder: () => req<{ ok: boolean }>('POST', '/api/sauvegarde/open', {}),
-  backupUrl: (copies: boolean) => `/api/sauvegarde/archive?copies=${copies}`,
+  backupUrl: (copies: boolean) => fileUrl(`/api/sauvegarde/archive?copies=${copies}`),
   inspectBackup: (src: File | string) => src instanceof File
     ? upload<BackupInfo>('/api/sauvegarde/inspect', src)
     : formPost<BackupInfo>('/api/sauvegarde/inspect', { name: src }),
@@ -628,7 +668,10 @@ export const api = {
     return req<{ items: LabSummary[]; errors: Record<string, string> }>('GET', `/api/labs?${s}`)
   },
   lab: (id: string) => req<LabFull>('GET', `/api/labs/${enc(id)}`),
-  saveLab: (p: { course: string; name: string; meta: LabMeta; body: string; original_id?: string; overwrite?: boolean }) => req<LabFull>('PUT', '/api/labs', p),
+  saveLab: (p: { course: string; name: string; meta: LabMeta; body: string; original_id?: string; overwrite?: boolean }) => {
+    const to = `/api/labs/${enc(`${p.course}/${p.name}`)}`
+    return req<LabFull>('PUT', '/api/labs', p, { from: p.original_id ? `/api/labs/${enc(p.original_id)}` : to, to })
+  },
   deleteLab: (id: string) => req<{ deleted: string; trash_id?: string | null }>('DELETE', `/api/labs/${enc(id)}`),
   copyLab: (id: string) => req<{ id: string }>('POST', '/api/labs/copy', { id }),
   simInfo: () => req<SimInfo>('GET', '/api/simulations/info'),
@@ -727,6 +770,26 @@ export const authApi = {
   act: (id: number, action: 'approve' | 'reject' | 'disable' | 'enable' | 'make-admin' | 'make-user' | 'reset-password', note?: string) =>
     req<{ user: AdminUser; temporary_password?: string }>('POST', `/api/admin/users/${id}/${action}`, note ? { note } : {}),
   remove: (id: number) => req<{ deleted: number }>('DELETE', `/api/admin/users/${id}`),
+}
+
+/** The same lists as `api`, for a library other than this tab's (the home page shows them all). */
+export const libraryApi = (team: number) => ({
+  courses: () => req<Course[]>('GET', '/api/courses', undefined, { team }),
+  plans: () => req<PlanSummary[]>('GET', '/api/plans', undefined, { team }),
+  labs: () => req<{ items: LabSummary[] }>('GET', '/api/labs', undefined, { team }).then((r) => r.items),
+  exports: () => req<ExportItem[]>('GET', '/api/exports', undefined, { team }),
+  quizzes: (course: string) => req<QuizSummary[]>('GET', `/api/quizzes?course=${encodeURIComponent(course)}`, undefined, { team }),
+})
+
+export const teamApi = {
+  /** Approved colleagues, to choose from. */
+  people: () => req<{ users: Person[] }>('GET', '/api/teams/people').then((r) => r.users),
+  create: (p: { name: string; course: string; plan: string; user_ids: number[]; remove_mine: boolean }) =>
+    req<{ team: Team; course: string; plan: string; trash_id: string | null }>('POST', '/api/teams', p),
+  update: (id: number, p: { name?: string; members?: { id: number; role: TeamRole }[] }) => req<{ team: Team | null }>('PUT', `/api/teams/${id}`, p),
+  leave: (id: number) => req<{ ok: boolean }>('POST', `/api/teams/${id}/leave`, {}),
+  remove: (id: number) => req<{ ok: boolean }>('DELETE', `/api/teams/${id}`),
+  copy: (id: number, course: string, plan: string) => req<ImportReport>('POST', `/api/teams/${id}/copy`, { course, plan }),
 }
 
 export const shareApi = {

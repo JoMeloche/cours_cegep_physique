@@ -166,6 +166,7 @@ L'en-tête imprime le cours en haut à gauche, la session (**A26**) en haut à d
 
 - **Cours complets** : exportez tout un cours dans un fichier `.cours` (échéancier, calendrier, structures d'examen, questions, figures, labos et quiz) et importez-le dans l'application d'un collègue. Une importation n'écrase rien : fichier identique ignoré, question différente ajoutée sous un autre nom.
 - **Version web multi-utilisateur** : n'importe qui peut demander un compte en expliquant pourquoi, un administrateur  approuve. Chaque enseignant a sa banque et partage des questions, des labos ou un cours entier avec tous ou avec des collègues choisis, qui le retrouvent dans « Cours partagés avec moi » et le copient pour l'adapter.
+- **Cours donné à plusieurs** : une équipe d'enseignants travaille sur la même version d'un cours (échéancier, examens, questions, labos, quiz), avec un enseignant par groupe. Les notes et les corrections restent propres à chacun.
 - **Historique et corbeille** : chaque enregistrement d'une question garde la version précédente (30 dernières, bouton **Historique** de l'éditeur) ; une question supprimée ou renommée va dans la corbeille, d'où on la remet dans la banque.
 - **Vos données restent chez vous** : tout fonctionne sur votre ordinateur ou votre serveur, sans service externe.
 

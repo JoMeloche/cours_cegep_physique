@@ -9,7 +9,7 @@ from fastapi import APIRouter, Body, Request, Response
 from fastapi.responses import JSONResponse
 from starlette.requests import Request as StarletteRequest
 
-from . import auth, sharing
+from . import auth, sharing, teams
 from .auth import AuthError, current_user, limiter
 
 PUBLIC_API = {"/api/health", "/api/auth/state", "/api/auth/login", "/api/auth/signup", "/api/auth/setup",
@@ -91,10 +91,34 @@ class AuthMiddleware:
                 return await _json(403, "Jeton de sécurité invalide. Rechargez la page.")(scope, receive, send_with_headers)
         if user is None and path not in PUBLIC_API and not path.startswith(PUBLIC_PREFIXES):
             return await _json(401, "Connexion requise")(scope, receive, send_with_headers)
-        token = current_user.set(user)
+        team = 0
+        if user is not None:
+            try:
+                team = teams.from_request(request, user)
+            except AuthError as exc:
+                if path not in PUBLIC_API:   # the account state still answers: the page then leaves the team
+                    return await _json(exc.status, exc.detail, {"X-Space-Denied": "1"})(scope, receive, send_with_headers)
+        send_team = send_with_headers
+        if team:
+            res = teams.resource(team, request.headers.get(teams.KEY_HEADER) or scope["path"] + "?" + request.url.query)
+            base = request.headers.get("if-match")
+            if method == "PUT" and res and base and base != res.rev():
+                return await JSONResponse({"detail": teams.conflict_message(team, res, user), "conflict": True},
+                                          status_code=409)(scope, receive, send_with_headers)
+
+            async def send_team(message):
+                if message["type"] == "http.response.start" and message["status"] < 300:
+                    out = teams.resource(team, request.headers.get(teams.NEW_KEY_HEADER) or (res.key if res else ""))
+                    if out and method in {"GET", "PUT"}:
+                        message.setdefault("headers", []).append((teams.REV_HEADER.encode(), out.rev().encode()))
+                    if out and method in {"PUT", "DELETE"}:
+                        teams.record_edit(team, out.key, user)
+                await send_with_headers(message)
+        token, in_team = current_user.set(user), teams.current.set(team)
         try:
-            return await self.app(scope, receive, send_with_headers)
+            return await self.app(scope, receive, send_team)
         finally:
+            teams.current.reset(in_team)
             current_user.reset(token)
 
 
@@ -121,7 +145,9 @@ def _state(request: Request, response, user: auth.User | None) -> dict[str, Any]
     s = auth.store()
     out: dict[str, Any] = {"enabled": True, "user": user.public() if user else None,
                            "needs_setup": s.admin_count() == 0, "library_mode": auth.library_mode(),
-                           "sharing": auth.library_mode() == "per-user"}
+                           # sharing one's own bank is done from it, not from a team's
+                           "sharing": auth.library_mode() == "per-user" and not teams.current.get(),
+                           "teams": teams.of_user(user) if user and teams.available() else None}
     if user and user.is_admin:
         out["pending"] = s.count("status = 'pending'")
     if not user:
@@ -359,8 +385,10 @@ def admin_delete(uid: int):
 
 
 # ------------------------------------------------------------------ sharing
-def _sharer() -> auth.User:
+def _sharer(*, in_team: bool = False) -> auth.User:
     u = current_user.get()
+    if teams.current.get() and not in_team:
+        raise AuthError(400, "Revenez à votre propre banque pour gérer vos partages.")
     if not auth.enabled() or not u or auth.library_mode() != "per-user":
         raise AuthError(404, "Le partage est disponible dans l'application web avec une banque par enseignant.")
     return u
@@ -423,7 +451,7 @@ def remove_share(share_id: int):
 @router.post("/api/shares/copy")
 def copy_shared(payload: dict[str, Any] = Body(...)):
     try:
-        u = _sharer()
+        u = _sharer(in_team=True)
         from .api import own_lib
         view = sharing.SharedLibrary(own_lib(), u)
         return {"id": sharing.copy_to_own(view, _str(payload, "id", 400))}

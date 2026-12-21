@@ -1,3 +1,4 @@
+import { fileUrl } from '@/lib/space'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { ImagePlus, Plus, Trash2, X } from 'lucide-react'
@@ -67,7 +68,7 @@ export function LogoEditor({ value, onChange }: { value: string; onChange: (v: s
   return (
     <div className="flex items-center gap-3">
       <div className="grid h-16 w-28 place-items-center overflow-hidden rounded-lg border bg-white">
-        {value ? <img src={`/api/figures/${encodeURIComponent(value)}`} alt="Logo de l'établissement" className="max-h-14 max-w-24 object-contain" /> : <span className="text-xs text-muted-foreground">aucun logo</span>}
+        {value ? <img src={fileUrl(`/api/figures/${encodeURIComponent(value)}`)} alt="Logo de l'établissement" className="max-h-14 max-w-24 object-contain" /> : <span className="text-xs text-muted-foreground">aucun logo</span>}
       </div>
       <input ref={ref} type="file" accept=".png,.jpg,.jpeg,.pdf" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
       <Button size="sm" variant="outline" onClick={() => ref.current?.click()}><ImagePlus className="h-3.5 w-3.5" />{value ? 'Changer' : 'Téléverser'}</Button>
