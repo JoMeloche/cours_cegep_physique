@@ -288,6 +288,15 @@ export type PlanCategory = 'theorie' | 'labo' | 'examen' | 'quiz' | 'evaluation'
 export interface PlanCategoryInfo { key: PlanCategory; label: string; color: string; default: string }
 export interface PlanSummary { course: string; name: string; calendar?: string; title?: string; group?: string; groups?: string[]; n_sessions?: number; error?: string; my_share?: 'all' | 'users' | null }
 
+/** An échéancier read from an agenda file (.ics), to review before it is saved. */
+export interface IcsImport {
+  /** the courses found in the file; the selected ones make the échéancier */
+  series: { key: string; label: string; count: number; selected: boolean; examples: string[] }[]
+  /** a calendar's code, or "new:H27" for the one made from the file (new_calendar) */
+  calendar: string; calendars: { value: string; label: string }[]; new_calendar: SemesterCalendar | null
+  plan: CoursePlan; schedule: Schedule; warnings: string[]
+}
+
 /* ---------- whole courses: .cours files, duplicates, sharing */
 export interface CoursePackSummary {
   course: string; name: string; title: string; calendar: string; calendar_title: string; author: string; created: string
@@ -604,6 +613,8 @@ export const api = {
       : req('POST', '/api/import/parse', { ...p, background: true })),
   importSave: (p: ImportRequest & { keep?: number[] }, file?: File | File[] | null) =>
     file ? upload<{ saved: string[] }>('/api/import/save', file, importFields(p)) : req<{ saved: string[] }>('POST', '/api/import/save', p),
+  readIcs: (file: File, course: string, p: { calendar?: string; series?: string[] } = {}) =>
+    upload<IcsImport>('/api/import/ics', file, importFields({ course, ...p })),
   importFixPrompt: (reply: string, failures: ImportFailure[]) => req<{ prompt: string }>('POST', '/api/import/fix-prompt', { reply, failures }),
   importFix: (p: ImportRequest & { failures: ImportFailure[] }, file?: File | File[] | null) =>
     inBackground<ImportPreview & { reply: string }>(file ? upload('/api/import/fix', file, importFields({ ...p, background: true }))

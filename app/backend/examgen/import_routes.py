@@ -16,7 +16,7 @@ from typing import Any
 from fastapi import APIRouter, Body, File, Form, HTTPException, Request, UploadFile
 from starlette.concurrency import run_in_threadpool
 
-from . import correction as CR, doc_import as DI, import_tikz as TZ, labs as LB, latex as LX, plan_cours as PC, planner as PL
+from . import correction as CR, doc_import as DI, ics_import as II, import_tikz as TZ, labs as LB, latex as LX, plan_cours as PC, planner as PL
 from .generate import preview_question
 from .library import Library
 from .model import Question
@@ -559,6 +559,37 @@ async def parse(request: Request) -> dict[str, Any]:
             raise _err(exc) from exc
 
     return await _run(payload.get("background"), work)
+
+
+@router.post("/ics")
+async def ics(file: UploadFile = File(...), course: str = Form(...), calendar: str = Form(""),
+              series: str = Form("")) -> dict[str, Any]:
+    """An échéancier read from a calendar file (.ics), without AI, to review: the courses found in the file, the plan,
+    its calendar when a new one is made, and the dated preview. Nothing is saved (see PUT /api/plans and /api/calendars)."""
+    data = await file.read(II.MAX_BYTES + 1)
+    api = _api()
+    cfg, store = api.lib().config, api._plans()
+
+    def work() -> dict[str, Any]:
+        calendars = []
+        for code in store.calendar_codes():
+            try:
+                calendars.append(store.calendar(code))
+            except (PL.PlanError, ValueError, OSError):
+                continue
+        info = (cfg.get("courses") or {}).get(course) or {}
+        names = [str(info.get(k) or "") for k in ("print_code", "full_title", "title")]
+        try:
+            keys = json.loads(series) if series else None
+            if keys is not None and not (isinstance(keys, list) and all(isinstance(k, str) for k in keys)):
+                raise II.IcsError("Champ series illisible")
+            return II.read_plan(data, PL.check_code(course, "Cours"), calendars=calendars, calendar=calendar, series=keys,
+                                names=names, taken={n for c, n in store.plan_ids() if c == course},
+                                sessions_cfg=cfg.get("sessions"))
+        except (II.IcsError, PL.PlanError, ValueError) as exc:
+            raise _err(exc) from exc
+
+    return await run_in_threadpool(work)
 
 
 @router.post("/save")
