@@ -167,7 +167,7 @@ export default function Library() {
           {bank !== 'colleagues' && <Button variant={selecting ? 'default' : 'outline'} onClick={() => { setSelecting(!selecting); setSelected(new Set()) }} title="Cocher des questions pour les supprimer d'un coup">
             {selecting ? <X className="h-4 w-4" /> : <CheckSquare className="h-4 w-4" />}{selecting ? 'Terminer' : 'Sélectionner'}</Button>}
           <Button variant="ghost" onClick={() => setTrashOpen(true)} title="Questions supprimées, à remettre dans la banque"><Trash2 className="h-4 w-4" />Corbeille</Button>
-          <Button variant="outline" onClick={() => nav('/importer')} title="Importer des questions de vos documents (aussi dans Créer du matériel)"><FileUp className="h-4 w-4" />Importer</Button>
+          <Button variant="outline" onClick={() => nav('/importer')} title="Importer des questions de vos documents ou de Moodle"><FileUp className="h-4 w-4" />Importer</Button>
           <Button onClick={() => nav('/question/new')}><Plus className="h-4 w-4" />Nouvelle question</Button>
         </>} />
       <div className="space-y-6 p-4 sm:p-6 lg:p-8">

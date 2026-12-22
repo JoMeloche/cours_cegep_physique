@@ -23,6 +23,12 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   une semaine sans cours devient un congé et un cours déplacé un changement d'horaire. On choisit le cours parmi les
   autres événements, un calendrier existant ou un nouveau, et tout est montré dans un aperçu avant la création.
   Import a schedule from an `.ics` file (Google, Outlook, Apple or CourseGen), without AI, with a preview.
+- **Importer des questions depuis Moodle.** *Banque de questions › Importer › Depuis Moodle* lit un export « Format XML
+  Moodle » ou une sauvegarde de cours (.mbz), sans IA : choisissez les catégories et le thème qui reçoit chacune, puis
+  vérifiez l'aperçu avant l'ajout. Choix multiples, vrai/faux, numériques, réponses courtes, compositions,
+  appariements et cloze sont convertis en LaTeX avec leurs images et leurs équations ; les questions calculées gardent
+  leurs variables, leurs intervalles et leur formule. Les questions déjà dans la banque sont signalées.
+  Import questions from Moodle (Moodle XML export or .mbz course backup), without an AI.
 
 ### Modifié
 - **Échéancier : le PDF n'affiche plus les avertissements** (séances de trop, périodes libres, local de labo…). Ils
