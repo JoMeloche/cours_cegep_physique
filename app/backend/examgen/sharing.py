@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import auth
+from . import auth, teams
 from .library import Library
 from .model import Question
 
@@ -106,7 +106,13 @@ def visible_shares(viewer: auth.User) -> dict[int, set[str]]:
     out: dict[int, set[str]] = {}
     for owner, target in rows:
         out.setdefault(owner, set()).add(target)
+    if teams.current.get():   # in a team, one's own bank is one more bank to draw from and copy from
+        out[viewer.id] = {"*"}
     return out
+
+
+def owner_label(owner: auth.User, viewer: auth.User) -> str:
+    return "Ma banque personnelle" if owner.id == viewer.id else owner.name
 
 
 def shared_courses(viewer: auth.User) -> list[tuple[auth.User, str, str]]:
@@ -196,7 +202,7 @@ class SharedLibrary(Library):
                 seen.add(_signature(q))
                 nid = shared_id(q.id, owner_id)
                 qs[nid] = dataclasses.replace(q, id=nid, name=f"{q.name}{SUFFIX}{owner_id}", history=[])
-                origins[nid] = Origin(owner_id, owner.name, q.id, olib)
+                origins[nid] = Origin(owner_id, owner_label(owner, self.viewer), q.id, olib)
         self.origins = origins
         self._errors = self.own._errors
         self._cache = qs

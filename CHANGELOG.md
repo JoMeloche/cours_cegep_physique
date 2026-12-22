@@ -29,6 +29,18 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   appariements et cloze sont convertis en LaTeX avec leurs images et leurs équations ; les questions calculées gardent
   leurs variables, leurs intervalles et leur formule. Les questions déjà dans la banque sont signalées.
   Import questions from Moodle (Moodle XML export or .mbz course backup), without an AI.
+- **Donner un cours à plusieurs.** Dans l'application web, le bouton « Donner un cours à plusieurs » (accueil) ou
+  « Collaborer » (échéancier) crée une équipe à partir d'une version d'un cours. Tous les membres travaillent sur le
+  même échéancier, les mêmes examens, questions, labos, quiz et diapositives. Si un collègue a enregistré entre-temps,
+  l'application le dit avant de remplacer sa version. Les notes, les corrections et les copies restent propres à
+  chaque enseignant.
+  Co-teaching teams: several teachers edit the same version of a course; marks stay private to each teacher.
+- **Un enseignant par groupe.** Onglet Horaire de l'échéancier : le nom choisi est imprimé sur l'échéancier du groupe
+  et dans son cours Moodle, et l'échéancier s'ouvre sur votre groupe.
+  A teacher for each group.
+- **Accueil : n'afficher qu'une session.** Le menu en haut de « Mes cours » garde seulement les cours de la session
+  choisie ; le choix est mémorisé.
+  The home page can show a single session.
 
 ### Modifié
 - **Échéancier : le PDF n'affiche plus les avertissements** (séances de trop, périodes libres, local de labo…). Ils

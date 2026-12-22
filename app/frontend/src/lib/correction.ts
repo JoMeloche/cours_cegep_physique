@@ -1,4 +1,5 @@
 /* Correction assistée (local AI through Ollama): types and calls. Kept apart from api.ts. */
+import { checkSpace, fileUrl, spaceHeaders } from './space'
 import { ApiError, csrfToken } from '@/lib/api'
 
 export interface CorrectionSettings { url: string; vision_model: string; text_model: string; tolerance_pct: number; min_confidence: number }
@@ -78,10 +79,11 @@ export interface Job extends JobSummary {
 
 async function call<T>(method: string, url: string, body?: unknown | FormData): Promise<T> {
   const form = body instanceof FormData
-  const headers: Record<string, string> = {}
+  const headers: Record<string, string> = spaceHeaders()
   if (body !== undefined && !form) headers['Content-Type'] = 'application/json'
   if (method !== 'GET') headers['X-CSRF-Token'] = csrfToken()
   const r = await fetch(url, { method, credentials: 'same-origin', headers, body: form ? body : body !== undefined ? JSON.stringify(body) : undefined })
+  checkSpace(r)
   let data = null
   try { data = await r.json() } catch { data = null }
   if (!r.ok) throw new ApiError(typeof data?.detail === 'string' ? data.detail : `Erreur ${r.status}`, r.status, data)
@@ -125,6 +127,6 @@ export const correction = {
   sheet: (id: string, file: string) => call<SheetGrid>('GET', `${base}/jobs/${id}/sheets/${encodeURIComponent(file)}`),
   remove: (id: string) => call<{ deleted: boolean; trash_id?: string | null }>('DELETE', `${base}/jobs/${id}`),
 }
-export const pageUrl = (job: string, name: string) => `${base}/jobs/${job}/pages/${encodeURIComponent(name)}`
-export const phoneFileUrl = (id: string, file: string) => `${base}/phone/${id}/files/${encodeURIComponent(file)}`
-export const gradesUrl = (job: string) => `${base}/jobs/${job}/grades.csv`
+export const pageUrl = (job: string, name: string) => fileUrl(`${base}/jobs/${job}/pages/${encodeURIComponent(name)}`)
+export const phoneFileUrl = (id: string, file: string) => fileUrl(`${base}/phone/${id}/files/${encodeURIComponent(file)}`)
+export const gradesUrl = (job: string) => fileUrl(`${base}/jobs/${job}/grades.csv`)

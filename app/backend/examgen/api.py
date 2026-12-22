@@ -40,6 +40,7 @@ from .model import NAME_RE, VREF_RE, Question, QuestionError, label_key
 from .opener import open_with_os
 from . import course_pack as CP, labs as LB, pdc_templates as PT, plan_cours as PC, planner as PL, slides as SL
 from . import sources as SRC, sync as SY, topic_status as TS
+from . import teams as TM
 from . import update_check as UC
 from . import corbeille as CB
 from .solve import SolveError, solve_parts
@@ -83,13 +84,15 @@ _libs_lock = threading.Lock()
 
 
 def own_lib() -> Library:
-    """The library of the signed-in teacher (web app), or the single local library (desktop, auth off)."""
+    """The library of the signed-in teacher or of the team they are working in (web app), or the single local
+    library (desktop, auth off)."""
     user = auth.current_user.get() if auth.enabled() else None
-    root = auth.library_root(user) if user else Path(os.environ.get("EXAM_APP_HOME") or Library().root).expanduser()
+    team = TM.current.get() if user else 0
+    root = TM.root(team) if team else auth.library_root(user) if user else Path(os.environ.get("EXAM_APP_HOME") or Library().root).expanduser()
     with _libs_lock:
         L = _libs.get(root)
         if L is None:
-            if user:
+            if user and not team:
                 auth.provision_library(user)
             L = _libs[root] = Library(root).ensure()
             try:   # copies of older starter questions belong to the integrated bank, not to « Ma banque »
@@ -98,6 +101,16 @@ def own_lib() -> Library:
                 print(f"Mise à jour de la banque intégrée impossible dans {root} : {exc}", flush=True)
     L.refresh()
     return L
+
+
+def private_root() -> Path:
+    """Where this teacher's marks and corrections are: their own folder, also in a team (students' data)."""
+    return TM.private_root(own_lib().root)
+
+
+def owns_shares() -> bool:
+    """The library in use is the teacher's own: its items may carry their shares (a team's never do)."""
+    return sharing_on() and not TM.current.get()
 
 
 def sharing_on() -> bool:
@@ -177,7 +190,12 @@ def update_check() -> dict[str, Any]:
 
 @app.get("/api/config")
 def get_config() -> dict[str, Any]:
-    return lib().config
+    cfg = lib().config
+    user = auth.current_user.get()
+    if TM.current.get() and user:   # the team's settings are common, but each member signs their own documents
+        cfg["professors"] = list(dict.fromkeys([*(cfg.get("professors") or []), *(m["name"] for m in TM.members(TM.current.get()))]))
+        cfg["default_professor"] = user.name
+    return cfg
 
 
 @app.put("/api/config")
@@ -189,9 +207,11 @@ def put_config(cfg: dict[str, Any] = Body(...)) -> dict[str, Any]:
     cfg.pop("backup", None)                                         # changed with PUT /api/sauvegarde
     if "folder_layout" in cfg and cfg["folder_layout"] not in PL.FOLDER_LAYOUTS:
         raise HTTPException(422, "Organisation des dossiers inconnue")
+    if TM.current.get():
+        cfg.pop("default_professor", None)   # each member's own name, see get_config
     merged = {**L.config, **cfg}
     L.save_config(merged)
-    return L.config
+    return get_config()
 
 
 @app.get("/api/session-code")
@@ -237,7 +257,7 @@ def _share_info(L: Library, qid: str) -> dict[str, Any]:
 
 
 def _my_share_map() -> dict[str, str]:
-    if not sharing_on():
+    if not owns_shares():
         return {}
     return {s["target"]: s["audience"] for s in sharing.my_shares(auth.current_user.get())}  # type: ignore[arg-type]
 
@@ -365,7 +385,7 @@ def _delete_one(L: Library, qid: str) -> str:
         version = L.delete_question(qid, author=_author())
     except KeyError as exc:
         raise HTTPException(404, f"Question introuvable : {qid}") from exc
-    if sharing_on():
+    if owns_shares():
         sharing.unshare_question(auth.current_user.get(), qid)  # type: ignore[arg-type]
     return version
 
@@ -715,6 +735,7 @@ def _file_kind(name: str, suffix: str) -> str:
 @app.get("/api/exports")
 def list_exports() -> list[dict[str, Any]]:
     L = lib()
+    letters = L.config.get("sessions")
     out = []
     if L.exports_dir.exists():
         for course, d in sorted(_exam_dirs(L), key=lambda x: x[1].stat().st_mtime, reverse=True):
@@ -737,6 +758,10 @@ def list_exports() -> list[dict[str, Any]]:
                             profs = rq.get("professors") or ([rq["professor"]] if rq.get("professor") else [])
                             info = {"date": rq.get("date"), "professor": rq.get("professor"), "professors": profs,
                                     "n_versions": len(r.get("versions") or []) or None, "seed": r.get("seed")}
+                try:
+                    info["session"] = session_code(dt.date.fromisoformat(str(info["date"])[:10]), letters)
+                except (KeyError, ValueError):
+                    pass
                 suffix = _sol_suffix(L)
                 main = [f for f in pdfs if _file_kind(f, suffix) in {"exam", "solution"}]
                 extras = [{"name": f, "kind": _file_kind(f, suffix)} for f in pdfs if f not in main]
@@ -1038,14 +1063,50 @@ def _plan_calendar(st: PL.PlanStore, course: str, name: str) -> str:
         return ""
 
 
+def _adopt_labs(plan: PL.CoursePlan, st: PL.PlanStore, shared: dict[str, LB.SharedLab]) -> bool:
+    """In a team, a lab linked from a colleague's bank (or my own) is copied into the team's, where every member
+    sees it. Returns whether the plan changed."""
+    store, done = LB.LabStore(st.plans_dir.parent), {}
+    for s in plan.sessions:
+        if s.lab and s.lab in shared:
+            if s.lab not in done:
+                done[s.lab] = LB.copy_to(store, shared[s.lab])
+            s.lab = done[s.lab]
+    return bool(done)
+
+
+def _adopt_questions(quiz: "QZ.Quiz", team: Library) -> bool:
+    """The same for the questions of a quiz."""
+    view = sharing.SharedLibrary(team, auth.current_user.get())  # type: ignore[arg-type]
+    done: dict[str, str] = {}
+    for item in quiz.items:
+        if sharing.split_shared_id(item.question):
+            if item.question not in done:
+                try:
+                    done[item.question] = sharing.copy_to_own(view, item.question)
+                except auth.AuthError:
+                    continue   # no longer shared: the quiz says so
+            item.question = done[item.question]
+    return bool(done)
+
+
 @app.get("/api/plans")
 def list_plans() -> list[dict[str, Any]]:
     st, out = _plans(), []
     shares = _my_share_map()
+    letters = lib().config.get("sessions")
+    sessions: dict[str, str] = {}   # calendar -> session code, e.g. A26
     for course, name in st.plan_ids():
         try:
             p = st.plan(course, name)
+            if p.calendar not in sessions:
+                try:
+                    c = st.calendar(p.calendar)
+                    sessions[p.calendar] = c.session or session_code(c.start, letters)
+                except (PL.PlanError, ValueError, OSError):
+                    sessions[p.calendar] = ""
             out.append({"course": course, "name": name, "calendar": p.calendar, "title": p.title, "group": p.group,
+                        "session": sessions[p.calendar], "teachers": [g.teacher or p.teacher for g in p.groups],
                         "groups": p.group_codes, "n_sessions": len(p.sessions), "my_share": shares.get(sharing.course_target(course, name))})
         except (PL.PlanError, ValueError, OSError) as exc:
             out.append({"course": course, "name": name, "error": str(exc)})
@@ -1074,6 +1135,8 @@ def put_plan(course: str, name: str, payload: dict[str, Any] = Body(...)) -> dic
         st.calendar(p.calendar)
     except FileNotFoundError:
         raise HTTPException(422, f"Calendrier introuvable : {p.calendar}") from None
+    if TM.current.get():
+        _adopt_labs(p, st, _shared_labs())
     st.save_plan(p)
     try:  # the course folder <teacher>/<session>/<course>/ is made with the échéancier
         _course_dir(p, st.calendar(p.calendar), create=True)
@@ -1096,7 +1159,7 @@ def plan_folder(course: str, name: str) -> dict[str, str]:
 def delete_plan(course: str, name: str) -> dict[str, Any]:
     tid = _to_trash("plan", f"Échéancier : {course} · {name}", [("root", _plans().plan_path(course, name))])
     deleted = tid is not None
-    if deleted and sharing_on():
+    if deleted and owns_shares():
         sharing.unshare_question(auth.current_user.get(), sharing.course_target(course, name))  # type: ignore[arg-type]
     return {"deleted": deleted, "trash_id": tid}
 
@@ -1253,7 +1316,7 @@ def save_lab(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
             st.delete(c, n)
         except LB.LabError:
             pass
-        if sharing_on():
+        if owns_shares():
             auth.store().x("UPDATE shares SET target = ? WHERE owner_id = ? AND target = ?",
                            (f"lab:{lab.id}", auth.current_user.get().id, f"lab:{old_id}"))  # type: ignore[union-attr]
     return _lab_payload(st.get(lab.course, lab.name), None, _lab_share_map())
@@ -1269,7 +1332,7 @@ def delete_lab(course: str, name: str) -> dict[str, Any]:
         raise HTTPException(404, "Laboratoire introuvable")
     if y.parent.exists() and not any(y.parent.iterdir()):
         y.parent.rmdir()
-    if sharing_on():
+    if owns_shares():
         auth.store().x("DELETE FROM shares WHERE owner_id = ? AND target = ?",
                        (auth.current_user.get().id, f"lab:{course}/{name}"))  # type: ignore[union-attr]
     return {"deleted": f"{course}/{name}", "trash_id": tid}
@@ -1531,6 +1594,132 @@ def copy_shared_course(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
                           replace_exams=bool(payload.get("replace_exams")))
 
 
+# ------------------------------------------------------------------ co-teaching teams (teams.py)
+def _require_teams() -> auth.User:
+    user = auth.current_user.get()
+    if not TM.available() or user is None:
+        raise HTTPException(404, "Les équipes sont disponibles dans l'application web avec une banque par enseignant.")
+    return user
+
+
+def _fill_team(team_id: int, mine: Library, course: str, name: str, user: auth.User) -> None:
+    """Copy a course from the teacher's bank into the team's new library: everything a .cours file holds, plus the
+    settings, homework structures, aide-mémoire, plan de cours and LaTeX templates that go with it."""
+    pack = CP.read_pack(CP.build_pack(mine, course, name, author=user.name))
+    shared_labs = _shared_labs()
+    cfg = mine.config
+    keep = {k: v for k, v in cfg.items() if k not in {"backup", "exports_folder", "courses", "professors", "default_professor"}}
+    names = [m["name"] for m in TM.members(team_id)]
+    team = Library(TM.root(team_id))
+    team.save_config({**keep, "setup_done": True, "courses": {c: v for c, v in (cfg.get("courses") or {}).items() if c == course},
+                      "professors": names, "default_professor": user.name})
+    team.ensure()
+    copies = [Path("exams") / course, Path("formulas") / course, Path("plans_de_cours") / f"{course}.yaml",
+              Path("plans_de_cours") / "modeles", Path("templates")]
+    copies += [Path("formulas") / f"{c}.tex" for c in mine.course_sources(course)]
+    if cfg.get("logo"):
+        copies.append(Path("figures") / Path(str(cfg["logo"])).name)
+    for rel in copies:
+        src, dest = mine.root / rel, team.root / rel
+        if src.is_dir():
+            shutil.copytree(src, dest, dirs_exist_ok=True)
+        elif src.is_file():
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dest)
+    CP.import_pack(team, pack, name=name)
+    st = PL.PlanStore(team.root)
+    plan = st.plan(course, name)
+    plan.teacher = plan.teacher or _plan_teacher(plan)
+    _adopt_labs(plan, st, shared_labs)
+    st.save_plan(plan)
+    quizzes = QZ.QuizStore(team.root)
+    for p in sorted((team.root / "quizzes" / course).glob("*.yaml")):
+        try:
+            q = quizzes.get(course, p.stem)
+        except (QZ.QuizError, ValueError, OSError):
+            continue
+        if _adopt_questions(q, team):
+            quizzes.save(q)
+
+
+@app.get("/api/teams/people")
+def team_people() -> dict[str, Any]:
+    """Approved colleagues a teacher can invite."""
+    return {"users": sharing.directory(_require_teams())}
+
+
+@app.post("/api/teams")
+def create_team(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """{name, course, plan, user_ids, remove_mine}: a team that starts from one of my échéanciers. `remove_mine`:
+    my own échéancier goes to my trash, so the course is in one place only."""
+    user = _require_teams()
+    if TM.current.get():
+        raise HTTPException(400, "Créez l'équipe à partir de votre propre banque.")
+    course, name = str(payload.get("course") or ""), str(payload.get("plan") or "")
+    ids = payload.get("user_ids") or []
+    if not isinstance(ids, list) or not all(isinstance(i, int) for i in ids):
+        raise HTTPException(400, "Liste d'utilisateurs invalide")
+    if not _plans().plan_path(course, name).is_file():
+        raise HTTPException(404, "Échéancier introuvable dans votre banque")
+    tid = TM.create(user, payload.get("name"), ids)
+    try:
+        _fill_team(tid, own_lib(), course, name, user)
+    except Exception:
+        auth.store().x("DELETE FROM teams WHERE id = ?", (tid,))
+        shutil.rmtree(TM.root(tid), ignore_errors=True)
+        raise
+    trash = delete_plan(course, name)["trash_id"] if payload.get("remove_mine") else None
+    return {"team": TM.view(tid, user), "course": course, "plan": name, "trash_id": trash}
+
+
+@app.put("/api/teams/{team_id}")
+def update_team(team_id: int, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """{name?, members?: [{id, role}]}, by a person in charge."""
+    user = _require_teams()
+    TM.view(team_id, user)
+    if not TM.can_manage(team_id, user):
+        raise HTTPException(403, "Seul un responsable de l'équipe peut la modifier.")
+    people = payload.get("members")
+    if people is not None and not (isinstance(people, list) and all(isinstance(p, dict) for p in people)):
+        raise HTTPException(400, "Liste de membres invalide")
+    TM.update(team_id, payload.get("name"), people)
+    return {"team": TM.view(team_id, user) if TM.is_member(team_id, user) else None}
+
+
+@app.post("/api/teams/{team_id}/leave")
+def leave_team(team_id: int) -> dict[str, bool]:
+    user = _require_teams()
+    TM.view(team_id, user)
+    if len(TM.members(team_id)) <= 1:
+        raise HTTPException(400, "Vous êtes la dernière personne de l'équipe : supprimez-la plutôt.")
+    TM.leave(team_id, user)
+    return {"ok": True}
+
+
+@app.delete("/api/teams/{team_id}")
+def delete_team(team_id: int) -> dict[str, bool]:
+    user = _require_teams()
+    TM.view(team_id, user)
+    if not TM.can_manage(team_id, user):
+        raise HTTPException(403, "Seul un responsable de l'équipe peut la supprimer.")
+    with _libs_lock:
+        _libs.pop(TM.root(team_id), None)
+    TM.dissolve(team_id)
+    return {"ok": True}
+
+
+@app.post("/api/teams/{team_id}/copy")
+def copy_team_course(team_id: int, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """Copy one of the team's échéanciers, with what it uses, into my own bank. The team's files do not change."""
+    user = _require_teams()
+    view = TM.view(team_id, user)
+    with TM.use(team_id):
+        pack = CP.read_pack(_build(str(payload.get("course") or ""), str(payload.get("plan") or "")))
+    pack.manifest["author"] = view["name"]
+    with TM.use(0):
+        return CP.import_pack(own_lib(), pack)
+
+
 # ------------------------------------------------------------------ quizzes (Moodle XML)
 from . import quiz as QZ  # noqa: E402
 from . import ics as ICS  # noqa: E402
@@ -1595,6 +1784,8 @@ def get_quiz(course: str, name: str) -> dict[str, Any]:
 @app.put("/api/quizzes/{course}/{name}")
 def put_quiz(course: str, name: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
     q = QZ.Quiz.from_dict(course, name, payload)
+    if TM.current.get():
+        _adopt_questions(q, own_lib())
     _quizzes().save(q)
     attach = payload.get("attach")  # {"plan": "A26-g2", "session": 4}: link the quiz to that session
     if isinstance(attach, dict) and attach.get("plan") is not None and attach.get("session") is not None:
@@ -1743,6 +1934,10 @@ def auto_quizzes(course: str, name: str, payload: dict[str, Any] = Body(default=
                                         n_questions=max(1, min(10, int(payload.get("n_questions") or 4))),
                                         kinds=kinds, numeric=bool(payload.get("numeric")))
     st.save_plan(plan)
+    if TM.current.get():
+        for q in made:
+            if _adopt_questions(q, own_lib()):
+                _quizzes().save(q)
     return {"created": [q.name for q in made], "notes": notes}
 
 
@@ -1799,7 +1994,7 @@ def _slides() -> SL.SlideStore:
 
 def _owner_id() -> int:
     u = auth.current_user.get() if auth.enabled() else None
-    return u.id if u else 0
+    return (-TM.current.get() or u.id) if u else 0   # negative: a team's files (teams.public_root)
 
 
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "[::1]", "0.0.0.0", "testserver"}
@@ -1852,7 +2047,8 @@ def _slides_url(course: str, name: str, request: Request | None, *, public: bool
     if not base:
         return None
     if not public:
-        return f"{base}/api/slides/{quote(course)}/{quote(name)}"
+        team = f"?{TM.PARAM}={TM.current.get()}" if TM.current.get() else ""
+        return f"{base}/api/slides/{quote(course)}/{quote(name)}{team}"
     owner = _owner_id()
     token = SL.public_token(auth.base_root(), owner, course, name, expires or course_link_expiry(course))
     return f"{base}/api/public/slides/{owner}/{quote(course)}/{token}/{quote(name)}"
@@ -2017,10 +2213,10 @@ def get_public_slides(owner: int, course: str, token: str, name: str):
     if owner:
         if not auth.enabled():
             raise HTTPException(404)
-        user = auth.store().user_by_id(owner)
-        if user is None or user.status != "approved":
+        found = TM.public_root(owner)
+        if found is None:
             raise HTTPException(404)
-        root = auth.library_root(user)
+        root = found
     else:
         if auth.enabled():
             raise HTTPException(404)
@@ -2137,7 +2333,7 @@ def plan_moodle_course(request: Request, payload: dict[str, Any] = Body(...)) ->
         warnings.append("Échéancier : PDF non produit (LaTeX)")
     labs = _course_labs(plan, cal, wd / "labs") if any(s.lab for s in plan.sessions) else []
     quizzes = _course_quizzes(plan, cal)
-    teacher = _author()
+    teacher = plan.active.teacher or _author()
     ics_body, ics_name = _plan_ics(plan, cal, "etudiant", opts.due_time, request=request)
     slides, missing = _course_slides(plan, cal)
     warnings += [f"Diapositives sans PDF (seul le PDF va dans Moodle) : {x}" for x in missing]
@@ -2242,6 +2438,29 @@ def trash_item(kind: str, label: str, paths: list[tuple[str, Path]], **extra: An
     return _to_trash(kind, label, paths, **extra)
 
 
+def _private_trash() -> CB.Trash:
+    return CB.Trash(private_root(), {"root": private_root()})
+
+
+def trash_private(kind: str, label: str, paths: list[tuple[str, Path]], **extra: Any) -> str | None:
+    """Corrections and marks: in a team, they go to the member's own trash, not to the common one."""
+    if not TM.current.get():
+        return _to_trash(kind, label, paths, **extra)
+    try:
+        return _private_trash().put(kind, label, paths, extra=extra, author=_author())
+    except CB.TrashError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+def _trash_of(tid: str) -> CB.Trash:
+    """The trash that holds an item: the common one, else (in a team) the member's own."""
+    if TM.current.get():
+        own = _private_trash()
+        if own.has(tid):
+            return own
+    return _trash()
+
+
 def _after_restore(m: dict[str, Any]) -> None:
     """What a delete undid besides moving files: put it back too."""
     x = m.get("extra") or {}
@@ -2265,13 +2484,16 @@ def _after_restore(m: dict[str, Any]) -> None:
 
 @app.get("/api/corbeille")
 def list_corbeille() -> dict[str, Any]:
-    return {"items": _trash().items(), "keep_days": CB.KEEP_DAYS}
+    items = _trash().items()
+    if TM.current.get():
+        items = sorted(items + _private_trash().items(), key=lambda m: m["id"], reverse=True)
+    return {"items": items, "keep_days": CB.KEEP_DAYS}
 
 
 @app.post("/api/corbeille/{tid}/restore")
 def restore_corbeille(tid: str, payload: dict[str, Any] = Body(default={})) -> dict[str, Any]:
     try:
-        m = _trash().restore(tid, overwrite=bool(payload.get("overwrite")))
+        m = _trash_of(tid).restore(tid, overwrite=bool(payload.get("overwrite")))
     except KeyError as exc:
         raise HTTPException(404, "Élément introuvable dans la corbeille") from exc
     except CB.Conflict as exc:
@@ -2285,7 +2507,7 @@ def restore_corbeille(tid: str, payload: dict[str, Any] = Body(default={})) -> d
 @app.delete("/api/corbeille/{tid}")
 def purge_corbeille_item(tid: str) -> dict[str, int]:
     try:
-        return {"deleted": _trash().purge(tid)}
+        return {"deleted": _trash_of(tid).purge(tid)}
     except KeyError as exc:
         raise HTTPException(404, "Élément introuvable dans la corbeille") from exc
 
@@ -2293,7 +2515,8 @@ def purge_corbeille_item(tid: str) -> dict[str, int]:
 @app.delete("/api/corbeille")
 def purge_corbeille() -> dict[str, int]:
     """Empty the whole trash: these items and the deleted questions."""
-    return {"deleted": _trash().purge() + _history_lib().purge_trash()}
+    mine = _private_trash().purge() if TM.current.get() else 0
+    return {"deleted": mine + _trash().purge() + _history_lib().purge_trash()}
 
 
 # ------------------------------------------------------------------ formula sheets (aide-mémoire)
@@ -2456,7 +2679,8 @@ def course_info_pdf(course: str, payload: dict[str, Any] = Body(...)) -> dict[st
         shutil.copyfile(src, wd / logo_file)
     tex = PC.plan_de_cours_tex(info, cal, plan, cfg, printed_code=printed_code(course, cfg),
                                session=cal.session or session_code(cal.start, cfg.get("sessions")),
-                               professors=list(cfg.get("professors") or [])[:1], template=tpl, logo_file=logo_file)
+                               professors=([g.teacher for g in plan.groups if g.teacher] and plan.group_teachers)
+                               or list(cfg.get("professors") or [])[:1], template=tpl, logo_file=logo_file)
     lcfg = cfg.get("latex") or {}
     LX.compile_tex(tex, wd, "apercu", engine=lcfg.get("engine", "pdflatex"), engine_path=lcfg.get("path", ""), runs=2)
     name = f"{printed_code(course, cfg)}_Plan_de_cours_{cal.session or plan.name}.pdf"

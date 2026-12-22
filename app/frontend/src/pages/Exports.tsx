@@ -1,3 +1,4 @@
+import { fileUrl } from '@/lib/space'
 import { useEffect, useMemo, useState } from 'react'
 import { deletedToast } from '@/lib/undo'
 import { Link, useNavigate } from 'react-router-dom'
@@ -29,7 +30,7 @@ const EXTRA: Partial<Record<ExportFileKind, { label: string; text: string; cls: 
 function ExtraLink({ course, folder, file, kind, desktop, folderPath }: { course: string; folder: string; file: string; kind: ExportFileKind; desktop: boolean; folderPath: string }) {
   const k = EXTRA[kind] ?? { label: 'PDF', text: '', cls: 'bg-muted' }
   return (
-    <a href={`/api/exports/${encodeURIComponent(course)}/${encodeURIComponent(folder)}/${encodeURIComponent(file)}`} target="_blank" rel="noreferrer"
+    <a href={fileUrl(`/api/exports/${encodeURIComponent(course)}/${encodeURIComponent(folder)}/${encodeURIComponent(file)}`)} target="_blank" rel="noreferrer"
       onClick={(ev) => { if (desktop) { ev.preventDefault(); api.open(`${folderPath}/${file}`) } }} title={file}
       className="flex min-w-0 items-center gap-3 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-muted">
       <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-md text-[9px] font-bold', k.cls)} aria-hidden>{k.label}</span>
@@ -40,7 +41,7 @@ function ExtraLink({ course, folder, file, kind, desktop, folderPath }: { course
 
 export function PdfLink({ course, folder, file, desktop, folderPath, solution: sol }: { course: string; folder: string; file: string; desktop: boolean; folderPath: string; solution: boolean }) {
   return (
-    <a href={`/api/exports/${encodeURIComponent(course)}/${encodeURIComponent(folder)}/${encodeURIComponent(file)}`} target="_blank" rel="noreferrer"
+    <a href={fileUrl(`/api/exports/${encodeURIComponent(course)}/${encodeURIComponent(folder)}/${encodeURIComponent(file)}`)} target="_blank" rel="noreferrer"
       onClick={(ev) => { if (desktop) { ev.preventDefault(); api.open(`${folderPath}/${file}`) } }}
       title={file}
       className={cn('flex min-w-0 items-center gap-3 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-muted', sol && 'bg-accent/40')}>

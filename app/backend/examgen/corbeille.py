@@ -100,6 +100,13 @@ class Trash:
             raise KeyError(tid)
         return json.loads(p.read_text(encoding="utf-8"))
 
+    def has(self, tid: str) -> bool:
+        try:
+            self._meta(tid)
+        except (KeyError, OSError, ValueError):
+            return False
+        return True
+
     def items(self) -> list[dict[str, Any]]:
         """Every item, newest first. Items older than KEEP_DAYS are deleted for good on the way."""
         if not self.dir.is_dir():

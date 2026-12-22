@@ -37,7 +37,7 @@ def _enabled() -> dict[str, Any]:
 
 
 def _store() -> CR.Store:
-    return CR.Store(_api().own_lib().root)
+    return CR.Store(_api().private_root())
 
 
 def _err(exc: Exception) -> HTTPException:
@@ -294,7 +294,7 @@ def phone_start(request: Request, payload: dict[str, Any] = Body(...)) -> dict[s
             old = None
     else:
         old = None
-    sess = PH.create(api.own_lib().root, api._user_key(), kind, title, {"course": course, "folder": folder, "lab": lab})
+    sess = PH.create(api.private_root(), api._user_key(), kind, title, {"course": course, "folder": folder, "lab": lab})
     if old is not None:
         for c in old.copies:
             src = old.dir / c["file"]
@@ -484,5 +484,5 @@ def delete_job(job_id: str) -> dict[str, Any]:
         title = str(st.load(job_id).get("title") or job_id) if d.is_dir() else job_id
     except CR.CorrectionError as exc:
         raise _err(exc) from exc
-    tid = _api().trash_item("correction", f"Correction : {title}", [("root", d)])
+    tid = _api().trash_private("correction", f"Correction : {title}", [("root", d)])
     return {"deleted": tid is not None, "trash_id": tid}

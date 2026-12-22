@@ -27,6 +27,8 @@ import { useAuth } from '@/lib/auth'
 import { setDarkMode, useBranding } from '@/lib/theme'
 import UpdateBanner from '@/components/UpdateBanner'
 import { lastPage, rememberPage } from '@/lib/nav'
+import { openSpace, space } from '@/lib/space'
+import { Select } from '@/components/ui/select'
 
 type NavItem = { to: string; label: string; icon: typeof HomeIcon; end?: boolean; also?: string[]; ai?: boolean }
 type Section = NavItem & { tabs?: NavItem[] }
@@ -123,6 +125,13 @@ export default function App() {
           <div className="truncate text-xs text-muted-foreground">{branding?.school || 'vos cours, de A à Z'}</div>
         </div>
       </div>
+      {!!auth.teams?.length && (
+        <div className="mb-5 px-1">
+          <Select aria-label="Espace de travail" value={String(space())} onChange={(v) => openSpace(Number(v), '/')}
+            className={cn('h-auto min-h-9 py-1.5', !!space() && 'border-primary/50 bg-accent text-primary')}
+            options={[{ value: '0', label: 'Mes cours personnels' }, ...auth.teams.map((t) => ({ value: String(t.id), label: `Équipe : ${t.name}` }))]} />
+        </div>
+      )}
       <nav className="flex flex-col gap-4" aria-label="Navigation principale">
         <div className="flex flex-col gap-1">
           {sections.map((sec) => {

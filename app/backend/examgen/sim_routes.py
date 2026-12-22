@@ -26,7 +26,7 @@ from typing import Any
 from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 
-from . import auth, correction as CR, simulations as SM, slides as SL
+from . import auth, correction as CR, simulations as SM, slides as SL, teams
 
 router = APIRouter(prefix="/api/simulations")
 public_router = APIRouter(prefix="/api/public/sim")
@@ -450,10 +450,10 @@ def _public_root(owner: int) -> Path:
     if owner:
         if not auth.enabled():
             raise HTTPException(404)
-        user = auth.store().user_by_id(owner)
-        if user is None or user.status != "approved":
+        root = teams.public_root(owner)
+        if root is None:
             raise HTTPException(404)
-        return auth.library_root(user)
+        return root
     if auth.enabled():
         raise HTTPException(404)
     from .library import Library

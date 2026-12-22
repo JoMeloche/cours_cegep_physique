@@ -19,7 +19,7 @@ def _api():
 
 
 def _store() -> RS.Store:
-    return RS.Store(_api().own_lib().root)
+    return RS.Store(_api().private_root())
 
 
 def _err(exc: Exception) -> HTTPException:
@@ -88,7 +88,7 @@ def _teachers() -> list[str]:
 # ------------------------------------------------------------------ the corrections feed the results
 def sync_corrections() -> None:
     """Copy the confirmed copies of every Correction assistée into its result set."""
-    cstore = CR.Store(_api().own_lib().root)
+    cstore = CR.Store(_api().private_root())
     if not cstore.dir.is_dir():
         return
     store = _store()
@@ -300,7 +300,7 @@ def delete_set(set_id: str) -> dict[str, Any]:
     except RS.ResultsError as exc:
         raise _err(exc) from exc
     label = " · ".join(str(x) for x in (rs.get("course"), rs.get("title") or rs.get("folder")) if x)
-    tid = _api().trash_item("results", f"Notes : {label or set_id}", [("root", p)])
+    tid = _api().trash_private("results", f"Notes : {label or set_id}", [("root", p)])
     return {"deleted": tid is not None, "trash_id": tid}
 
 

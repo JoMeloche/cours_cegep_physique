@@ -64,10 +64,10 @@ def status() -> dict[str, Any]:
     L = _api().own_lib()
     s = settings(L.config)
     folder = _folder(s)
-    changed = BK.last_change(L.root)
+    changed = BK.last_change(_api().private_root())
     items = BK.archives(folder) if folder else []
     newest = next((a for a in items if a["auto"]), None)
-    return {**s, "editable": _desktop(), "auto": folder is not None, **BK.counts(L.root),
+    return {**s, "editable": _desktop(), "auto": folder is not None, **BK.counts(_api().private_root()),
             "last_change": dt.datetime.fromtimestamp(changed).isoformat(timespec="seconds") if changed else "",
             "up_to_date": bool(newest and changed <= newest["mtime"]) or not changed,
             "archives": items[:50], "folder_exists": bool(folder and folder.is_dir()),
@@ -114,7 +114,7 @@ def download(copies: bool = False):
     fd, tmp = tempfile.mkstemp(suffix=".zip", prefix="examgen-sauvegarde-")
     os.close(fd)
     try:
-        BK.write_archive(L.root, Path(tmp), copies=copies, app_version=_api().__version__)
+        BK.write_archive(_api().private_root(), Path(tmp), copies=copies, app_version=_api().__version__)
     except Exception:
         os.unlink(tmp)
         raise
@@ -131,7 +131,7 @@ def backup_now() -> dict[str, Any]:
     if folder is None:
         raise HTTPException(409, "Choisissez d'abord le dossier des sauvegardes")
     try:
-        p = BK.save_to_folder(L.root, folder, copies=s["copies"], keep=s["keep"], app_version=_api().__version__)
+        p = BK.save_to_folder(_api().private_root(), folder, copies=s["copies"], keep=s["keep"], app_version=_api().__version__)
     except OSError as exc:
         _auto["error"] = f"Sauvegarde impossible : {exc}"
         raise HTTPException(422, _auto["error"]) from None
@@ -199,12 +199,12 @@ async def restore(file: UploadFile | None = File(None), name: str = Form(""), mo
     try:
         BK.inspect(src)
         safety = ""
-        if mode == "replace" and any(BK.counts(L.root).values()):
+        if mode == "replace" and any(BK.counts(_api().private_root()).values()):
             s = settings(L.config)
-            where = _folder(s) or (L.root / BK.SAFETY_DIR)
-            safety = str(BK.save_to_folder(L.root, where, copies=True, keep=s["keep"], tag="avant-restauration",
+            where = _folder(s) or (_api().private_root() / BK.SAFETY_DIR)
+            safety = str(BK.save_to_folder(_api().private_root(), where, copies=True, keep=s["keep"], tag="avant-restauration",
                                            app_version=_api().__version__))
-        out = BK.restore(L.root, src, mode=mode)
+        out = BK.restore(_api().private_root(), src, mode=mode)
     except BK.BackupError as exc:
         raise _err(exc) from None
     except OSError as exc:
@@ -224,9 +224,9 @@ def _run_auto(force: bool = False) -> str:
         folder = _folder(s)
         if folder is None:
             return ""
-        if not force and not BK.due(L.root, folder, s["every_hours"]):
+        if not force and not BK.due(_api().private_root(), folder, s["every_hours"]):
             return ""
-        p = BK.save_to_folder(L.root, folder, copies=s["copies"], keep=s["keep"], app_version=_api().__version__)
+        p = BK.save_to_folder(_api().private_root(), folder, copies=s["copies"], keep=s["keep"], app_version=_api().__version__)
         _auto.update(last=p.name, error="")
         return p.name
     except Exception as exc:   # a missing USB key must not stop the app

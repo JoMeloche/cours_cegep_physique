@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { Check, Globe, Loader2, Search, Users } from 'lucide-react'
+import { Globe, Loader2, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+import { PeoplePicker } from '@/components/PeoplePicker'
 import { shareApi, type Person, type Share } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -15,12 +15,11 @@ export function ShareDialog({ target, title, open, onOpenChange, onChanged }: {
   const [people, setPeople] = useState<Person[]>([])
   const [audience, setAudience] = useState<'all' | 'users'>('users')
   const [chosen, setChosen] = useState<Set<number>>(new Set())
-  const [filter, setFilter] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     if (!open) return
-    setShares(null); setFilter('')
+    setShares(null)
     shareApi.list().then((r) => {
       setShares(r.shares); setPeople(r.users)
       const cur = r.shares.find((s) => s.target === target)
@@ -31,10 +30,6 @@ export function ShareDialog({ target, title, open, onOpenChange, onChanged }: {
 
   const current = shares?.find((s) => s.target === target)
   const whole = target !== '*' && !target.includes(':') ? shares?.find((s) => s.target === '*') : undefined
-  const shown = useMemo(() => {
-    const f = filter.trim().toLowerCase()
-    return f ? people.filter((p) => (p.name + ' ' + p.email).toLowerCase().includes(f)) : people
-  }, [people, filter])
 
   async function save() {
     setBusy(true)
@@ -50,7 +45,6 @@ export function ShareDialog({ target, title, open, onOpenChange, onChanged }: {
     try { await shareApi.remove(current.id); toast.success('Partage arrêté'); onChanged?.(); onOpenChange(false) }
     catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
   }
-  const toggle = (id: number) => { const s = new Set(chosen); if (s.has(id)) s.delete(id); else s.add(id); setChosen(s) }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={target === '*' ? 'Partager toute ma banque' : `Partager « ${title} »`}
@@ -77,25 +71,7 @@ export function ShareDialog({ target, title, open, onOpenChange, onChanged }: {
             ))}
           </div>
           {audience === 'users' && (
-            <div className="rounded-lg border">
-              <div className="relative border-b p-2">
-                <Search className="absolute left-4 top-4 h-4 w-4 text-muted-foreground" />
-                <Input className="pl-8" placeholder="Rechercher un collègue…" value={filter} onChange={(e) => setFilter(e.target.value)} />
-              </div>
-              <div className="max-h-60 overflow-auto p-1">
-                {!people.length && <p className="p-4 text-center text-sm text-muted-foreground">Aucun autre utilisateur approuvé pour l'instant.</p>}
-                {shown.map((p) => (
-                  <button key={p.id} type="button" onClick={() => toggle(p.id)}
-                    className="flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted cursor-pointer">
-                    <span className={cn('grid h-4 w-4 place-items-center rounded border', chosen.has(p.id) && 'border-primary bg-primary text-primary-foreground')}>
-                      {chosen.has(p.id) && <Check className="h-3 w-3" />}
-                    </span>
-                    <span className="flex-1 truncate">{p.name}</span>
-                    <span className="truncate text-xs text-muted-foreground">{p.email}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
+            <PeoplePicker people={people} chosen={chosen} onChange={setChosen} />
           )}
           <div className="flex items-center justify-between gap-2 pt-1">
             {current ? <Button variant="ghost" className="text-danger" onClick={stop} disabled={busy}>Arrêter le partage</Button> : <span />}

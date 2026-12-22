@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { api, type Course } from './api'
+import { spaceKey } from './space'
 
 /* ---------- where the teacher was: each menu entry and each tab reopens the last page seen there */
 
-const PAGES_KEY = 'coursegen:last-pages'
+const PAGES_KEY = spaceKey('coursegen:last-pages')
 
 function readPages(): Record<string, string> {
   try { return JSON.parse(localStorage.getItem(PAGES_KEY) || '{}') || {} } catch { return {} }
@@ -24,7 +25,7 @@ export function lastPage(key: string, fallback: string): string {
 
 /* ---------- which course to open: the one chosen last, else one taught this session */
 
-const COURSE_KEY = 'coursegen:course'
+const COURSE_KEY = spaceKey('coursegen:course')
 
 export function rememberedCourse(): string {
   try { return localStorage.getItem(COURSE_KEY) || '' } catch { return '' }

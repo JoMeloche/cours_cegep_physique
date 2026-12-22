@@ -522,7 +522,8 @@ def shared_with(viewer, own: LabStore | None = None) -> dict[str, SharedLab]:
                 continue
             seen.add(_signature(lab))
             nid = shared_id(lab.id, owner_id)
-            out[nid] = SharedLab(dataclasses.replace(lab, name=f"{lab.name}{SHARED_SUFFIX}{owner_id}"), owner.name, lab, st)
+            out[nid] = SharedLab(dataclasses.replace(lab, name=f"{lab.name}{SHARED_SUFFIX}{owner_id}"),
+                                  sharing.owner_label(owner, viewer), lab, st)
     return out
 
 
