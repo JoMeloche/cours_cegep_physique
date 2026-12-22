@@ -6,6 +6,13 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté
+- **Correction : les graphiques, zones de texte et images d'un Excel, à leur place.** Le visualiseur du classeur
+  montre maintenant, par-dessus les cellules et là où l'étudiant les a mis, ses graphiques (nuage de points, courbe,
+  barres, aires, secteurs) dessinés à partir de leurs données, avec titres, axes et courbe de tendance (équation et R²
+  quand ils sont affichés), ses zones de texte et ses images. Un bouton les cache pour voir les cellules dessous.
+  Charts, text boxes and pictures of a student's workbook, drawn over its cells in the grading viewer.
+
 ## [3.5.0] - 2026-12-22
 
 Un cours donné à plusieurs (équipes, un enseignant par groupe, accueil par session), les commentaires épinglés sur

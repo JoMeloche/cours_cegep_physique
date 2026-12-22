@@ -252,7 +252,7 @@ Dans l'écran de révision, chaque commentaire (et, pour un examen, chaque parti
 à l'endroit qu'il vise : une pastille numérotée sur la page, et le commentaire dans la marge, à la même hauteur. Le
 modèle indique la page, un passage cité du rapport (retrouvé dans le texte du PDF) ou une cellule de l'Excel ; pour un
 examen, la hauteur de la réponse lue. L'onglet du fichier **Excel ou CSV** montre le classeur tel qu'il a été remis :
-ses feuilles, ses cellules, les formules (barre ƒx) et la description de ses graphiques, avec les cellules commentées
+ses feuilles, ses cellules, les formules (barre ƒx), et par-dessus les cellules, à leur place, ses graphiques (redessinés à partir de leurs données, courbe de tendance comprise), ses zones de texte et ses images (le bouton « objets » les cache), avec les cellules commentées
 en surbrillance.
 
 - Cliquez sur une pastille ou un commentaire de la marge pour modifier les points et le commentaire **sur la copie**.

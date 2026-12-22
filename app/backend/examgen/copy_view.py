@@ -64,7 +64,7 @@ def sheet_grid(path: Path, max_rows: int = MAX_ROWS, max_cols: int = MAX_COLS) -
         rows = [r[:max_cols] for r in all_rows[:max_rows]]
         n_cols = max((len(r) for r in all_rows), default=0)
         return {"sheets": [{"name": path.stem, "rows": rows, "formulas": {}, "n_rows": len(all_rows), "n_cols": n_cols,
-                            "truncated": len(all_rows) > max_rows or n_cols > max_cols}], "charts": []}
+                            "truncated": len(all_rows) > max_rows or n_cols > max_cols, "drawings": []}], "charts": []}
     import openpyxl  # type: ignore
     from . import visuals as VS
     wb = openpyxl.load_workbook(str(path), data_only=True, read_only=True)
@@ -99,6 +99,11 @@ def sheet_grid(path: Path, max_rows: int = MAX_ROWS, max_cols: int = MAX_COLS) -
         wb.close()
         if wf is not None:
             wf.close()
+    # charts, text boxes and pictures over the cells: openpyxl drops them, so they are read from the file itself
+    from .xlsx_drawings import sheet_drawings
+    drawings = sheet_drawings(path, {sh["name"]: sh["rows"] for sh in sheets})
+    for sh in sheets:
+        sh["drawings"] = drawings.get(sh["name"], [])
     return {"sheets": sheets, "charts": VS.xlsx_charts(path)}
 
 

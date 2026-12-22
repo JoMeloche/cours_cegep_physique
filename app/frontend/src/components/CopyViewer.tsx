@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { FileSpreadsheet, FileText, Loader2, MapPin, MessageSquare, MessageSquareOff, Move, Undo2, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { BarChart3, FileSpreadsheet, FileText, Loader2, MapPin, MessageSquare, MessageSquareOff, Move, Undo2, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { correction, pageUrl, type Anchor, type Copy, type Job, type SheetGrid } from '@/lib/correction'
+import { correction, pageUrl, type Anchor, type Copy, type Job, type SheetDrawing, type SheetGrid } from '@/lib/correction'
+import { SheetChart } from '@/components/SheetChart'
 import { cn } from '@/lib/utils'
 
 /** One comment (lab criterion) or one graded part (exam) as the viewer pins it on the copy. */
@@ -307,6 +308,8 @@ function SheetView({ job, file, notes, showNotes, active, onActive, placing, onP
   const [error, setError] = useState('')
   const [sheet, setSheet] = useState(0)
   const [cell, setCell] = useState<string>('')
+  const [objects, setObjects] = useState(true)
+  const table = useRef<HTMLTableElement>(null)
   useEffect(() => {
     if (gridCache.has(ck)) return
     correction.sheet(job.id, file).then((g) => { gridCache.set(ck, g); setGrid(g) }).catch((e) => setError((e as Error).message))
@@ -326,7 +329,12 @@ function SheetView({ job, file, notes, showNotes, active, onActive, placing, onP
   const here = mine.filter((n) => (n.anchor?.sheet || grid.sheets[0]?.name) === s.name)
   const byCell = new Map<string, CopyNote[]>()
   for (const n of here) byCell.set(n.anchor!.cell!, [...(byCell.get(n.anchor!.cell!) ?? []), n])
-  const width = Math.max(1, ...s.rows.map((r) => r.length))
+  const drawings = s.drawings ?? []
+  // the grid reaches as far as the charts and text boxes placed beyond the data
+  const reach = drawings.map((d) => d.to ? [d.to.col + 2, d.to.row + 2] : [d.from.col + Math.ceil((d.size?.w ?? 480) / 64) + 2, d.from.row + Math.ceil((d.size?.h ?? 280) / 21) + 2])
+  const width = Math.min(200, Math.max(1, ...s.rows.map((r) => r.length), ...reach.map((r) => r[0])))
+  const nRows = Math.min(1000, Math.max(s.rows.length, ...reach.map((r) => r[1])))
+  const rows = s.rows.length >= nRows ? s.rows : [...s.rows, ...Array.from({ length: nRows - s.rows.length }, () => [] as string[])]
   const [cc, rr] = (() => { const m = /^([A-Z]+)(\d+)$/.exec(cell); return m ? [m[1], Number(m[2])] : ['', 0] })()
   const ci = cc ? cc.split('').reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) : 0
   const value = rr ? s.rows[rr - 1]?.[ci - 1] ?? '' : ''
@@ -337,10 +345,18 @@ function SheetView({ job, file, notes, showNotes, active, onActive, placing, onP
         <span className="text-muted-foreground">ƒx</span>
         <span className="min-w-0 flex-1 truncate" title={s.formulas[cell] ?? value}>{s.formulas[cell] ?? value}</span>
         {s.formulas[cell] && value && value !== s.formulas[cell] && <span className="shrink-0 text-muted-foreground">= {value}</span>}
+        {drawings.length > 0 && (
+          <button type="button" onClick={() => setObjects((v) => !v)} aria-pressed={objects}
+            title={objects ? 'Cacher les graphiques et zones de texte pour voir les cellules dessous' : 'Afficher les graphiques et zones de texte'}
+            className={cn('flex shrink-0 cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 font-sans', objects ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+            <BarChart3 className="h-3.5 w-3.5" />{drawings.length} objet{drawings.length > 1 ? 's' : ''}
+          </button>
+        )}
       </div>
       <div className="flex min-h-0 flex-1 items-start">
         <div className="min-w-0 flex-1 overflow-auto">
-          <table className="border-separate border-spacing-0 font-mono text-xs">
+          <div className="relative w-max">
+          <table ref={table} className="border-separate border-spacing-0 font-mono text-xs">
             <thead>
               <tr>
                 <th className="sticky left-0 top-0 z-10 w-10 border-b border-r bg-muted" />
@@ -350,7 +366,7 @@ function SheetView({ job, file, notes, showNotes, active, onActive, placing, onP
               </tr>
             </thead>
             <tbody>
-              {s.rows.map((row, i) => (
+              {rows.map((row, i) => (
                 <tr key={i}>
                   <th className={cn('sticky left-0 border-b border-r bg-muted px-1.5 text-right font-medium text-muted-foreground', rr === i + 1 && 'bg-accent text-foreground')}>{i + 1}</th>
                   {Array.from({ length: width }, (_, j) => {
@@ -374,8 +390,10 @@ function SheetView({ job, file, notes, showNotes, active, onActive, placing, onP
               ))}
             </tbody>
           </table>
+          {objects && drawings.length > 0 && <DrawingLayer table={table} drawings={drawings} sheet={s.name} />}
+          </div>
           {s.truncated && <p className="p-2 text-xs text-muted-foreground">Feuille tronquée : {s.n_rows} lignes × {s.n_cols} colonnes, seules les premières sont affichées.</p>}
-          {grid.charts.length > 0 && (
+          {grid.charts.length > 0 && !grid.sheets.some((x) => x.drawings?.length) && (
             <div className="space-y-1.5 border-t p-3 font-sans text-xs">
               <div className="font-medium">Graphiques du classeur</div>
               {grid.charts.map((c, i) => <pre key={i} className="whitespace-pre-wrap rounded-md bg-muted p-2 font-sans text-muted-foreground">{c}</pre>)}
@@ -407,5 +425,46 @@ function SheetView({ job, file, notes, showNotes, active, onActive, placing, onP
         </div>
       )}
     </div>
+  )
+}
+
+/** The charts, text boxes and pictures of a sheet, over its cells where the student placed them. */
+function DrawingLayer({ table, drawings, sheet }: { table: React.RefObject<HTMLTableElement | null>; drawings: SheetDrawing[]; sheet: string }) {
+  const [grid, setGrid] = useState<{ cols: number[]; rows: number[] } | null>(null)
+  useLayoutEffect(() => {
+    const t = table.current
+    if (!t) return
+    const measure = () => {
+      const ths = Array.from(t.tHead?.rows[0]?.cells ?? []).slice(1)
+      const trs = Array.from(t.tBodies[0]?.rows ?? [])
+      const end = (el?: HTMLElement) => (el ? el.offsetLeft + el.offsetWidth : 0)
+      setGrid({ cols: [...ths.map((c) => c.offsetLeft), end(ths.at(-1))], rows: [...trs.map((r) => r.offsetTop), trs.length ? trs.at(-1)!.offsetTop + trs.at(-1)!.offsetHeight : 0] })
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(t)
+    return () => ro.disconnect()
+  }, [table, sheet, drawings])
+  if (!grid) return null
+  const at = (axis: number[], i: number, off: number, step: number) => (i < axis.length ? axis[i] : axis[axis.length - 1] + (i - axis.length + 1) * step) + off / 9525
+  return (
+    <>
+      {drawings.map((d, k) => {
+        const x = at(grid.cols, d.from.col, d.from.col_off, 64), y = at(grid.rows, d.from.row, d.from.row_off, 21)
+        const w = d.to ? at(grid.cols, d.to.col, d.to.col_off, 64) - x : d.size?.w ?? 480
+        const h = d.to ? at(grid.rows, d.to.row, d.to.row_off, 21) - y : d.size?.h ?? 280
+        const box = { left: x, top: y, width: Math.max(40, w), height: Math.max(24, h) }
+        if (d.kind === 'chart' && d.chart) return (
+          <div key={k} className="absolute z-[5] overflow-hidden rounded border bg-white font-sans shadow-sm" style={box} title={`Graphique (${d.chart.type_label})`}>
+            <SheetChart chart={d.chart} width={box.width - 2} height={box.height - 2} />
+          </div>
+        )
+        if (d.kind === 'image' && d.src) return <img key={k} src={d.src} alt="Image du classeur" className="absolute z-[5] object-contain" style={box} />
+        return (
+          <div key={k} className="absolute z-[5] overflow-auto whitespace-pre-wrap rounded border border-foreground/30 p-1.5 font-sans text-[11px] leading-snug text-foreground shadow-sm"
+            style={{ ...box, background: d.fill || 'var(--color-card, white)' }}>{d.text}</div>
+        )
+      })}
+    </>
   )
 }
