@@ -6,6 +6,16 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté
+- **Une version Word (`.docx`) de chaque document.** Partout où l'application donne un PDF (examens, solutionnaires,
+  copies adaptées, clé de correction, devoirs, laboratoires, échéancier, plan de cours, aperçus), un bouton « Word »
+  donne le même document à modifier : équations Word natives, listes, tableaux, en-têtes et pieds de page ; les
+  schémas sont des images. Aussi en ZIP (« Tout en Word », « Labos (Word) »). Les examens déjà produits en ont une,
+  sans les refaire. Dans l'application de bureau, le document s'ouvre dans Word, et une version que vous avez modifiée
+  n'est jamais écrasée. Seul le PDF d'impression (versions en alternance) n'existe qu'en PDF.
+  A Word version of every PDF the app makes, with native Word equations, one by one or in a ZIP, also for exams
+  already produced; the desktop app never overwrites a version you edited.
+
 ## [3.5.0] - 2026-12-22
 
 Un cours donné à plusieurs (équipes, un enseignant par groupe, accueil par session), les commentaires épinglés sur

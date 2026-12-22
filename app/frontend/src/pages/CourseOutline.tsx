@@ -234,7 +234,7 @@ export default function CourseOutline() {
 
       <Dialog open={!!pdf} onOpenChange={(v) => !v && setPdf(null)} title="Plan de cours" className="max-w-4xl"
         description={pdf && <a className={cn('inline-flex items-center gap-1 font-medium text-primary hover:underline')} href={`/api/previews/${pdf.id}.pdf`} download={pdf.name}><Download className="h-4 w-4" />Télécharger {pdf.name}</a>}>
-        {pdf && <PdfView title="Plan de cours" url={`/api/previews/${pdf.id}.pdf`} className="h-[75vh]" />}
+        {pdf && <PdfView title="Plan de cours" url={`/api/previews/${pdf.id}.pdf`} name={pdf.name} className="h-[75vh]" />}
       </Dialog>
     </div>
   )

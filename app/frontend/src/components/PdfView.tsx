@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Loader2 } from 'lucide-react'
+import { WordButton } from '@/components/WordButton'
 import { cn } from '@/lib/utils'
 
 /**
@@ -24,7 +25,8 @@ function loadPdfjs() {
   return pdfjsPromise
 }
 
-export function PdfView({ url, title, className }: { url: string; title: string; className?: string }) {
+/** `name`: the file name of the Word version offered above the pages (default: the title). */
+export function PdfView({ url, title, name, className }: { url: string; title: string; name?: string; className?: string }) {
   const box = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
 
@@ -72,20 +74,23 @@ export function PdfView({ url, title, className }: { url: string; title: string;
   }, [url, title])
 
   return (
-    <div role="document" aria-label={title} aria-busy={state === 'loading'}
-      className={cn('relative h-[70vh] w-full overflow-auto rounded-lg border bg-muted/60 p-4', className)}>
-      {state === 'loading' && (
-        <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> Chargement de l'aperçu…
-        </div>
-      )}
-      {state === 'error' && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center text-sm text-muted-foreground">
-          <AlertTriangle className="size-5 text-amber-500" />
-          Impossible d'afficher le PDF ici. <a href={url} target="_blank" rel="noreferrer" className="text-primary hover:underline">L'ouvrir à part</a>
-        </div>
-      )}
-      <div ref={box} />
+    <div className="space-y-2">
+      <div className="flex justify-end"><WordButton pdf={url} name={name ?? title} label="Version Word (.docx)" /></div>
+      <div role="document" aria-label={title} aria-busy={state === 'loading'}
+        className={cn('relative h-[70vh] w-full overflow-auto rounded-lg border bg-muted/60 p-4', className)}>
+        {state === 'loading' && (
+          <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" /> Chargement de l'aperçu…
+          </div>
+        )}
+        {state === 'error' && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center text-sm text-muted-foreground">
+            <AlertTriangle className="size-5 text-amber-500" />
+            Impossible d'afficher le PDF ici. <a href={url} target="_blank" rel="noreferrer" className="text-primary hover:underline">L'ouvrir à part</a>
+          </div>
+        )}
+        <div ref={box} />
+      </div>
     </div>
   )
 }

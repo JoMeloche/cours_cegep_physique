@@ -1,5 +1,5 @@
 import { fileUrl } from '@/lib/space'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { deletedToast } from '@/lib/undo'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -10,6 +10,7 @@ import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
 import { Select } from '@/components/ui/select'
 import { api, exportZipUrl, type ExportFileKind, type ExportItem } from '@/lib/api'
+import { WordButton } from '@/components/WordButton'
 import { cn } from '@/lib/utils'
 
 const dateFmt = new Intl.DateTimeFormat('fr-CA', { dateStyle: 'long' })
@@ -21,6 +22,9 @@ function examDate(iso?: string) {
   return dateFmt.format(new Date(y, m - 1, d))
 }
 
+const exportUrl = (course: string, folder: string, file: string) =>
+  fileUrl(`/api/exports/${encodeURIComponent(course)}/${encodeURIComponent(folder)}/${encodeURIComponent(file)}`)
+
 const EXTRA: Partial<Record<ExportFileKind, { label: string; text: string; cls: string }>> = {
   key: { label: 'CLÉ', text: 'Clé de correction', cls: 'bg-success/15 text-success' },
   print: { label: 'IMP', text: 'À imprimer (versions en alternance)', cls: 'bg-warning/15 text-warning' },
@@ -30,7 +34,7 @@ const EXTRA: Partial<Record<ExportFileKind, { label: string; text: string; cls: 
 function ExtraLink({ course, folder, file, kind, desktop, folderPath }: { course: string; folder: string; file: string; kind: ExportFileKind; desktop: boolean; folderPath: string }) {
   const k = EXTRA[kind] ?? { label: 'PDF', text: '', cls: 'bg-muted' }
   return (
-    <a href={fileUrl(`/api/exports/${encodeURIComponent(course)}/${encodeURIComponent(folder)}/${encodeURIComponent(file)}`)} target="_blank" rel="noreferrer"
+    <a href={exportUrl(course, folder, file)} target="_blank" rel="noreferrer"
       onClick={(ev) => { if (desktop) { ev.preventDefault(); api.open(`${folderPath}/${file}`) } }} title={file}
       className="flex min-w-0 items-center gap-3 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-muted">
       <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-md text-[9px] font-bold', k.cls)} aria-hidden>{k.label}</span>
@@ -41,7 +45,7 @@ function ExtraLink({ course, folder, file, kind, desktop, folderPath }: { course
 
 export function PdfLink({ course, folder, file, desktop, folderPath, solution: sol }: { course: string; folder: string; file: string; desktop: boolean; folderPath: string; solution: boolean }) {
   return (
-    <a href={fileUrl(`/api/exports/${encodeURIComponent(course)}/${encodeURIComponent(folder)}/${encodeURIComponent(file)}`)} target="_blank" rel="noreferrer"
+    <a href={exportUrl(course, folder, file)} target="_blank" rel="noreferrer"
       onClick={(ev) => { if (desktop) { ev.preventDefault(); api.open(`${folderPath}/${file}`) } }}
       title={file}
       className={cn('flex min-w-0 items-center gap-3 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-muted', sol && 'bg-accent/40')}>
@@ -49,6 +53,12 @@ export function PdfLink({ course, folder, file, desktop, folderPath, solution: s
       <span className="truncate font-mono text-xs">{file}</span>
     </a>
   )
+}
+
+/** A document with its Word version beside it, when it has one. */
+function WithWord({ item, file, children }: { item: ExportItem; file: string; children: ReactNode }) {
+  if (!item.word?.includes(file)) return children
+  return <div className="flex min-w-0 items-center gap-2"><div className="min-w-0 flex-1">{children}</div><WordButton pdf={exportUrl(item.course, item.name, file)} name={file} /></div>
 }
 
 export default function Exports() {
@@ -76,7 +86,7 @@ export default function Exports() {
 
   return (
     <div>
-      <PageHeader title="Examens produits" subtitle="Tous les PDF générés, par cours et par examen."
+      <PageHeader title="Examens produits" subtitle="Tous les documents générés, en PDF et en version Word, par cours et par examen."
         actions={courses.length > 1 && (
           <Select className="w-48" value={course || '__all'} onChange={(v) => setCourse(v === '__all' ? '' : v)}
             options={[{ value: '__all', label: 'Tous les cours' }, ...courses.map((c) => ({ value: c, label: c }))]} />
@@ -114,18 +124,19 @@ export default function Exports() {
                   {desktop
                     ? <Button size="sm" variant="outline" onClick={() => api.open(e.folder)}><FolderOpen className="h-3.5 w-3.5" />Ouvrir le dossier</Button>
                     : <a href={exportZipUrl(e.course, e.name)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium hover:bg-muted"><Download className="h-3.5 w-3.5" />Tout (ZIP)</a>}
+                  {!desktop && !!e.word?.length && <a href={exportZipUrl(e.course, e.name, 'all', 'docx')} title="Les versions Word (.docx) de tous ces documents" className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium hover:bg-muted"><FileText className="h-3.5 w-3.5" />Tout en Word (ZIP)</a>}
                   <Button size="sm" variant="ghost" aria-label={`Supprimer ${e.name.replace(/_/g, ' ')} (${e.course})`} title="Supprimer" onClick={() => setDeleting(e)}><Trash2 className="h-3.5 w-3.5" /></Button>
                 </div>} />
               <CardBody className="space-y-2">
                 {pairs.map((p, i) => (
                   <div key={i} className="grid gap-2 sm:grid-cols-2">
-                    {p.exam ? <PdfLink course={e.course} folder={e.name} file={p.exam} desktop={desktop} folderPath={e.folder} solution={false} /> : <span />}
-                    {p.solution && <PdfLink course={e.course} folder={e.name} file={p.solution} desktop={desktop} folderPath={e.folder} solution />}
+                    {p.exam ? <WithWord item={e} file={p.exam}><PdfLink course={e.course} folder={e.name} file={p.exam} desktop={desktop} folderPath={e.folder} solution={false} /></WithWord> : <span />}
+                    {p.solution && <WithWord item={e} file={p.solution}><PdfLink course={e.course} folder={e.name} file={p.solution} desktop={desktop} folderPath={e.folder} solution /></WithWord>}
                   </div>
                 ))}
                 {(e.extras ?? []).length > 0 && (
                   <div className="grid gap-2 border-t pt-2 sm:grid-cols-2">
-                    {e.extras!.map((x) => <ExtraLink key={x.name} course={e.course} folder={e.name} file={x.name} kind={x.kind} desktop={desktop} folderPath={e.folder} />)}
+                    {e.extras!.map((x) => <WithWord key={x.name} item={e} file={x.name}><ExtraLink course={e.course} folder={e.name} file={x.name} kind={x.kind} desktop={desktop} folderPath={e.folder} /></WithWord>)}
                   </div>
                 )}
                 {!desktop && pairs.length > 1 && (

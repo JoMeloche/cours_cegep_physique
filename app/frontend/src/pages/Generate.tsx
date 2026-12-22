@@ -6,6 +6,7 @@ import {
   Pencil, RefreshCw, Sparkles, Trash2, Unlock, UserPlus, Wand2, X, FilePlus2, GraduationCap,
 } from 'lucide-react'
 import { PageHeader } from '@/App'
+import { WordButton } from '@/components/WordButton'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader, Difficulty } from '@/components/ui/card'
 import { BankSourcePicker, rememberedSources } from '@/components/BankSourcePicker'
@@ -522,19 +523,22 @@ export default function Generate({ material = 'examen' }: { material?: Material 
 
           {result && (
             <Card>
-              <CardHeader title={<span className="flex items-center gap-2"><FileCheck2 className="h-5 w-5 text-success" />PDF prêts</span>}
+              <CardHeader title={<span className="flex items-center gap-2"><FileCheck2 className="h-5 w-5 text-success" />Documents prêts</span>}
                 description={desktop ? <span className="break-all font-mono text-xs">{result.folder}</span> : <>Aussi dans <Link to="/exports" className="text-primary hover:underline">Examens produits</Link>.</>}
                 action={desktop
                   ? <Button variant="outline" size="sm" onClick={() => api.open(result.folder)}><FolderOpen className="h-3.5 w-3.5" />Ouvrir le dossier</Button>
                   : <a href={exportZipUrl(result.course, result.name)} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90"><Download className="h-3.5 w-3.5" />Tout télécharger (ZIP)</a>} />
               <CardBody className="grid gap-2 sm:grid-cols-2">
                 {result.files.map((f) => (
-                  <a key={f.name} href={fileUrl(f.url)} target="_blank" rel="noreferrer"
-                    onClick={(e) => { if (desktop) { e.preventDefault(); api.open(f.path) } }}
-                    className={cn('flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm hover:bg-muted', isSol(f.name) && 'bg-accent/40')}>
-                    <FileText2 solution={isSol(f.name)} kind={f.kind} />
-                    <span className="truncate font-mono text-xs">{f.name}</span>
-                  </a>
+                  <div key={f.name} className="flex min-w-0 items-center gap-2">
+                    <a href={fileUrl(f.url)} target="_blank" rel="noreferrer"
+                      onClick={(e) => { if (desktop) { e.preventDefault(); api.open(f.path) } }}
+                      className={cn('flex min-w-0 flex-1 items-center gap-3 rounded-lg border px-3 py-2.5 text-sm hover:bg-muted', isSol(f.name) && 'bg-accent/40')}>
+                      <FileText2 solution={isSol(f.name)} kind={f.kind} />
+                      <span className="truncate font-mono text-xs">{f.name}</span>
+                    </a>
+                    {f.kind !== 'print' && <WordButton pdf={fileUrl(f.url)} name={f.name} />}
+                  </div>
                 ))}
               </CardBody>
             </Card>
