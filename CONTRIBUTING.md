@@ -56,7 +56,7 @@ Détails et commandes : [app/README.md](app/README.md).
 
 | Dossier | Rôle |
 |---|---|
-| `app/backend/examgen/` | Moteur : `library.py` (banque), `values.py` (tirage), `solve.py` (SymPy), `generate.py` (examens), `latex.py` (compilation), `api.py` (FastAPI) |
+| `app/backend/examgen/` | Moteur : `library.py` (banque), `values.py` (tirage), `solve.py` (SymPy), `generate.py` (examens), `latex.py` (compilation), `docx_export.py` (versions Word, à partir du `.tex`), `api.py` (FastAPI) |
 | `app/frontend/src/` | Interface React + Tailwind (`pages/`, `components/`) |
 | `app/packaging/` | Applications de bureau |
 

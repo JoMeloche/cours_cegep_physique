@@ -425,7 +425,7 @@ function LabEditor({ draft, edit, courses, config, dirty, busy, setBusy, preview
             </div>
           ) : null}
           {preview?.pdf && <>
-            <PdfView title="Aperçu du laboratoire" url={`/api/previews/${preview.pdf}.pdf`} className="h-[80vh]" />
+            <PdfView title="Aperçu du laboratoire" url={`/api/previews/${preview.pdf}.pdf`} name={`${draft.course}_${draft.name || 'labo'}`} className="h-[80vh]" />
             <a className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline" href={`/api/previews/${preview.pdf}.pdf`} download={`${draft.course}_${draft.name || 'labo'}.pdf`}><Upload className="h-4 w-4 rotate-180" />Télécharger le PDF</a>
           </>}
         </CardBody>

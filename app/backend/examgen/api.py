@@ -43,6 +43,7 @@ from . import sources as SRC, sync as SY, topic_status as TS
 from . import teams as TM
 from . import update_check as UC
 from . import corbeille as CB
+from . import docx_export as DX
 from .solve import SolveError, solve_parts
 from .validate import validate_question
 
@@ -469,6 +470,71 @@ def get_preview(pid: str):
     return FileResponse(p, media_type="application/pdf")
 
 
+# ------------------------------------------------------------------ Word versions (.docx)
+@app.exception_handler(DX.DocxError)
+async def _docx_error(_, exc: DX.DocxError):
+    return JSONResponse(status_code=422, content={"detail": f"Version Word impossible : {exc}"})
+
+
+def _docx(tex: Path) -> bytes:
+    """The Word version of a document, from the LaTeX source its PDF was made with. A preview has its figures beside
+    it; those of a generated exam come from the bank (and from the colleagues' ones)."""
+    L = lib(include_shared=True)
+    names = re.findall(r"\\includegraphics\s*(?:\[[^\]]*\])?\s*\{([^{}]+)\}", tex.read_text(encoding="utf-8"))
+    names = sorted({n for n in names if not (tex.parent / Path(n).name).is_file()
+                    and not (tex.parent / "Figures" / Path(n).name).is_file()})
+    with tempfile.TemporaryDirectory(prefix="examgen-docx-") as tmp:
+        if names:
+            L.copy_figures(names, Path(tmp))
+        return DX.convert_file(tex, figure_dirs=[Path(tmp) / "Figures", L.figures_dir],
+                               latex_cfg=L.config.get("latex") or {})[0]
+
+
+def _docx_response(body: bytes, name: str, saved: Path | None = None) -> Response:
+    headers = {"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"}
+    if saved:   # the desktop window cannot download files: it opens this one in Word
+        headers["X-Saved-Path"] = quote(str(saved))
+    return Response(body, media_type=DX.MIME, headers=headers)
+
+
+def _save_docx(dest: Path, tex: Path) -> Path:
+    """Desktop: write the Word version at `dest`. A document that is already there may hold the teacher's own
+    changes: it is opened as it is, or kept under another name when the PDF was produced again since."""
+    if dest.is_file():
+        if dest.stat().st_mtime >= tex.stat().st_mtime:
+            return dest
+        stamp = dt.datetime.fromtimestamp(dest.stat().st_mtime).strftime("%Y-%m-%d_%H%M%S")
+        body = _docx(tex)
+        try:
+            dest.replace(dest.with_name(f"{dest.stem}_{stamp}.docx"))
+        except PermissionError:
+            raise HTTPException(409, f"{dest.name} est ouvert dans Word : fermez-le, puis réessayez") from None
+    else:
+        body = _docx(tex)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(body)
+    return dest
+
+
+@app.get("/api/previews/{pid}.docx")
+def get_preview_docx(pid: str, name: str = Query("", max_length=200)):
+    """The same document as /api/previews/<pid>.pdf, for Word. `name`: the file name, with or without extension."""
+    if not re.fullmatch(r"[0-9a-f]{32}", pid):
+        raise HTTPException(404)
+    wd = _PREVIEWS / _user_key() / pid
+    tex = wd / "apercu.tex"
+    if not tex.is_file():
+        raise HTTPException(404, "Aperçu expiré : refaites le PDF")
+    if not name and (wd / "name.txt").is_file():
+        name = (wd / "name.txt").read_text(encoding="utf-8")
+    stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", re.sub(r"\.(pdf|docx)$", "", name.strip(), flags=re.I)).strip(". ")
+    fname = f"{stem or 'apercu'}.docx"
+    if not desktop_mode():
+        return _docx_response(_docx(tex), fname)
+    saved = _save_docx(lib().exports_dir / "Documents Word" / fname, tex)
+    return _docx_response(saved.read_bytes(), fname, saved)
+
+
 @app.post("/api/validate")
 def validate_all(course: str | None = None, compile: bool = False) -> dict[str, list[str]]:
     L = lib()
@@ -766,6 +832,7 @@ def list_exports() -> list[dict[str, Any]]:
                 main = [f for f in pdfs if _file_kind(f, suffix) in {"exam", "solution"}]
                 extras = [{"name": f, "kind": _file_kind(f, suffix)} for f in pdfs if f not in main]
                 out.append({"course": course, "name": d.name, "files": pdfs, **info, "records": records,
+                            "word": [f for f in pdfs if (d / "tex" / f"{Path(f).stem}.tex").is_file()],
                             "extras": extras, "pairs": _pair_pdfs(main, suffix),
                             "folder": str(d), "modified": dt.datetime.fromtimestamp(d.stat().st_mtime).isoformat()})
     return out
@@ -942,8 +1009,9 @@ def _exam_course_folder(req: ExamRequest) -> Path | None:
 
 
 @app.get("/api/exports/{course}/{folder}.zip")
-def zip_export(course: str, folder: str, which: str = Query("all", pattern="^(all|exams|solutions)$")):
-    """All the PDFs of one generated exam in a ZIP (exams, solutions or both)."""
+def zip_export(course: str, folder: str, which: str = Query("all", pattern="^(all|exams|solutions)$"),
+               format: str = Query("pdf", pattern="^(pdf|docx)$")):
+    """All the PDFs (or the Word versions) of one generated exam in a ZIP: exams, solutions or both."""
     L = lib()
     d = _export_folder(L, course, folder)
     suffix = _sol_suffix(L)
@@ -954,13 +1022,21 @@ def zip_export(course: str, folder: str, which: str = Query("all", pattern="^(al
         pdfs = [f for f in pdfs if _file_kind(f.name, suffix) in {"solution", "key"}]
     if not pdfs:
         raise HTTPException(404, "Aucun PDF dans cet examen")
+    word = [(f"{f.stem}.docx", t) for f in pdfs if (t := d / "tex" / f"{f.stem}.tex").is_file()]
+    if format == "docx" and not word:
+        raise HTTPException(404, "Pas de version Word : les sources de cet examen n'ont pas été conservées")
+    docs = [(name, _docx(tex)) for name, tex in word] if format == "docx" else []
     import zipfile
     tmp = tempfile.NamedTemporaryFile(prefix="examgen-", suffix=".zip", delete=False)
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in pdfs:
-            z.write(f, f.name)
+        if format == "docx":
+            for name, body in docs:
+                z.writestr(name, body)
+        else:
+            for f in pdfs:
+                z.write(f, f.name)
     tmp.close()
-    label = {"all": "", "exams": "_examens", "solutions": "_solutions"}[which]
+    label = {"all": "", "exams": "_examens", "solutions": "_solutions"}[which] + ("_word" if format == "docx" else "")
     from starlette.background import BackgroundTask
     return FileResponse(tmp.name, media_type="application/zip", filename=f"{course}_{folder}{label}.zip",
                         background=BackgroundTask(os.unlink, tmp.name))
@@ -975,6 +1051,19 @@ def delete_export(course: str, folder: str) -> dict[str, Any]:
     if d.parent.parent.resolve() == L.exports_dir.resolve() and d.parent.is_dir() and not any(d.parent.iterdir()):
         d.parent.rmdir()   # exports/<course>/ (before 2.0); a course folder's Examens/ stays
     return {"ok": True, "trash_id": tid}
+
+
+@app.get("/api/exports/{course}/{folder}/{stem}.docx")
+def get_export_docx(course: str, folder: str, stem: str):
+    """The Word version of one PDF of a generated exam."""
+    d = _export_folder(lib(), course, folder)
+    tex = (d / "tex" / f"{stem}.tex").resolve()
+    if tex.parent != (d / "tex").resolve() or not tex.is_file():
+        raise HTTPException(404, "Pas de version Word de ce document")
+    if not desktop_mode():
+        return _docx_response(_docx(tex), f"{stem}.docx")
+    saved = _save_docx(d / f"{stem}.docx", tex)
+    return _docx_response(saved.read_bytes(), saved.name, saved)
 
 
 @app.get("/api/exports/{course}/{folder}/{name}")
@@ -1426,7 +1515,9 @@ def _lab_file_name(lab: LB.Lab, ctx: LB.LabContext, plan: PL.CoursePlan) -> str:
 
 @app.post("/api/plans/labs.zip")
 def plan_labs_zip(payload: dict[str, Any] = Body(...)):
-    """All the labs of an échéancier, each with its number, session code and due date, in one ZIP."""
+    """All the labs of an échéancier, each with its number, session code and due date, in one ZIP.
+    `format`: pdf (default) or docx."""
+    word = payload.get("format") == "docx"
     plan, cal = _plan_and_calendar(payload)
     plan = _group_view(plan, payload)
     items = _plan_lab_contexts(plan, cal)
@@ -1440,7 +1531,11 @@ def plan_labs_zip(payload: dict[str, Any] = Body(...)):
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
             for k, (lab, ctx, shared) in enumerate(items):
                 pdf = _compile_lab(lab, ctx, work / str(k), "lab", shared=shared)
-                z.write(pdf, _lab_file_name(lab, ctx, plan))
+                name = _lab_file_name(lab, ctx, plan)
+                if word:
+                    z.writestr(f"{Path(name).stem}.docx", _docx(pdf.with_suffix(".tex")))
+                else:
+                    z.write(pdf, name)
         tmp.close()
     except BaseException:
         tmp.close()
@@ -1448,7 +1543,7 @@ def plan_labs_zip(payload: dict[str, Any] = Body(...)):
         raise
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    return FileResponse(tmp.name, media_type="application/zip", filename=f"{plan.course}_{plan.name}_laboratoires.zip",
+    return FileResponse(tmp.name, media_type="application/zip", filename=f"{plan.course}_{plan.name}_laboratoires{'_word' if word else ''}.zip",
                         background=BackgroundTask(os.unlink, tmp.name))
 
 

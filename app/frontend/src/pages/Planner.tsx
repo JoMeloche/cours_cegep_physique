@@ -24,6 +24,7 @@ import { space } from '@/lib/space'
 import {
   api, courseExportUrl, courseTarget, slidesUrl, type CalendarSummary, type Course, type CoursePlan, type DayOff, type ExamId, type LabSummary, type Meeting,
   type MeetingKind, type PlanCategory, type PlanCategoryInfo, type PlanGroup, type PlanLabUse, type PlanSession, type PlanSummary, type Schedule, type ScheduleRow, type SemesterCalendar, type SimSummary, type Weekday,
+  saveBlob,
 } from '@/lib/api'
 import { cn, examLabel } from '@/lib/utils'
 import { pickCourse, useRememberCourse } from '@/lib/nav'
@@ -59,7 +60,7 @@ export default function Planner() {
   const [schedule, setSchedule] = useState<Schedule | null>(null)
   const [scheduleError, setScheduleError] = useState('')
   const [tab, setTab] = useState<'sessions' | 'schedule' | 'calendar'>('sessions')
-  const [busy, setBusy] = useState<'save' | 'pdf' | 'zip' | null>(null)
+  const [busy, setBusy] = useState<'save' | 'pdf' | 'zip' | 'zip-word' | null>(null)
   const [labs, setLabs] = useState<LabSummary[]>([])
   const [labPdf, setLabPdf] = useState<{ pdf: string; name: string } | null>(null)
   const [labBusy, setLabBusy] = useState<string | null>(null)
@@ -161,14 +162,12 @@ export default function Planner() {
     try { setLabPdf(await api.planLabPdf(plan, lab, calendar ?? undefined, group)) } catch (e) { toast.error((e as Error).message) } finally { setLabBusy(null) }
   }
 
-  async function labsZip() {
+  async function labsZip(format: 'pdf' | 'docx') {
     if (!plan) return
-    setBusy('zip')
+    setBusy(format === 'docx' ? 'zip-word' : 'zip')
     try {
-      const blob = await api.planLabsZip(plan, calendar ?? undefined, group)
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(blob); a.download = `${plan.course}_${plan.name}${groupSuffix}_laboratoires.zip`; a.click()
-      setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
+      const blob = await api.planLabsZip(plan, calendar ?? undefined, group, format)
+      saveBlob(blob, `${plan.course}_${plan.name}${groupSuffix}_laboratoires${format === 'docx' ? '_word' : ''}.zip`)
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
   }
 
@@ -219,6 +218,7 @@ export default function Planner() {
   const isDirty = dirty.plan || dirty.calendar
   const courseInfo = courses.find((c) => c.code === plan?.course)
   const groupSuffix = plan && plan.groups.length > 1 && group ? `_gr${group}` : ''
+  const pdfName = `${plan?.course}_${plan?.name}${groupSuffix}_echeancier${pdfVersion === 'enseignant' ? '_enseignant' : ''}`
 
   return (
     <div>
@@ -239,8 +239,11 @@ export default function Planner() {
               </>} />
           </div>
           {plan && <>
-            {plan.sessions.some((s) => s.lab) && <Button variant="outline" onClick={labsZip} disabled={busy !== null} title="Tous les laboratoires liés, avec leur numéro, la session et la date de remise">
+            {plan.sessions.some((s) => s.lab) && <Button variant="outline" onClick={() => labsZip('pdf')} disabled={busy !== null} title="Tous les laboratoires liés, avec leur numéro, la session et la date de remise">
               {busy === 'zip' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileArchive className="h-4 w-4" />}Labos (ZIP)
+            </Button>}
+            {plan.sessions.some((s) => s.lab) && <Button variant="outline" onClick={() => labsZip('docx')} disabled={busy !== null} title="Les mêmes laboratoires en version Word (.docx), dans un ZIP">
+              {busy === 'zip-word' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileArchive className="h-4 w-4" />}Labos (Word)
             </Button>}
             <Link to={quizLink(plan, group, '')}>
               <Button variant="outline"><ListChecks className="h-4 w-4" />Quiz</Button>
@@ -316,7 +319,7 @@ export default function Planner() {
 
       <Dialog open={!!labPdf} onOpenChange={(v) => !v && setLabPdf(null)} title="Laboratoire (PDF)" className="max-w-4xl"
         description={labPdf && <a className="font-medium text-primary hover:underline" href={`/api/previews/${labPdf.pdf}.pdf`} download={labPdf.name}>Télécharger {labPdf.name}</a>}>
-        {labPdf && <PdfView title="Laboratoire" url={`/api/previews/${labPdf.pdf}.pdf`} className="h-[70vh]" />}
+        {labPdf && <PdfView title="Laboratoire" url={`/api/previews/${labPdf.pdf}.pdf`} name={labPdf.name} className="h-[70vh]" />}
       </Dialog>
       <IcsImportDialog open={dialog === 'ics-import'} onOpenChange={(v) => setDialog(v ? 'ics-import' : null)} courses={courses}
         initialCourse={plan?.course ?? new URLSearchParams(location.search).get('course') ?? undefined} teacher={plan?.teacher || teachers.default} onDone={openNew} />
@@ -339,9 +342,9 @@ export default function Planner() {
           <Segmented aria-label="Version" value={pdfVersion} onChange={(v) => makePdf(v)}
             options={[{ value: 'etudiant', label: 'Étudiants' }, { value: 'enseignant', label: 'Enseignant' }]} />
           <span className="text-xs text-muted-foreground">{pdfVersion === 'etudiant' ? 'Les diapositives sont liées en PDF.' : 'Les diapositives sont liées en PowerPoint.'}</span>
-          <a className="font-medium text-primary hover:underline" href={`/api/previews/${pdf}.pdf`} download={`${plan?.course}_${plan?.name}${groupSuffix}_echeancier${pdfVersion === 'enseignant' ? '_enseignant' : ''}.pdf`}>Télécharger le PDF</a>
+          <a className="font-medium text-primary hover:underline" href={`/api/previews/${pdf}.pdf`} download={`${pdfName}.pdf`}>Télécharger le PDF</a>
         </span>}>
-        {pdf && <PdfView title="Échéancier" url={`/api/previews/${pdf}.pdf`} className="h-[70vh]" />}
+        {pdf && <PdfView title="Échéancier" url={`/api/previews/${pdf}.pdf`} name={pdfName} className="h-[70vh]" />}
       </Dialog>
     </div>
   )

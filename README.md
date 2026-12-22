@@ -81,6 +81,7 @@ L'application s'ouvre sur **Mes cours** : les étapes d'une session et une carte
 | 🔁 **Examen de reprise** | Une version qui n'utilise aucune question de l'examen régulier de la session (`…_reprise.pdf`). Choisissez les élèves qui la font : les questions que chacun a déjà eues dans le cours sont aussi écartées. |
 | 📄 **Aide-mémoire** | Feuille de formules LaTeX par cours ou par examen, à la fin de chaque copie ; aide-mémoires fournis pour SN1, SN2 et SN3 (`formulas/`). |
 | 🖨️ **Prêt à imprimer** | Pied de page sur chaque page (cours, examen, version, « Page 3 de 7 ») et un seul PDF d'impression avec les versions en alternance ; en recto verso, chaque copie commence sur une nouvelle feuille. |
+| 📝 **Version Word** | Chaque PDF (examen, solutionnaire, clé, devoir, labo, échéancier, plan de cours) existe aussi en `.docx` à modifier, avec des équations Word natives ; les schémas deviennent des images. |
 | ♿ **Copies adaptées** | Même version avec temps supplémentaire, texte plus gros, police sans empattement, interligne ou une question par page. |
 | 🎯 **Compétences** | Chaque thème se relie aux éléments de la compétence ; l'écran montre la part de l'examen qui porte sur chaque élément et signale un élément absent du final. |
 
