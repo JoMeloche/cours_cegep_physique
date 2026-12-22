@@ -232,7 +232,7 @@ reçoit la grille de ce travail, et une copie à qui il manque un fichier attend
 exemple) est signalée dans l'écran de révision. Déposez les rapports en PDF ou en photos,
 et les fichiers Excel (`.xlsx`) ou CSV de données. **Un PDF et un Excel du même nom forment une seule copie**
 (`roy_camille.pdf` + `roy_camille.xlsx`). Un rapport numérisé est d'abord transcrit par le modèle de vision, puis le
-modèle texte propose des points et un commentaire par critère. Les deux dernières corrections que vous avez confirmées
+modèle texte propose des points et un commentaire par critère. Dans un Excel, le modèle lit les cellules, mais aussi les zones de texte, les graphiques (séries, axes, droite de tendance avec sa pente et son R²) et les images (décrites par le modèle de vision, six par fichier au plus), chacun avec la feuille et la cellule où il se trouve. Les deux dernières corrections que vous avez confirmées
 pour le même laboratoire, avec la même grille, lui sont données en exemple : ses propositions se rapprochent de votre façon de corriger dès
 les premières copies.
 
@@ -252,7 +252,7 @@ Dans l'écran de révision, chaque commentaire (et, pour un examen, chaque parti
 à l'endroit qu'il vise : une pastille numérotée sur la page, et le commentaire dans la marge, à la même hauteur. Le
 modèle indique la page, un passage cité du rapport (retrouvé dans le texte du PDF) ou une cellule de l'Excel ; pour un
 examen, la hauteur de la réponse lue. L'onglet du fichier **Excel ou CSV** montre le classeur tel qu'il a été remis :
-ses feuilles, ses cellules, les formules (barre ƒx) et la description de ses graphiques, avec les cellules commentées
+ses feuilles, ses cellules, les formules (barre ƒx), et par-dessus les cellules, à leur place, ses graphiques (redessinés à partir de leurs données, courbe de tendance comprise), ses zones de texte et ses images (le bouton « objets » les cache), avec les cellules commentées
 en surbrillance.
 
 - Cliquez sur une pastille ou un commentaire de la marge pour modifier les points et le commentaire **sur la copie**.
