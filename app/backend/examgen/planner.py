@@ -1089,7 +1089,8 @@ _CELL_TINT = 35   # … behind its « Séance » cell, and in the legend
 def plan_tex(cal: Calendar, plan: CoursePlan, session_code: str, *, course_title: str = "", school: str = "",
              labs: dict[str, Any] | None = None, slide_link: SlideLink | None = None) -> str:
     """The day-to-day plan as a landscape LaTeX table, in the layout of a cégep « échéancier ». `slide_link(s)`
-    gives (url, label) of the slides of a séance, linked under its notions (None: no link)."""
+    gives (url, label) of the slides of a séance, linked under its notions (None: no link).
+    The warnings of the schedule stay in the app: this document is handed to students."""
     sch = build_schedule(cal, plan)
     uses, extra_due = lab_due_items(plan, sch, labs)
     session = cal.session or session_code
@@ -1147,9 +1148,6 @@ def plan_tex(cal: Calendar, plan: CoursePlan, session_code: str, *, course_title
     legend = r"\quad ".join(rf"\fcolorbox{{cat{k}}}{{cat{k}!{_CELL_TINT}}}{{\rule{{0pt}}{{5pt}}\rule{{5pt}}{{0pt}}}}\,{tex_escape(CATEGORIES[k][0])}"
                             for k in used)
     legend = ("{\\centering\\small " + legend + "\\par}\\smallskip") if legend else ""
-    warn = ""
-    if sch.warnings:
-        warn = r"\par\medskip{\small\color{red!70!black}" + r"\newline ".join(tex_escape(w) for w in sch.warnings) + "}"
     return rf"""\documentclass[10pt]{{article}}
 \usepackage[T1]{{fontenc}}
 \usepackage[utf8]{{inputenc}}
@@ -1174,7 +1172,7 @@ def plan_tex(cal: Calendar, plan: CoursePlan, session_code: str, *, course_title
 {{\small {tex_escape(meet)}}}
 \end{{center}}
 {legend}
-{warn}
+
 \begin{{longtable}}{{@{{}}>{{\raggedright}}p{{2.6cm}}>{{\raggedright}}p{{1.8cm}}>{{\raggedright}}p{{9.6cm}}>{{\raggedright}}p{{5.6cm}}>{{\raggedright\arraybackslash}}p{{\dimexpr 3.6cm-\tabcolsep\relax}}}}
 \hline
 \textbf{{Date}} & \textbf{{Séance}} & \textbf{{Notions abordées}} & \textbf{{Laboratoire / évaluation}} & \textbf{{Local / remarque}} \\

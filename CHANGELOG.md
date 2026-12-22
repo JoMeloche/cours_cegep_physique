@@ -7,12 +7,32 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté
+- **Correction : les commentaires sur la copie, et un visualiseur Excel.** Chaque commentaire d'un rapport de
+  laboratoire, et chaque partie corrigée d'un examen, est épinglé à l'endroit qu'il vise (page et hauteur, ou cellule
+  d'un classeur) et s'affiche dans la marge de la copie, à la même hauteur ; on modifie points et commentaire
+  directement sur la copie, on glisse une pastille pour la déplacer. Les fichiers Excel et CSV d'une copie s'ouvrent
+  dans un onglet (feuilles, cellules, formules, graphiques). Mode « Copie en grand » pour corriger sans côte à côte.
+  Comments pinned on the student's pages and cells, an Excel/CSV viewer, and a full-width copy mode in grading.
+- **Correction : « Note de l'IA » activée ou non**, pour tous les types (examen produit, examen avec un barème,
+  laboratoire). Désactivée, la lecture, la clé, la démarche et les commentaires restent, et le professeur donne chaque
+  note en s'y fiant ; le commutateur s'applique aussi aux copies déjà lues, sans nouvelle lecture.
+  Automatic points on/off for every kind of grading: reads and comments always, the teacher grades.
+- **Importer un échéancier à partir d'un agenda (`.ics`).** Dans Échéancier, « Importer un agenda (.ics) » lit un
+  fichier exporté de Google Agenda (`.ics` ou `.zip`), d'Outlook, d'Apple Calendrier ou de CourseGen, sans IA :
+  l'horaire de la semaine, les séances, les examens, les remises et les locaux. Les dates du fichier sont gardées :
+  une semaine sans cours devient un congé et un cours déplacé un changement d'horaire. On choisit le cours parmi les
+  autres événements, un calendrier existant ou un nouveau, et tout est montré dans un aperçu avant la création.
+  Import a schedule from an `.ics` file (Google, Outlook, Apple or CourseGen), without AI, with a preview.
 - **Importer des questions depuis Moodle.** *Banque de questions › Importer › Depuis Moodle* lit un export « Format XML
   Moodle » ou une sauvegarde de cours (.mbz), sans IA : choisissez les catégories et le thème qui reçoit chacune, puis
   vérifiez l'aperçu avant l'ajout. Choix multiples, vrai/faux, numériques, réponses courtes, compositions,
   appariements et cloze sont convertis en LaTeX avec leurs images et leurs équations ; les questions calculées gardent
   leurs variables, leurs intervalles et leur formule. Les questions déjà dans la banque sont signalées.
   Import questions from Moodle (Moodle XML export or .mbz course backup), without an AI.
+
+### Modifié
+- **Échéancier : le PDF n'affiche plus les avertissements** (séances de trop, périodes libres, local de labo…). Ils
+  restent visibles dans l'application. Schedule warnings no longer appear in the exported PDF.
 
 ## [3.4.0] - 2026-12-20
 

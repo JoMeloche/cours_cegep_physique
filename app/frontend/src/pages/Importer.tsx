@@ -186,6 +186,7 @@ export default function Importer() {
                 <Field label="Calendrier de la session"><Select value={calendar} onChange={setCalendar} options={calendars.map((c) => ({ value: c.code, label: c.code }))} /></Field>
               </>}
             </div>
+            {kind === 'echeancier' && <p className="text-sm text-muted-foreground">Vous avez un agenda (Google, Outlook, Apple) ? <Link className="font-medium text-primary hover:underline" to={`/echeancier?importer=ics${course ? `&course=${encodeURIComponent(course)}` : ''}`}>Importer un fichier .ics</Link>, sans IA.</p>}
           </CardBody>
         </Card>
 

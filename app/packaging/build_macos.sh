@@ -35,16 +35,18 @@ if [ ! -x "$TT/bin/universal-darwin/pdflatex" ]; then
   rm -rf "$TT"; cp -R "$HOME/Library/TinyTeX" "$TT"
 fi
 TLBIN="$TT/bin/universal-darwin"
-# mirror.ctan.org sends each call to another mirror, and they are not all as recent: the self-update could ask an old
-# one (« no self-updates ») and the installs a newer one, which then refuses them. One mirror for every call.
-CTAN="$(curl -fsSIL --max-time 30 -o /dev/null -w '%{url_effective}' https://mirror.ctan.org/systems/texlive/tlnet/)" || CTAN=ctan
-"$TLBIN/tlmgr" option repository "$CTAN"
+# mirror.ctan.org picks a new mirror for every command, and mirrors are not all in sync: a self-update from a late one
+# followed by an install from a fresh one fails. Resolve one mirror and use it for both commands.
+CTAN=https://mirror.ctan.org/systems/texlive/tlnet
+MIRROR="$(curl -fsSLI --retry 3 -o /dev/null -w '%{url_effective}' "$CTAN/")" || MIRROR="$CTAN"
+"$TLBIN/tlmgr" option repository "${MIRROR%/}"
 # a TinyTeX installed (or cached) before CTAN's last tlmgr update refuses every install with « tlmgr itself needs to
 # be updated »: update it first
 "$TLBIN/tlmgr" update --self || echo "     (tlmgr self-update failed, trying the installs anyway)"
 # packages merged into others in recent TeX Live (l3backend, xfp -> l3kernel) are reported "not present";
 # that is not fatal, the self-test below checks that everything the exams need compiles.
 "$TLBIN/tlmgr" install $(cat $PKG/tex-packages.txt) || echo "     (tlmgr reported missing packages, checking with a test document)"
+"$TLBIN/tlmgr" option repository ctan   # the app ships with the generic address, not this build's mirror
 "$TLBIN/fmtutil-sys" --byfmt pdflatex >/dev/null
 # quick self-test of the bundled TeX with the packages the exams use
 mkdir -p "$BUILD/textest"

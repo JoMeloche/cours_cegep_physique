@@ -92,6 +92,8 @@ L'application s'ouvre sur **Mes cours** : les étapes d'une session et une carte
 - **Horaire de la semaine** : jours, durée, théorie ou labo, local.
 - **Séances dans l'ordre** : notions, activité, « À remettre », examen, labo ou quiz lié. Chaque séance reçoit sa date ; l'aperçu se met à jour à chaque modification et signale les séances de trop et les périodes libres.
 - **Sorties** : échéancier en PDF. Une séance d'examen ouvre l'écran **Générer un examen** avec le cours, le numéro et la date déjà remplis.
+- **Importer un agenda (`.ics`)** : un calendrier exporté de Google Agenda, Outlook, Apple Calendrier ou CourseGen
+  devient un échéancier, sans IA : horaire de la semaine, séances, examens, remises et dates, avec un aperçu avant la création.
 - **Agenda (`.ics`)** : le bouton **Agenda** donne un fichier par groupe, en version étudiants et en version enseignant.
   Avec une heure de début pour chaque période, les cours deviennent des événements à l'heure du Québec avec le local ;
   sinon, des événements d'une journée. Chaque événement liste les notions, l'activité, le travail à remettre, la note et, pour un examen, la matière couverte ; remises et fermetures de quiz ont leurs propres événements. S'importe dans Google Agenda, Apple Calendrier, Outlook et Moodle ; réimporter un fichier modifié met à jour les mêmes événements.
@@ -491,6 +493,8 @@ opens web, e-mail and library links and refuses DNS-rebinding pages; CSV exports
   events in Québec time with the room when periods have a start time, all-day events otherwise; topics, activity,
   hand-ins, notes and exam coverage in each event, plus hand-in and quiz-closing events. Imports into Google, Apple,
   Outlook and Moodle; re-importing an updated file updates the same events.
+- 📥 **Import an agenda (`.ics`)** from Google, Outlook, Apple or CourseGen as a new schedule, without AI: weekly
+  timetable, sessions, exams, hand-ins and dates, reviewed before anything is saved.
 - 👥 **Several groups per course**: one échéancier for all groups; sessions, labs, exams and quizzes are shared, each
   group has its own weekly timetable, rooms and dates. PDF, lab due dates, `.ics`, quiz dates and the Moodle course
   (group overrides) are per group.
