@@ -17,6 +17,12 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   laboratoire). Désactivée, la lecture, la clé, la démarche et les commentaires restent, et le professeur donne chaque
   note en s'y fiant ; le commutateur s'applique aussi aux copies déjà lues, sans nouvelle lecture.
   Automatic points on/off for every kind of grading: reads and comments always, the teacher grades.
+- **Importer un échéancier à partir d'un agenda (`.ics`).** Dans Échéancier, « Importer un agenda (.ics) » lit un
+  fichier exporté de Google Agenda (`.ics` ou `.zip`), d'Outlook, d'Apple Calendrier ou de CourseGen, sans IA :
+  l'horaire de la semaine, les séances, les examens, les remises et les locaux. Les dates du fichier sont gardées :
+  une semaine sans cours devient un congé et un cours déplacé un changement d'horaire. On choisit le cours parmi les
+  autres événements, un calendrier existant ou un nouveau, et tout est montré dans un aperçu avant la création.
+  Import a schedule from an `.ics` file (Google, Outlook, Apple or CourseGen), without AI, with a preview.
 
 ## [3.4.0] - 2026-12-20
 
