@@ -12,6 +12,11 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   barres, aires, secteurs) dessinés à partir de leurs données, avec titres, axes et courbe de tendance (équation et R²
   quand ils sont affichés), ses zones de texte et ses images. Un bouton les cache pour voir les cellules dessous.
   Charts, text boxes and pictures of a student's workbook, drawn over its cells in the grading viewer.
+- **Correction : l'IA lit aussi les zones de texte et les images d'un Excel.** Avant, elle ne recevait que les cellules
+  et une description des graphiques (sans leur position) ; une analyse écrite dans une zone de texte lui échappait.
+  Elle reçoit maintenant chaque zone de texte, chaque graphique (avec sa droite de tendance calculée : pente,
+  ordonnée à l'origine, R²) et chaque image décrite par le modèle de vision, avec la feuille et la cellule où il se
+  trouve. The AI now reads a workbook's text boxes, pictures and charts with their place.
 
 ## [3.5.0] - 2026-12-22
 

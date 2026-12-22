@@ -234,3 +234,28 @@ def test_charts_and_text_boxes_of_a_sheet(tmp_path):
     bad.write_bytes(b"not a zip")
     from examgen.xlsx_drawings import sheet_drawings
     assert sheet_drawings(bad, {}) == {}
+
+
+def test_the_ai_reads_the_charts_and_text_boxes_of_a_workbook(client, root, monkeypatch, tmp_path):  # noqa: F811
+    from examgen.labs import Lab, LabStore
+    seen = {}
+
+    class Reader(FakeOllama):
+        def chat(self, model, prompt, *, system="", images=None, schema=None, num_ctx=16384):
+            if schema is CR.LAB_SCHEMA:
+                seen["prompt"] = prompt
+            return super().chat(model, prompt, system=system, images=images, schema=schema, num_ctx=num_ctx)
+    monkeypatch.setattr(CR, "Ollama", Reader)
+    LabStore(root).save(Lab.from_dict(C, "pendule", {"title": "Le pendule", "grille": {"criteria": [
+        {"criterion": "Mesures", "points": 6}, {"criterion": "Analyse", "points": 4}]}}, "corps"))
+    cfg = client.get("/api/config").json()
+    client.put("/api/config", json={"correction": {**cfg["correction"], "url": "http://localhost:11434"}})
+    data = _workbook_with_drawings(tmp_path / "roy.xlsx").read_bytes()
+    r = client.post("/api/correction/jobs", data={"kind": "lab", "lab": f"{C}/pendule"},
+                    files=[("files", ("roy.xlsx", data, "application/octet-stream"))])
+    job = _wait(client, r.json()["id"])
+    assert job["copies"][0]["status"] == "done", job["copies"][0].get("error")
+    p = seen["prompt"]
+    assert "Zone de texte (feuille « Mesures », près de la cellule A8)" in p and "donc g = 9,8 m/s²" in p
+    assert "Graphique (feuille « Mesures », près de la cellule D2)" in p and "« T² en fonction de L »" in p
+    assert "(0.2 ; 0.81)" in p and "Courbe de tendance linéaire (équation affichée) : y = 4.04x - 0.005, R² = 0.9998" in p

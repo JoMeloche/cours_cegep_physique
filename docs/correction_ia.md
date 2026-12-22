@@ -232,7 +232,7 @@ reçoit la grille de ce travail, et une copie à qui il manque un fichier attend
 exemple) est signalée dans l'écran de révision. Déposez les rapports en PDF ou en photos,
 et les fichiers Excel (`.xlsx`) ou CSV de données. **Un PDF et un Excel du même nom forment une seule copie**
 (`roy_camille.pdf` + `roy_camille.xlsx`). Un rapport numérisé est d'abord transcrit par le modèle de vision, puis le
-modèle texte propose des points et un commentaire par critère. Les deux dernières corrections que vous avez confirmées
+modèle texte propose des points et un commentaire par critère. Dans un Excel, le modèle lit les cellules, mais aussi les zones de texte, les graphiques (séries, axes, droite de tendance avec sa pente et son R²) et les images (décrites par le modèle de vision, six par fichier au plus), chacun avec la feuille et la cellule où il se trouve. Les deux dernières corrections que vous avez confirmées
 pour le même laboratoire, avec la même grille, lui sont données en exemple : ses propositions se rapprochent de votre façon de corriger dès
 les premières copies.
 
