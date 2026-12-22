@@ -7,6 +7,16 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté
+- **Correction : les commentaires sur la copie, et un visualiseur Excel.** Chaque commentaire d'un rapport de
+  laboratoire, et chaque partie corrigée d'un examen, est épinglé à l'endroit qu'il vise (page et hauteur, ou cellule
+  d'un classeur) et s'affiche dans la marge de la copie, à la même hauteur ; on modifie points et commentaire
+  directement sur la copie, on glisse une pastille pour la déplacer. Les fichiers Excel et CSV d'une copie s'ouvrent
+  dans un onglet (feuilles, cellules, formules, graphiques). Mode « Copie en grand » pour corriger sans côte à côte.
+  Comments pinned on the student's pages and cells, an Excel/CSV viewer, and a full-width copy mode in grading.
+- **Correction : « Note de l'IA » activée ou non**, pour tous les types (examen produit, examen avec un barème,
+  laboratoire). Désactivée, la lecture, la clé, la démarche et les commentaires restent, et le professeur donne chaque
+  note en s'y fiant ; le commutateur s'applique aussi aux copies déjà lues, sans nouvelle lecture.
+  Automatic points on/off for every kind of grading: reads and comments always, the teacher grades.
 - **Importer un échéancier à partir d'un agenda (`.ics`).** Dans Échéancier, « Importer un agenda (.ics) » lit un
   fichier exporté de Google Agenda (`.ics` ou `.zip`), d'Outlook, d'Apple Calendrier ou de CourseGen, sans IA :
   l'horaire de la semaine, les séances, les examens, les remises et les locaux. Les dates du fichier sont gardées :

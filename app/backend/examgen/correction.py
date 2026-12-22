@@ -34,7 +34,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from . import csvsafe, visuals as VS
+from . import copy_view as CV, csvsafe, visuals as VS
 
 DEFAULTS: dict[str, Any] = {
     "url": "",                         # http://localhost:11434 ; empty = feature off
@@ -568,14 +568,15 @@ def sheet_text(path: Path, max_rows: int = 300, max_cols: int = 30) -> str:
     chunks = []
     for ws in wb.worksheets:
         rows = []
-        for r in ws.iter_rows(max_row=max_rows, max_col=max_cols, values_only=True):
+        # each row starts with its number and the columns stay in place (A, B, C…): the AI can cite a cell
+        for n, r in enumerate(ws.iter_rows(max_row=max_rows, max_col=max_cols, values_only=True), start=1):
             cells = ["" if c is None else (f"{c:.6g}" if isinstance(c, float) else str(c)) for c in r]
             while cells and not cells[-1]:
                 cells.pop()
             if cells:
-                rows.append("\t".join(cells))
+                rows.append(f"{n}\t" + "\t".join(cells))
         if rows:
-            chunks.append(f"### Feuille « {ws.title} »\n" + "\n".join(rows))
+            chunks.append(f"### Feuille « {ws.title} » (numéro de ligne, puis les colonnes A, B, C…)\n" + "\n".join(rows))
     wb.close()
     return "\n\n".join(chunks)[:60000]
 
@@ -603,7 +604,7 @@ READ_SCHEMA = {
         "answers": {"type": "array", "items": {"type": "object", "properties": {
             "question": {"type": "integer"}, "part": {"type": "string"},
             "value": {"type": "string"}, "unit": {"type": "string"}, "choice": {"type": "string"},
-            "confidence": {"type": "number"}},
+            "confidence": {"type": "number"}, "y": {"type": "number"}},
             "required": ["question", "part", "value", "unit", "choice", "confidence"]}},
         "steps": {"type": "array", "items": {"type": "object", "properties": {
             "question": {"type": "integer"}, "part": {"type": "string"}, "step": {"type": "integer"},
@@ -630,7 +631,8 @@ def read_prompt(structure: str, page: int, n_pages: int, text: str = "", *, imag
             "Pour chaque réponse FINALE visible sur cette page (souvent encadrée ou soulignée), donne : "
             "question (numéro), part (lettre a, b, c… ou \"\" pour une question à choix), value (le nombre tel qu'écrit, "
             "ex. « 3,2 × 10^4 »), unit (telle qu'écrite), choice (la lettre encerclée pour une question à choix, sinon \"\"), "
-            "confidence (0 à 1 : ta certitude d'avoir bien lu). N'invente aucune réponse absente de la page. "
+            "confidence (0 à 1 : ta certitude d'avoir bien lu), y (la hauteur de la réponse sur la page, de 0 en haut "
+            "à 1 en bas). N'invente aucune réponse absente de la page. "
             "Pour chaque étape de démarche listée dont le travail se trouve sur cette page, donne dans steps : question, "
             "part, step (numéro de l'étape), found (true seulement si l'étudiant a fait cette étape correctement, "
             "false si elle manque ou est fausse) et confidence (ta certitude). Ne juge pas la réponse finale. "
@@ -663,7 +665,11 @@ LAB_SCHEMA = {
         "team_members": {"type": "array", "items": {"type": "string"}},
         "criteria": {"type": "array", "items": {"type": "object", "properties": {
             "index": {"type": "integer"}, "points": {"type": "number"}, "comment": {"type": "string"},
-            "confidence": {"type": "number"}}, "required": ["index", "points", "comment", "confidence"]}},
+            "confidence": {"type": "number"},
+            # where the comment belongs on the copy (optional): a page of the report, a quote of it, a cell
+            "page": {"type": "integer"}, "quote": {"type": "string"}, "sheet": {"type": "string"},
+            "cell": {"type": "string"}},
+            "required": ["index", "points", "comment", "confidence"]}},
         "summary": {"type": "string"},
     },
     "required": ["student_name", "criteria", "summary"],
@@ -691,6 +697,9 @@ def lab_prompt(lab, report: str, examples: list[dict] | None = None, variant: st
             f"Rapport de l'étudiant :\n<<<\n{report[:40000]}\n>>>\n\n"
             "Pour chaque critère (index de 1 à n), propose des points (entre 0 et le maximum du critère, par demi-point) "
             "et un commentaire de une ou deux phrases adressé à l'étudiant. confidence : ta certitude (0 à 1). "
+            "Indique où chaque commentaire s'applique, si possible : page (le numéro de page du rapport, tel que dans "
+            "« Page n »), quote (quelques mots copiés exactement du passage visé) ; pour des données d'un classeur, "
+            "sheet (le nom de la feuille) et cell (la cellule, ex. C12). "
             "summary : un commentaire général de deux ou trois phrases. student_name : le nom sur le rapport, sinon \"\". "
             "team_members : si le rapport est remis en équipe, le nom de chaque membre tel qu'écrit, sinon [].")
 
@@ -721,10 +730,21 @@ def merge_demarche(pages: list[dict]) -> list[dict]:
     return list(out.values())
 
 
+def _frac(v: Any) -> float | None:
+    """A height on the page (0 top, 1 bottom) as the AI gave it, or None."""
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return round(min(1.0, max(0.0, f)), 3) if f == f else None
+
+
 def grade_exam(questions: list[QuestionKey], reads: list[dict], overrides: dict[str, float],
-               tol_pct: float, min_conf: float, demarche: list[dict] | None = None) -> dict[str, Any]:
+               tol_pct: float, min_conf: float, demarche: list[dict] | None = None, ai_points: bool = True) -> dict[str, Any]:
     """The grade of a copy from what was read: no AI here. A right final answer earns the part; otherwise the
-    steps of the démarche judged done earn partial points (within the part)."""
+    steps of the démarche judged done earn partial points (within the part).
+    ai_points False: nothing is given automatically; what was read, the key and the steps stay as the teacher's
+    guide, and every part waits for the teacher's points (0 until given)."""
     judged: dict[tuple[int, str, int], dict] = {}
     for d in demarche or []:
         k = _demarche_key(d)
@@ -781,13 +801,17 @@ def grade_exam(questions: list[QuestionKey], reads: list[dict], overrides: dict[
             partial = min(p.points, sum(st["points"] for st in steps if st["found"]))
             if not ok and partial:
                 notes.append(f"démarche : {partial:g} pt".replace(".", ","))
-            auto = p.points if ok else partial
+            proposed = p.points if ok else partial
+            auto = proposed if ai_points else 0.0
             okey = f"{q.number}/{p.key}"
-            pts = float(overrides[okey]) if okey in overrides else auto
+            graded = okey in overrides
+            pts = float(overrides[okey]) if graded else auto
             pts = max(0.0, min(p.points, pts))
             flagged = ((not r) or conf < min_conf or (not unit_ok) or (p.value is None and q.type != "conceptuel")
                        or (not ok and any(st["judged"] and st["confidence"] < min_conf for st in steps)))
-            flags += flagged and okey not in overrides
+            if not ai_points:
+                flagged = not graded
+            flags += flagged and not graded
             total += pts
             maxi += p.points
             parts.append({"key": p.key, "label": p.label, "expected": expected, "unit": p.unit, "sigfigs": p.sigfigs,
@@ -795,10 +819,15 @@ def grade_exam(questions: list[QuestionKey], reads: list[dict], overrides: dict[
                           "student_value": student_value, "confidence": round(conf, 2), "correct": ok,
                           "points_max": p.points, "points_auto": auto, "points": pts, "overridden": okey in overrides,
                           "flagged": bool(flagged), "notes": notes, "page": r.get("page") if r else None,
-                          "steps": steps, "points_partial": partial, "default_steps": p.default_steps})
+                          "y": _frac(r.get("y")) if r else None,
+                          "steps": steps, "points_partial": partial, "default_steps": p.default_steps,
+                          "points_proposed": proposed, "graded": graded or ai_points})
         out_q.append({"number": q.number, "question_id": q.question_id, "title": q.title, "type": q.type,
                       "points": q.points, "parts": parts, "score": round(sum(x["points"] for x in parts), 2)})
-    return {"questions": out_q, "total": round(total, 2), "max": round(maxi, 2), "flags": int(flags)}
+    out = {"questions": out_q, "total": round(total, 2), "max": round(maxi, 2), "flags": int(flags)}
+    if not ai_points:
+        out.update(ai_points=False, to_grade=sum(1 for q in out_q for x in q["parts"] if not x["graded"]))
+    return out
 
 
 def missing_files(lab, variant: str, files: list[str]) -> list[str]:
@@ -811,7 +840,8 @@ def missing_files(lab, variant: str, files: list[str]) -> list[str]:
     return [FILE_KIND_LABELS.get(k, k) for k in v.files if not have & set(FILE_KINDS.get(k, ()))]
 
 
-def grade_lab(lab, drafted: list[dict], overrides: dict[str, Any], min_conf: float) -> dict[str, Any]:
+def grade_lab(lab, drafted: list[dict], overrides: dict[str, Any], min_conf: float, ai_points: bool = True) -> dict[str, Any]:
+    """ai_points False: the AI only comments; every criterion waits for the teacher's points (0 until given)."""
     by_i = {}
     for c in drafted:
         try:
@@ -823,16 +853,22 @@ def grade_lab(lab, drafted: list[dict], overrides: dict[str, Any], min_conf: flo
     for i, g in enumerate(lab.grid, start=1):
         d = by_i.get(i) or {}
         o = overrides.get(str(i)) or {}
-        auto = max(0.0, min(g.points, round(float(d.get("points", 0) or 0) * 2) / 2))
-        pts = max(0.0, min(g.points, float(o["points"]))) if "points" in o else auto
+        proposed = max(0.0, min(g.points, round(float(d.get("points", 0) or 0) * 2) / 2))
+        auto = proposed if ai_points else 0.0
+        graded = "points" in o
+        pts = max(0.0, min(g.points, float(o["points"]))) if graded else auto
         comment = str(o["comment"]) if "comment" in o else str(d.get("comment") or "")
         conf = float(d.get("confidence", 0) or 0)
-        flagged = not d or conf < min_conf
-        flags += flagged and not o
+        flagged = (not d or conf < min_conf) if ai_points else not graded
+        flags += flagged and (not o if ai_points else True)
         total += pts
         crit.append({"index": i, "criterion": g.criterion, "description": g.description, "points_max": g.points,
                      "points_auto": auto, "points": pts, "comment": comment, "comment_auto": str(d.get("comment") or ""),
-                     "confidence": round(conf, 2), "flagged": bool(flagged), "overridden": bool(o)})
+                     "confidence": round(conf, 2), "flagged": bool(flagged), "overridden": bool(o),
+                     "anchor": d.get("anchor"), "graded": graded or ai_points})
+    if not ai_points:
+        return {"criteria": crit, "total": round(total, 2), "max": round(lab.grid_total, 2), "flags": int(flags),
+                "ai_points": False, "to_grade": sum(1 for c in crit if not c["graded"])}
     return {"criteria": crit, "total": round(total, 2), "max": round(lab.grid_total, 2), "flags": int(flags)}
 
 
@@ -1002,7 +1038,8 @@ def group_files(names: list[str]) -> list[list[str]]:
 
 def new_job(store: Store, *, kind: str, title: str, files: list[tuple[str, bytes]], course: str = "",
             folder: str = "", lab: str = "", variant: str = "", key: dict[str, Any] | None = None,
-            groups: list[tuple[str, list[tuple[str, bytes]]]] | None = None, source: str = "") -> dict[str, Any]:
+            groups: list[tuple[str, list[tuple[str, bytes]]]] | None = None, source: str = "",
+            ai_points: bool = True) -> dict[str, Any]:
     """files: one by one, same stem = one copy. groups: (student, files) already gathered per student, e.g. from a
     Moodle or Omnivox zip (see lms_zip); the student's name then comes from the platform, not from the AI."""
     if kind not in {"exam", "lab"}:
@@ -1046,6 +1083,8 @@ def new_job(store: Store, *, kind: str, title: str, files: list[tuple[str, bytes
            "created_at": dt.datetime.now().isoformat(timespec="seconds"), "status": "pending", "copies": copies}
     if source:
         job["source"] = source
+    if not ai_points:
+        job["ai_points"] = False
     if key is not None:
         job["key"] = key
     store.save(job)
@@ -1062,6 +1101,7 @@ class Context:
     lab: Any = None                     # the lab as marked for the job's variant (lab.grid = that variant's grid)
     variant: str = ""
     version_label: str = "Version"
+    ai_points: bool = True              # points given automatically (off: comments and reads only, the teacher grades)
 
 
 _queue_lock = threading.Lock()          # one copy at a time on the GPU
@@ -1225,7 +1265,7 @@ def _process_exam(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
         version_source = "défaut"
     demarche = merge_demarche(raw_pages)
     result = grade_exam(ctx.exam[version], list(reads.values()), {}, ctx.settings["tolerance_pct"],
-                        ctx.settings["min_confidence"], demarche)
+                        ctx.settings["min_confidence"], demarche, ctx.ai_points)
     if version_source == "défaut" and len(ctx.exam) > 1:
         result["flags"] += 1
     return {"version": version, "version_source": version_source, "reads": list(reads.values()), "demarche": demarche,
@@ -1243,19 +1283,26 @@ def _process_lab(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
     ai = _ollama(ctx)
     chunks: list[str] = []
     images: list[Path] = []
+    sheets: dict[str, list[str]] = {}
+    lines: list[list[tuple[float, float, str]]] = []   # text runs of each page image, to place a quoted comment
     for f in copy["files"]:
         ext = Path(f).suffix.lower()
         if ext in {".xlsx", ".xlsm", ".csv", ".txt"}:
             chunks.append(f"## Données ({f})\n" + sheet_text(jd / "files" / f))
+            if ext in CV.SHEET_EXT:
+                sheets[f] = CV.sheet_names(jd / "files" / f)
             if ext in {".xlsx", ".xlsm"}:   # the graphs of the workbook: openpyxl does not read them
                 charts = VS.xlsx_charts(jd / "files" / f)
                 if charts:
                     chunks.append(f"## Graphiques du classeur ({f})\n" + "\n\n".join(charts))
             continue
         texts, im = _pages(ctx, jd, f)
+        first = len(images) + 1      # pages are numbered across the copy, as the viewer shows them
         images += im
+        runs = CV.pdf_lines(jd / "files" / f) if texts and ext == ".pdf" else []
+        lines += [runs[i] if i < len(runs) else [] for i in range(len(im))]
         if texts:
-            chunks.append(f"## Rapport ({f})\n" + "\n\n".join(texts))
+            chunks.append(f"## Rapport ({f})\n" + "\n\n".join(f"### Page {first + i}\n{t}" for i, t in enumerate(texts)))
             # the text of a typed report says nothing of its graphs, figures and tables drawn as pictures: the vision
             # model looks at each page that has one, and describes it
             visual = VS.pdf_visual_pages(jd / "files" / f) if ext == ".pdf" else set()
@@ -1263,28 +1310,61 @@ def _process_lab(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
                 if i < len(im):
                     t = ai.chat(ctx.settings["vision_model"], FIGURES_PROMPT, images=[im[i].read_bytes()])
                     if t.strip():
-                        chunks.append(f"## Figures et graphiques ({f}), page {i + 1}\n{t}")
+                        chunks.append(f"## Figures et graphiques ({f}), Page {first + i}\n{t}")
         else:   # scanned report: the vision model transcribes it first
-            for i, p in enumerate(im, start=1):
+            for i, p in enumerate(im):
                 t = ai.chat(ctx.settings["vision_model"], TRANSCRIBE_PROMPT, images=[p.read_bytes()])
-                chunks.append(f"## Rapport ({f}), page {i}\n{t}")
+                chunks.append(f"## Rapport ({f}), Page {first + i}\n{t}")
     report = "\n\n".join(chunks)
     out = ai.chat(ctx.settings["text_model"],
                   lab_prompt(lab, report, ctx.store.lab_examples(lab.id, grid=lab.grid), ctx.variant),
                   system=LAB_SYSTEM, schema=LAB_SCHEMA, num_ctx=32768)
     out = out if isinstance(out, dict) else {}
-    drafted = out.get("criteria") or []
-    result = grade_lab(lab, drafted, {}, ctx.settings["min_confidence"])
+    drafted = [c for c in out.get("criteria") or [] if isinstance(c, dict)]
+    for c in drafted:
+        a = draft_anchor(c, len(images), sheets, lines)
+        if a:
+            c["anchor"] = a
+    result = grade_lab(lab, drafted, {}, ctx.settings["min_confidence"], ctx.ai_points)
     missing = missing_files(lab, ctx.variant, copy["files"])
     if missing:
         result["missing_files"] = missing
     (jd / "text").mkdir(exist_ok=True)
     (jd / "text" / f"{copy['id']}.txt").write_text(report, encoding="utf-8")
     return {"drafted": drafted, "summary": str(out.get("summary") or ""), "summary_auto": str(out.get("summary") or ""),
-            "pages": [p.name for p in images], "overrides": {},
+            "pages": [p.name for p in images], "sheets": sheets, "overrides": {}, "anchors": {},
             "student": (copy.get("student") if copy.get("student_from") else "") or str(out.get("student_name") or "").strip()
             or copy.get("student") or "",
             "result": result, **_team(copy, out.get("team_members")), "model": ctx.settings["text_model"]}
+
+
+def draft_anchor(c: dict, n_pages: int, sheets: dict[str, list[str]],
+                 lines: list[list[tuple[float, float, str]]]) -> dict[str, Any] | None:
+    """Where the AI says a comment belongs: a cell it names, else the page it names (at the height of its quote
+    when the quote is found in the PDF's text), else wherever its quote is found."""
+    if sheets and CV.clean_cell(c.get("cell")):
+        a = CV.clean_anchor({"file": next((f for f in sheets if str(c.get("sheet") or "") in sheets[f]), ""),
+                             "sheet": c.get("sheet"), "cell": c.get("cell")}, n_pages, sheets)
+        if a:
+            return a
+    try:
+        page = int(c.get("page"))
+    except (TypeError, ValueError):
+        page = 0
+    hit = CV.locate_quote(lines, str(c.get("quote") or ""), page - 1 if page else None) if lines else None
+    if hit and (not page or hit[0] == page - 1):
+        return {"page": hit[0] + 1, "y": hit[1]}
+    if 1 <= page <= n_pages:
+        return {"page": page}
+    return {"page": hit[0] + 1, "y": hit[1]} if hit else None
+
+
+def _sheets_of(ctx: Context, job: dict, copy: dict) -> dict[str, list[str]]:
+    if "sheets" not in copy:   # a copy read before the viewer existed
+        jd = ctx.store.job_dir(job["id"])
+        copy["sheets"] = {f: CV.sheet_names(jd / "files" / f) for f in copy.get("files") or []
+                          if Path(f).suffix.lower() in CV.SHEET_EXT}
+    return copy["sheets"]
 
 
 # ------------------------------------------------------------------ teacher's review
@@ -1310,7 +1390,7 @@ def review(ctx: Context, job: dict, copy: dict, payload: dict[str, Any]) -> dict
         if isinstance(payload.get("reads"), list):
             copy["reads"] = [{"question": int(r["question"]), "part": str(r.get("part") or ""),
                               "value": str(r.get("value") or ""), "unit": str(r.get("unit") or ""),
-                              "choice": str(r.get("choice") or ""), "page": r.get("page"),
+                              "choice": str(r.get("choice") or ""), "page": r.get("page"), "y": _frac(r.get("y")),
                               "confidence": float(r.get("confidence", 1) or 0)}
                              for r in payload["reads"] if r.get("question") is not None]
         if isinstance(payload.get("demarche"), list):   # the teacher ticks the steps really done
@@ -1321,7 +1401,8 @@ def review(ctx: Context, job: dict, copy: dict, payload: dict[str, Any]) -> dict
             copy["overrides"] = {str(k): float(v) for k, v in payload["overrides"].items() if v is not None}
         version = copy.get("version") or next(iter(ctx.exam))
         copy["result"] = grade_exam(ctx.exam[version], copy.get("reads") or [], copy.get("overrides") or {},
-                                    ctx.settings["tolerance_pct"], ctx.settings["min_confidence"], copy.get("demarche"))
+                                    ctx.settings["tolerance_pct"], ctx.settings["min_confidence"], copy.get("demarche"),
+                                    ctx.ai_points)
     else:
         if isinstance(payload.get("overrides"), dict):
             copy["overrides"] = {str(k): {kk: vv for kk, vv in (v or {}).items() if kk in {"points", "comment"}}
@@ -1329,10 +1410,21 @@ def review(ctx: Context, job: dict, copy: dict, payload: dict[str, Any]) -> dict
         if "summary" in payload:
             copy["summary"] = str(payload["summary"] or "")
         copy["result"] = grade_lab(ctx.lab, copy.get("drafted") or [], copy.get("overrides") or {},
-                                   ctx.settings["min_confidence"])
+                                   ctx.settings["min_confidence"], ctx.ai_points)
         missing = missing_files(ctx.lab, ctx.variant, copy.get("files") or [])
         if missing:
             copy["result"]["missing_files"] = missing
+    if isinstance(payload.get("anchors"), dict):   # the teacher moved comments on the copy: key → anchor (None: AI's)
+        n_pages, sheets = len(copy.get("pages") or []), _sheets_of(ctx, job, copy)
+        anchors = dict(copy.get("anchors") or {})
+        for k, a in payload["anchors"].items():
+            k = str(k)[:20]
+            a = CV.clean_anchor(a, n_pages, sheets) if a is not None else None
+            if a is None:
+                anchors.pop(k, None)
+            else:
+                anchors[k] = a
+        copy["anchors"] = anchors
     if "confirmed" in payload:
         copy["confirmed"] = bool(payload["confirmed"])
         copy["confirmed_at"] = dt.datetime.now().isoformat(timespec="seconds") if copy["confirmed"] else None
@@ -1350,8 +1442,24 @@ def regrade(ctx: Context, job: dict) -> None:
         v = c["version"] if c["version"] in ctx.exam else next(iter(ctx.exam))
         c["version"] = v
         c["result"] = grade_exam(ctx.exam[v], c.get("reads") or [], c.get("overrides") or {},
-                                 ctx.settings["tolerance_pct"], ctx.settings["min_confidence"], c.get("demarche"))
+                                 ctx.settings["tolerance_pct"], ctx.settings["min_confidence"], c.get("demarche"),
+                                 ctx.ai_points)
         if c.get("confirmed"):   # the points changed: the results follow at the next sync
+            c["confirmed_at"] = dt.datetime.now().isoformat(timespec="seconds")
+
+
+def regrade_lab(ctx: Context, job: dict) -> None:
+    """Grade every read lab copy again (the « note de l'IA » switch changed). No new AI call: the AI's proposed
+    points were kept with its comments."""
+    for c in job.get("copies") or []:
+        if c.get("status") != "done":
+            continue
+        c["result"] = grade_lab(ctx.lab, c.get("drafted") or [], c.get("overrides") or {},
+                                ctx.settings["min_confidence"], ctx.ai_points)
+        missing = missing_files(ctx.lab, ctx.variant, c.get("files") or [])
+        if missing:
+            c["result"]["missing_files"] = missing
+        if c.get("confirmed"):
             c["confirmed_at"] = dt.datetime.now().isoformat(timespec="seconds")
 
 
