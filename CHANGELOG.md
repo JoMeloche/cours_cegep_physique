@@ -6,6 +6,20 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [3.5.0] - 2026-12-22
+
+Un cours donné à plusieurs (équipes, un enseignant par groupe, accueil par session), les commentaires épinglés sur
+la copie avec un visualiseur Excel, la « Note de l'IA » activée ou non, l'import d'un échéancier à partir d'un
+agenda (.ics), l'import des questions de Moodle (XML ou .mbz), et un PDF d'échéancier sans avertissements.
+A course taught by several teachers (teams, a teacher per group, home page by session), comments pinned on the
+student's copy with an Excel viewer, automatic points on or off, schedule import from an .ics calendar, question
+import from Moodle (XML or .mbz), and a schedule PDF without warnings.
+
+**Serveur web : mettre à jour `deploy/Caddyfile`** sur le serveur (600 Mo permis pour `/api/import/moodle`), sinon
+l'import d'une sauvegarde Moodle reste limité à 25 Mo.
+Web server: update `deploy/Caddyfile` (600 MB allowed for `/api/import/moodle`), otherwise Moodle imports stay
+capped at 25 MB.
+
 ### Ajouté
 - **Correction : les commentaires sur la copie, et un visualiseur Excel.** Chaque commentaire d'un rapport de
   laboratoire, et chaque partie corrigée d'un examen, est épinglé à l'endroit qu'il vise (page et hauteur, ou cellule
@@ -751,7 +765,8 @@ Première version publique / First public release.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.4.0...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.5.0...HEAD
+[3.5.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.1.0...v3.2.0

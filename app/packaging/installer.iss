@@ -1,7 +1,7 @@
 ; Inno Setup script: per-user install, no admin rights needed.
 #define AppName "Générateur d'examens"
 #ifndef AppVersion
-  #define AppVersion "3.4.0"
+  #define AppVersion "3.5.0"
 #endif
 
 [Setup]
