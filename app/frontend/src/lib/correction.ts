@@ -15,8 +15,20 @@ export interface CorrectionSources {
 /** Where a comment sits on the copy: a page image (1-based) and a spot on it (fractions, 0 = top/left), or a cell of a sheet. */
 export interface Anchor { page?: number; x?: number; y?: number; file?: string; sheet?: string; cell?: string }
 /** An Excel or CSV file of a copy, as the viewer shows it. */
+/** Where a drawing sits on a sheet: the cell (0-based) where it starts, plus an offset in EMU (9525 per pixel). */
+export interface CellPos { col: number; row: number; col_off: number; row_off: number }
+export interface ChartSeries {
+  name: string; x: (number | string)[]; y: (number | null)[]; color: string; error_bars: boolean
+  trend: { type: string; label: string; order: number; show_eq: boolean; show_r2: boolean } | null
+}
+export interface ChartData { type: string; type_label: string; horizontal: boolean; title: string; x_title: string; y_title: string; series: ChartSeries[] }
+/** A chart, a text box or a picture drawn over the cells of a sheet. */
+export interface SheetDrawing {
+  kind: 'chart' | 'text' | 'image'; from: CellPos; to?: CellPos; size?: { w: number; h: number }
+  chart?: ChartData; text?: string; fill?: string; src?: string
+}
 export interface SheetGrid {
-  sheets: { name: string; rows: string[][]; formulas: Record<string, string>; n_rows: number; n_cols: number; truncated: boolean }[]
+  sheets: { name: string; rows: string[][]; formulas: Record<string, string>; n_rows: number; n_cols: number; truncated: boolean; drawings?: SheetDrawing[] }[]
   charts: string[]
 }
 export type CopyStatus = 'pending' | 'queued' | 'running' | 'done' | 'error'

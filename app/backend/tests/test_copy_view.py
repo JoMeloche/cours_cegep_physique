@@ -169,3 +169,93 @@ def test_ai_points_off_for_an_exam(client, exported, monkeypatch):  # noqa: F811
     assert res["total"] == 1 and res["to_grade"] == len(parts) - 1
     j = client.put(f"/api/correction/jobs/{job['id']}/options", json={"ai_points": True}).json()
     assert j["ai_points"] is True and j["copies"][0]["result"]["total"] > 1 and "to_grade" not in j["copies"][0]["result"]
+
+
+def _workbook_with_drawings(path):
+    """A workbook with a scatter chart (trend line), a bar chart, and a text box added to its drawing part."""
+    import re
+    import zipfile
+    import openpyxl
+    from openpyxl.chart import BarChart, Reference, ScatterChart, Series
+    from openpyxl.chart.trendline import Trendline
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Mesures"
+    ws.append(["L (m)", "T² (s²)"])
+    for L, T2 in [(0.2, 0.81), (0.4, 1.61), (0.6, 2.40), (0.8, 3.24)]:
+        ws.append([L, T2])
+    ch = ScatterChart()
+    ch.title = "T² en fonction de L"
+    ch.x_axis.title = "L (m)"
+    ch.y_axis.title = "T² (s²)"
+    s = Series(Reference(ws, min_col=2, min_row=2, max_row=5), Reference(ws, min_col=1, min_row=2, max_row=5), title="Mesures")
+    s.trendline = Trendline(trendlineType="linear", dispEq=True)
+    ch.series.append(s)
+    ws.add_chart(ch, "D2")
+    b = BarChart()
+    b.add_data(Reference(ws, min_col=2, min_row=1, max_row=5), titles_from_data=True)
+    ws.add_chart(b, "D20")
+    wb.save(path)
+    box = ('<xdr:twoCellAnchor xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" '
+           'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>7</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>'
+           '<xdr:to><xdr:col>2</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>11</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>'
+           '<xdr:sp><xdr:nvSpPr><xdr:cNvPr id="9" name="Zone de texte 1"/><xdr:cNvSpPr txBox="1"/></xdr:nvSpPr><xdr:spPr/>'
+           '<xdr:txBody><a:bodyPr/><a:p><a:r><a:t>Analyse : la pente vaut 4,0 s²/m</a:t></a:r></a:p><a:p><a:r><a:t>donc g = 9,8 m/s²</a:t></a:r></a:p></xdr:txBody>'
+           '</xdr:sp><xdr:clientData/></xdr:twoCellAnchor>')
+    src = zipfile.ZipFile(path)
+    parts = {n: src.read(n) for n in src.namelist()}
+    src.close()
+    name = next(n for n in parts if re.match(r"xl/drawings/drawing\d+\.xml$", n))
+    xml = parts[name].decode()
+    end = "</xdr:wsDr>" if "</xdr:wsDr>" in xml else "</wsDr>"
+    parts[name] = xml.replace(end, box + end).encode()
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, data in parts.items():
+            z.writestr(n, data)
+    return path
+
+
+def test_charts_and_text_boxes_of_a_sheet(tmp_path):
+    p = _workbook_with_drawings(tmp_path / "t.xlsx")
+    d = CV.sheet_grid(p)["sheets"][0]["drawings"]
+    charts = [x for x in d if x["kind"] == "chart"]
+    texts = [x for x in d if x["kind"] == "text"]
+    assert len(charts) == 2 and len(texts) == 1
+    sc = charts[0]["chart"]
+    assert sc["type"] == "scatterChart" and sc["title"] == "T² en fonction de L"
+    assert (sc["x_title"], sc["y_title"]) == ("L (m)", "T² (s²)")
+    assert sc["series"][0]["x"] == [0.2, 0.4, 0.6, 0.8] and sc["series"][0]["y"] == [0.81, 1.61, 2.4, 3.24]   # read from the cells
+    assert sc["series"][0]["trend"]["type"] == "linear" and sc["series"][0]["trend"]["show_eq"]
+    assert charts[0]["from"]["col"] == 3 and charts[0]["from"]["row"] == 1
+    assert charts[1]["chart"]["type"] == "barChart" and charts[1]["chart"]["series"][0]["name"] == "T² (s²)"
+    assert texts[0]["text"] == "Analyse : la pente vaut 4,0 s²/m\ndonc g = 9,8 m/s²"
+    assert texts[0]["from"] == {"col": 0, "row": 7, "col_off": 0, "row_off": 0} and texts[0]["to"]["col"] == 2
+    bad = tmp_path / "bad.xlsx"
+    bad.write_bytes(b"not a zip")
+    from examgen.xlsx_drawings import sheet_drawings
+    assert sheet_drawings(bad, {}) == {}
+
+
+def test_the_ai_reads_the_charts_and_text_boxes_of_a_workbook(client, root, monkeypatch, tmp_path):  # noqa: F811
+    from examgen.labs import Lab, LabStore
+    seen = {}
+
+    class Reader(FakeOllama):
+        def chat(self, model, prompt, *, system="", images=None, schema=None, num_ctx=16384):
+            if schema is CR.LAB_SCHEMA:
+                seen["prompt"] = prompt
+            return super().chat(model, prompt, system=system, images=images, schema=schema, num_ctx=num_ctx)
+    monkeypatch.setattr(CR, "Ollama", Reader)
+    LabStore(root).save(Lab.from_dict(C, "pendule", {"title": "Le pendule", "grille": {"criteria": [
+        {"criterion": "Mesures", "points": 6}, {"criterion": "Analyse", "points": 4}]}}, "corps"))
+    cfg = client.get("/api/config").json()
+    client.put("/api/config", json={"correction": {**cfg["correction"], "url": "http://localhost:11434"}})
+    data = _workbook_with_drawings(tmp_path / "roy.xlsx").read_bytes()
+    r = client.post("/api/correction/jobs", data={"kind": "lab", "lab": f"{C}/pendule"},
+                    files=[("files", ("roy.xlsx", data, "application/octet-stream"))])
+    job = _wait(client, r.json()["id"])
+    assert job["copies"][0]["status"] == "done", job["copies"][0].get("error")
+    p = seen["prompt"]
+    assert "Zone de texte (feuille « Mesures », près de la cellule A8)" in p and "donc g = 9,8 m/s²" in p
+    assert "Graphique (feuille « Mesures », près de la cellule D2)" in p and "« T² en fonction de L »" in p
+    assert "(0.2 ; 0.81)" in p and "Courbe de tendance linéaire (équation affichée) : y = 4.04x - 0.005, R² = 0.9998" in p

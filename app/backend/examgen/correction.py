@@ -1291,10 +1291,14 @@ def _process_lab(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
             chunks.append(f"## Données ({f})\n" + sheet_text(jd / "files" / f))
             if ext in CV.SHEET_EXT:
                 sheets[f] = CV.sheet_names(jd / "files" / f)
-            if ext in {".xlsx", ".xlsm"}:   # the graphs of the workbook: openpyxl does not read them
-                charts = VS.xlsx_charts(jd / "files" / f)
-                if charts:
-                    chunks.append(f"## Graphiques du classeur ({f})\n" + "\n\n".join(charts))
+            if ext in {".xlsx", ".xlsm"}:   # what is drawn over the cells: openpyxl does not read it
+                drawn = workbook_drawings_text(jd / "files" / f, ai, ctx.settings["vision_model"])
+                if drawn:
+                    chunks.append(f"## Graphiques, zones de texte et images du classeur ({f})\n" + drawn)
+                else:   # charts on a sheet of their own (chart sheet) are not anchored to cells
+                    charts = VS.xlsx_charts(jd / "files" / f)
+                    if charts:
+                        chunks.append(f"## Graphiques du classeur ({f})\n" + "\n\n".join(charts))
             continue
         texts, im = _pages(ctx, jd, f)
         first = len(images) + 1      # pages are numbered across the copy, as the viewer shows them
@@ -1336,6 +1340,79 @@ def _process_lab(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
             "student": (copy.get("student") if copy.get("student_from") else "") or str(out.get("student_name") or "").strip()
             or copy.get("student") or "",
             "result": result, **_team(copy, out.get("team_members")), "model": ctx.settings["text_model"]}
+
+
+MAX_WORKBOOK_IMAGES = 6   # pictures pasted in a workbook described by the vision model, per file
+
+
+def _linear_fit(xs: list, ys: list) -> tuple[float, float, float] | None:
+    pts = [(x, y) for x, y in zip(xs, ys) if isinstance(x, (int, float)) and isinstance(y, (int, float))]
+    if len(pts) < 2:
+        return None
+    n = len(pts)
+    mx, my = sum(x for x, _ in pts) / n, sum(y for _, y in pts) / n
+    sxx = sum((x - mx) ** 2 for x, _ in pts)
+    if not sxx:
+        return None
+    a = sum((x - mx) * (y - my) for x, y in pts) / sxx
+    b = my - a * mx
+    syy = sum((y - my) ** 2 for _, y in pts)
+    r2 = 1 - sum((y - (a * x + b)) ** 2 for x, y in pts) / syy if syy else 1.0
+    return a, b, r2
+
+
+def _chart_lines(ch: dict) -> list[str]:
+    out = [f"Graphique ({ch.get('type_label') or 'type inconnu'})" + (f" « {ch['title']} »" if ch.get("title") else "")]
+    axes = [f"axe horizontal : {ch['x_title']}" if ch.get("x_title") else "", f"axe vertical : {ch['y_title']}" if ch.get("y_title") else ""]
+    if any(axes):
+        out.append(" ; ".join(a for a in axes if a))
+    for sr in ch.get("series") or []:
+        xs, ys = sr.get("x") or [], sr.get("y") or []
+        pts = [f"({VS._num(str(x))} ; {VS._num(str(y))})" if xs else VS._num(str(y)) for x, y in zip(xs or ys, ys) if y is not None]
+        more = f" … ({len(pts)} points)" if len(pts) > VS.MAX_POINTS else ""
+        out.append(f"Série « {sr.get('name')} » : {', '.join(pts[:VS.MAX_POINTS])}{more}" if pts else f"Série « {sr.get('name')} » (sans valeurs)")
+        t = sr.get("trend")
+        if t:
+            shown = [w for w, k in (("équation affichée", "show_eq"), ("R² affiché", "show_r2")) if t.get(k)]
+            line = f"  Courbe de tendance {t.get('label') or ''}".rstrip() + (f" ({', '.join(shown)})" if shown else "")
+            fit = _linear_fit(xs, ys) if t.get("type") == "linear" else None
+            if fit:   # what Excel shows on the chart: the AI can compare it with the slope the student reports
+                line += f" : y = {fit[0]:.4g}x {'-' if fit[1] < 0 else '+'} {abs(fit[1]):.4g}, R² = {fit[2]:.4f}"
+            out.append(line)
+        if sr.get("error_bars"):
+            out.append("  Barres d'erreur")
+    return out
+
+
+def workbook_drawings_text(path: Path, ai: Any, vision_model: str) -> str:
+    """The charts (from their data), text boxes and pictures (described by the vision model) of a workbook, each
+    with the sheet and the cell where it sits: a text box is often where the student writes the analysis."""
+    try:
+        sheets = CV.sheet_grid(path)["sheets"]
+    except Exception:  # noqa: BLE001
+        return ""
+    out: list[str] = []
+    n_img = 0
+    for sh in sheets:
+        for d in sh.get("drawings") or []:
+            where = f"feuille « {sh['name']} », près de la cellule {CV.col_letter(d['from']['col'] + 1)}{d['from']['row'] + 1}"
+            if d["kind"] == "text":
+                out.append(f"### Zone de texte ({where})\n{d.get('text', '')}")
+            elif d["kind"] == "chart" and d.get("chart"):
+                out.append(f"### Graphique ({where})\n" + "\n".join(_chart_lines(d["chart"])))
+            elif d["kind"] == "image" and d.get("src"):
+                n_img += 1
+                if n_img > MAX_WORKBOOK_IMAGES:
+                    continue
+                try:
+                    raw = base64.b64decode(d["src"].split(",", 1)[1])
+                    t = ai.chat(vision_model, FIGURES_PROMPT, images=[raw])
+                except Exception:  # noqa: BLE001
+                    t = ""
+                out.append(f"### Image ({where})\n{t.strip() or 'image insérée (non décrite)'}")
+    if n_img > MAX_WORKBOOK_IMAGES:
+        out.append(f"{n_img - MAX_WORKBOOK_IMAGES} autre(s) image(s) non décrite(s)")
+    return "\n\n".join(out)
 
 
 def draft_anchor(c: dict, n_pages: int, sheets: dict[str, list[str]],
