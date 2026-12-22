@@ -11,6 +11,13 @@ export interface CorrectionSources {
   /** one entry per « travail à remettre » with a grid (variant '' = a lab without variants) */
   labs: { id: string; course: string; title: string; number: number | null; variant: string; own_grid: boolean; files: string[]; grid_total: number; n_criteria: number }[]
 }
+/** Where a comment sits on the copy: a page image (1-based) and a spot on it (fractions, 0 = top/left), or a cell of a sheet. */
+export interface Anchor { page?: number; x?: number; y?: number; file?: string; sheet?: string; cell?: string }
+/** An Excel or CSV file of a copy, as the viewer shows it. */
+export interface SheetGrid {
+  sheets: { name: string; rows: string[][]; formulas: Record<string, string>; n_rows: number; n_cols: number; truncated: boolean }[]
+  charts: string[]
+}
 export type CopyStatus = 'pending' | 'queued' | 'running' | 'done' | 'error'
 /** A step of the démarche: earns partial points when the final answer is wrong. */
 export interface Step { text: string; points: number | string }
@@ -21,19 +28,25 @@ export interface Read { question: number; part: string; value: string; unit: str
 export interface GradedPart {
   key: string; label: string; expected: number | string | null; unit: string; sigfigs: number
   student_raw: string; student_unit: string; student_value: number | null; confidence: number; correct: boolean
-  points_max: number; points_auto: number; points: number; overridden: boolean; flagged: boolean; notes: string[]; page?: number | null
+  points_max: number; points_auto: number; points: number; overridden: boolean; flagged: boolean; notes: string[]; page?: number | null; y?: number | null
   steps?: GradedStep[]; points_partial?: number; default_steps?: boolean
+  /** false: automatic points are off and the teacher has not graded this part yet */
+  graded?: boolean; points_proposed?: number
 }
 export interface GradedQuestion { number: number; question_id: string; title: string; type: string; points: number; score: number; parts: GradedPart[] }
 export interface GradedCriterion {
   index: number; criterion: string; description: string; points_max: number; points_auto: number; points: number
-  comment: string; comment_auto: string; confidence: number; flagged: boolean; overridden: boolean
+  comment: string; comment_auto: string; confidence: number; flagged: boolean; overridden: boolean; anchor?: Anchor | null
+  /** false: the « note de l'IA » is off and the teacher has not given this criterion's points yet */
+  graded?: boolean
 }
-export interface CopyResult { total: number; max: number; flags: number; missing_files?: string[]; questions?: GradedQuestion[]; criteria?: GradedCriterion[] }
+export interface CopyResult { total: number; max: number; flags: number; ai_points?: boolean; to_grade?: number; missing_files?: string[]; questions?: GradedQuestion[]; criteria?: GradedCriterion[] }
 export interface Copy {
   id: string; files: string[]; student: string; status: CopyStatus; error?: string; confirmed: boolean
   version?: number; version_source?: string; reads?: Read[]; demarche?: StepJudgment[]; overrides?: Record<string, unknown>
   pages?: string[]; result?: CopyResult; summary?: string; model?: string
+  /** comments the teacher placed on the copy (key: criterion index, or « 2/a » for an exam part) */
+  anchors?: Record<string, Anchor>
   /** a copy handed in by a team: each member gets its points */
   members?: string[]; student_from?: string
 }
@@ -57,6 +70,8 @@ export interface BaremeDraft { key: TypedKey; notes: string[]; pages: number; fi
 export interface TypedKey { questions: TypedQuestion[] }
 export interface Job extends JobSummary {
   key?: TypedKey; typed_key?: boolean
+  /** points given automatically (false: reads, key and comments only; the teacher gives every point) */
+  ai_points?: boolean
   copies: Copy[]; versions?: Record<string, KeyQuestion[]>; grid?: { criterion: string; points: number; description?: string }[]
   lab_title?: string; variant_name?: string; expected_files?: string[]; key_error?: string
 }
@@ -82,11 +97,12 @@ export const correction = {
   sources: () => call<CorrectionSources>('GET', `${base}/sources`),
   jobs: () => call<JobSummary[]>('GET', `${base}/jobs`),
   job: (id: string) => call<Job>('GET', `${base}/jobs/${id}`),
-  create: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; variant?: string; files: File[]; phone?: string; title?: string; key?: TypedKey }) => {
+  create: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; variant?: string; files: File[]; phone?: string; title?: string; key?: TypedKey; ai_points?: boolean }) => {
     const fd = new FormData()
     fd.append('kind', p.kind)
     for (const k of ['course', 'folder', 'lab', 'variant', 'phone', 'title'] as const) if (p[k]) fd.append(k, p[k]!)
     if (p.key) fd.append('key', JSON.stringify(p.key))
+    if (p.ai_points === false) fd.append('ai_points', 'false')
     for (const f of p.files) fd.append('files', f)
     return call<Job>('POST', `${base}/jobs`, fd)
   },
@@ -105,6 +121,8 @@ export const correction = {
   phoneStatus: (id: string) => call<PhoneSession>('GET', `${base}/phone/${id}`),
   phoneRemove: (id: string, file: string) => call<PhoneSession>('DELETE', `${base}/phone/${id}/copies/${encodeURIComponent(file)}`),
   phoneClose: (id: string) => call<{ closed: boolean }>('DELETE', `${base}/phone/${id}`),
+  options: (id: string, p: { ai_points: boolean }) => call<Job>('PUT', `${base}/jobs/${id}/options`, p),
+  sheet: (id: string, file: string) => call<SheetGrid>('GET', `${base}/jobs/${id}/sheets/${encodeURIComponent(file)}`),
   remove: (id: string) => call<{ deleted: boolean; trash_id?: string | null }>('DELETE', `${base}/jobs/${id}`),
 }
 export const pageUrl = (job: string, name: string) => `${base}/jobs/${job}/pages/${encodeURIComponent(name)}`

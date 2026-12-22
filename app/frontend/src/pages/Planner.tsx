@@ -11,6 +11,7 @@ import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
 import { MoodleCourseDialog } from '@/components/MoodleCourseDialog'
 import { CalendarFileDialog } from '@/components/CalendarFileDialog'
+import { IcsImportDialog } from '@/components/IcsImportDialog'
 import { Field, Input, Textarea } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Segmented } from '@/components/ui/switch'
@@ -61,7 +62,7 @@ export default function Planner() {
   const [labBusy, setLabBusy] = useState<string | null>(null)
   const [pdf, setPdf] = useState<string | null>(null)
   const [newOpen, setNewOpen] = useState(false)
-  const [dialog, setDialog] = useState<'duplicate' | 'import' | 'shared' | 'share' | 'moodle' | 'ics' | null>(null)
+  const [dialog, setDialog] = useState<'duplicate' | 'import' | 'shared' | 'share' | 'moodle' | 'ics' | 'ics-import' | null>(null)
   const [desktop, setDesktop] = useState(false)
   const [converter, setConverter] = useState(true)
   const [pdfVersion, setPdfVersion] = useState<'etudiant' | 'enseignant'>('etudiant')
@@ -86,7 +87,8 @@ export default function Planner() {
       const first = ok.find((p) => p.course === q.get('course') && (!q.get('plan') || p.name === q.get('plan')))
         ?? (q.get('course') ? undefined : await pickPlan(ok))
       if (first) open(first.course, first.name)
-      else if (q.get('course')) setNewOpen(true)
+      else if (q.get('course') && q.get('importer') !== 'ics') setNewOpen(true)
+      if (q.get('importer') === 'ics') setDialog('ics-import')
     }).catch((e) => toast.error(e.message))
   }, [])
 
@@ -225,6 +227,7 @@ export default function Planner() {
               footer={<>
                 <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted cursor-pointer" onClick={() => setNewOpen(true)}><Plus className="h-4 w-4" />Nouvel échéancier</button>
                 <Link className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted" to={`/importer?kind=echeancier${plan ? `&course=${encodeURIComponent(plan.course)}` : ''}`}><FileUp className="h-4 w-4" />Importer un document…</Link>
+                <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted cursor-pointer" onClick={() => setDialog('ics-import')}><CalendarDays className="h-4 w-4" />Importer un agenda (.ics)</button>
                 <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted cursor-pointer" onClick={() => setDialog('import')}><FileUp className="h-4 w-4" />Importer un cours (.cours)</button>
                 {auth.sharing && <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted cursor-pointer" onClick={() => setDialog('shared')}><UserRound className="h-4 w-4" />Cours partagés avec moi</button>}
               </>} />
@@ -264,6 +267,7 @@ export default function Planner() {
             <p className="mt-1 text-sm text-muted-foreground">Créez un échéancier pour un cours et une session : l'horaire de la semaine, puis les séances dans l'ordre.</p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               <Button onClick={() => setNewOpen(true)}><Plus className="h-4 w-4" />Nouvel échéancier</Button>
+              <Button variant="outline" onClick={() => setDialog('ics-import')}><CalendarDays className="h-4 w-4" />Importer un agenda (.ics)</Button>
               <Button variant="outline" onClick={() => setDialog('import')}><FileUp className="h-4 w-4" />Importer un cours</Button>
               {auth.sharing && <Button variant="outline" onClick={() => setDialog('shared')}><UserRound className="h-4 w-4" />Cours partagés avec moi</Button>}
             </div>
@@ -302,6 +306,8 @@ export default function Planner() {
         description={labPdf && <a className="font-medium text-primary hover:underline" href={`/api/previews/${labPdf.pdf}.pdf`} download={labPdf.name}>Télécharger {labPdf.name}</a>}>
         {labPdf && <PdfView title="Laboratoire" url={`/api/previews/${labPdf.pdf}.pdf`} className="h-[70vh]" />}
       </Dialog>
+      <IcsImportDialog open={dialog === 'ics-import'} onOpenChange={(v) => setDialog(v ? 'ics-import' : null)} courses={courses}
+        initialCourse={plan?.course ?? new URLSearchParams(location.search).get('course') ?? undefined} teacher={plan?.teacher || teachers.default} onDone={openNew} />
       <ImportCourseDialog open={dialog === 'import'} onOpenChange={(v) => setDialog(v ? 'import' : null)} onDone={openNew} />
       {auth.sharing && <SharedCoursesDialog open={dialog === 'shared'} onOpenChange={(v) => setDialog(v ? 'shared' : null)} onDone={openNew} />}
       {plan && <DuplicateDialog plan={plan} calendars={calendars} open={dialog === 'duplicate'} onOpenChange={(v) => setDialog(v ? 'duplicate' : null)} onDone={openNew} />}
