@@ -6,6 +6,7 @@ from __future__ import annotations
 import contextvars
 import json
 import re
+import shutil
 import threading
 import time
 import uuid
@@ -16,7 +17,8 @@ from typing import Any
 from fastapi import APIRouter, Body, File, Form, HTTPException, Request, UploadFile
 from starlette.concurrency import run_in_threadpool
 
-from . import correction as CR, doc_import as DI, import_tikz as TZ, labs as LB, latex as LX, plan_cours as PC, planner as PL
+from . import correction as CR, doc_import as DI, ics_import as II, import_tikz as TZ, labs as LB, latex as LX
+from . import moodle_import as MI, plan_cours as PC, planner as PL
 from .generate import preview_question
 from .library import Library
 from .model import Question
@@ -374,7 +376,8 @@ def _failures(payload: dict[str, Any]) -> list[dict[str, str]]:
 async def _payload(request: Request) -> tuple[dict[str, Any], list[DI.DocImage] | None]:
     """The fields of a JSON body, or of a form with the document (whose images the questions use)."""
     if not request.headers.get("content-type", "").startswith("multipart/"):
-        return await request.json(), None
+        body = await request.json()
+        return body, await run_in_threadpool(_moodle_images, body)
     form = await request.form()
     payload: dict[str, Any] = {k: v for k, v in form.items() if isinstance(v, str)}
     for k in ("keep", "failures", "variables"):
@@ -385,13 +388,111 @@ async def _payload(request: Request) -> tuple[dict[str, Any], list[DI.DocImage] 
                 raise HTTPException(422, f"Champ {k} illisible") from None
     files = [f for f in form.getlist("file") if not isinstance(f, str)]
     if not files:
-        return payload, None
+        return payload, await run_in_threadpool(_moodle_images, payload)
     docs = await _read_all(files)
     try:
         ex = await run_in_threadpool(DI.extract_many, docs)
     except DI.ImportError_ as exc:
         raise _err(exc) from exc
     return payload, ex.images
+
+
+# ------------------------------------------------------------------ a Moodle question bank (moodle_import.py), no AI
+MAX_MOODLE_FILE = 600 * 1024 * 1024   # a course backup, its documents included
+MAX_MOODLE_BATCH = 200                # questions converted, compiled and reviewed at once
+_MOODLE_TTL = 24 * 3600
+
+
+def _moodle_base() -> Path:
+    api = _api()
+    return api._PREVIEWS / api._user_key() / "moodle"
+
+
+def _moodle(token: Any) -> MI.Import:
+    if not re.fullmatch(r"[0-9a-f]{32}", str(token or "")):
+        raise _err(DI.ImportError_("Choisissez d'abord le fichier de Moodle."))
+    return MI.Import(_moodle_base() / str(token))
+
+
+def _moodle_images(payload: Any) -> list[DI.DocImage] | None:
+    """The images of the Moodle file the questions come from (None: the questions come from a document)."""
+    if not isinstance(payload, dict) or not payload.get("moodle"):
+        return None
+    try:
+        return _moodle(payload["moodle"]).images(str(payload.get("reply") or ""))
+    except DI.ImportError_ as exc:
+        raise _err(exc) from exc
+
+
+@router.post("/moodle")
+async def moodle_read(course: str = Form(""), background: str = Form(""), file: UploadFile = File(...)) -> dict[str, Any]:
+    """Read a Moodle file (« Format XML Moodle », or a .mbz backup): its categories, each with a proposed theme."""
+    if (file.size or 0) > MAX_MOODLE_FILE:
+        raise HTTPException(413, "Fichier trop gros (600 Mo au plus) : exportez plutôt la banque en « Format XML Moodle ».")
+    base, token, name = _moodle_base(), uuid.uuid4().hex, file.filename or ""
+    base.mkdir(parents=True, exist_ok=True)
+    topics = _topics(course)
+    copy = base / f"{token}.upload"       # the upload is closed when the request ends, before a background job
+    try:
+        with copy.open("wb") as out:
+            await run_in_threadpool(shutil.copyfileobj, file.file, out)
+    except OSError:
+        copy.unlink(missing_ok=True)
+        raise
+
+    def work() -> dict[str, Any]:
+        try:
+            for old in base.iterdir():    # the files of earlier imports
+                if time.time() - old.stat().st_mtime > _MOODLE_TTL:
+                    shutil.rmtree(old, ignore_errors=True) if old.is_dir() else old.unlink(missing_ok=True)
+            with copy.open("rb") as f:
+                out = MI.Import.create(base / token, name, f).summary()
+        except DI.ImportError_ as exc:
+            shutil.rmtree(base / token, ignore_errors=True)
+            raise _err(exc) from exc
+        finally:
+            copy.unlink(missing_ok=True)
+        for c in out["categories"]:
+            c["topic"] = MI.default_topic(c["path"], topics, DI.slug)
+        return {"token": token, **out}
+
+    return await _run(background, work)
+
+
+@router.post("/moodle/questions")
+async def moodle_questions(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """The questions of the chosen categories (`topics`: category -> theme), as the YAML and its preview."""
+    imp, course = _moodle(payload.get("moodle")), str(payload.get("course") or "")
+    raw = payload.get("topics")
+    topics = {str(k): DI.slug(v, "Importees") for k, v in raw.items()} if isinstance(raw, dict) else {}
+    ctx, opts = _context(), _var_opts({**payload, "auto_variables": False, "tikz": False})
+
+    def work() -> dict[str, Any]:
+        try:
+            items = imp.questions(topics)
+            if not items:
+                raise DI.ImportError_("Choisissez au moins une catégorie.")
+            if len(items) > MAX_MOODLE_BATCH:
+                raise DI.ImportError_(f"{len(items)} questions choisies : {MAX_MOODLE_BATCH} au plus à la fois. "
+                                      "Importez quelques catégories, puis les autres.")
+            reply = DI.dump_reply({"questions": items})
+            return {"reply": reply, **_preview("questions", course, reply, images=imp.images(reply), ctx=ctx, opts=opts)}
+        except (DI.ImportError_, ValueError) as exc:
+            raise _err(exc) from exc
+
+    return await _run(payload.get("background"), work)
+
+
+def _mark_duplicates(L: Library, course: str, drafts: list[dict[str, Any]]) -> None:
+    """The questions already in the bank with the same text (a file imported twice)."""
+    def key(body: str, choices: Any) -> str:
+        return " ".join((body + " " + " ".join(map(str, choices or []))).split())
+    have = {key(q.body, q.choices): q.id for q in L.questions(course)}
+    for d in drafts:
+        if not d.get("error"):
+            same = have.get(key(d["payload"]["body"], d["payload"]["meta"].get("choices")))
+            if same:
+                d["duplicate"] = same
 
 
 def _context() -> dict[str, Any]:
@@ -403,10 +504,11 @@ def _context() -> dict[str, Any]:
 _LINE = re.compile(r"^l\.\d+\s?(.*)$", re.M)
 
 
-def _compile_drafts(L: Library, drafts: list[dict[str, Any]], images: list[DI.DocImage] | None, base: Path) -> None:
+def _compile_drafts(L: Library, drafts: list[dict[str, Any]], images: list[DI.DocImage] | None, base: Path,
+                    limit: int = MAX_COMPILED) -> None:
     """Compile each question once, as it will print: a preview PDF, or the error in plain French."""
     by_name = {im.name: im for im in images or []}
-    todo = [d for d in drafts if not d.get("error")][:MAX_COMPILED]
+    todo = [d for d in drafts if not d.get("error")][:limit]
 
     def one(d: dict[str, Any]) -> None:
         p = d["payload"]
@@ -508,6 +610,7 @@ def _var_opts(payload: dict[str, Any]) -> dict[str, Any]:
         except ValueError:
             keep = []
     return {"auto_vars": _flag(payload.get("auto_variables")), "tikz": _flag(payload.get("tikz")),
+            "check": not payload.get("moodle"),
             "images_for": {int(i) for i in keep if str(i).isdigit()} if isinstance(keep, list) else set(),
             "edits": {str(k): v for k, v in edits.items() if isinstance(v, dict)} if isinstance(edits, dict) else None}
 
@@ -522,9 +625,12 @@ def _preview(kind: str, course: str, reply: str, name: str = "", calendar: str =
         if not course:
             raise DI.ImportError_("Choisissez le cours qui recevra les questions.")
         drafts = DI.question_drafts(L, course, data, images, **(opts or {}))
+        checked = (opts or {}).get("check", True)     # False: questions from Moodle, that no AI wrote
+        if not checked:
+            _mark_duplicates(L, course, drafts)
         lcfg = L.config.get("latex") or {}
         if compile_ and LX.find_engine(lcfg.get("engine", "pdflatex"), lcfg.get("path", "")):
-            _compile_drafts(L, drafts, images, ctx["previews"])
+            _compile_drafts(L, drafts, images, ctx["previews"], MAX_COMPILED if checked else MAX_MOODLE_BATCH)
         for d in drafts:
             d.pop("with_images", None)
         out = {"questions": drafts, "images": len(images) if images is not None else None}
@@ -559,6 +665,37 @@ async def parse(request: Request) -> dict[str, Any]:
             raise _err(exc) from exc
 
     return await _run(payload.get("background"), work)
+
+
+@router.post("/ics")
+async def ics(file: UploadFile = File(...), course: str = Form(...), calendar: str = Form(""),
+              series: str = Form("")) -> dict[str, Any]:
+    """An échéancier read from a calendar file (.ics), without AI, to review: the courses found in the file, the plan,
+    its calendar when a new one is made, and the dated preview. Nothing is saved (see PUT /api/plans and /api/calendars)."""
+    data = await file.read(II.MAX_BYTES + 1)
+    api = _api()
+    cfg, store = api.lib().config, api._plans()
+
+    def work() -> dict[str, Any]:
+        calendars = []
+        for code in store.calendar_codes():
+            try:
+                calendars.append(store.calendar(code))
+            except (PL.PlanError, ValueError, OSError):
+                continue
+        info = (cfg.get("courses") or {}).get(course) or {}
+        names = [str(info.get(k) or "") for k in ("print_code", "full_title", "title")]
+        try:
+            keys = json.loads(series) if series else None
+            if keys is not None and not (isinstance(keys, list) and all(isinstance(k, str) for k in keys)):
+                raise II.IcsError("Champ series illisible")
+            return II.read_plan(data, PL.check_code(course, "Cours"), calendars=calendars, calendar=calendar, series=keys,
+                                names=names, taken={n for c, n in store.plan_ids() if c == course},
+                                sessions_cfg=cfg.get("sessions"))
+        except (II.IcsError, PL.PlanError, ValueError) as exc:
+            raise _err(exc) from exc
+
+    return await run_in_threadpool(work)
 
 
 @router.post("/save")

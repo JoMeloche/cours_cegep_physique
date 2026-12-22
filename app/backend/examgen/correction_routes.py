@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import APIRouter, Body, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 
-from . import correction as CR, correction_phone as PH, lms_zip as LZ
+from . import copy_view as CV, correction as CR, correction_phone as PH, lms_zip as LZ
 
 router = APIRouter(prefix="/api/correction")
 MAX_FILE = 40 * 1024 * 1024
@@ -65,6 +65,7 @@ def _context(job: dict[str, Any], s: dict[str, Any] | None = None) -> CR.Context
         lab, _ = _api()._get_lab(job["lab"])
         ctx.variant = str(job.get("variant") or "")
         ctx.lab = lab.for_variant(ctx.variant)
+    ctx.ai_points = job.get("ai_points", True) is not False
     return ctx
 
 
@@ -155,6 +156,7 @@ def list_jobs() -> list[dict[str, Any]]:
 async def create_job(kind: str = Form(...), course: str = Form(""), folder: str = Form(""), lab: str = Form(""),
                      variant: str = Form(""),
                      title: str = Form(""), start: bool = Form(True), phone: str = Form(""), key: str = Form(""),
+                     ai_points: bool = Form(True),
                      files: list[UploadFile] = File(default=[])) -> dict[str, Any]:
     """files: uploaded from the computer, or the zip exported by Moodle or Omnivox (one copy per student, see lms_zip);
     phone: id of a phone session whose copies are added (and then cleared).
@@ -208,7 +210,7 @@ async def create_job(kind: str = Form(...), course: str = Form(""), folder: str 
     try:
         job = CR.new_job(_store(), kind=kind, title=title[:160], files=data, course=course, folder=folder, lab=lab,
                          variant=variant if kind == "lab" else "", key=typed, groups=groups,
-                         source=" + ".join(dict.fromkeys(sources)))
+                         source=" + ".join(dict.fromkeys(sources)), ai_points=ai_points)
     except CR.CorrectionError as exc:
         raise _err(exc) from exc
     if ph is not None:
@@ -396,6 +398,29 @@ def edit_key(job_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]
     return _with_key(ctx.store.update(job_id, apply), ctx)
 
 
+@router.put("/jobs/{job_id}/options")
+def job_options(job_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """ai_points: points are given automatically (an exam's parts from the key, a lab report's from the AI).
+    Off: the reads, the key and the AI's comments stay, and the teacher gives every point. The copies already
+    read are graded again at once, with no new AI call."""
+    job = _job(job_id)
+    if "ai_points" not in payload:
+        raise HTTPException(422, "Option attendue : ai_points")
+    if CR.is_running(job_id):
+        raise HTTPException(409, "Attendez la fin de la lecture")
+    on = bool(payload["ai_points"])
+
+    def apply(j: dict[str, Any]) -> None:
+        j["ai_points"] = on
+        ctx.ai_points = on
+        if j["kind"] == "lab":
+            CR.regrade_lab(ctx, j)
+        else:
+            CR.regrade(ctx, j)
+    ctx = _context(job)
+    return _with_key(ctx.store.update(job_id, apply), ctx)
+
+
 @router.put("/jobs/{job_id}/copies/{copy_id}")
 def review_copy(job_id: str, copy_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
     job = _job(job_id)
@@ -426,6 +451,19 @@ def page_image(job_id: str, name: str):
         if p.is_file():
             return FileResponse(p, headers={"Cache-Control": "private, max-age=3600"})
     raise HTTPException(404, "Page introuvable")
+
+
+@router.get("/jobs/{job_id}/sheets/{name}")
+def sheet_view(job_id: str, name: str) -> dict[str, Any]:
+    """An Excel or CSV file of a copy as a grid of cells, for the viewer beside the grading."""
+    d = _store().job_dir(job_id) if CR._ID_RE.match(job_id) else None
+    p = d / "files" / name if d is not None and Path(name).name == name else None
+    if p is None or not p.is_file() or p.suffix.lower() not in CV.SHEET_EXT:
+        raise HTTPException(404, "Fichier introuvable")
+    try:
+        return CV.sheet_grid(p)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(422, f"Classeur illisible : {name}") from exc
 
 
 @router.get("/jobs/{job_id}/grades.csv")

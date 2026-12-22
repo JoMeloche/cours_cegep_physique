@@ -42,6 +42,14 @@ export interface ImportRequest {
   tikz?: boolean
   /** questions that keep the document's images instead of the TikZ drawings */
   images_for?: number[]
+  /** the Moodle file the questions come from (its images stay on the server) */
+  moodle?: string
+}
+/** A Moodle question bank read on the server: its categories, and what has no equivalent here. */
+export interface MoodleBank {
+  token: string; total: number
+  categories: { path: string; count: number; types: Record<string, number>; topic: string }[]
+  skipped: { type: string; count: number; names: string[] }[]
 }
 export interface ImportVariable {
   name: string; type: string; min?: number; max?: number; step?: number; decimals?: number; values?: unknown[]
@@ -72,6 +80,8 @@ export interface ImportQuestionDraft {
   preview?: string; compile_error?: string; hint?: string; near?: string; log?: string
   /** what the AI must still correct or complete (no solutionnaire, an equation that fails, a range where an answer is impossible…) */
   issues?: string[]
+  /** a question of the bank with the same text */
+  duplicate?: string
   payload?: { meta?: { figures?: string[] } }
 }
 export interface ImportFailure { title: string; error: string; hint?: string; near?: string; index?: number; issues?: string[] }
@@ -297,6 +307,15 @@ export interface PlanCategoryInfo { key: PlanCategory; label: string; color: str
 export interface PlanSummary { course: string; name: string; calendar?: string; title?: string; group?: string; groups?: string[]; n_sessions?: number; error?: string
   /** session code (A26), and the teacher of each group, in the order of `groups` */
   session?: string; teachers?: string[]; my_share?: 'all' | 'users' | null }
+
+/** An échéancier read from an agenda file (.ics), to review before it is saved. */
+export interface IcsImport {
+  /** the courses found in the file; the selected ones make the échéancier */
+  series: { key: string; label: string; count: number; selected: boolean; examples: string[] }[]
+  /** a calendar's code, or "new:H27" for the one made from the file (new_calendar) */
+  calendar: string; calendars: { value: string; label: string }[]; new_calendar: SemesterCalendar | null
+  plan: CoursePlan; schedule: Schedule; warnings: string[]
+}
 
 /* ---------- whole courses: .cours files, duplicates, sharing */
 export interface CoursePackSummary {
@@ -644,6 +663,12 @@ export const api = {
       : req('POST', '/api/import/parse', { ...p, background: true })),
   importSave: (p: ImportRequest & { keep?: number[] }, file?: File | File[] | null) =>
     file ? upload<{ saved: string[] }>('/api/import/save', file, importFields(p)) : req<{ saved: string[] }>('POST', '/api/import/save', p),
+  importMoodle: (file: File, course: string) =>
+    inBackground<MoodleBank>(upload('/api/import/moodle', file, { course, background: 'true' })),
+  importMoodleQuestions: (p: { moodle: string; course: string; topics: Record<string, string> }) =>
+    inBackground<ImportPreview & { reply: string }>(req('POST', '/api/import/moodle/questions', { ...p, background: true })),
+  readIcs: (file: File, course: string, p: { calendar?: string; series?: string[] } = {}) =>
+    upload<IcsImport>('/api/import/ics', file, importFields({ course, ...p })),
   importFixPrompt: (reply: string, failures: ImportFailure[]) => req<{ prompt: string }>('POST', '/api/import/fix-prompt', { reply, failures }),
   importFix: (p: ImportRequest & { failures: ImportFailure[] }, file?: File | File[] | null) =>
     inBackground<ImportPreview & { reply: string }>(file ? upload('/api/import/fix', file, importFields({ ...p, background: true }))

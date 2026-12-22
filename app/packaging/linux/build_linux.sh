@@ -46,7 +46,10 @@ fi
 TT="$(cd "$TT" && pwd)"
 TEXBIN="$TT/bin/x86_64-linux"
 if [ -z "${SKIP_TLMGR:-}" ]; then
-  "$TEXBIN/tlmgr" option repository ctan
+  # mirror.ctan.org sends each call to another mirror, and they are not all as recent: the self-update could ask an old
+  # one (« no self-updates ») and the installs a newer one, which then refuses them. One mirror for every call.
+  CTAN="$(curl -fsSIL --max-time 30 -o /dev/null -w '%{url_effective}' https://mirror.ctan.org/systems/texlive/tlnet/)" || CTAN=ctan
+  "$TEXBIN/tlmgr" option repository "$CTAN"
   # A TinyTeX installed (or cached) before CTAN's last tlmgr update refuses every install with « tlmgr itself needs
   # to be updated »: update it first.
   "$TEXBIN/tlmgr" update --self || echo "  tlmgr: self-update failed, trying the installs anyway"
