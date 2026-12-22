@@ -207,6 +207,8 @@ export interface ExportItem {
   /** session code of the exam's date, e.g. A26 */
   session?: string
   pairs?: { exam: string | null; solution: string | null }[]
+  /** the files that have a Word version (their LaTeX source was kept) */
+  word?: string[]
   seed?: number
   extras?: { name: string; kind: ExportFileKind }[]
   records?: { makeup: boolean; seed: number; request: ExamRequest; generated_at?: string; n_versions?: number | null }[]
@@ -244,9 +246,29 @@ export interface OutlineTemplate {
 }
 export interface OutlineTemplates { templates: OutlineTemplate[]; default: string; placeholders: Record<string, string>; blocks: Record<OutlineBlock, string> }
 
-/** Link to a ZIP of one generated exam's PDFs. */
-export function exportZipUrl(course: string, name: string, which: 'all' | 'exams' | 'solutions' = 'all') {
-  return fileUrl(`/api/exports/${encodeURIComponent(course)}/${encodeURIComponent(name)}.zip?which=${which}`)
+/** Link to a ZIP of one generated exam's PDFs, or of their Word versions. */
+export function exportZipUrl(course: string, name: string, which: 'all' | 'exams' | 'solutions' = 'all', format: 'pdf' | 'docx' = 'pdf') {
+  return fileUrl(`/api/exports/${encodeURIComponent(course)}/${encodeURIComponent(name)}.zip?which=${which}${format === 'docx' ? '&format=docx' : ''}`)
+}
+
+export function saveBlob(blob: Blob, name: string) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob); a.download = name; a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
+}
+
+/** The Word version of a PDF of the API (`….pdf` → `….docx`). The browser downloads it; the desktop app, which cannot,
+ * writes it to disk: its path is returned. */
+export async function downloadDocx(pdf: string, name?: string): Promise<string | null> {
+  const url = pdf.replace(/\.pdf(?=$|\?)/, '.docx') + (name ? `${pdf.includes('?') ? '&' : '?'}name=${encodeURIComponent(name)}` : '')
+  const r = await fetch(url, { credentials: 'same-origin', headers: spaceHeaders() })
+  checkSpace(r)
+  if (!r.ok) throw new ApiError((await r.json().catch(() => null))?.detail ?? `Erreur ${r.status}`, r.status, null)
+  const saved = r.headers.get('X-Saved-Path')
+  if (saved) return decodeURIComponent(saved)
+  const given = /filename\*=UTF-8''([^;]+)/.exec(r.headers.get('Content-Disposition') ?? '')?.[1]
+  saveBlob(await r.blob(), given ? decodeURIComponent(given) : 'document.docx')
+  return null
 }
 
 
@@ -713,8 +735,8 @@ export const api = {
   previewLab: (p: { course: string; name: string; meta: LabMeta; body: string; options?: LabPreviewOptions }) =>
     req<{ pdf: string | null; problems: string[]; log?: string }>('POST', '/api/labs/preview', p),
   planLabPdf: (plan: CoursePlan, lab: string, calendar?: SemesterCalendar, group?: string) => req<{ pdf: string; name: string }>('POST', '/api/plans/lab-pdf', { plan, calendar, lab, group }),
-  planLabsZip: async (plan: CoursePlan, calendar?: SemesterCalendar, group?: string) => {
-    const r = await fetch('/api/plans/labs.zip', { method: 'POST', credentials: 'same-origin', headers: headersFor('POST', true), body: JSON.stringify({ plan, calendar, group }) })
+  planLabsZip: async (plan: CoursePlan, calendar?: SemesterCalendar, group?: string, format: 'pdf' | 'docx' = 'pdf') => {
+    const r = await fetch('/api/plans/labs.zip', { method: 'POST', credentials: 'same-origin', headers: headersFor('POST', true), body: JSON.stringify({ plan, calendar, group, format }) })
     if (!r.ok) { let m = `Erreur ${r.status}`; try { m = (await r.json()).detail ?? m } catch { /* not JSON */ } throw new ApiError(m, r.status, null) }
     return r.blob()
   },
