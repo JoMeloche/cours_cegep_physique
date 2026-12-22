@@ -24,6 +24,10 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   autres événements, un calendrier existant ou un nouveau, et tout est montré dans un aperçu avant la création.
   Import a schedule from an `.ics` file (Google, Outlook, Apple or CourseGen), without AI, with a preview.
 
+### Modifié
+- **Échéancier : le PDF n'affiche plus les avertissements** (séances de trop, périodes libres, local de labo…). Ils
+  restent visibles dans l'application. Schedule warnings no longer appear in the exported PDF.
+
 ## [3.4.0] - 2026-12-20
 
 Un barème par défaut préparé à partir du fichier d'un examen fait ailleurs, les graphiques et schémas des fichiers
