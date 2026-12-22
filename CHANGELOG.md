@@ -6,6 +6,13 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [3.5.1] - 2026-12-22
+
+Une version Word (.docx) de chaque document, et les graphiques, zones de texte et images d'un Excel remis, montrés à
+leur place dans le visualiseur et lus par l'IA à la correction.
+A Word (.docx) version of every document, and the charts, text boxes and pictures of a submitted Excel file, shown in
+place in the viewer and read by the AI when grading.
+
 ### Ajouté
 - **Correction : les graphiques, zones de texte et images d'un Excel, à leur place.** Le visualiseur du classeur
   montre maintenant, par-dessus les cellules et là où l'étudiant les a mis, ses graphiques (nuage de points, courbe,
