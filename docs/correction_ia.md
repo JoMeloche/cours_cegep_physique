@@ -198,6 +198,20 @@ copie individuelle.
 Astuce : les réponses **encadrées** sont beaucoup mieux lues. Le pied de page « Version 2 » imprimé par l'application
 permet de reconnaître la version sans erreur.
 
+## Ajouter une copie plus tard
+
+Un étudiant oublié, ou qui fait le même examen à une date ultérieure : ouvrez la correction et cliquez **Ajouter des
+copies** (fichiers, zip ou téléphone). Cela fonctionne pour un examen, un examen avec un barème et un laboratoire, même
+pendant que d'autres copies sont lues.
+
+- Les nouvelles copies sont lues avec la même clé (ou la même grille) et portent la date de l'ajout. Les copies déjà
+  corrigées, leurs points et leurs commentaires ne changent pas.
+- Dans **Notes**, la copie confirmée remplace l'absence inscrite sous le même nom.
+- Le zip de la plateforme téléchargé de nouveau contient tout le groupe : seuls les étudiants sans copie sont ajoutés, et
+  les autres sont nommés. Pour ajouter quand même une nouvelle remise d'un étudiant déjà là, déposez son fichier seul.
+- Une **reprise** générée par l'application a d'autres questions : sa clé n'est pas celle de l'examen régulier, et ses
+  copies ne vont donc pas dans la même correction.
+
 ## Corriger un examen qui n'a pas été produit par l'application
 
 Un examen fait ailleurs (Word, LaTeX, papier) se corrige aussi : vous entrez le barème, puis vous déposez seulement
