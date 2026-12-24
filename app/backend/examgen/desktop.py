@@ -83,9 +83,27 @@ def main() -> None:
 
     from examgen.opener import install_webbrowser_hook
     install_webbrowser_hook()  # links opened outside the window must not inherit the bundle's libraries
+    from examgen import updater
+
+    def quit_app() -> None:
+        """Close the window from the update's thread; leave anyway if it does not close."""
+        def leave() -> None:
+            updater.on_exit()
+            os._exit(0)
+        t = threading.Timer(15, leave)
+        t.daemon = True
+        t.start()
+        for w in list(webview.windows):
+            w.destroy()
+
+    updater.quit_app = quit_app
+    updater.start()
     webview.create_window("CourseGen", url, width=1440, height=920, min_size=(1100, 700))
     webview.start()
     server.should_exit = True
+    updater.on_exit()   # an update was asked for: install it, or open the new version, once this process is gone
+    if updater.installing():
+        os._exit(0)     # now, not when the last background thread is done
 
 
 if __name__ == "__main__":

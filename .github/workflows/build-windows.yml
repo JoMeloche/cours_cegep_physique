@@ -58,7 +58,7 @@ jobs:
 
       - name: Build installer
         env:
-          APP_VERSION: ${{ inputs.tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '3.5.0' }}
+          APP_VERSION: ${{ inputs.tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '3.6.0' }}
         run: |
           $env:APP_VERSION = $env:APP_VERSION.TrimStart('v', 'V')
           ./app/packaging/build_windows.ps1
@@ -75,6 +75,16 @@ jobs:
           if (-not $pdfs) { throw "no PDF produced" }
           $pdfs | ForEach-Object { Write-Host $_.FullName }
           if (-not (Test-Path packaging\dist\ExamGen\ExamGen.exe)) { throw "ExamGen.exe missing" }
+
+      - name: Self-update test (the installed app replaces itself and opens again)
+        run: |
+          python -m pip install --quiet psutil
+          $setup = "app/packaging/Output/ExamGen-Setup.exe"
+          Start-Process $setup -ArgumentList "/SP-", "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
+          $dir = "$env:LOCALAPPDATA\Programs\ExamGen"
+          Add-Content "$dir\seed\config.yaml" "# old"
+          python app/packaging/update_test.py $setup --restored "$dir\seed\config.yaml" -- "$dir\ExamGen.exe"
+          if ($LASTEXITCODE -ne 0) { throw "self-update failed" }
 
       - uses: actions/upload-artifact@v4
         with:

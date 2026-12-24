@@ -8,7 +8,7 @@ export interface CorrectionStatus extends CorrectionSettings {
   training: { folder: string; exam_reads: number; lab_feedback: number }
 }
 export interface CorrectionSources {
-  exams: { course: string; folder: string; date?: string; n_versions?: number | null; modified?: string }[]
+  exams: { course: string; session: string; folder: string; date?: string; n_versions?: number | null; modified?: string }[]
   /** one entry per « travail à remettre » with a grid (variant '' = a lab without variants) */
   labs: { id: string; course: string; title: string; number: number | null; variant: string; own_grid: boolean; files: string[]; grid_total: number; n_criteria: number }[]
 }
@@ -45,7 +45,14 @@ export interface GradedPart {
   steps?: GradedStep[]; points_partial?: number; default_steps?: boolean
   /** false: automatic points are off and the teacher has not graded this part yet */
   graded?: boolean; points_proposed?: number
+  /** what is said to the student: the teacher's text, else the AI's */
+  comment?: string; comment_auto?: string
 }
+/** A comment typed anywhere on the copy. */
+export interface FreeNote { id: string; text: string; anchor: Anchor | null }
+/** A line drawn on a page: p = x, y, x, y… as fractions of the page; w = a fraction of its width. */
+export interface Stroke { id: string; t: 'pen' | 'marker'; c: string; w: number; p: number[] }
+export type InkOp = { page: number; add: Stroke } | { page: number; remove: string }
 export interface GradedQuestion { number: number; question_id: string; title: string; type: string; points: number; score: number; parts: GradedPart[] }
 export interface GradedCriterion {
   index: number; criterion: string; description: string; points_max: number; points_auto: number; points: number
@@ -62,9 +69,14 @@ export interface Copy {
   anchors?: Record<string, Anchor>
   /** a copy handed in by a team: each member gets its points */
   members?: string[]; student_from?: string
+  /** a late copy: when it was added to the correction */
+  added_at?: string
+  notes?: FreeNote[]; comments?: Record<string, string>
 }
 export interface JobSummary {
-  id: string; kind: 'exam' | 'lab'; title: string; course: string; folder: string; lab: string; variant?: string
+  id: string; kind: 'exam' | 'lab'; title: string; course: string; session: string; folder: string; lab: string; variant?: string
+  /** graded with a barème typed by the teacher: its course and session are the teacher's choice */
+  typed_key?: boolean
   created_at: string; updated_at?: string; status: string; error?: string; running: boolean
   n_copies: number; n_done: number; n_confirmed: number; n_flags: number; n_errors: number
 }
@@ -82,7 +94,7 @@ export interface TypedQuestion { title: string; type: 'developpement' | 'concept
 export interface BaremeDraft { key: TypedKey; notes: string[]; pages: number; figures: number; source: 'ia' | 'texte' }
 export interface TypedKey { questions: TypedQuestion[] }
 export interface Job extends JobSummary {
-  key?: TypedKey; typed_key?: boolean
+  key?: TypedKey
   /** points given automatically (false: reads, key and comments only; the teacher gives every point) */
   ai_points?: boolean
   copies: Copy[]; versions?: Record<string, KeyQuestion[]>; grid?: { criterion: string; points: number; description?: string }[]
@@ -111,14 +123,22 @@ export const correction = {
   sources: () => call<CorrectionSources>('GET', `${base}/sources`),
   jobs: () => call<JobSummary[]>('GET', `${base}/jobs`),
   job: (id: string) => call<Job>('GET', `${base}/jobs/${id}`),
-  create: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; variant?: string; files: File[]; phone?: string; title?: string; key?: TypedKey; ai_points?: boolean }) => {
+  create: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; variant?: string; session?: string; files: File[]; phone?: string; title?: string; key?: TypedKey; ai_points?: boolean }) => {
     const fd = new FormData()
     fd.append('kind', p.kind)
-    for (const k of ['course', 'folder', 'lab', 'variant', 'phone', 'title'] as const) if (p[k]) fd.append(k, p[k]!)
+    for (const k of ['course', 'session', 'folder', 'lab', 'variant', 'phone', 'title'] as const) if (p[k]) fd.append(k, p[k]!)
     if (p.key) fd.append('key', JSON.stringify(p.key))
     if (p.ai_points === false) fd.append('ai_points', 'false')
     for (const f of p.files) fd.append('files', f)
     return call<Job>('POST', `${base}/jobs`, fd)
+  },
+  /** Late copies: they join this correction; known = names left out because they already have a copy in it. */
+  addCopies: (id: string, files: File[], phone?: string) => {
+    const fd = new FormData()
+    fd.append('job', id)
+    if (phone) fd.append('phone', phone)
+    for (const f of files) fd.append('files', f)
+    return call<Job & { added: { ids: string[]; known: string[]; n_known: number } }>('POST', `${base}/jobs`, fd)
   },
   run: (id: string, copies?: string[]) => call<Job>('POST', `${base}/jobs/${id}/run`, { copies: copies ?? [] }),
   review: (id: string, copy: string, p: Record<string, unknown>) => call<Copy>('PUT', `${base}/jobs/${id}/copies/${copy}`, p),
@@ -136,9 +156,17 @@ export const correction = {
   phoneRemove: (id: string, file: string) => call<PhoneSession>('DELETE', `${base}/phone/${id}/copies/${encodeURIComponent(file)}`),
   phoneClose: (id: string) => call<{ closed: boolean }>('DELETE', `${base}/phone/${id}`),
   options: (id: string, p: { ai_points: boolean }) => call<Job>('PUT', `${base}/jobs/${id}/options`, p),
+  place: (id: string, p: { course: string; session: string }) => call<Job>('PUT', `${base}/jobs/${id}/place`, p),
   sheet: (id: string, file: string) => call<SheetGrid>('GET', `${base}/jobs/${id}/sheets/${encodeURIComponent(file)}`),
+  ink: (id: string, copy: string) => call<{ pages: Record<string, Stroke[]> }>('GET', `${base}/jobs/${id}/copies/${copy}/ink`),
+  saveInk: (id: string, copy: string, ops: InkOp[]) => call<{ strokes: number }>('POST', `${base}/jobs/${id}/copies/${copy}/ink`, { ops }),
+  /** The AI comments the parts that lost points, in the background; poll commentStatus. */
+  aiComments: (id: string, copy: string) => call<{ job: string }>('POST', `${base}/jobs/${id}/copies/${copy}/comments`),
+  commentStatus: (job: string) => call<{ status: 'running' | 'done' | 'error'; result?: Copy; error?: string }>('GET', `${base}/bareme/draft/${job}`),
   remove: (id: string) => call<{ deleted: boolean; trash_id?: string | null }>('DELETE', `${base}/jobs/${id}`),
 }
 export const pageUrl = (job: string, name: string) => fileUrl(`${base}/jobs/${job}/pages/${encodeURIComponent(name)}`)
 export const phoneFileUrl = (id: string, file: string) => fileUrl(`${base}/phone/${id}/files/${encodeURIComponent(file)}`)
 export const gradesUrl = (job: string) => fileUrl(`${base}/jobs/${job}/grades.csv`)
+export const correctedUrl = (job: string, copy: string) => fileUrl(`${base}/jobs/${job}/copies/${copy}/corrected.pdf`)
+export const correctedZipUrl = (job: string, confirmed: boolean) => fileUrl(`${base}/jobs/${job}/corrected.zip${confirmed ? '?confirmed=true' : ''}`)

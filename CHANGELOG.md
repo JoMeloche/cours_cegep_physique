@@ -6,7 +6,49 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [3.6.0] - 2026-12-24
+
+Les applications de bureau se mettent à jour elles-mêmes, tout est classé par session puis par cours, et la correction
+permet d'écrire sur la copie, d'ajouter des copies plus tard et de télécharger les copies corrigées. Aussi : une version
+Word de chaque document, et les graphiques, zones de texte et images d'un Excel.
+The desktop apps update themselves, everything is filed by semester then course, and grading lets you write on the copy,
+add late copies and download corrected ones. Also: a Word version of every document, and a workbook's charts, text boxes
+and pictures.
+
+**Applications de bureau : installez cette version à la main une dernière fois.** Les suivantes arriveront d'elles-mêmes.
+Desktop apps: install this version by hand one last time; the next ones arrive by themselves.
+
 ### Ajouté
+- **Applications de bureau : mise à jour automatique.** L'application télécharge la nouvelle version en arrière-plan,
+  la vérifie (SHA-256 publié par GitHub), puis l'installe et se rouvre quand vous cliquez « Redémarrer et installer ».
+  Rien ne s'installe sans ce clic. *Paramètres › Général* montre la version, permet de vérifier maintenant et de
+  désactiver le téléchargement automatique. Windows, macOS, AppImage et `.deb` (mot de passe demandé).
+  The desktop apps download the next version by themselves and install it on one click.
+- **Tout est classé par session, puis par cours.** Mes cours, Documents produits, Correction assistée et Notes
+  regroupent leur contenu par session (la plus récente ouverte, les autres repliées), puis par cours. Deux menus,
+  session et cours, limitent l'affichage ; le choix suit d'une page à l'autre, Statistiques comprise. Une correction de
+  laboratoire ou avec un barème se range dans la session (et le cours) de votre choix, au départ ou plus tard, et ses
+  notes suivent. Les corrections déjà faites sont classées d'après leur examen, leur laboratoire ou leur date.
+  Everything is filed by semester, then by course, with one choice shared by every page; a correction can be moved to
+  another semester or course and its marks follow.
+- **Correction : ajouter des copies plus tard.** Dans une correction déjà commencée ou terminée, le bouton « Ajouter
+  des copies » reçoit la copie d'un étudiant oublié ou qui a fait l'examen plus tard (fichiers, zip ou téléphone), même
+  pendant une lecture. Elle est lue avec la même clé ou la même grille ; les copies déjà corrigées ne changent pas. Un
+  zip téléchargé de nouveau n'ajoute que les étudiants qui n'ont pas encore de copie.
+  Late copies can join an existing correction without touching the ones already graded.
+- **Correction : écrire sur la copie au stylet, au doigt ou à la souris.** « Stylo » ouvre la copie (en plein écran
+  sur un téléphone ou une tablette) avec un stylo, un surligneur, une gomme, cinq couleurs, trois épaisseurs, annuler
+  et rétablir. Dès qu'un stylet touche l'écran, le doigt fait défiler et la main posée ne laisse pas de trace ; deux
+  doigts agrandissent. Chaque trait est enregistré aussitôt, et ceux d'un autre appareil s'ajoutent sans s'écraser.
+  Draw on the student's copy with a pen, a finger or the mouse, on a phone, tablet or computer.
+- **Correction : des commentaires n'importe où sur la copie, et ceux de l'IA pour un examen.** « Ajouter » épingle un
+  commentaire tapé sur une page ou une cellule. L'IA explique maintenant chaque partie d'examen qui a perdu des points
+  (à la lecture, ou avec « Commentaires de l'IA » pour une copie déjà lue) ; vous modifiez, remplacez ou effacez.
+  Typed comments anywhere on the copy; the AI now comments the exam parts that lost points.
+- **Correction : télécharger les copies corrigées.** Un PDF par copie : la note, les points et les commentaires, puis
+  les pages avec vos traits et les commentaires dans la marge. Une copie à la fois, ou tout le groupe dans un ZIP
+  (copies confirmées ou toutes) avec les notes en CSV.
+  Corrected copies as PDF, one by one or the whole group in a ZIP with the grades.
 - **Correction : les graphiques, zones de texte et images d'un Excel, à leur place.** Le visualiseur du classeur
   montre maintenant, par-dessus les cellules et là où l'étudiant les a mis, ses graphiques (nuage de points, courbe,
   barres, aires, secteurs) dessinés à partir de leurs données, avec titres, axes et courbe de tendance (équation et R²
@@ -25,6 +67,14 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   n'est jamais écrasée. Seul le PDF d'impression (versions en alternance) n'existe qu'en PDF.
   A Word version of every PDF the app makes, with native Word equations, one by one or in a ZIP, also for exams
   already produced; the desktop app never overwrites a version you edited.
+
+### Corrigé
+- **Notes : des copies confirmées n'y arrivaient pas.** Quand les versions d'un examen ont des questions différentes, une
+  copie dont une partie valait plus que la même partie de l'autre version était laissée de côté sans avertissement. Le
+  numéro de DA entré à la main est maintenant gardé aussi quand la copie de l'étudiant est confirmée. Confirmed copies of an exam whose versions differ no longer go missing from the marks.
+- **Applications de bureau : les images des copies numérisées.** La bibliothèque d'images (Pillow) était exclue des
+  versions Windows, macOS et Linux, alors que la mise en image des PDF en a besoin.
+  Desktop builds now include Pillow, needed to render scanned copies.
 
 ## [3.5.0] - 2026-12-22
 
@@ -785,7 +835,8 @@ Première version publique / First public release.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.5.0...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.6.0...HEAD
+[3.6.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.5.0...v3.6.0
 [3.5.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.2.0...v3.3.0

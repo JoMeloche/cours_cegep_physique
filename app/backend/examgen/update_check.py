@@ -2,12 +2,15 @@
 
 Any failure (offline, GitHub down, rate limit, odd tag) just means « no news »: the check never raises.
 Set EXAMGEN_NO_UPDATE_CHECK=1 to turn it off (e.g. a school network that forbids outside requests).
+EXAMGEN_UPDATE_FEED (an address answering like GitHub's) replaces GitHub, to test an update from end to end.
 """
 from __future__ import annotations
 
+import datetime as dt
 import json
 import os
 import re
+import ssl
 import threading
 import time
 import urllib.request
@@ -42,10 +45,44 @@ def is_newer(latest: str, current: str) -> bool:
     return a is not None and b is not None and a > b
 
 
+def disabled() -> bool:
+    return os.environ.get("EXAMGEN_NO_UPDATE_CHECK", "").strip().lower() in ("1", "true", "yes", "oui")
+
+
+def _feed() -> str:
+    return os.environ.get("EXAMGEN_UPDATE_FEED", "").strip()
+
+
+def ssl_context() -> ssl.SSLContext:
+    """The system's certificates (a school's proxy may add its own) and certifi's: the Python inside the packaged
+    macOS and Linux apps looks for the system's where the build machine had them, often nowhere on this one."""
+    ctx = ssl.create_default_context()
+    try:
+        import certifi
+        ctx.load_verify_locations(certifi.where())
+    except (ImportError, OSError):
+        pass
+    return ctx
+
+
+def trusted_download(url: str) -> bool:
+    """A file of this repository's releases (or next to the test feed)."""
+    if feed := _feed():
+        return url.startswith(feed.rsplit("/", 1)[0] + "/")
+    return url.startswith(f"https://github.com/{REPO}/releases/download/")
+
+
+def published(release: dict[str, Any]) -> float:
+    try:
+        return dt.datetime.fromisoformat(str(release.get("published_at") or "").replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return 0.0
+
+
 def _fetch() -> dict[str, Any] | None:
-    rq = urllib.request.Request(API_URL, headers={"Accept": "application/vnd.github+json",
+    rq = urllib.request.Request(_feed() or API_URL, headers={"Accept": "application/vnd.github+json",
                                                   "User-Agent": f"CourseGen/{__version__}"})
-    with urllib.request.urlopen(rq, timeout=TIMEOUT) as r:  # noqa: S310 - fixed https URL
+    with urllib.request.urlopen(rq, timeout=TIMEOUT, context=ssl_context()) as r:  # noqa: S310
         data = json.loads(r.read().decode("utf-8"))
     if data.get("draft") or data.get("prerelease"):
         return None
@@ -54,13 +91,16 @@ def _fetch() -> dict[str, Any] | None:
     if not url.startswith(f"https://github.com/{REPO}/"):
         url = RELEASES_URL
     return {"version": tag.lstrip("vV"), "url": url, "published_at": data.get("published_at"),
-            "name": str(data.get("name") or "")}
+            "name": str(data.get("name") or ""),
+            "assets": [{"name": str(a.get("name") or ""), "url": str(a.get("browser_download_url") or ""),
+                        "size": int(a.get("size") or 0), "digest": str(a.get("digest") or ""),
+                        "state": str(a.get("state") or "")} for a in data.get("assets") or []]}
 
 
-def latest_release(now: float | None = None) -> dict[str, Any] | None:
+def latest_release(now: float | None = None, *, force: bool = False) -> dict[str, Any] | None:
     now = time.time() if now is None else now
     with _lock:
-        if now - _cache["at"] < _cache["ttl"]:
+        if not force and now - _cache["at"] < _cache["ttl"]:
             return _cache["latest"]
     try:
         latest = _fetch()
@@ -76,9 +116,9 @@ def latest_release(now: float | None = None) -> dict[str, Any] | None:
 
 def check() -> dict[str, Any]:
     out: dict[str, Any] = {"current": __version__, "update": None}
-    if os.environ.get("EXAMGEN_NO_UPDATE_CHECK", "").strip().lower() in ("1", "true", "yes", "oui"):
+    if disabled():
         return out
     latest = latest_release()
     if latest and is_newer(latest["version"], __version__):
-        out["update"] = latest
+        out["update"] = {k: v for k, v in latest.items() if k != "assets"}
     return out

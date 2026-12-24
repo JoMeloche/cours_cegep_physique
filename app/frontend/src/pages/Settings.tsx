@@ -10,6 +10,7 @@ import { CoursesEditor, LogoEditor, ProfessorsEditor, bankFoldersOf } from '@/co
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { AppearanceCard, SchoolIdentityCard } from '@/components/AppearanceCards'
+import { UpdateCard } from '@/components/UpdateCard'
 import { DownloadMyWorkCard, ServerCard } from '@/components/ServerCard'
 import { Field, Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
@@ -111,6 +112,7 @@ export default function Settings() {
           </div>
           {section === 'general' && <div className="grid gap-6 xl:grid-cols-2">
             <AppearanceCard />
+            {health?.desktop && <UpdateCard />}
             {isAdmin && <SchoolIdentityCard />}
           </div>}
 

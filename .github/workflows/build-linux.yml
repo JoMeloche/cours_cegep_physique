@@ -54,6 +54,28 @@ jobs:
       - name: Smoke test (app starts, finds the bundled LaTeX, exports an exam)
         run: xvfb-run -a -s "-screen 0 1600x1000x24" bash app/packaging/linux/smoke_test.sh app/packaging/linux/dist/ExamGen-x86_64.AppImage
 
+      - name: Self-update test (the app replaces itself and opens again, AppImage and .deb)
+        run: |
+          python -m pip install --quiet psutil
+          cd app/packaging
+          mkdir -p "$RUNNER_TEMP/apps"
+          # the « old » version: same app, a few bytes more, so that the swap shows
+          (cat linux/dist/ExamGen-x86_64.AppImage; echo old) > "$RUNNER_TEMP/apps/ExamGen.AppImage"
+          chmod +x "$RUNNER_TEMP/apps/ExamGen.AppImage"
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          xvfb-run -a python update_test.py linux/dist/ExamGen-x86_64.AppImage \
+            --same "$RUNNER_TEMP/apps/ExamGen.AppImage" -- "$RUNNER_TEMP/apps/ExamGen.AppImage"
+          unset APPIMAGE_EXTRACT_AND_RUN
+          rm -rf ~/.cache/CourseGen   # the next test is another computer: 99.0.0 was never installed there
+          deb="$(ls "$PWD"/linux/dist/examgen_*_amd64.deb)"
+          sudo apt-get install -y --no-install-recommends "$deb"
+          # look older than the package, and answer pkexec's password question
+          sudo sed -i '/^Package: examgen$/,/^$/s/^Version: .*/Version: 0.0.1/' /var/lib/dpkg/status
+          echo '# old' | sudo tee -a /opt/examgen/seed/config.yaml
+          mkdir -p "$RUNNER_TEMP/bin"; printf '#!/bin/sh\nexec sudo "$@"\n' > "$RUNNER_TEMP/bin/pkexec"; chmod +x "$RUNNER_TEMP/bin/pkexec"
+          PATH="$RUNNER_TEMP/bin:$PATH" xvfb-run -a python update_test.py "$deb" \
+            --restored /opt/examgen/seed/config.yaml -- /usr/bin/examgen
+
       - uses: actions/upload-artifact@v4
         with:
           name: ExamGen-linux

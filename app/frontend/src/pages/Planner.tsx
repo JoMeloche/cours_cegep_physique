@@ -28,6 +28,7 @@ import {
 } from '@/lib/api'
 import { cn, examLabel } from '@/lib/utils'
 import { pickCourse, useRememberCourse } from '@/lib/nav'
+import { byPlace, inScope, sessionName } from '@/lib/sessions'
 
 const WEEKDAYS: Weekday[] = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
 const dayLabel = (d: string) => d.charAt(0).toUpperCase() + d.slice(1)
@@ -86,10 +87,10 @@ export default function Planner() {
   useEffect(() => {
     Promise.all([api.courses(), refreshLists()]).then(async ([cs, ps]) => {
       setCourses(cs)
-      // opened from the home page: /echeancier?course=203-SN3-RE[&plan=A26-g2]
+      // opened from the home page: /echeancier?course=203-SN3-RE[&plan=A26-g2 | &session=H27]
       const q = new URLSearchParams(location.search)
       const ok = ps.filter((p) => !p.error)
-      const first = ok.find((p) => p.course === q.get('course') && (!q.get('plan') || p.name === q.get('plan')))
+      const first = ok.find((p) => p.course === q.get('course') && (!q.get('plan') || p.name === q.get('plan')) && (!q.get('session') || p.session === q.get('session')))
         ?? (q.get('course') ? undefined : await pickPlan(ok))
       if (first) open(first.course, first.name)
       else if (q.get('course') && q.get('importer') !== 'ics') setNewOpen(true)
@@ -229,7 +230,7 @@ export default function Planner() {
           <div className="w-64">
             <Select aria-label="Échéancier" value={plan ? planKey(plan) : undefined} placeholder="Choisir un échéancier"
               onChange={(v) => { const [c, ...n] = v.split('/'); if (!isDirty || confirm('Abandonner les modifications non enregistrées ?')) open(c, n.join('/')) }}
-              options={plans.filter((p) => !p.error).map((p) => ({ value: planKey(p), label: `${p.course} · ${p.name}` }))}
+              options={plans.filter((p) => !p.error).sort(byPlace).map((p) => ({ value: planKey(p), group: p.session ? sessionName(p.session) : 'Sans session', label: `${p.course} · ${p.name}` }))}
               footer={<>
                 <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted cursor-pointer" onClick={() => setNewOpen(true)}><Plus className="h-4 w-4" />Nouvel échéancier</button>
                 <Link className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted" to={`/importer?kind=echeancier${plan ? `&course=${encodeURIComponent(plan.course)}` : ''}`}><FileUp className="h-4 w-4" />Importer un document…</Link>
@@ -306,7 +307,7 @@ export default function Planner() {
       )}
 
       <NewPlanDialog open={newOpen} onOpenChange={setNewOpen} courses={courses} calendars={calendars} teachers={teachers}
-        initialCourse={new URLSearchParams(location.search).get('course') ?? undefined}
+        initialCourse={new URLSearchParams(location.search).get('course') ?? undefined} initialSession={new URLSearchParams(location.search).get('session') ?? undefined}
         onCreate={async (p, cal) => {
           try {
             if (cal) await api.saveCalendar(cal)
@@ -874,8 +875,8 @@ function ColorLegend({ categories, rows }: { categories: PlanCategoryInfo[]; row
 }
 
 /* ------------------------------------------------------------------ new plan */
-function NewPlanDialog({ open, onOpenChange, courses, calendars, teachers, onCreate, initialCourse }: {
-  initialCourse?: string
+function NewPlanDialog({ open, onOpenChange, courses, calendars, teachers, onCreate, initialCourse, initialSession }: {
+  initialCourse?: string; initialSession?: string
   open: boolean; onOpenChange: (v: boolean) => void; courses: Course[]; calendars: CalendarSummary[]; teachers: { list: string[]; default: string }
   onCreate: (p: CoursePlan, newCalendar?: SemesterCalendar) => void
 }) {
@@ -888,7 +889,10 @@ function NewPlanDialog({ open, onOpenChange, courses, calendars, teachers, onCre
     if (!open) return
     setTeacher((t) => t || teachers.default)
     setCourse((c) => c || (initialCourse && courses.some((x) => x.code === initialCourse) ? initialCourse : courses[0]?.code) || '')
-    setCal((c) => c || calendars.find((x) => !x.error)?.code || '__new')
+    // asked for one session: its calendar, or a new one with its code
+    const own = initialSession && calendars.find((x) => !x.error && (x.session || x.code) === initialSession)?.code
+    if (initialSession && !own) setNewCal((c) => c || initialSession)
+    setCal((c) => c || own || (initialSession ? '__new' : calendars.find((x) => !x.error)?.code) || '__new')
   }, [open, courses, calendars]) // eslint-disable-line react-hooks/exhaustive-deps
   const calCode = cal === '__new' ? newCal.trim() : cal
   const name = `${calCode}${group && /^[A-Za-z0-9_-]+$/.test(group) ? `-g${group}` : ''}`
@@ -920,7 +924,10 @@ function NewPlanDialog({ open, onOpenChange, courses, calendars, teachers, onCre
 }
 
 /** The schedule opened first: one of the last course chosen, else of a course taught this session. */
-async function pickPlan(plans: PlanSummary[]): Promise<PlanSummary | undefined> {
+async function pickPlan(all: PlanSummary[]): Promise<PlanSummary | undefined> {
+  // the session and course chosen on the other pages come first
+  const inside = all.filter((p) => inScope(p))
+  const plans = inside.length ? inside : all
   const course = await pickCourse([...new Set(plans.map((p) => p.course))])
   return plans.find((p) => p.course === course) ?? plans[0]
 }

@@ -198,6 +198,20 @@ copie individuelle.
 Astuce : les réponses **encadrées** sont beaucoup mieux lues. Le pied de page « Version 2 » imprimé par l'application
 permet de reconnaître la version sans erreur.
 
+## Ajouter une copie plus tard
+
+Un étudiant oublié, ou qui fait le même examen à une date ultérieure : ouvrez la correction et cliquez **Ajouter des
+copies** (fichiers, zip ou téléphone). Cela fonctionne pour un examen, un examen avec un barème et un laboratoire, même
+pendant que d'autres copies sont lues.
+
+- Les nouvelles copies sont lues avec la même clé (ou la même grille) et portent la date de l'ajout. Les copies déjà
+  corrigées, leurs points et leurs commentaires ne changent pas.
+- Dans **Notes**, la copie confirmée remplace l'absence inscrite sous le même nom.
+- Le zip de la plateforme téléchargé de nouveau contient tout le groupe : seuls les étudiants sans copie sont ajoutés, et
+  les autres sont nommés. Pour ajouter quand même une nouvelle remise d'un étudiant déjà là, déposez son fichier seul.
+- Une **reprise** générée par l'application a d'autres questions : sa clé n'est pas celle de l'examen régulier, et ses
+  copies ne vont donc pas dans la même correction.
+
 ## Corriger un examen qui n'a pas été produit par l'application
 
 Un examen fait ailleurs (Word, LaTeX, papier) se corrige aussi : vous entrez le barème, puis vous déposez seulement
@@ -260,6 +274,31 @@ en surbrillance.
   cellule visée. Un commentaire sans emplacement attend en haut de la copie (**Placer**).
 - **Copie en grand** met la copie en pleine largeur avec la note et **Confirmer** dans sa barre ; **Côte à côte**
   revient à la copie à gauche et la correction à droite.
+- **Ajouter** épingle un commentaire que vous tapez, sur une page ou une cellule.
+
+Pour un examen, le modèle de vision écrit aussi un commentaire pour chaque partie qui a perdu des points, une fois la
+copie notée (une question de plus au modèle par page concernée). Il reçoit alors la réponse attendue, avec la consigne
+de ne pas la donner à l'étudiant ; il ne change aucun point. Si vous corrigez la réponse lue, son commentaire disparaît :
+**Commentaires de l'IA**, au bas de la copie, en redemande. Vos propres commentaires sont toujours gardés.
+
+### Écrire sur la copie (stylet, doigt, souris)
+
+**Stylo** ouvre les outils : stylo, surligneur, gomme (elle enlève un trait entier), commentaire tapé, couleurs,
+épaisseurs, annuler et rétablir. Sur un téléphone ou une tablette, la copie prend tout l'écran.
+
+- Sans stylet, un doigt dessine et deux doigts font défiler et agrandissent. Dès qu'un stylet touche l'écran, le doigt
+  fait défiler et la main posée ne laisse pas de trace ; le bouton en forme de main change ce choix.
+- Chaque trait est enregistré aussitôt (`.correction/jobs/<id>/ink/`, compris dans la sauvegarde). Sans réseau, un
+  avertissement s'affiche et les traits sont renvoyés dès que possible : gardez la page ouverte.
+- Pour corriger sur un téléphone ou une tablette, ouvrez l'application web dans son navigateur. L'application de bureau
+  n'est accessible que sur son ordinateur, écran tactile compris.
+
+### Remettre les copies corrigées
+
+**Copie corrigée (PDF)** donne une copie : un sommaire (note, points et commentaire par question, commentaire général),
+puis les pages avec vos traits et les commentaires dans la marge. **Copies corrigées**, en haut, donne tout le groupe
+dans un ZIP, avec les notes en CSV ; une copie non confirmée porte la mention « Correction provisoire ». La clé n'est pas
+dans ces PDF. Les commentaires sur un fichier Excel sont listés au sommaire avec leur cellule.
 
 ## Vie privée (Loi 25)
 

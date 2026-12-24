@@ -1,16 +1,17 @@
 import { fileUrl } from '@/lib/space'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { deletedToast } from '@/lib/undo'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Dices, Download, FileText, FolderOpen, Loader2, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
-import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
+import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
-import { Select } from '@/components/ui/select'
+import { PlaceGroups, ScopeEmpty, ScopePicker } from '@/components/SessionScope'
 import { api, exportZipUrl, type ExportFileKind, type ExportItem } from '@/lib/api'
 import { WordButton } from '@/components/WordButton'
+import { inScope, useScope } from '@/lib/sessions'
 import { cn } from '@/lib/utils'
 
 const dateFmt = new Intl.DateTimeFormat('fr-CA', { dateStyle: 'long' })
@@ -64,15 +65,14 @@ function WithWord({ item, file, children }: { item: ExportItem; file: string; ch
 export default function Exports() {
   const [items, setItems] = useState<ExportItem[] | null>(null)
   const [desktop, setDesktop] = useState(false)
-  const [course, setCourse] = useState('')
+  const scope = useScope()
   const [deleting, setDeleting] = useState<ExportItem | null>(null)
   const [busy, setBusy] = useState(false)
   const navigate = useNavigate()
   const load = () => api.exports().then(setItems).catch((e) => { toast.error(e.message); setItems([]) })
   useEffect(() => { load(); api.health().then((h) => setDesktop(h.desktop)).catch(() => {}) }, [])
 
-  const courses = useMemo(() => Array.from(new Set((items ?? []).map((e) => e.course))).sort(), [items])
-  const shown = (items ?? []).filter((e) => !course || e.course === course)
+  const shown = (items ?? []).filter((e) => inScope(e, scope))
 
   async function remove() {
     if (!deleting) return
@@ -86,11 +86,8 @@ export default function Exports() {
 
   return (
     <div>
-      <PageHeader title="Examens produits" subtitle="Tous les documents générés, en PDF et en version Word, par cours et par examen."
-        actions={courses.length > 1 && (
-          <Select className="w-48" value={course || '__all'} onChange={(v) => setCourse(v === '__all' ? '' : v)}
-            options={[{ value: '__all', label: 'Tous les cours' }, ...courses.map((c) => ({ value: c, label: c }))]} />
-        )} />
+      <PageHeader title="Examens produits" subtitle="Tous les documents générés, en PDF et en version Word, classés par session, puis par cours."
+        actions={!!items?.length && <ScopePicker items={items} />} />
       <div className="space-y-4 p-4 sm:p-6 lg:p-8">
         {!items && <div className="py-20 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" /></div>}
         {items && !items.length && (
@@ -105,13 +102,14 @@ export default function Exports() {
             </div>
           </Card>
         )}
-        {shown.map((e) => {
+        {!!items?.length && !shown.length && <Card><ScopeEmpty what="Aucun document" hidden={items.length} /></Card>}
+        <PlaceGroups id="documents" items={shown} noun={(n) => `${n} examen${n > 1 ? 's' : ''}`} render={(list) => <div className="space-y-4">{list.map((e) => {
           const pairs = e.pairs ?? e.files.map((f) => ({ exam: f, solution: null }))
           const meta = [e.date && examDate(e.date), e.professors?.length ? e.professors.join(', ') : e.professor, e.n_versions && `${e.n_versions} version${e.n_versions > 1 ? 's' : ''}`].filter(Boolean).join(' · ')
           return (
             <Card key={e.course + e.name}>
               <CardHeader
-                title={<span className="flex flex-wrap items-center gap-2">{e.name.replace(/_/g, ' ')} <Badge>{e.course}</Badge></span>}
+                title={<span className="flex flex-wrap items-center gap-2">{e.name.replace(/_/g, ' ')}</span>}
                 description={<>{meta && <span>{meta} · </span>}<span>produit le {stampFmt.format(new Date(e.modified))}</span>
                   {(e.records ?? []).map((r) => r.seed ? <span key={String(r.makeup)} className="ml-2 inline-flex items-center gap-1 whitespace-nowrap"><Dices className="h-3 w-3" />{r.makeup ? 'reprise ' : ''}n° <b className="font-mono">{r.seed}</b></span> : null)}</>}
                 action={<div className="flex flex-wrap justify-end gap-2">
@@ -148,7 +146,7 @@ export default function Exports() {
               </CardBody>
             </Card>
           )
-        })}
+        })}</div>} />
       </div>
       <Dialog open={!!deleting} onOpenChange={(v) => !v && setDeleting(null)} title="Supprimer cet examen ?"
         description={deleting ? `${deleting.name.replace(/_/g, ' ')} (${deleting.course}) : les ${deleting.files.length} PDF et leurs sources LaTeX seront effacés. L'historique d'utilisation des questions est conservé.` : ''}>

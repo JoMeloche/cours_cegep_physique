@@ -78,7 +78,8 @@ rm -rf "$WORK/ExamGen"
 BUNDLE="$WORK/ExamGen"
 # Gate: libraries the host's GPU drivers load must come from the host (see examgen-linux.spec).
 # A bundled libstdc++/libgbm made Fedora's Mesa fail ("CXXABI_1.3.15 not found") and left the window blank.
-bad="$(find "$BUNDLE" -regextype posix-extended -regex '.*/(libstdc\+\+|libgcc_s|libgbm|libva[a-z-]*|libxcb[a-z0-9-]*|libX11(-xcb)?|libexpat|libz|libzstd)\.so(\..*)?' -printf '%f ')"
+# Pillow's own libxcb-<hash>.so is not one of them: only Pillow asks for that name.
+bad="$(find "$BUNDLE" -regextype posix-extended -regex '.*/(libstdc\+\+|libgcc_s|libgbm|libva[a-z-]*|libxcb[a-z0-9-]*|libX11(-xcb)?|libexpat|libz|libzstd)\.so(\..*)?' ! -regex '.*/pillow\.libs/[^/]*' ! \( -type l -lname 'pillow.libs/*' \) -printf '%f ')"
 [ -z "$bad" ] || { echo "host libraries were bundled: $bad"; exit 1; }
 cp -a "$TT" "$BUNDLE/tinytex"
 rm -rf "$BUNDLE/tinytex/texmf-var/web2c/tlmgr.log" "$BUNDLE/tinytex/tlpkg/backups"

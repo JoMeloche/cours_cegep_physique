@@ -560,6 +560,8 @@ class SloppyOllama(FakeOllama):
 
     def chat(self, model, prompt, *, system="", images=None, schema=None, num_ctx=16384):
         out = super().chat(model, prompt, system=system, images=images, schema=schema, num_ctx=num_ctx)
+        if schema is not CR.READ_SCHEMA:      # the comments drafted once the copy is graded
+            return out
         assert "Démarche de la question 1 a)" in prompt
         for a in out["answers"]:
             if a["question"] == 1 and a["part"] == "a":
@@ -595,3 +597,209 @@ def test_demarche_job_flow(client, monkeypatch):
     j = client.put(f"/api/correction/jobs/{job['id']}/key", json={"key": new}).json()
     a = j["copies"][0]["result"]["questions"][0]["parts"][0]
     assert a["points"] == 2 and not a["default_steps"]
+
+
+def _graded(root, **kw):
+    """A lab correction with one confirmed copy, as the reading and the teacher leave it."""
+    store = CR.Store(root)
+    job = CR.new_job(store, kind="lab", title="Le pendule", lab=f"{C}/pendule", files=[("tremblay.png", _png())], **kw)
+    crit = [{"index": i + 1, "points": p, "points_max": m} for i, (p, m) in enumerate([(5, 6), (3, 4)])]
+    job["copies"][0].update(status="done", confirmed=True, confirmed_at="2026-10-20T10:00:00", student="Léa Tremblay",
+                            result={"total": 8, "max": 10, "flags": 0, "criteria": crit})
+    store.save(job)
+    return job
+
+
+def test_place_of_a_lab_correction(client, root):
+    """Course and session of each correction; the marks follow when the teacher changes the session."""
+    LabStore(root).save(Lab.from_dict(C, "pendule", {"title": "Le pendule", "grille": {"criteria": [
+        {"criterion": "Mesures", "points": 6}, {"criterion": "Analyse", "points": 4}]}}, "corps"))
+    job = _graded(root)
+    CR.Store(root).update(job["id"], lambda j: j.update(created_at="2026-10-20T09:00:00"))   # made before sessions were kept
+    got = client.get("/api/correction/jobs").json()[0]
+    assert (got["course"], got["session"], got["typed_key"]) == (C, "A26", False)
+    old = client.get("/api/resultats/sets").json()
+    assert [(s["course"], s["session"], s["n_students"]) for s in old] == [(C, "A26", 1)]
+    full = client.get(f"/api/resultats/sets/{old[0]['id']}").json()
+    full["students"][0]["group"] = "3"
+    client.put(f"/api/resultats/sets/{old[0]['id']}", json={"students": full["students"]})
+
+    url = f"/api/correction/jobs/{job['id']}/place"
+    assert client.put(url, json={"session": "automne"}).status_code == 422
+    assert client.put(url, json={"session": ""}).status_code == 422
+    r = client.put(url, json={"session": "h26", "course": ""})
+    assert r.status_code == 200 and (r.json()["course"], r.json()["session"]) == (C, "H26")
+    sets = client.get("/api/resultats/sets").json()
+    assert [(s["session"], s["n_students"], s["title"]) for s in sets] == [("H26", 1, "Laboratoire : Le pendule · H26")]
+    row = client.get(f"/api/resultats/sets/{sets[0]['id']}").json()["students"][0]
+    assert row["name"] == "Léa Tremblay" and row["group"] == "3"
+
+    # a student typed by hand stays in the old session, with their evaluation
+    rows = client.get(f"/api/resultats/sets/{sets[0]['id']}").json()["students"]
+    rows.append({"id": "", "name": "Max Côté", "scores": {"total": 7}, "source": "manuel", "absent": False})
+    assert client.put(f"/api/resultats/sets/{sets[0]['id']}", json={"students": rows}).status_code == 200
+    client.put(url, json={"session": "A26"})
+    sets = client.get("/api/resultats/sets").json()
+    assert {(s["session"], s["n_students"]) for s in sets} == {("A26", 1), ("H26", 1)}
+
+
+def test_place_of_an_exam_graded_with_a_bareme(client, root):
+    store = CR.Store(root)
+    key = CR.clean_key(BAREME)
+    job = CR.new_job(store, kind="exam", title="Mini-test", key=key, files=[("lea.png", _png())])
+    res = CR.grade_exam(CR.typed_key(key)[1], [], {"1/a": 3}, 2, 0.7)
+    job["copies"][0].update(status="done", version=1, confirmed=True, confirmed_at="2026-10-20T10:00:00", result=res)
+    store.save(job)
+    assert client.get("/api/correction/jobs").json()[0]["course"] == ""
+    url = f"/api/correction/jobs/{job['id']}/place"
+    assert client.put(url, json={"course": "999-XXX", "session": "A26"}).status_code == 422
+    r = client.put(url, json={"course": C, "session": "H27"})
+    assert r.status_code == 200 and (r.json()["course"], r.json()["session"]) == (C, "H27")
+    sets = client.get("/api/resultats/sets").json()
+    assert [(s["course"], s["session"], s["title"]) for s in sets] == [(C, "H27", "Mini-test · H27")]
+
+
+def test_place_of_a_produced_exam_is_the_exams(client, exported):
+    L, _ = exported
+    job = CR.new_job(CR.Store(L.root), kind="exam", title="t", course=C, folder="Examen_1_A26", files=[("lea.png", _png())])
+    got = client.get("/api/correction/jobs").json()[0]
+    assert (got["course"], got["session"]) == (C, "A26")
+    assert client.put(f"/api/correction/jobs/{job['id']}/place", json={"course": C, "session": "H27"}).status_code == 422
+
+
+def test_new_correction_keeps_the_course_and_session_chosen(client, monkeypatch):
+    monkeypatch.setattr(CR, "Ollama", FakeOllama)
+    cfg = client.get("/api/config").json()
+    client.put("/api/config", json={"correction": {**cfg["correction"], "url": "http://localhost:11434"}})
+    data = {"kind": "exam", "title": "Mini-test", "key": json.dumps(BAREME), "course": C, "session": "H27", "start": "false"}
+    r = client.post("/api/correction/jobs", data=data, files=[("files", ("a.png", _png(), "image/png"))])
+    assert r.status_code == 200 and (r.json()["course"], r.json()["session"]) == (C, "H27")
+    r = client.post("/api/correction/jobs", data={**data, "course": "999-XXX"}, files=[("files", ("a.png", _png(), "image/png"))])
+    assert r.status_code == 422
+
+
+# ------------------------------------------------------------------ late copies added to an existing correction
+def _color_png(color: str) -> bytes:
+    from PIL import Image
+    b = io.BytesIO()
+    Image.new("RGB", (40, 50), color).save(b, "PNG")
+    return b.getvalue()
+
+
+def _pdf(color: str) -> bytes:
+    from PIL import Image
+    b = io.BytesIO()
+    Image.new("RGB", (40, 50), color).save(b, "PDF")
+    return b.getvalue()
+
+
+def _exam_job(client, exported, monkeypatch, files):
+    L, plan = exported
+    FakeOllama.key = CR.exam_key(L, plan.to_dict(L))
+    FakeOllama.calls = []
+    monkeypatch.setattr(CR, "Ollama", FakeOllama)
+    cfg = client.get("/api/config").json()
+    client.put("/api/config", json={"correction": {**cfg["correction"], "url": "http://localhost:11434"}})
+    r = client.post("/api/correction/jobs", data={"kind": "exam", "course": C, "folder": "Examen_1_A26"},
+                    files=[("files", (n, b, "application/octet-stream")) for n, b in files])
+    assert r.status_code == 200, r.text
+    return _wait(client, r.json()["id"])
+
+
+def _add(client, job_id, files, **data):
+    return client.post("/api/correction/jobs", data={"job": job_id, **data},
+                       files=[("files", (n, b, "application/octet-stream")) for n, b in files])
+
+
+def test_late_copy_leaves_the_graded_ones_alone(client, exported, monkeypatch):
+    L, _ = exported
+    red = _pdf("red")
+    job = _exam_job(client, exported, monkeypatch, [("roy.pdf", red)])
+    c1 = job["copies"][0]
+    part = next(f"{q['number']}/{p['key']}" for q in c1["result"]["questions"] for p in q["parts"])
+    client.put(f"/api/correction/jobs/{job['id']}/copies/{c1['id']}",
+               json={"student": "Camille Roy", "overrides": {part: 0}, "confirmed": True})
+    before = client.get(f"/api/correction/jobs/{job['id']}").json()["copies"][0]
+    d = L.root / ".correction" / "jobs" / job["id"]
+    saved = {p: p.read_bytes() for sub in ("files", "pages") for p in (d / sub).iterdir()}
+    calls = len(FakeOllama.calls)
+
+    # same stem as the graded copy, other type: it must not take over its page images
+    r = _add(client, job["id"], [("roy.png", _color_png("blue"))])
+    assert r.status_code == 200, r.text
+    assert r.json()["added"] == {"ids": ["c2"], "known": [], "n_known": 0}
+    after = _wait(client, job["id"])
+    assert after["copies"][0] == before
+    assert all(p.read_bytes() == b for p, b in saved.items())
+    c2 = after["copies"][1]
+    assert c2["status"] == "done" and not c2["confirmed"] and c2["added_at"] and c2["files"] == ["roy_2.png"]
+    assert len(FakeOllama.calls) == calls + 1                    # only the new page was read
+    assert after["n_copies"] == 2 and after["n_confirmed"] == 1 and after["status"] == "done"
+
+    # the same file again, a wrong type, nothing, an unknown correction: refused, and nothing changes
+    r = _add(client, job["id"], [("autre_nom.pdf", red)])
+    assert r.status_code == 422 and "Déjà dans cette correction" in r.json()["detail"]
+    assert _add(client, job["id"], [("a.png", _color_png("green")), ("notes.xlsx", b"x")]).status_code == 422
+    assert client.post("/api/correction/jobs", data={"job": job["id"]}).status_code == 422
+    assert _add(client, "0" * 12, [("a.png", _color_png("green"))]).status_code == 404
+    assert client.get(f"/api/correction/jobs/{job['id']}").json()["n_copies"] == 2
+    assert sorted(p.name for p in (d / "files").iterdir()) == ["roy.pdf", "roy_2.png"]
+
+
+def test_late_copy_joins_a_reading_under_way(client, exported, monkeypatch):
+    import threading
+    job = _exam_job(client, exported, monkeypatch, [("a.png", _color_png("red"))])
+    gate, reading = threading.Event(), threading.Event()
+
+    class Slow(FakeOllama):
+        def chat(self, *a, **kw):
+            reading.set()
+            assert gate.wait(10)
+            return super().chat(*a, **kw)
+    monkeypatch.setattr(CR, "Ollama", Slow)
+    assert _add(client, job["id"], [("b.png", _color_png("green"))]).status_code == 200
+    assert reading.wait(10)
+    r = _add(client, job["id"], [("c.png", _color_png("blue"))])
+    assert r.status_code == 200 and r.json()["running"]
+    assert [c["status"] for c in r.json()["copies"]] == ["done", "running", "queued"]
+    gate.set()
+    done = _wait(client, job["id"])
+    assert [(c["id"], c["status"]) for c in done["copies"]] == [("c1", "done"), ("c2", "done"), ("c3", "done")]
+
+
+def test_late_zip_keeps_only_the_new_students(client, exported, monkeypatch):
+    import zipfile
+
+    def zipped(**who):
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, "w") as z:
+            for i, (n, data) in enumerate(who.items()):
+                z.writestr(f"{n.replace('_', ' ')}_{i + 11}_assignsubmission_file/copie.png", data)
+        return b.getvalue()
+    job = _exam_job(client, exported, monkeypatch, [("remises.zip", zipped(Marie_Tremblay=_color_png("red")))])
+    # the whole group downloaded again; Marie's file was even changed since
+    r = _add(client, job["id"], [("remises.zip", zipped(Marie_Tremblay=_color_png("pink"), Jean_Roy=_color_png("blue")))])
+    assert r.status_code == 200, r.text
+    assert r.json()["added"] == {"ids": ["c2"], "known": ["Marie Tremblay"], "n_known": 1}
+    assert [c["student"] for c in _wait(client, job["id"])["copies"]] == ["Marie Tremblay", "Jean Roy"]
+
+
+def test_late_copy_replaces_the_absence_in_the_results(client, exported, monkeypatch):
+    job = _exam_job(client, exported, monkeypatch, [("a.png", _color_png("red"))])
+    url = f"/api/correction/jobs/{job['id']}"
+    client.put(f"{url}/copies/c1", json={"student": "Camille Roy", "confirmed": True})
+    sid = client.get("/api/resultats/sets").json()[0]["id"]
+    from examgen import results as RS
+    L, _ = exported
+    store = RS.Store(L.root)
+    rs = store.load(sid)
+    RS.merge_rows(rs, [{"name": "Paul Absent", "da": "2345678", "group": "02", "absent": True}])
+    store.save(rs)
+    _add(client, job["id"], [("paul.png", _color_png("blue"))])
+    _wait(client, job["id"])
+    client.put(f"{url}/copies/c2", json={"student": "Paul Absent", "confirmed": True})
+    client.get("/api/resultats/sets")
+    rows = {s["name"]: s for s in store.load(sid)["students"]}
+    assert set(rows) == {"Camille Roy", "Paul Absent"}
+    p = rows["Paul Absent"]
+    assert not p["absent"] and p["scores"] and (p["da"], p["group"]) == ("2345678", "02")

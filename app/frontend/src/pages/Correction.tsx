@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { deletedToast } from '@/lib/undo'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
-  AlertTriangle, ArrowLeft, Bot, Check, CheckCircle2, CircleDashed, Cpu, Download, FileArchive, FileSpreadsheet, FileText, FlaskConical, Footprints,
-  Columns2, ImageIcon, ListChecks, MapPin, Maximize2, Users, Loader2, Pencil, RotateCcw, Smartphone, QrCode, ScanLine, Settings as SettingsIcon, Trash2, Upload, X, XCircle,
+  AlertTriangle, ArrowLeft, Bot, Check, CheckCircle2, CircleDashed, Cpu, Download, FilePlus2, FlaskConical, Footprints, Columns2,
+  ListChecks, MapPin, Maximize2, Users, Loader2, Pencil, RotateCcw, ScanLine, Settings as SettingsIcon, Trash2, X, XCircle,
+  MessageSquarePlus, MessageSquareText, FileArchive,
 } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
@@ -16,14 +17,20 @@ import { Select } from '@/components/ui/select'
 import { Segmented, Switch } from '@/components/ui/switch'
 import { BaremeEditor, emptyKey, keyTotal, toEdit, toKey, type EditKey } from '@/components/BaremeEditor'
 import { BaremeFromExam } from '@/components/BaremeFromExam'
+import { CopyPicker, useCopyPicker } from '@/components/CopyPicker'
 import { anchorLabel, CopyViewer, type CopyNote } from '@/components/CopyViewer'
+import { PlaceGroups, ScopeEmpty, ScopePicker } from '@/components/SessionScope'
+import { PlaceDialog, PlaceFields, type Place } from '@/components/CorrectionPlace'
+import { byPlace, currentScope, inScope, pickInScope, sessionName, thisSession, useScope } from '@/lib/sessions'
+import { newId } from '@/lib/ink'
 import { useStoredState } from '@/lib/nav'
 import {
-  correction, DOCS_URL, gradesUrl, phoneFileUrl, type Anchor, type Copy, type PhoneSession, type CorrectionSources, type CorrectionStatus, type GradedPart, type Job, type JobSummary, type Read,
+  correction, correctedUrl, correctedZipUrl, DOCS_URL, gradesUrl, type Anchor, type Copy, type CorrectionSources, type CorrectionStatus, type GradedPart, type Job, type JobSummary, type Read,
 } from '@/lib/correction'
 import { cn } from '@/lib/utils'
 
 const stampFmt = new Intl.DateTimeFormat('fr-CA', { dateStyle: 'medium', timeStyle: 'short' })
+const dayFmt = new Intl.DateTimeFormat('fr-CA', { dateStyle: 'medium' })
 const SUP: Record<string, string> = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' }
 
 /** 32000 with 3 sig. figs -> « 3,20 × 10⁴ »; 12.5 -> « 12,5 ». */
@@ -62,7 +69,7 @@ function Overview({ status, reload }: { status: CorrectionStatus; reload: () => 
   return (
     <div>
       <PageHeader title="Correction assistée" subtitle="Une IA locale lit les copies ; l'application calcule la note avec la clé de chaque version ; vous confirmez."
-        actions={<ServerBadge status={status} onRefresh={reload} />} />
+        actions={<>{!!jobs?.length && <ScopePicker items={jobs} />}<ServerBadge status={status} onRefresh={reload} /></>} />
       <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 lg:p-8 xl:grid-cols-5">
         {!status.enabled ? <SetupCard status={status} /> : <>
           <div className="space-y-6 xl:col-span-3">
@@ -147,14 +154,6 @@ function SetupCard({ status }: { status: CorrectionStatus }) {
   )
 }
 
-function fileIcon(name: string) {
-  const n = name.toLowerCase()
-  if (/\.(xlsx|xlsm|csv)$/.test(n)) return <FileSpreadsheet className="h-4 w-4 text-success" />
-  if (/\.(png|jpe?g|webp)$/.test(n)) return <ImageIcon className="h-4 w-4 text-primary" />
-  if (n.endsWith('.zip')) return <FileArchive className="h-4 w-4 text-primary" />
-  return <FileText className="h-4 w-4 text-danger" />
-}
-
 /** A lab entry of the sources: the lab and the « travail à remettre » marked, as one select value. */
 const labKey = (l: { id: string; variant: string }) => `${l.id}|${l.variant}`
 /** Points given automatically (exam: answer compared to the key; lab: proposed by the AI), or the teacher gives every point. */
@@ -184,6 +183,10 @@ function NewCorrection() {
   const [kind, setKind] = useState<'exam' | 'lab' | 'typed'>('exam')
   const [aiPoints, setAiPoints] = useStoredState('correction.ai_points', true)
   const [title, setTitle] = useState('')
+  // where a lab or an exam graded with a barème is filed; a produced exam has its own course and session
+  const [place, setPlace] = useState<Place>(() => ({ course: currentScope().course, session: currentScope().session || thisSession() }))
+  const scope = useScope()
+  useEffect(() => { setPlace((p) => ({ course: scope.course || p.course, session: scope.session || p.session })) }, [scope])
   // the barème being typed survives a change of page (draft kept in this browser)
   const [bareme, setBareme] = useState<EditKey>(() => { try { const d = localStorage.getItem('correction-bareme'); if (d) return JSON.parse(d) } catch { /* */ } return emptyKey() })
   useEffect(() => { try { localStorage.setItem('correction-bareme', JSON.stringify(bareme)) } catch { /* private mode */ } }, [bareme])
@@ -191,32 +194,10 @@ function NewCorrection() {
   const [confirmReplace, askReplace] = useConfirm()
   const [exam, setExam] = useState('')
   const [lab, setLab] = useState('')
-  const [files, setFiles] = useState<File[]>([])
-  const [drag, setDrag] = useState(false)
   const [busy, setBusy] = useState(false)
-  const input = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
-  const [phone, setPhone] = useState<PhoneSession | null>(null)
-  const [qrOpen, setQrOpen] = useState(false)
-  const phoneId = phone?.id
-  // the phone's copies arrive while the QR code is open, and until the reading is launched
-  useEffect(() => {
-    if (!phoneId) return
-    const t = setInterval(() => {
-      correction.phoneStatus(phoneId).then((p) => setPhone((cur) => {
-        if (cur && p.copies.length > cur.copies.length) toast.success(`Reçu du téléphone : ${p.copies[p.copies.length - 1].name || p.copies[p.copies.length - 1].file}`)
-        return cur ? { ...cur, ...p } : cur
-      })).catch(() => {})
-    }, 2500)
-    return () => clearInterval(t)
-  }, [phoneId])
-  // copies already received survive a change of page: the phone session is found again
-  useEffect(() => {
-    let id = ''
-    try { id = sessionStorage.getItem('correction-phone') ?? '' } catch { /* private mode */ }
-    if (id) correction.phoneStatus(id).then((p) => setPhone((cur) => cur ?? p)).catch(() => { try { sessionStorage.removeItem('correction-phone') } catch { /* */ } })
-  }, [])
-  useEffect(() => { try { if (phoneId) sessionStorage.setItem('correction-phone', phoneId); else sessionStorage.removeItem('correction-phone') } catch { /* */ } }, [phoneId])
+  const picker = useCopyPicker(kind === 'lab' ? 'lab' : 'exam', 'correction-phone')
+  const { files, setFiles, phone, setPhone, setQrOpen, nCopies, nZips } = picker
   async function openPhone(replace?: string) {
     const [course, folder] = exam.split('|')
     try {
@@ -225,28 +206,17 @@ function NewCorrection() {
       setPhone(p); setQrOpen(true)
     } catch (e) { toast.error((e as Error).message) }
   }
-  const phoneCopies = phone?.copies ?? []
-  useEffect(() => { correction.sources().then((s) => { setSrc(s); setExam(s.exams[0] ? `${s.exams[0].course}|${s.exams[0].folder}` : ''); setLab(s.labs[0] ? labKey(s.labs[0]) : '') }).catch((e) => toast.error(e.message)) }, [])
-  const accept = (kind !== 'lab' ? '.pdf,.png,.jpg,.jpeg,.webp' : '.pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xlsm,.csv') + ',.zip'
-  const ok = (f: File) => accept.split(',').some((e) => f.name.toLowerCase().endsWith(e))
-  function add(list: FileList | File[]) {
-    const all = Array.from(list)
-    const bad = all.filter((f) => !ok(f))
-    if (bad.length) toast.error(`Ignoré : ${bad.map((f) => f.name).join(', ')}`)
-    setFiles((cur) => [...cur, ...all.filter((f) => ok(f) && !cur.some((c) => c.name === f.name && c.size === f.size))])
-  }
-  // same stem = one student's copy (rapport.pdf + données.xlsx); a Moodle or Omnivox zip: one copy per student,
-  // counted by the server
-  const isZip = (f: File) => f.name.toLowerCase().endsWith('.zip')
-  const zips = files.filter(isZip)
-  const nCopies = new Set(files.filter((f) => !isZip(f)).map((f) => f.name.replace(/\.[^.]+$/, '').toLowerCase())).size + phoneCopies.length
+  useEffect(() => { correction.sources().then((s) => { setSrc(s); 
+    const e = pickInScope(s.exams), l = s.labs.find((x) => x.course === currentScope().course) ?? s.labs[0]
+    setExam(e ? `${e.course}|${e.folder}` : ''); setLab(l ? labKey(l) : '')
+  }).catch((e) => toast.error(e.message)) }, [])
   async function go() {
     setBusy(true)
     try {
       const [course, folder] = exam.split('|')
       const job = await correction.create(kind === 'exam' ? { kind, course, folder, files, phone: phone?.id, ai_points: aiPoints }
-        : kind === 'typed' ? { kind: 'exam', title, key: toKey(bareme), files, phone: phone?.id, ai_points: aiPoints }
-        : { kind, ...labTarget(lab), files, phone: phone?.id, ai_points: aiPoints })
+        : kind === 'typed' ? { kind: 'exam', title, ...place, key: toKey(bareme), files, phone: phone?.id, ai_points: aiPoints }
+        : { kind, ...labTarget(lab), session: place.session, files, phone: phone?.id, ai_points: aiPoints })
       setPhone(null)   // the server moved the phone's copies into the correction
       if (kind === 'typed') { setBareme(emptyKey()); setTitle('') }
       const z = (job as Job & { zip?: { source: string; copies: number; n_skipped: number; skipped: string[] } }).zip
@@ -257,8 +227,8 @@ function NewCorrection() {
       navigate(`/correction/${job.id}`)
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
   }
-  const examOptions = (src?.exams ?? []).map((e) => ({ value: `${e.course}|${e.folder}`, label: `${e.course} · ${e.folder.replace(/_/g, ' ')}${e.n_versions ? ` · ${e.n_versions} version${e.n_versions > 1 ? 's' : ''}` : ''}` }))
-  const labOptions = (src?.labs ?? []).map((l) => ({ value: labKey(l), label: `${l.course} · ${l.number ? `Labo ${l.number} · ` : ''}${l.title}${l.variant ? ` · ${l.variant}` : ''} (/${pts(l.grid_total)})` }))
+  const examOptions = [...(src?.exams ?? [])].sort(byPlace).map((e) => ({ value: `${e.course}|${e.folder}`, group: sessionName(e.session) || 'Sans session', label: `${e.course} · ${e.folder.replace(/_/g, ' ')}${e.n_versions ? ` · ${e.n_versions} version${e.n_versions > 1 ? 's' : ''}` : ''}` }))
+  const labOptions = [...(src?.labs ?? [])].sort(byPlace).map((l) => ({ value: labKey(l), label: `${l.course} · ${l.number ? `Labo ${l.number} · ` : ''}${l.title}${l.variant ? ` · ${l.variant}` : ''} (/${pts(l.grid_total)})` }))
   const chosenLab = (src?.labs ?? []).find((l) => labKey(l) === lab)
   const total = keyTotal(bareme)
   const target = kind === 'exam' ? exam : kind === 'typed' ? (total > 0 ? 'bareme' : '') : lab
@@ -273,6 +243,7 @@ function NewCorrection() {
         {kind === 'typed'
           ? <div className="space-y-4">
               <Field label="Titre de la correction"><Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="ex. Mini-test 2 · Ondes" /></Field>
+              <PlaceFields value={place} onChange={setPlace} />
               <div className="space-y-1.5">
                 <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Barème</div>
                 <p className="text-xs text-muted-foreground">L’IA lit les réponses finales sans voir ce barème. Une valeur numérique est comparée à la réponse de l’étudiant (tolérance des paramètres) ; un critère vous est présenté pour corriger à la main. Vous pourrez modifier le barème après la lecture.</p>
@@ -289,104 +260,21 @@ function NewCorrection() {
           ? <Field label="Examen produit" hint={src && !src.exams.length ? 'Aucun examen produit : générez-en un d’abord, la clé de chaque version vient de là.' : 'La clé de correction de chaque version vient de cet examen.'}>
               <Select value={exam} onChange={setExam} options={examOptions} placeholder="Choisir un examen" />
             </Field>
-          : <Field label="Laboratoire et travail à remettre" hint={src && !src.labs.length ? 'Aucun laboratoire avec une grille d’évaluation : ajoutez une grille dans Laboratoires.'
+          : <div className="space-y-4"><Field label="Laboratoire et travail à remettre" hint={src && !src.labs.length ? 'Aucun laboratoire avec une grille d’évaluation : ajoutez une grille dans Laboratoires.'
               : `Les points et les commentaires suivent la grille de ce travail à remettre${chosenLab && !chosenLab.own_grid && chosenLab.variant ? ' (grille générale du labo)' : ''}${chosenLab?.files.length ? ` · fichiers attendus : ${chosenLab.files.map(fileKind).join(', ')}` : ''}.`}>
               <Select value={lab} onChange={setLab} options={labOptions} placeholder="Choisir un laboratoire" />
-            </Field>}
-        <div role="button" tabIndex={0} onClick={() => input.current?.click()} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') input.current?.click() }}
-          onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
-          onDrop={(e) => { e.preventDefault(); setDrag(false); add(e.dataTransfer.files) }}
-          className={cn('flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors',
-            drag ? 'border-primary bg-accent' : 'hover:border-primary/50 hover:bg-muted/50')}>
-          <div className="grid h-11 w-11 place-items-center rounded-full bg-accent text-primary"><Upload className="h-5 w-5" /></div>
-          <div className="text-sm font-medium">Déposez les copies ici, ou cliquez pour choisir</div>
-          <div className="text-xs text-muted-foreground">{kind !== 'lab' ? 'PDF numérisés, PDF remplis ou photos (PNG, JPG)' : 'PDF, photos, Excel (.xlsx) ou CSV'}</div>
-          <div className="text-xs text-muted-foreground">ou le <span className="font-medium text-foreground">zip des travaux remis</span> téléchargé de Moodle ou d’Omnivox : une copie par étudiant ou par équipe</div>
-          <input ref={input} type="file" multiple accept={accept} className="hidden" onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = '' }} />
-        </div>
-        <button type="button" onClick={() => (phone?.active ? setQrOpen(true) : openPhone(phone?.id))} disabled={!target}
-          className="flex w-full cursor-pointer items-center gap-3 rounded-xl border bg-card px-4 py-3 text-left transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50">
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-accent text-primary"><Smartphone className="h-5 w-5" /></div>
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-medium">Photographier les copies avec un téléphone</div>
-            <div className="text-xs text-muted-foreground">{phone ? `${phoneCopies.length} copie${phoneCopies.length > 1 ? 's' : ''} reçue${phoneCopies.length > 1 ? 's' : ''} · ${phone.active ? 'code QR actif' : 'code expiré, cliquez pour un nouveau'}` : 'Un code QR ouvre l’appareil photo du téléphone ; les photos arrivent ici, sans passer par la galerie.'}</div>
-          </div>
-          <QrCode className="h-5 w-5 shrink-0 text-muted-foreground" />
-        </button>
-        {!!phoneCopies.length && (
-          <div className="flex max-h-40 flex-wrap gap-1.5 overflow-auto">
-            {phoneCopies.map((c) => (
-              <span key={c.file} className="flex max-w-full items-center gap-1.5 rounded-md border bg-card px-2 py-1 text-xs">
-                <Smartphone className="h-3.5 w-3.5 text-primary" />
-                <a href={phoneFileUrl(phone!.id, c.file)} target="_blank" rel="noreferrer" className="truncate hover:underline">{c.name || c.file}</a>
-                <span className="text-muted-foreground">{c.pages} p.</span>
-                <button aria-label={`Retirer ${c.name || c.file}`} className="cursor-pointer text-muted-foreground hover:text-foreground"
-                  onClick={() => correction.phoneRemove(phone!.id, c.file).then((p) => setPhone({ ...phone!, ...p })).catch((e) => toast.error(e.message))}><X className="h-3 w-3" /></button>
-              </span>
-            ))}
-          </div>
-        )}
-        {phone && <PhoneDialog open={qrOpen} onOpenChange={setQrOpen} phone={phone} onRenew={() => openPhone(phone.id)} />}
-        {!!files.length && (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>{files.length} fichier{files.length > 1 ? 's' : ''}{nCopies ? ` · ${nCopies} copie${nCopies > 1 ? 's' : ''}` : ''}{zips.length ? `${nCopies ? ' + ' : ' · '}les copies du zip, une par remise` : ''}</span>
-              <button className="cursor-pointer hover:text-foreground" onClick={() => setFiles([])}>Tout retirer</button>
-            </div>
-            <div className="flex max-h-48 flex-wrap gap-1.5 overflow-auto">
-              {files.map((f) => (
-                <span key={f.name + f.size} className="flex max-w-full items-center gap-1.5 rounded-md border bg-card px-2 py-1 text-xs">
-                  {fileIcon(f.name)}<span className="truncate">{f.name}</span>
-                  <button aria-label={`Retirer ${f.name}`} className="cursor-pointer text-muted-foreground hover:text-foreground" onClick={() => setFiles(files.filter((x) => x !== f))}><X className="h-3 w-3" /></button>
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
+            </Field>
+            <PlaceFields value={place} onChange={setPlace} noCourse /></div>}
+        <CopyPicker picker={picker} onOpenPhone={openPhone} disabled={!target} />
         <AiPointsField value={aiPoints} onChange={setAiPoints} />
         <div className="flex items-center justify-between gap-3 border-t pt-4">
           <p className="text-xs text-muted-foreground">Les copies restent dans votre bibliothèque (dossier .correction), jamais dans Git.</p>
-          <Button onClick={go} disabled={busy || (!nCopies && !zips.length) || !target}>
+          <Button onClick={go} disabled={busy || (!nCopies && !nZips) || !target}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />}Lancer la lecture
           </Button>
         </div>
       </CardBody>
     </Card>
-  )
-}
-
-function PhoneDialog({ open, onOpenChange, phone, onRenew }: { open: boolean; onOpenChange: (v: boolean) => void; phone: PhoneSession; onRenew: () => void }) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => { if (!open) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [open])
-  const left = Math.max(0, Math.round((new Date(phone.expires_at).getTime() - now) / 1000))
-  const n = phone.copies.length
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange} className="max-w-xl" title="Envoyer les copies avec un téléphone"
-      description="Scannez le code avec l’appareil photo du téléphone. Chaque copie photographiée arrive ici en un PDF.">
-      <div className="grid gap-5 sm:grid-cols-[13rem_1fr]">
-        <div className="space-y-2">
-          <div className={cn('rounded-xl border bg-white p-2', !left && 'opacity-20')} aria-label="Code QR" role="img"
-            dangerouslySetInnerHTML={{ __html: (phone.qr ?? '').replace(/<svg /, '<svg style="width:100%;height:auto" ') }} />
-          <div className="text-center text-xs text-muted-foreground tabular-nums">
-            {left ? `Valide encore ${Math.floor(left / 60)} min ${String(left % 60).padStart(2, '0')} s` : <button className="cursor-pointer font-medium text-primary hover:underline" onClick={onRenew}>Code expiré : nouveau code</button>}
-          </div>
-        </div>
-        <div className="min-w-0 space-y-3 text-sm">
-          <ol className="space-y-2">
-            {['Le téléphone doit être sur le même Wi-Fi que cet ordinateur.', 'Tapez le nom de l’étudiant, photographiez chaque page, puis « Envoyer la copie ».', 'Passez à l’étudiant suivant. Les photos ne restent pas dans la galerie.'].map((t, i) => (
-              <li key={i} className="flex gap-2"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-semibold text-primary">{i + 1}</span><span>{t}</span></li>
-            ))}
-          </ol>
-          <div className="break-all rounded-lg bg-muted px-2.5 py-1.5 font-mono text-[11px] text-muted-foreground">{phone.url}</div>
-          {phone.warning && <div className="rounded-lg bg-warning/10 p-2.5 text-xs text-warning">{phone.warning}</div>}
-          <div className="flex items-center gap-2 rounded-lg border px-3 py-2">
-            {n ? <CheckCircle2 className="h-4 w-4 text-success" /> : <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
-            <span className="min-w-0 flex-1 truncate">{n ? `${n} copie${n > 1 ? 's' : ''} reçue${n > 1 ? 's' : ''} · dernière : ${phone.copies[n - 1].name || phone.copies[n - 1].file}` : 'En attente du téléphone…'}</span>
-          </div>
-        </div>
-      </div>
-      <div className="mt-5 flex justify-end"><Button onClick={() => onOpenChange(false)}>Terminé</Button></div>
-    </Dialog>
   )
 }
 
@@ -401,13 +289,16 @@ function Progress({ done, total, confirmed, className }: { done: number; total: 
 }
 
 function JobsCard({ jobs }: { jobs: JobSummary[] | null }) {
+  const scope = useScope()
+  const shown = (jobs ?? []).filter((j) => inScope(j, scope))
   return (
     <Card>
       <CardHeader title="Corrections" />
       <CardBody className="space-y-2">
         {jobs === null && <Loader2 className="mx-auto h-4 w-4 animate-spin text-muted-foreground" />}
         {jobs?.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Aucune correction pour l'instant.</p>}
-        {jobs?.map((j) => (
+        {!!jobs?.length && !shown.length && <ScopeEmpty what="Aucune correction" hidden={jobs.length} />}
+        <PlaceGroups id="corrections" dense items={shown} noun={(n) => `${n} correction${n > 1 ? 's' : ''}`} render={(list) => <div className="space-y-2">{list.map((j) => (
           <Link key={j.id} to={`/correction/${j.id}`} className="block rounded-lg border p-3 transition-colors hover:bg-muted">
             <div className="flex items-center gap-2">
               {j.kind === 'exam' ? <ScanLine className="h-4 w-4 shrink-0 text-primary" /> : <FlaskConical className="h-4 w-4 shrink-0 text-primary" />}
@@ -423,7 +314,7 @@ function JobsCard({ jobs }: { jobs: JobSummary[] | null }) {
               <span className="ml-auto">{stampFmt.format(new Date(j.created_at))}</span>
             </div>
           </Link>
-        ))}
+        ))}</div>} />
       </CardBody>
     </Card>
   )
@@ -457,6 +348,9 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
   const [sel, setSel] = useState<string>('')
   const [confirmDialog, ask] = useConfirm()
   const [keyDialog, setKeyDialog] = useState(false)
+  const [placeDialog, setPlaceDialog] = useState(false)
+  const [addDialog, setAddDialog] = useState(false)
+  const [download, setDownload] = useState(false)
   const navigate = useNavigate()
   const load = useCallback(() => correction.job(id).then((j) => { setJob(j); setSel((s) => s || (j.copies.find((c) => c.status === 'done' && !c.confirmed) ?? j.copies[0])?.id || '') })
     .catch((e) => { toast.error(e.message); navigate('/correction') }), [id, navigate])
@@ -469,7 +363,7 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
   }, [busy, load])
   if (!job) return <div className="grid min-h-[50vh] place-items-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
   const copy = job.copies.find((c) => c.id === sel)
-  const replace = (c: Copy) => setJob({ ...job, copies: job.copies.map((x) => (x.id === c.id ? c : x)) })
+  const replace = (c: Copy) => setJob((j) => j && { ...j, copies: j.copies.map((x) => (x.id === c.id ? c : x)) })
   function next(after: string) {
     const i = job!.copies.findIndex((c) => c.id === after)
     const rest = [...job!.copies.slice(i + 1), ...job!.copies.slice(0, i)]
@@ -497,6 +391,8 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
       <PageHeader title={job.title}
         subtitle={<span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Link to="/correction" className="inline-flex items-center gap-1 text-primary hover:underline"><ArrowLeft className="h-3.5 w-3.5" />Corrections</Link>
+          {job.kind === 'exam' && !job.typed_key ? <span>{[job.course, sessionName(job.session)].filter(Boolean).join(' · ')}</span>
+            : <button onClick={() => setPlaceDialog(true)} title="Changer le cours ou la session" className="inline-flex cursor-pointer items-center gap-1 hover:text-foreground hover:underline">{[job.course || 'Sans cours', sessionName(job.session)].join(' · ')}<Pencil className="h-3 w-3" aria-hidden /></button>}
           <span>{job.n_done}/{job.n_copies} lues · {job.n_confirmed} confirmée{job.n_confirmed > 1 ? "s" : ""}{job.n_flags ? ` · ${job.n_flags} à vérifier` : ''}</span>
           {avg !== null && <span>Moyenne {(Math.round(avg * 1000) / 10).toLocaleString("fr-CA")} %</span>}
         </span>}
@@ -508,10 +404,16 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
           }} />}
           {!!nErr && !busy && <Button variant="outline" size="sm" onClick={() => rerun()}><RotateCcw className="h-4 w-4" />Relire {nErr} copie{nErr > 1 ? 's' : ''} en erreur</Button>}
           {job.typed_key && <Button variant="outline" size="sm" onClick={() => setKeyDialog(true)} disabled={busy} title={busy ? 'Attendez la fin de la lecture' : undefined}><Pencil className="h-4 w-4" />Barème</Button>}
+          <Button variant="outline" size="sm" onClick={() => setAddDialog(true)} disabled={!status.enabled || !!job.key_error}
+            title="Un étudiant oublié, ou qui a fait l’examen plus tard : les copies déjà corrigées ne changent pas"><FilePlus2 className="h-4 w-4" />Ajouter des copies</Button>
+          {job.copies.some((c) => c.result) && <Button variant="outline" size="sm" onClick={() => setDownload(true)}><FileArchive className="h-4 w-4" />Copies corrigées</Button>}
           <a href={gradesUrl(job.id)}><Button variant="outline" size="sm"><Download className="h-4 w-4" />Notes (CSV)</Button></a>
           <Button variant="ghost" size="icon" onClick={remove} aria-label="Supprimer la correction" title="Supprimer"><Trash2 className="h-4 w-4" /></Button>
         </>} />
+      <PlaceDialog open={placeDialog} onOpenChange={setPlaceDialog} job={job} onSaved={setJob} />
       {job.typed_key && <KeyDialog open={keyDialog} onOpenChange={setKeyDialog} job={job} onSaved={setJob} />}
+      <AddCopiesDialog open={addDialog} onOpenChange={setAddDialog} job={job} onAdded={setJob} />
+      <DownloadDialog open={download} onOpenChange={setDownload} job={job} />
       {job.key_error && <div className="mx-4 mt-4 rounded-lg bg-danger/10 p-3 text-sm text-danger sm:mx-6 lg:mx-8">{job.key_error}</div>}
       {job.error && <div className="mx-4 mt-4 rounded-lg bg-warning/10 p-3 text-sm text-warning sm:mx-6 lg:mx-8">{job.error}</div>}
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 p-4 sm:p-6 lg:grid-cols-[15rem_1fr] lg:p-8">
@@ -527,6 +429,7 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
                     <span className="flex items-center gap-1 truncate text-sm font-medium">{c.members?.length ? <Users className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="Équipe" /> : null}<span className="truncate">{c.student || 'Sans nom'}</span></span>
                     {!!c.members?.length && <span className="block truncate text-[11px] text-muted-foreground" title={c.members.join(', ')}>{c.members.join(' · ')}</span>}
                     <span className="block truncate text-[11px] text-muted-foreground">{c.version ? `v${c.version} · ` : ''}{c.files.join(' + ')}</span>
+                    {c.added_at && <span className="block truncate text-[11px] text-muted-foreground">Ajoutée le {dayFmt.format(new Date(c.added_at))}</span>}
                   </span>
                   {c.result && <span className="shrink-0 text-xs font-semibold tabular-nums">{pts(c.result.total)}<span className="font-normal text-muted-foreground">/{pts(c.result.max)}</span></span>}
                 </button>
@@ -544,6 +447,27 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
         </div>
       </div>
     </div>
+  )
+}
+
+/* the corrected copies of the group, to hand back: one PDF per copy in a ZIP */
+function DownloadDialog({ open, onOpenChange, job }: { open: boolean; onOpenChange: (v: boolean) => void; job: Job }) {
+  const read = job.copies.filter((c) => c.result).length
+  const confirmed = job.copies.filter((c) => c.result && c.confirmed).length
+  const choice = (label: string, n: number, only: boolean, main: boolean) => (
+    <a href={correctedZipUrl(job.id, only)} onClick={() => onOpenChange(false)}>
+      <Button variant={main ? 'default' : 'outline'} className="w-full justify-between"><span className="flex items-center gap-2"><Download className="h-4 w-4" />{label}</span><span className="tabular-nums">{n}</span></Button>
+    </a>
+  )
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} title="Télécharger les copies corrigées"
+      description="Un ZIP avec un PDF par copie : la note, les points et les commentaires, puis les pages avec ce que vous y avez écrit. Les notes sont jointes en CSV.">
+      <div className="grid gap-2">
+        {confirmed > 0 && choice(confirmed === read ? 'Toutes les copies' : 'Copies confirmées', confirmed, confirmed < read, true)}
+        {confirmed < read && choice('Toutes les copies lues', read, false, !confirmed)}
+        {confirmed < read && <p className="text-xs text-muted-foreground">Une copie que vous n’avez pas confirmée porte la mention « Correction provisoire ».</p>}
+      </div>
+    </Dialog>
   )
 }
 
@@ -575,6 +499,44 @@ function KeyDialog({ open, onOpenChange, job, onSaved }: { open: boolean; onOpen
   )
 }
 
+/** Late copies: a forgotten one, or an exam written at a later date. They are read with this correction's key or grid. */
+function AddCopiesDialog({ open, onOpenChange, job, onAdded }: { open: boolean; onOpenChange: (v: boolean) => void; job: Job; onAdded: (j: Job) => void }) {
+  const picker = useCopyPicker(job.kind, `correction-phone-${job.id}`)
+  const { files, setFiles, phone, setPhone, setQrOpen, nCopies, nZips } = picker
+  const [busy, setBusy] = useState(false)
+  async function openPhone(replace?: string) {
+    try {
+      const p = await correction.phoneStart(job.kind === 'lab' ? { kind: 'lab', lab: job.lab, variant: job.variant || undefined, replace }
+        : job.typed_key ? { kind: 'exam', typed_key: true, title: job.title, replace } : { kind: 'exam', course: job.course, folder: job.folder, replace })
+      setPhone(p); setQrOpen(true)
+    } catch (e) { toast.error((e as Error).message) }
+  }
+  async function add() {
+    setBusy(true)
+    try {
+      const { added, ...j } = await correction.addCopies(job.id, files, phone?.id)
+      setPhone(null); setFiles([])
+      onAdded(j); onOpenChange(false)
+      const n = added.ids.length
+      toast.success(`${n} copie${n > 1 ? 's' : ''} ajoutée${n > 1 ? 's' : ''}, en lecture`, added.n_known ? {
+        description: `Déjà dans cette correction, laissée${added.n_known > 1 ? 's' : ''} telle${added.n_known > 1 ? 's' : ''} quelle${added.n_known > 1 ? 's' : ''} : ${added.known.slice(0, 5).join(', ')}${added.n_known > 5 ? '…' : ''}`,
+      } : undefined)
+    } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
+  }
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} className="max-w-2xl" title="Ajouter des copies"
+      description={`Un étudiant oublié, ou qui a fait ${job.kind === 'lab' ? 'le travail' : 'l’examen'} plus tard. Les nouvelles copies sont lues avec ${job.kind === 'lab' ? 'la même grille' : 'la même clé'} ; les copies déjà corrigées, leurs points et leurs commentaires ne changent pas.`}>
+      <div className="space-y-4">
+        <CopyPicker picker={picker} onOpenPhone={openPhone} />
+        <div className="flex justify-end gap-2 border-t pt-4">
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>Annuler</Button>
+          <Button onClick={add} disabled={busy || (!nCopies && !nZips)}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FilePlus2 className="h-4 w-4" />}Ajouter et lire</Button>
+        </div>
+      </div>
+    </Dialog>
+  )
+}
+
 function CopyPending({ copy, onRetry }: { copy: Copy; onRetry: () => void }) {
   return (
     <Card>
@@ -599,6 +561,58 @@ function useCopyView(save: (p: Record<string, unknown>) => unknown) {
   const onPlace = useCallback((key: string, a: Anchor | null) => { save({ anchors: { [key]: a } }) }, [save])
   const focus = useCallback((k: string) => { setActive(k) }, [])
   return { active, setActive, placing, setPlacing, onPlace, layout, setLayout, focus }
+}
+
+/** The comments typed anywhere on the copy, as the viewer pins them. A new one is saved once it has a text. */
+function useFreeNotes(copy: Copy, save: (p: Record<string, unknown>) => Promise<Copy | undefined>, view: ReturnType<typeof useCopyView>) {
+  const [draft, setDraft] = useState<{ id: string; anchor: Anchor } | null>(null)
+  const saved = copy.notes ?? []
+  const all = draft && !saved.some((n) => n.id === draft.id) ? [...saved, { ...draft, text: '' }] : saved
+  const commit = async (id: string, text: string) => {
+    if (draft?.id === id) { if (text.trim() && await save({ note: { id, text, anchor: draft.anchor } })) setDraft(null) }
+    else await save({ note: { id, text } })
+  }
+  const notes: CopyNote[] = all.map((n, i) => ({
+    key: `n:${n.id}`, label: `C${i + 1}`, title: 'Commentaire', score: '', tone: 'note', text: n.text, anchor: n.anchor, moved: false,
+    editor: <>
+      <NoteComment value={n.text} label={`commentaire ${i + 1}`} onCommit={(t) => { void commit(n.id, t) }} />
+      <button className="flex cursor-pointer items-center gap-1 text-[11px] text-danger hover:underline" onMouseDown={(e) => e.preventDefault()}
+        onClick={() => { view.setActive(null); if (draft?.id === n.id) setDraft(null); else void save({ note: { id: n.id, text: '' } }) }}><Trash2 className="h-3 w-3" />Supprimer</button>
+    </>,
+  }))
+  const onNewNote = (anchor: Anchor) => { const id = newId(); setDraft({ id, anchor }); view.setActive(`n:${id}`) }
+  const onPlace = (key: string, a: Anchor | null) => {
+    if (!key.startsWith('n:')) { view.onPlace(key, a); return }
+    const id = key.slice(2)
+    if (draft?.id === id) { if (a) setDraft({ id, anchor: a }) } else void save({ note: { id, anchor: a } })
+  }
+  // a new comment left empty goes away
+  const { active } = view
+  useEffect(() => { if (draft && active !== `n:${draft.id}`) setDraft(null) }, [active]) // eslint-disable-line react-hooks/exhaustive-deps
+  return { notes, onNewNote, onPlace }
+}
+
+/** « Commentaires de l'IA » of an exam copy: asked in the background, the copy comes back with them. */
+function useAiComments(job: Job, copy: Copy, onChange: (c: Copy) => void) {
+  const [busy, setBusy] = useState(false)
+  async function ask() {
+    setBusy(true)
+    try {
+      const { job: id } = await correction.aiComments(job.id, copy.id)
+      for (;;) {
+        await new Promise((r) => setTimeout(r, 1500))
+        const st = await correction.commentStatus(id)
+        if (st.status === 'error') throw new Error(st.error)
+        if (st.status === 'done' && st.result) {
+          onChange(st.result)
+          const n = st.result.result?.questions?.flatMap((q) => q.parts).filter((p) => p.comment_auto).length ?? 0
+          toast.success(n ? `${n} commentaire${n > 1 ? 's' : ''} de l’IA sur cette copie` : 'L’IA n’a rien à commenter sur cette copie')
+          return
+        }
+      }
+    } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
+  }
+  return { busy, ask }
 }
 
 function ReviewLayout({ view, viewer, panel }: { view: ReturnType<typeof useCopyView>; viewer: (toolbar: React.ReactNode, wide: boolean) => React.ReactNode; panel: React.ReactNode }) {
@@ -647,10 +661,10 @@ function ScoreChip({ copy, saving, onConfirm }: { copy: Copy; saving: boolean; o
 }
 
 /** The comment of a criterion, edited in its bubble on the copy. */
-function NoteComment({ value, label, onCommit }: { value: string; label: string; onCommit: (t: string) => void }) {
+function NoteComment({ value, label, autoFocus = true, onCommit }: { value: string; label: string; autoFocus?: boolean; onCommit: (t: string) => void }) {
   const [txt, setTxt] = useState(value)
   useEffect(() => setTxt(value), [value])
-  return <Textarea aria-label={`Commentaire : ${label}`} autoFocus className="min-h-[72px] text-xs" value={txt} onChange={(e) => setTxt(e.target.value)} onBlur={() => txt !== value && onCommit(txt)} />
+  return <Textarea aria-label={`Commentaire : ${label}`} autoFocus={autoFocus} className="min-h-[72px] text-xs" value={txt} onChange={(e) => setTxt(e.target.value)} onBlur={() => txt !== value && onCommit(txt)} />
 }
 
 function Confidence({ value, flagged }: { value: number; flagged: boolean }) {
@@ -678,10 +692,14 @@ function PointsInput({ value, max, auto, onCommit, blank, resetTitle }: { value:
   )
 }
 
-function ReviewFooter({ copy, saving, onConfirm, onRerun }: { copy: Copy; saving: boolean; onConfirm: () => void; onRerun: () => void }) {
+function ReviewFooter({ job, copy, saving, onConfirm, onRerun, children }: { job: Job; children?: React.ReactNode; copy: Copy; saving: boolean; onConfirm: () => void; onRerun: () => void }) {
   return (
-    <div className="sticky bottom-0 z-10 -mx-px flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t bg-card/95 px-4 py-3 backdrop-blur sm:px-5">
-      <Button variant="ghost" size="sm" onClick={onRerun} title="Faire relire cette copie par l'IA"><Bot className="h-4 w-4" />Relire avec l'IA</Button>
+    <div className="bottom-0 z-10 -mx-px flex sm:sticky flex-wrap items-center justify-between gap-3 rounded-b-xl border-t bg-card/95 px-4 py-3 backdrop-blur sm:px-5">
+      <div className="flex flex-wrap items-center gap-1">
+        <Button variant="ghost" size="sm" onClick={onRerun} title="Faire relire cette copie par l'IA"><Bot className="h-4 w-4" />Relire avec l'IA</Button>
+        {children}
+        <a href={correctedUrl(job.id, copy.id)}><Button variant="ghost" size="sm" title="La copie corrigée : note, commentaires et ce que vous avez écrit dessus"><Download className="h-4 w-4" />Copie corrigée (PDF)</Button></a>
+      </div>
       <div className="flex items-center gap-3">
         {copy.model && <span className="hidden items-center gap-1 text-[11px] text-muted-foreground sm:flex"><Cpu className="h-3 w-3" />{copy.model}</span>}
         <Button onClick={onConfirm} disabled={saving} variant={copy.confirmed ? 'outline' : 'default'}>
@@ -761,6 +779,10 @@ function ExamReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: 
     save({ overrides: o })
   }
   const view = useCopyView(save)
+  const free = useFreeNotes(copy, save, view)
+  const ai = useAiComments(job, copy, onChange)
+  const [summary, setSummary] = useState(copy.summary ?? '')
+  function setComment(key: string, text: string | null) { save({ comments: { [key]: text } }) }
   const notes: CopyNote[] = (copy.result?.questions ?? []).flatMap((q) => q.parts.map((p) => {
     const key = `${q.number}/${p.key}`
     const conceptual = q.type === 'conceptuel'
@@ -770,20 +792,23 @@ function ExamReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: 
     const todo = p.graded === false
     return {
       key, label: `${q.number}${p.key}`, title: `Question ${q.number}${p.key ? ` ${p.key})` : ''}`, score: `${todo ? '—' : pts(p.points)}/${pts(p.points_max)}`,
-      tone: todo ? 'todo' : tone(p.points, p.points_max), flagged: p.flagged && !todo, text: [`Lu : ${read}${expected ? ` · clé : ${expected}` : ''}`, ...p.notes].join('\n'),
+      tone: todo ? 'todo' : tone(p.points, p.points_max), flagged: p.flagged && !todo, text: [...(p.comment ? [p.comment] : []), `Lu : ${read}${expected ? ` · clé : ${expected}` : ''}`, ...p.notes].join('\n'),
       anchor: copy.anchors?.[key] ?? auto, moved: !!copy.anchors?.[key],
-      editor: <div className="flex items-center justify-between gap-2 text-xs"><span className="text-muted-foreground">Points</span><PointsInput value={p.points} max={p.points_max} auto={p.points_auto} blank={todo} resetTitle={job.ai_points === false ? 'Retirer votre note' : undefined} onCommit={(v) => setPoints(key, v)} /></div>,
+      editor: <>
+        <div className="flex items-center justify-between gap-2 text-xs"><span className="text-muted-foreground">Points</span><PointsInput value={p.points} max={p.points_max} auto={p.points_auto} blank={todo} resetTitle={job.ai_points === false ? 'Retirer votre note' : undefined} onCommit={(v) => setPoints(key, v)} /></div>
+        <NoteComment value={p.comment ?? ''} label={`question ${q.number}${p.key}`} autoFocus={false} onCommit={(t) => setComment(key, t)} />
+      </>,
     }
   }))
   const chip = (key: string) => {
     const n = notes.find((x) => x.key === key)
     return <AnchorChip anchor={n?.anchor} moved={n?.moved} onShow={() => view.focus(key)} onPlace={() => view.setPlacing(key)} />
   }
-  const confirmNow = () => confirm(student !== copy.student ? { student } : {})
+  const confirmNow = () => confirm({ ...(student !== copy.student ? { student } : {}), ...(summary !== (copy.summary ?? '') ? { summary } : {}) })
   return (
     <ReviewLayout view={view}
-      viewer={(toolbar, wide) => <CopyViewer job={job} copy={copy} notes={notes} active={view.active} onActive={view.setActive}
-        placing={view.placing} onPlacing={view.setPlacing} onPlace={view.onPlace} wide={wide}
+      viewer={(toolbar, wide) => <CopyViewer job={job} copy={copy} notes={[...notes, ...free.notes]} onNewNote={free.onNewNote} active={view.active} onActive={view.setActive}
+        placing={view.placing} onPlacing={view.setPlacing} onPlace={free.onPlace} wide={wide}
         toolbar={<>{wide && <ScoreChip copy={copy} saving={saving} onConfirm={confirmNow} />}{toolbar}</>} />}
       panel={
       <Card className="flex min-w-0 flex-col">
@@ -814,20 +839,27 @@ function ExamReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: 
                 ...q.parts.map((p) => (
                   <PartRow key={`${q.number}/${p.key}`} q={q.number} conceptual={q.type === 'conceptuel'} p={p} chip={chip(`${q.number}/${p.key}`)} aiOff={job.ai_points === false}
                     onRead={(patch) => setRead(q.number, p.key, patch)} onPoints={(v) => setPoints(`${q.number}/${p.key}`, v)}
-                    onStep={(step, found) => setStep(q.number, p.key, step, found)} />
+                    onStep={(step, found) => setStep(q.number, p.key, step, found)} onComment={(t) => setComment(`${q.number}/${p.key}`, t)} />
                 )),
               ])}
             </tbody>
           </table>
+          <div className="border-t px-4 py-4 sm:px-5">
+            <Field label="Commentaire général"><Textarea className="min-h-[52px] text-sm" value={summary} onChange={(e) => setSummary(e.target.value)} onBlur={() => summary !== (copy.summary ?? '') && save({ summary })} /></Field>
+          </div>
         </div>
-        <ReviewFooter copy={copy} saving={saving} onRerun={onRerun} onConfirm={confirmNow} />
+        <ReviewFooter job={job} copy={copy} saving={saving} onRerun={onRerun} onConfirm={confirmNow}>
+          <Button variant="ghost" size="sm" onClick={ai.ask} disabled={ai.busy} title="L'IA commente les parties qui ont perdu des points. Vos commentaires restent.">
+            {ai.busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageSquareText className="h-4 w-4" />}{ai.busy ? 'L’IA commente…' : 'Commentaires de l’IA'}
+          </Button>
+        </ReviewFooter>
       </Card>} />
   )
 }
 
-function PartRow({ q, conceptual, p, chip, aiOff, onRead, onPoints, onStep }: {
+function PartRow({ q, conceptual, p, chip, aiOff, onRead, onPoints, onStep, onComment }: {
   q: number; conceptual: boolean; p: GradedPart; chip?: React.ReactNode; aiOff?: boolean; onRead: (patch: Partial<Read>) => void; onPoints: (v: number | null) => void
-  onStep: (step: number, found: boolean) => void
+  onStep: (step: number, found: boolean) => void; onComment: (t: string | null) => void
 }) {
   const [val, setVal] = useState(p.student_raw)
   const [unit, setUnit] = useState(p.student_unit)
@@ -865,7 +897,31 @@ function PartRow({ q, conceptual, p, chip, aiOff, onRead, onPoints, onStep }: {
       <td className="px-4 py-2 sm:pr-5"><PointsInput value={p.points} max={p.points_max} auto={p.points_auto} blank={p.graded === false} resetTitle={aiOff ? 'Retirer votre note' : undefined} onCommit={onPoints} /></td>
     </tr>
     {steps.length > 0 && <StepsRow q={q} p={p} steps={steps} onStep={onStep} />}
+    <tr className={cn('align-top', p.flagged && 'bg-warning/5')}>
+      <td />
+      <td colSpan={3} className="px-2 pb-2.5 pr-4 sm:pr-5"><PartComment label={`question ${q}${p.key ? ` ${p.key}` : ''}`} value={p.comment ?? ''} auto={p.comment_auto ?? ''} onCommit={onComment} /></td>
+    </tr>
   </>)
+}
+
+/** What the student is told about this part: drafted by the AI when points were lost, or typed. */
+function PartComment({ label, value, auto, onCommit }: { label: string; value: string; auto: string; onCommit: (t: string | null) => void }) {
+  const [open, setOpen] = useState(false)
+  const [txt, setTxt] = useState(value)
+  useEffect(() => setTxt(value), [value])
+  const back = auto && value !== auto && <button type="button" onClick={() => onCommit(null)} className="cursor-pointer text-[11px] text-muted-foreground hover:text-foreground">Reprendre celui de l’IA</button>
+  if (!value && !open) return (
+    <span className="flex items-center gap-3">
+      <button type="button" onClick={() => setOpen(true)} aria-label={`Commenter la ${label}`} className="inline-flex cursor-pointer items-center gap-1 py-1 text-[11px] text-muted-foreground hover:text-primary"><MessageSquarePlus className="h-3 w-3" />Commenter</button>{back}
+    </span>
+  )
+  return (
+    <div>
+      <Textarea aria-label={`Commentaire : ${label}`} autoFocus={open && !value} className="min-h-[52px] text-xs" value={txt} onChange={(e) => setTxt(e.target.value)}
+        onBlur={() => { setOpen(false); if (txt !== value) onCommit(txt) }} />
+      {auto && value === auto ? <span className="text-[11px] text-muted-foreground">Proposé par l’IA, à vérifier</span> : back}
+    </div>
+  )
 }
 
 /* the démarche of a part whose final answer is wrong: the steps the AI saw done earn partial points; one click toggles */
@@ -920,6 +976,7 @@ function LabReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: C
   }
   const pending = () => ({ ...(student !== copy.student ? { student } : {}), ...(summary !== (copy.summary ?? '') ? { summary } : {}) })
   const view = useCopyView(save)
+  const free = useFreeNotes(copy, save, view)
   const aiOff = job.ai_points === false
   const notes: CopyNote[] = (copy.result?.criteria ?? []).map((c) => {
     const key = String(c.index)
@@ -935,8 +992,8 @@ function LabReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: C
   })
   return (
     <ReviewLayout view={view}
-      viewer={(toolbar, wide) => <CopyViewer job={job} copy={copy} notes={notes} active={view.active} onActive={view.setActive}
-        placing={view.placing} onPlacing={view.setPlacing} onPlace={view.onPlace} wide={wide}
+      viewer={(toolbar, wide) => <CopyViewer job={job} copy={copy} notes={[...notes, ...free.notes]} onNewNote={free.onNewNote} active={view.active} onActive={view.setActive}
+        placing={view.placing} onPlacing={view.setPlacing} onPlace={free.onPlace} wide={wide}
         toolbar={<>{wide && <ScoreChip copy={copy} saving={saving} onConfirm={() => confirm(pending())} />}{toolbar}</>} />}
       panel={
       <Card className="flex min-w-0 flex-col">
@@ -959,7 +1016,7 @@ function LabReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: C
             <Field label="Commentaire général"><Textarea value={summary} onChange={(e) => setSummary(e.target.value)} onBlur={() => summary !== (copy.summary ?? '') && save({ summary })} /></Field>
           </div>
         </div>
-        <ReviewFooter copy={copy} saving={saving} onRerun={onRerun} onConfirm={() => confirm(pending())} />
+        <ReviewFooter job={job} copy={copy} saving={saving} onRerun={onRerun} onConfirm={() => confirm(pending())} />
       </Card>} />
   )
 }

@@ -5,7 +5,7 @@ import os
 from PyInstaller.utils.hooks import collect_submodules
 
 backend = os.path.join(SPECPATH, "..", "backend")
-version = os.environ.get("EXAMGEN_VERSION", "3.5.0")
+version = os.environ.get("EXAMGEN_VERSION", "3.6.0")
 hidden = collect_submodules("uvicorn") + collect_submodules("webview.platforms") + [
     "examgen.api", "sympy", "multipart", "webview"]
 datas = [
@@ -17,7 +17,7 @@ datas = [
 icon = os.path.join(SPECPATH, "build", "ExamGen.icns")
 
 a = Analysis([os.path.join(backend, "examgen", "desktop.py")], pathex=[backend], hiddenimports=hidden, datas=datas,
-             excludes=["tkinter", "matplotlib", "numpy", "scipy", "PIL", "pandas", "IPython", "pytest"])
+             excludes=["tkinter", "matplotlib", "numpy", "scipy", "pandas", "IPython", "pytest"])
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="ExamGen", console=False, argv_emulation=False)
 coll = COLLECT(exe, a.binaries, a.datas, name="ExamGen")

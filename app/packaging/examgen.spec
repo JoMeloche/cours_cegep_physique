@@ -13,7 +13,7 @@ datas = [
 ]
 
 a = Analysis([os.path.join(backend, "examgen", "desktop.py")], pathex=[backend], hiddenimports=hidden, datas=datas,
-             excludes=["tkinter", "matplotlib", "numpy", "scipy", "PIL", "pandas", "IPython", "pytest"])
+             excludes=["tkinter", "matplotlib", "numpy", "scipy", "pandas", "IPython", "pytest"])
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="ExamGen", console=False)
 coll = COLLECT(exe, a.binaries, a.datas, name="ExamGen")

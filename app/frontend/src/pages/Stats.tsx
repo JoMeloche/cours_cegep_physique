@@ -8,6 +8,7 @@ import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Select } from '@/components/ui/select'
 import { Segmented } from '@/components/ui/switch'
 import { fr, pct, results, type Describe, type Row, type Stats as StatsData } from '@/lib/results'
+import { sessionName, setScope, useScope } from '@/lib/sessions'
 import { cn } from '@/lib/utils'
 
 const ALL = '__all'
@@ -16,7 +17,12 @@ type FilterKey = typeof FILTERS[number]
 
 export default function Stats() {
   const [params, setParams] = useSearchParams()
-  const filters = useMemo(() => Object.fromEntries(FILTERS.map((k) => [k, params.get(k) ?? ''])) as Record<FilterKey, string>, [params])
+  const scope = useScope()
+  // The course and the session are those chosen on the other pages; one evaluation is shown whatever they are.
+  const filters = useMemo(() => {
+    const f = Object.fromEntries(FILTERS.map((k) => [k, params.get(k) ?? ''])) as Record<FilterKey, string>
+    return { ...f, ...(f.set ? { course: '', session: '' } : scope) }
+  }, [params, scope])
   const [data, setData] = useState<StatsData | null>(null)
   const [loading, setLoading] = useState(true)
   useEffect(() => {
@@ -24,6 +30,11 @@ export default function Stats() {
     results.stats(filters).then(setData).catch((e) => toast.error(e.message)).finally(() => setLoading(false))
   }, [filters])
   const setFilter = (k: FilterKey, v: string) => {
+    if (k === 'course' || k === 'session') {
+      setScope({ [k]: v === ALL ? '' : v })
+      if (!filters.set) return
+      k = 'set'; v = ''
+    }
     const p = new URLSearchParams(params)
     if (v && v !== ALL) p.set(k, v); else p.delete(k)
     setParams(p, { replace: true })
@@ -40,15 +51,15 @@ export default function Stats() {
       <div className="space-y-6 p-4 sm:p-6 lg:p-8">
         {/* filters: one row above every chart */}
         <div className="flex flex-wrap items-end gap-2" role="group" aria-label="Filtres">
-          <FilterSelect label="Cours" value={filters.course} onChange={(v) => setFilter('course', v)} options={o.courses.map((c) => ({ value: c, label: c }))} />
-          <FilterSelect label="Session" value={filters.session} onChange={(v) => setFilter('session', v)} options={o.sessions.map((c) => ({ value: c, label: c }))} />
+          <FilterSelect label="Cours" value={filters.course} onChange={(v) => setFilter('course', v)} options={withChosen(o.courses, filters.course).map((c) => ({ value: c, label: c }))} />
+          <FilterSelect label="Session" value={filters.session} onChange={(v) => setFilter('session', v)} options={withChosen(o.sessions, filters.session).map((c) => ({ value: c, label: sessionName(c) }))} />
           <FilterSelect label="Professeur" value={filters.teacher} onChange={(v) => setFilter('teacher', v)} options={o.teachers.map((c) => ({ value: c, label: c }))} />
           <FilterSelect label="Groupe" value={filters.group} onChange={(v) => setFilter('group', v)} options={o.groups.map((c) => ({ value: c, label: `Gr. ${c}` }))} />
           <FilterSelect label="Type" value={filters.kind} onChange={(v) => setFilter('kind', v)} options={[{ value: 'exam', label: 'Examens' }, { value: 'lab', label: 'Laboratoires' }]} />
           <FilterSelect label="Évaluation" value={filters.set} onChange={(v) => setFilter('set', v)} wide
             options={o.sets.filter((s) => (!filters.course || s.course === filters.course) && (!filters.session || s.session === filters.session))
               .map((s) => ({ value: s.id, label: `${s.course} · ${s.title}` }))} />
-          {!!active.length && <Button size="sm" variant="ghost" onClick={() => setParams({}, { replace: true })}><X className="h-4 w-4" />Tout effacer</Button>}
+          {!!active.length && <Button size="sm" variant="ghost" onClick={() => { setScope({ course: '', session: '' }); setParams({}, { replace: true }) }}><X className="h-4 w-4" />Tout effacer</Button>}
           {loading && <Loader2 className="mb-2 h-4 w-4 animate-spin text-muted-foreground" />}
         </div>
 
@@ -100,6 +111,9 @@ export default function Stats() {
     </div>
   )
 }
+
+/** The choice made on another page stays in the list, even without marks. */
+const withChosen = (list: string[], v: string) => (v && !list.includes(v) ? [...list, v] : list)
 
 function FilterSelect({ label, value, onChange, options, wide }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; wide?: boolean }) {
   return (

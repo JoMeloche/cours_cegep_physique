@@ -582,6 +582,11 @@ async function formPost<T>(url: string, fields: Record<string, string>): Promise
 }
 /** `update` is the newest GitHub release when it is newer than this app, else null. */
 export type UpdateCheck = { current: string; update: { version: string; url: string; name: string; published_at: string | null } | null }
+/** The desktop app updating itself; `supported` is false where it cannot (web app, read-only folder…). */
+export type UpdateStatus = UpdateCheck & {
+  supported: boolean; available: boolean; auto: boolean; asks_password: boolean
+  phase: 'idle' | 'downloading' | 'ready' | 'installing' | 'error' | 'failed'; version: string; progress: number; error: string
+}
 
 const enc = (id: string) => id.split('/').map(encodeURIComponent).join('/')
 
@@ -611,6 +616,11 @@ export const simDownloadUrl = (course: string, slug: string, what: 'html' | 'sce
 export const api = {
   health: () => req<{ version: string; root: string; desktop: boolean; latex: string | null; platform: string; auth?: boolean; latex_locked?: boolean; slides_converter?: boolean }>('GET', '/api/health'),
   updateCheck: () => req<UpdateCheck>('GET', '/api/update-check'),
+  updateStatus: () => req<UpdateStatus>('GET', '/api/update'),
+  updateCheckNow: () => req<UpdateStatus>('POST', '/api/update/check'),
+  updateDownload: () => req<UpdateStatus>('POST', '/api/update/download'),
+  updateInstall: (force = false) => req<UpdateStatus>('POST', '/api/update/install', { force }),
+  updateAuto: (auto: boolean) => req<UpdateStatus>('PUT', '/api/update/settings', { auto }),
   config: () => req<Config>('GET', '/api/config'),
   saveConfig: (c: Partial<Config>) => req<Config>('PUT', '/api/config', c),
   courses: () => req<Course[]>('GET', '/api/courses'),

@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Body, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, Response, StreamingResponse
 
-from . import copy_view as CV, correction as CR, correction_phone as PH, lms_zip as LZ
+from . import copy_notes as CN, copy_view as CV, corrected_pdf as CP, correction as CR, correction_phone as PH, lms_zip as LZ
 
 router = APIRouter(prefix="/api/correction")
 MAX_FILE = 40 * 1024 * 1024
@@ -80,9 +81,42 @@ def _lab_variant(lab_id: str, variant: str):
     return lb, variant
 
 
+# ------------------------------------------------------------------ the course and the session of a correction
+def _place(job: dict[str, Any]) -> dict[str, str]:
+    """{course, session} of a correction. A produced exam: those of the exam. Otherwise what the teacher chose, and
+    for the corrections made before that choice existed, the lab's course and the session of the day it was made."""
+    from . import results_routes as RR
+    course, session = str(job.get("course") or ""), str(job.get("session") or "")
+    if job["kind"] == "exam" and not job.get("key") and job.get("folder"):
+        m = re.search(r"_([A-Z]\d{2})$", str(job["folder"]))   # Examen_1_A26
+        if m:
+            return {"course": course, "session": m[1]}
+        try:
+            date = (_record(course, job["folder"]).get("request") or {}).get("date")
+        except (HTTPException, OSError, ValueError):   # the export was deleted
+            date = job.get("created_at")
+        return {"course": course, "session": RR._session(date)}
+    if job["kind"] == "lab" and not course:
+        try:
+            course = _api()._get_lab(job["lab"])[0].course
+        except HTTPException:   # the lab was deleted; its id starts with the course
+            course = str(job.get("lab") or "").split("/")[0]
+    return {"course": course, "session": session or RR._session(job.get("created_at"))}
+
+
+def _clean_place(course: str, session: str) -> tuple[str, str]:
+    """What the teacher chose, checked; "" = not said."""
+    course, session = course.strip(), session.strip().upper()
+    if course and course not in _api().lib().courses():
+        raise HTTPException(422, f"Cours inconnu : {course}")
+    if session and not re.fullmatch(r"[A-Z]\d{2}", session):
+        raise HTTPException(422, "Session attendue : une lettre et l'année, par exemple A26")
+    return course, session
+
+
 def _with_key(job: dict[str, Any], ctx: CR.Context | None = None) -> dict[str, Any]:
     """The job, plus the answer key per version (exam) or the grid (lab) for the review screen."""
-    out = {**job, **CR.summary(job), "running": CR.is_running(job["id"]), "typed_key": bool(job.get("key"))}
+    out = {**job, **CR.summary(job), **_place(job), "running": CR.is_running(job["id"]), "typed_key": bool(job.get("key"))}
     try:
         ctx = ctx or _context(job)
     except HTTPException as exc:
@@ -135,7 +169,7 @@ def test_server(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
 def sources() -> dict[str, Any]:
     """What can be corrected: generated exams with a record, and labs with a grading grid."""
     api = _api()
-    exams = [{"course": e["course"], "folder": e["name"], "date": e.get("date"), "n_versions": e.get("n_versions"),
+    exams = [{"course": e["course"], "session": e.get("session") or "", "folder": e["name"], "date": e.get("date"), "n_versions": e.get("n_versions"),
               "modified": e.get("modified")}
              for e in api.list_exports() if any(not r.get("makeup") for r in e.get("records") or [])]
     own, _ = api._labs().all()
@@ -149,34 +183,47 @@ def sources() -> dict[str, Any]:
 # ------------------------------------------------------------------ jobs
 @router.get("/jobs")
 def list_jobs() -> list[dict[str, Any]]:
-    return [{**j, "running": CR.is_running(j["id"])} for j in _store().list()]
+    return [{**j, **_place({**j, "key": j["typed_key"]}), "running": CR.is_running(j["id"])} for j in _store().list()]
 
 
 @router.post("/jobs")
-async def create_job(kind: str = Form(...), course: str = Form(""), folder: str = Form(""), lab: str = Form(""),
+async def create_job(kind: str = Form(""), job: str = Form(""), course: str = Form(""), folder: str = Form(""), lab: str = Form(""),
                      variant: str = Form(""),
                      title: str = Form(""), start: bool = Form(True), phone: str = Form(""), key: str = Form(""),
-                     ai_points: bool = Form(True),
+                     ai_points: bool = Form(True), session: str = Form(""),
                      files: list[UploadFile] = File(default=[])) -> dict[str, Any]:
     """files: uploaded from the computer, or the zip exported by Moodle or Omnivox (one copy per student, see lms_zip);
     phone: id of a phone session whose copies are added (and then cleared).
-    key: the barème typed by the teacher (JSON, see correction.clean_key), for an exam the app did not generate."""
+    key: the barème typed by the teacher (JSON, see correction.clean_key), for an exam the app did not generate.
+    session: A26… for a lab or an exam graded with a barème (default: today's); a produced exam has its own.
+    job: id of an existing correction that gets these copies (a late student); its exam or lab, barème and options
+    apply, and its other copies are left as they are. Same address as a new correction, so that the reverse proxy's
+    size limit for a zip covers it too."""
     s = _enabled()
+    late = late_ctx = None
+    if job:
+        late = _job(job)
+        late_ctx = _context(late, s)   # the exam or the lab may be gone: say so before saving anything
+        kind = late["kind"]
     if len(files) > MAX_FILES:
         raise HTTPException(413, f"Au plus {MAX_FILES} fichiers à la fois")
     typed = None
-    if kind == "exam" and key:
+    if late is not None:
+        pass
+    elif kind == "exam" and key:
         try:
             typed = CR.clean_key(key)
         except CR.CorrectionError as exc:
             raise _err(exc) from exc
         folder = ""
+        course, session = _clean_place(course, session)
         title = title.strip() or f"Examen corrigé avec un barème · {len(typed['questions'])} questions"
     elif kind == "exam":
         _record(course, folder)   # 404 early
         title = title or f"{course} · {folder.replace('_', ' ')}"
     elif kind == "lab":
         lb, variant = _lab_variant(lab, variant)
+        course, session = lb.course, _clean_place("", session)[1]
         title = title or f"{lb.course} · {lb.title}" + (f" · {variant}" if variant else "")
     data = []
     groups: list[tuple[str, list[tuple[str, bytes]]]] = []
@@ -207,22 +254,29 @@ async def create_job(kind: str = Form(...), course: str = Form(""), folder: str 
         except CR.CorrectionError as exc:
             raise _err(exc) from exc
         data += PH.files_for_job(ph)
+    source = " + ".join(dict.fromkeys(sources))
+    known: list[str] = []
+    ids: list[str] | None = None
     try:
-        job = CR.new_job(_store(), kind=kind, title=title[:160], files=data, course=course, folder=folder, lab=lab,
-                         variant=variant if kind == "lab" else "", key=typed, groups=groups,
-                         source=" + ".join(dict.fromkeys(sources)), ai_points=ai_points)
+        if late is not None:
+            rec, ids, known = CR.add_copies(_store(), late["id"], files=data, groups=groups, source=source)
+        else:
+            rec = CR.new_job(_store(), kind=kind, title=title[:160], files=data, course=course, folder=folder, lab=lab,
+                             variant=variant if kind == "lab" else "", key=typed, groups=groups, source=source,
+                             ai_points=ai_points, session="" if kind == "exam" and typed is None else session)
     except CR.CorrectionError as exc:
         raise _err(exc) from exc
     if ph is not None:
         PH.close(ph, delete_files=True)   # the copies now live in the job
-    ctx = _context(job, s)
+    ctx = late_ctx or _context(rec, s)
     if start:
-        CR.start(ctx, job["id"])
-        job = ctx.store.load(job["id"])
-    out = _with_key(job, ctx)
+        CR.start(ctx, rec["id"], ids, join=late is not None)
+        rec = ctx.store.load(rec["id"])
+    out = _with_key(rec, ctx)
     if sources:
-        out["zip"] = {"source": " + ".join(dict.fromkeys(sources)), "copies": len(groups), "skipped": skipped[:50],
-                      "n_skipped": len(skipped)}
+        out["zip"] = {"source": source, "copies": len(groups), "skipped": skipped[:50], "n_skipped": len(skipped)}
+    if ids is not None:
+        out["added"] = {"ids": ids, "known": known[:50], "n_known": len(known)}
     return out
 
 
@@ -421,6 +475,28 @@ def job_options(job_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, A
     return _with_key(ctx.store.update(job_id, apply), ctx)
 
 
+@router.put("/jobs/{job_id}/place")
+def job_place(job_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """Put a correction under another session (lab), or another course and session (exam graded with a barème).
+    The marks already sent to Notes follow. A produced exam keeps its own course and session."""
+    from . import results_routes as RR
+    job = _job(job_id)
+    if job["kind"] == "exam" and not job.get("key"):
+        raise HTTPException(422, "Le cours et la session viennent de l'examen produit")
+    course, session = _clean_place(str(payload.get("course") or ""), str(payload.get("session") or ""))
+    if not session:
+        raise HTTPException(422, "Choisissez une session")
+    if job["kind"] == "lab":
+        course = _place(job)["course"]
+    RR.sync_corrections()   # the marks are where the old session says before they move
+
+    def apply(j: dict[str, Any]) -> None:
+        j["course"], j["session"] = course, session
+    job = _store().update(job_id, apply)
+    RR.move_correction(job)
+    return _with_key(job)
+
+
 @router.put("/jobs/{job_id}/copies/{copy_id}")
 def review_copy(job_id: str, copy_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
     job = _job(job_id)
@@ -439,6 +515,85 @@ def review_copy(job_id: str, copy_id: str, payload: dict[str, Any] = Body(...)) 
     except (CR.CorrectionError, ValueError, TypeError) as exc:
         raise _err(exc) from exc
     return next(c for c in job["copies"] if c["id"] == copy_id)
+
+
+def _copy(job: dict[str, Any], copy_id: str) -> dict[str, Any]:
+    c = next((c for c in job["copies"] if c["id"] == copy_id), None)
+    if c is None:
+        raise HTTPException(404, "Copie introuvable")
+    return c
+
+
+@router.get("/jobs/{job_id}/copies/{copy_id}/ink")
+def get_ink(job_id: str, copy_id: str) -> dict[str, Any]:
+    """What was drawn on the copy: {"pages": {"1": [stroke]}} (see copy_notes)."""
+    _copy(_job(job_id), copy_id)
+    return {"pages": CN.load_ink(_store().job_dir(job_id), copy_id)}
+
+
+@router.post("/jobs/{job_id}/copies/{copy_id}/ink")
+def save_ink(job_id: str, copy_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """{"ops": [{"page", "add": stroke} | {"page", "remove": id}]}, in order."""
+    c = _copy(_job(job_id), copy_id)
+    try:
+        n = CN.apply_ink(_store().job_dir(job_id), copy_id, len(c.get("pages") or []), payload.get("ops"))
+    except ValueError as exc:
+        raise _err(exc) from exc
+    return {"strokes": n}
+
+
+@router.post("/jobs/{job_id}/copies/{copy_id}/comments")
+def ai_comments(job_id: str, copy_id: str) -> dict[str, Any]:
+    """The AI comments the parts of an exam copy that lost points, as it is graded now. In the background: answers
+    a job id, asked about at GET /bareme/draft/{job}; its result is the copy. The teacher's comments stay."""
+    from . import import_routes as IR
+    s = _enabled()
+    job = _job(job_id)
+    copy = _copy(job, copy_id)
+    if job["kind"] != "exam" or copy.get("status") != "done":
+        raise HTTPException(422, "Cette copie n'a pas encore été lue" if job["kind"] == "exam" else "Pour un examen seulement")
+    ctx = _context(job, s)
+
+    def work() -> dict[str, Any]:
+        try:
+            drafted = CR.comment_again(ctx, job, copy)
+
+            def apply(j: dict[str, Any]) -> None:
+                c = next((c for c in j["copies"] if c["id"] == copy_id), None)
+                if c is None or c.get("status") != "done":
+                    raise CR.CorrectionError("Cette copie a changé pendant la lecture : recommencez")
+                c["ai_comments"] = drafted
+                CN.part_comments(c)
+            return _copy(ctx.store.update(job_id, apply), copy_id)
+        except (CR.CorrectionError, CR.OllamaError) as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    return IR._start(work)
+
+
+@router.get("/jobs/{job_id}/copies/{copy_id}/corrected.pdf")
+def corrected_copy(job_id: str, copy_id: str) -> Response:
+    """The corrected copy to hand back: grade, comments and what was drawn on the pages."""
+    job = _job(job_id)
+    c = _copy(job, copy_id)
+    try:
+        data = CP.corrected_pdf(_store().job_dir(job_id), job, c)
+    except CR.CorrectionError as exc:
+        raise _err(exc) from exc
+    return Response(data, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{CP.file_name(c)}"', "Cache-Control": "no-store"})
+
+
+@router.get("/jobs/{job_id}/corrected.zip")
+def corrected_group(job_id: str, confirmed: bool = False) -> StreamingResponse:
+    """Every corrected copy, one PDF each, with the grades (CSV). confirmed=true: only the copies the teacher confirmed."""
+    job = _job(job_id)
+    copies = [c for c in job["copies"] if c.get("result") and (c.get("confirmed") or not confirmed)]
+    if not copies:
+        raise HTTPException(422, "Aucune copie confirmée" if confirmed else "Aucune copie lue")
+    name = CR.safe_name(job.get("title") or "copies").replace(".", "_") + "_corrige.zip"
+    return StreamingResponse(CP.corrected_zip(_store().job_dir(job_id), job, copies), media_type="application/zip",
+                             headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
 
 
 @router.get("/jobs/{job_id}/pages/{name}")
