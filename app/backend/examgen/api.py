@@ -29,6 +29,7 @@ from .correction_routes import router as correction_router
 from .import_routes import router as import_router
 from .sim_routes import public_router as sim_public_router, router as sim_router
 from .branding import admin_router as branding_admin_router, router as branding_router
+from .update_routes import router as update_router
 from .remote import client_router as remote_router, server_router as sync_router, start_auto as start_auto_sync
 from .correction_phone import router as phone_router
 from .results_routes import router as results_router
@@ -74,6 +75,7 @@ app.include_router(sim_router)          # simulations : pages HTML interactives 
 app.include_router(sim_public_router)   # simulations : liens signés pour les élèves
 app.include_router(branding_router)     # nom et logo du cégep, thème par défaut, accueil de la connexion (public)
 app.include_router(branding_admin_router)
+app.include_router(update_router)       # app de bureau : télécharger et installer la nouvelle version
 app.include_router(sync_router)         # serveur : sauvegarde et banque des collègues pour l'app de bureau
 app.include_router(remote_router)       # app de bureau : connexion au serveur du cégep
 

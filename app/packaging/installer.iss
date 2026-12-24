@@ -1,7 +1,7 @@
 ; Inno Setup script: per-user install, no admin rights needed.
 #define AppName "Générateur d'examens"
 #ifndef AppVersion
-  #define AppVersion "3.5.0"
+  #define AppVersion "3.6.0"
 #endif
 
 [Setup]
@@ -34,3 +34,32 @@ Name: "{userdesktop}\{#AppName}"; Filename: "{app}\ExamGen.exe"; Tasks: desktopi
 
 [Run]
 Filename: "{app}\ExamGen.exe"; Description: "Lancer {#AppName}"; Flags: nowait postinstall skipifsilent
+; the app updating itself (see backend/examgen/updater.py) asks for the new version to be opened
+Filename: "{app}\ExamGen.exe"; Flags: nowait; Check: RelaunchAsked
+
+[Code]
+function OpenProcess(Access: DWORD; Inherit: BOOL; Pid: DWORD): THandle; external 'OpenProcess@kernel32.dll stdcall';
+function WaitForSingleObject(Handle: THandle; Milliseconds: DWORD): DWORD; external 'WaitForSingleObject@kernel32.dll stdcall';
+function CloseHandle(Handle: THandle): BOOL; external 'CloseHandle@kernel32.dll stdcall';
+
+function RelaunchAsked: Boolean;
+begin
+  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+end;
+
+{ /WAITPID=n: the app that started this update is closing, its files are free once it is gone. }
+function InitializeSetup: Boolean;
+var
+  Pid: Integer;
+  Handle: THandle;
+begin
+  Pid := StrToIntDef(ExpandConstant('{param:WAITPID|0}'), 0);
+  if Pid > 0 then begin
+    Handle := OpenProcess($00100000, False, Pid);
+    if Handle <> 0 then begin
+      WaitForSingleObject(Handle, 60000);
+      CloseHandle(Handle);
+    end;
+  end;
+  Result := True;
+end;

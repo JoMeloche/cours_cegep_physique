@@ -95,6 +95,18 @@ jobs:
           kill -0 $pid   # still running
           kill $pid || true
 
+      - name: Self-update test (the app replaces itself and opens again)
+        run: |
+          python -m pip install --quiet psutil
+          mkdir -p "$RUNNER_TEMP/Applications"
+          APP="$RUNNER_TEMP/Applications/ExamGen.app"
+          ditto packaging/dist/ExamGen.app "$APP"
+          echo '# old' >> "$APP/Contents/Resources/seed/config.yaml"
+          python packaging/update_test.py packaging/dist/*.dmg \
+            --restored "$APP/Contents/Resources/seed/config.yaml" -- "$APP/Contents/MacOS/ExamGen"
+          codesign --verify --deep --strict "$APP"
+          ls -A "$RUNNER_TEMP/Applications"
+
       - uses: actions/upload-artifact@v4
         with:
           name: ExamGen-macos-${{ matrix.arch }}

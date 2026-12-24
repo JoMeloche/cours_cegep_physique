@@ -6,7 +6,24 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [3.6.0] - 2026-12-24
+
+Les applications de bureau se mettent à jour elles-mêmes, tout est classé par session puis par cours, et la correction
+permet d'écrire sur la copie, d'ajouter des copies plus tard et de télécharger les copies corrigées. Aussi : une version
+Word de chaque document, et les graphiques, zones de texte et images d'un Excel.
+The desktop apps update themselves, everything is filed by semester then course, and grading lets you write on the copy,
+add late copies and download corrected ones. Also: a Word version of every document, and a workbook's charts, text boxes
+and pictures.
+
+**Applications de bureau : installez cette version à la main une dernière fois.** Les suivantes arriveront d'elles-mêmes.
+Desktop apps: install this version by hand one last time; the next ones arrive by themselves.
+
 ### Ajouté
+- **Applications de bureau : mise à jour automatique.** L'application télécharge la nouvelle version en arrière-plan,
+  la vérifie (SHA-256 publié par GitHub), puis l'installe et se rouvre quand vous cliquez « Redémarrer et installer ».
+  Rien ne s'installe sans ce clic. *Paramètres › Général* montre la version, permet de vérifier maintenant et de
+  désactiver le téléchargement automatique. Windows, macOS, AppImage et `.deb` (mot de passe demandé).
+  The desktop apps download the next version by themselves and install it on one click.
 - **Tout est classé par session, puis par cours.** Mes cours, Documents produits, Correction assistée et Notes
   regroupent leur contenu par session (la plus récente ouverte, les autres repliées), puis par cours. Deux menus,
   session et cours, limitent l'affichage ; le choix suit d'une page à l'autre, Statistiques comprise. Une correction de
@@ -818,7 +835,8 @@ Première version publique / First public release.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.5.0...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.6.0...HEAD
+[3.6.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.5.0...v3.6.0
 [3.5.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.2.0...v3.3.0

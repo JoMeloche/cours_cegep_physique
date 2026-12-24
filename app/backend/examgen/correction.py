@@ -1233,6 +1233,11 @@ def is_running(job_id: str) -> bool:
         return job_id in _running
 
 
+def any_running() -> bool:
+    with _running_lock:
+        return bool(_running)
+
+
 def _run(ctx: Context, job_id: str) -> None:
     def end(fn: Callable[[dict], None]) -> None:   # call with _running_lock held
         ctx.store.update(job_id, fn)

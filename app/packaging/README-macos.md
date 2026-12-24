@@ -25,6 +25,13 @@ The library is created in `~/exam_app` on first launch.
 3. After that it opens normally. If macOS says the app is "damaged", run once in Terminal:
    `xattr -dr com.apple.quarantine /Applications/ExamGen.app`
 
+## Updating
+
+The app replaces itself (`backend/examgen/updater.py`): it checks the .dmg against the SHA-256 published by GitHub, then
+swaps the .app once the window is closed, and puts the old one back if that fails. It needs to be in a folder you can
+write to, such as Applications for an administrator. macOS may ask to let ExamGen manage apps (**System Settings →
+Privacy & Security → App Management**).
+
 ## Signing and notarization (removes step 2)
 
 Needs an Apple Developer Program membership (99 USD/year) and a *Developer ID Application* certificate.
