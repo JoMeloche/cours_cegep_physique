@@ -31,7 +31,11 @@ a = Analysis([os.path.join(SPECPATH, "examgen_linux.py")], pathex=[backend], hid
 # Linux desktop, and the host versions are always at least as new as Ubuntu 22.04's.
 HOST_LIBS = re.compile(r"^(libstdc\+\+|libgcc_s|libgbm|libva(-drm|-x11|-wayland)?|libvdpau|"
                        r"libxcb(-[a-z0-9-]+)?|libX11(-xcb)?|libexpat|libz|libzstd|libelf|libLLVM.*)\.so(\..*)?$")
-a.binaries = [b for b in a.binaries if not HOST_LIBS.match(os.path.basename(b[0]))]
+# Pillow's own copy (libxcb-9065bb12.so.1.1.0) stays: its core module is linked to that very name, which no host library
+# or driver ever asks for, so it cannot shadow the host's libxcb.so.1.
+WHEEL_LIB = re.compile(r"-[0-9a-f]{8}\.so(\..*)?$")
+a.binaries = [b for b in a.binaries
+              if not HOST_LIBS.match(os.path.basename(b[0])) or WHEEL_LIB.search(os.path.basename(b[0]))]
 
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="ExamGen", console=False, strip=False)
