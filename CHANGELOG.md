@@ -7,6 +7,19 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté
+- **Correction : écrire sur la copie au stylet, au doigt ou à la souris.** « Stylo » ouvre la copie (en plein écran
+  sur un téléphone ou une tablette) avec un stylo, un surligneur, une gomme, cinq couleurs, trois épaisseurs, annuler
+  et rétablir. Dès qu'un stylet touche l'écran, le doigt fait défiler et la main posée ne laisse pas de trace ; deux
+  doigts agrandissent. Chaque trait est enregistré aussitôt, et ceux d'un autre appareil s'ajoutent sans s'écraser.
+  Draw on the student's copy with a pen, a finger or the mouse, on a phone, tablet or computer.
+- **Correction : des commentaires n'importe où sur la copie, et ceux de l'IA pour un examen.** « Ajouter » épingle un
+  commentaire tapé sur une page ou une cellule. L'IA explique maintenant chaque partie d'examen qui a perdu des points
+  (à la lecture, ou avec « Commentaires de l'IA » pour une copie déjà lue) ; vous modifiez, remplacez ou effacez.
+  Typed comments anywhere on the copy; the AI now comments the exam parts that lost points.
+- **Correction : télécharger les copies corrigées.** Un PDF par copie : la note, les points et les commentaires, puis
+  les pages avec vos traits et les commentaires dans la marge. Une copie à la fois, ou tout le groupe dans un ZIP
+  (copies confirmées ou toutes) avec les notes en CSV.
+  Corrected copies as PDF, one by one or the whole group in a ZIP with the grades.
 - **Correction : les graphiques, zones de texte et images d'un Excel, à leur place.** Le visualiseur du classeur
   montre maintenant, par-dessus les cellules et là où l'étudiant les a mis, ses graphiques (nuage de points, courbe,
   barres, aires, secteurs) dessinés à partir de leurs données, avec titres, axes et courbe de tendance (équation et R²
@@ -25,6 +38,11 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   n'est jamais écrasée. Seul le PDF d'impression (versions en alternance) n'existe qu'en PDF.
   A Word version of every PDF the app makes, with native Word equations, one by one or in a ZIP, also for exams
   already produced; the desktop app never overwrites a version you edited.
+
+### Corrigé
+- **Applications de bureau : les images des copies numérisées.** La bibliothèque d'images (Pillow) était exclue des
+  versions Windows, macOS et Linux, alors que la mise en image des PDF en a besoin.
+  Desktop builds now include Pillow, needed to render scanned copies.
 
 ## [3.5.0] - 2026-12-22
 

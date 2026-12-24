@@ -5,7 +5,9 @@ The feature stays off until an Ollama address is set (Paramètres, or EXAMGEN_OL
 
 Who decides what:
 - the AI only *reads*: it transcribes the student's final answers (value, unit, letter) from a scan or a PDF,
-  and it drafts comments for lab reports. It never sees the expected answers, so it cannot "agree" with them.
+  and it drafts comments for lab reports. While reading it never sees the expected answers, so it cannot
+  "agree" with them.
+- once a copy is graded, it also drafts a short comment for each exam part that lost points (copy_notes.py).
 - the grade of an exam question is computed here, deterministically: the value read is compared to the
   answer computed for that student's version, with a tolerance.
 - the teacher confirms every copy. Their corrections are kept (outside the bank, never in git) as examples for
@@ -34,7 +36,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from . import copy_view as CV, csvsafe, visuals as VS
+from . import copy_notes as CN, copy_view as CV, csvsafe, visuals as VS
 
 DEFAULTS: dict[str, Any] = {
     "url": "",                         # http://localhost:11434 ; empty = feature off
@@ -921,6 +923,9 @@ def _team(copy: dict, read: Any) -> dict[str, Any]:
     return {"members": names} if len(names) > 1 else {}
 
 
+_STORE_LOCK = threading.RLock()         # shared: each request opens its own Store on the same files
+
+
 class Store:
     """<library>/.correction/jobs/<id>/{job.json, files/, pages/}"""
 
@@ -928,7 +933,7 @@ class Store:
         self.root = Path(root)
         self.dir = base_dir(root) / "jobs"
         self.training = base_dir(root) / "training"
-        self._lock = threading.RLock()
+        self._lock = _STORE_LOCK
 
     def job_dir(self, job_id: str) -> Path:
         return self.dir / check_id(job_id)
@@ -1268,7 +1273,13 @@ def _process_exam(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
                         ctx.settings["min_confidence"], demarche, ctx.ai_points)
     if version_source == "défaut" and len(ctx.exam) > 1:
         result["flags"] += 1
-    return {"version": version, "version_source": version_source, "reads": list(reads.values()), "demarche": demarche,
+    try:
+        comments = CN.draft_comments(ai, ctx.settings["vision_model"], result, demarche, images)
+    except OllamaError:      # the copy is read and graded: the comments can be asked for again
+        comments = {}
+    read = {"result": result, "ai_comments": comments, "comments": copy.get("comments")}
+    CN.part_comments(read)
+    return {"ai_comments": comments, "version": version, "version_source": version_source, "reads": list(reads.values()), "demarche": demarche,
             "raw": raw_pages, "pages": [p.name for p in images], "overrides": {},
             "student": (copy.get("student") if copy.get("student_from") else "") or student or copy.get("student") or "",
             "result": result, **_team(copy, team),
@@ -1455,6 +1466,10 @@ def review(ctx: Context, job: dict, copy: dict, payload: dict[str, Any]) -> dict
         copy["members_from"] = "professeur"
         if copy.get("confirmed") and "confirmed" not in payload:   # the results follow at the next sync
             copy["confirmed_at"] = dt.datetime.now().isoformat(timespec="seconds")
+    if "summary" in payload:
+        copy["summary"] = str(payload["summary"] or "")
+    if payload.get("note") is not None:
+        CN.set_note(copy, payload["note"], len(copy.get("pages") or []), _sheets_of(ctx, job, copy))
     if job["kind"] == "exam":
         assert ctx.exam
         if payload.get("version") is not None:
@@ -1480,12 +1495,13 @@ def review(ctx: Context, job: dict, copy: dict, payload: dict[str, Any]) -> dict
         copy["result"] = grade_exam(ctx.exam[version], copy.get("reads") or [], copy.get("overrides") or {},
                                     ctx.settings["tolerance_pct"], ctx.settings["min_confidence"], copy.get("demarche"),
                                     ctx.ai_points)
+        if isinstance(payload.get("comments"), dict):
+            CN.set_part_comments(copy, payload["comments"])
+        CN.part_comments(copy)
     else:
         if isinstance(payload.get("overrides"), dict):
             copy["overrides"] = {str(k): {kk: vv for kk, vv in (v or {}).items() if kk in {"points", "comment"}}
                                  for k, v in payload["overrides"].items()}
-        if "summary" in payload:
-            copy["summary"] = str(payload["summary"] or "")
         copy["result"] = grade_lab(ctx.lab, copy.get("drafted") or [], copy.get("overrides") or {},
                                    ctx.settings["min_confidence"], ctx.ai_points)
         missing = missing_files(ctx.lab, ctx.variant, copy.get("files") or [])
@@ -1521,6 +1537,7 @@ def regrade(ctx: Context, job: dict) -> None:
         c["result"] = grade_exam(ctx.exam[v], c.get("reads") or [], c.get("overrides") or {},
                                  ctx.settings["tolerance_pct"], ctx.settings["min_confidence"], c.get("demarche"),
                                  ctx.ai_points)
+        CN.part_comments(c)
         if c.get("confirmed"):   # the points changed: the results follow at the next sync
             c["confirmed_at"] = dt.datetime.now().isoformat(timespec="seconds")
 
@@ -1538,6 +1555,14 @@ def regrade_lab(ctx: Context, job: dict) -> None:
             c["result"]["missing_files"] = missing
         if c.get("confirmed"):
             c["confirmed_at"] = dt.datetime.now().isoformat(timespec="seconds")
+
+
+def comment_again(ctx: Context, job: dict, copy: dict) -> dict[str, dict]:
+    """New AI comments for the parts of a copy already read, as it is graded now."""
+    jd = ctx.store.job_dir(job["id"])
+    with _queue_lock:
+        return CN.draft_comments(_ollama(ctx), ctx.settings["vision_model"], copy.get("result") or {},
+                                 copy.get("demarche") or [], [jd / "pages" / p for p in copy.get("pages") or []])
 
 
 def _changed(model_reads: dict[tuple[int, str], dict], teacher: list[dict]) -> list[str]:

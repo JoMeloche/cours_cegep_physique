@@ -45,7 +45,14 @@ export interface GradedPart {
   steps?: GradedStep[]; points_partial?: number; default_steps?: boolean
   /** false: automatic points are off and the teacher has not graded this part yet */
   graded?: boolean; points_proposed?: number
+  /** what is said to the student: the teacher's text, else the AI's */
+  comment?: string; comment_auto?: string
 }
+/** A comment typed anywhere on the copy. */
+export interface FreeNote { id: string; text: string; anchor: Anchor | null }
+/** A line drawn on a page: p = x, y, x, y… as fractions of the page; w = a fraction of its width. */
+export interface Stroke { id: string; t: 'pen' | 'marker'; c: string; w: number; p: number[] }
+export type InkOp = { page: number; add: Stroke } | { page: number; remove: string }
 export interface GradedQuestion { number: number; question_id: string; title: string; type: string; points: number; score: number; parts: GradedPart[] }
 export interface GradedCriterion {
   index: number; criterion: string; description: string; points_max: number; points_auto: number; points: number
@@ -62,6 +69,7 @@ export interface Copy {
   anchors?: Record<string, Anchor>
   /** a copy handed in by a team: each member gets its points */
   members?: string[]; student_from?: string
+  notes?: FreeNote[]; comments?: Record<string, string>
 }
 export interface JobSummary {
   id: string; kind: 'exam' | 'lab'; title: string; course: string; folder: string; lab: string; variant?: string
@@ -137,8 +145,15 @@ export const correction = {
   phoneClose: (id: string) => call<{ closed: boolean }>('DELETE', `${base}/phone/${id}`),
   options: (id: string, p: { ai_points: boolean }) => call<Job>('PUT', `${base}/jobs/${id}/options`, p),
   sheet: (id: string, file: string) => call<SheetGrid>('GET', `${base}/jobs/${id}/sheets/${encodeURIComponent(file)}`),
+  ink: (id: string, copy: string) => call<{ pages: Record<string, Stroke[]> }>('GET', `${base}/jobs/${id}/copies/${copy}/ink`),
+  saveInk: (id: string, copy: string, ops: InkOp[]) => call<{ strokes: number }>('POST', `${base}/jobs/${id}/copies/${copy}/ink`, { ops }),
+  /** The AI comments the parts that lost points, in the background; poll commentStatus. */
+  aiComments: (id: string, copy: string) => call<{ job: string }>('POST', `${base}/jobs/${id}/copies/${copy}/comments`),
+  commentStatus: (job: string) => call<{ status: 'running' | 'done' | 'error'; result?: Copy; error?: string }>('GET', `${base}/bareme/draft/${job}`),
   remove: (id: string) => call<{ deleted: boolean; trash_id?: string | null }>('DELETE', `${base}/jobs/${id}`),
 }
 export const pageUrl = (job: string, name: string) => fileUrl(`${base}/jobs/${job}/pages/${encodeURIComponent(name)}`)
 export const phoneFileUrl = (id: string, file: string) => fileUrl(`${base}/phone/${id}/files/${encodeURIComponent(file)}`)
 export const gradesUrl = (job: string) => fileUrl(`${base}/jobs/${job}/grades.csv`)
+export const correctedUrl = (job: string, copy: string) => fileUrl(`${base}/jobs/${job}/copies/${copy}/corrected.pdf`)
+export const correctedZipUrl = (job: string, confirmed: boolean) => fileUrl(`${base}/jobs/${job}/corrected.zip${confirmed ? '?confirmed=true' : ''}`)

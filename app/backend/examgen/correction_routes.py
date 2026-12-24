@@ -6,9 +6,9 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Body, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, Response, StreamingResponse
 
-from . import copy_view as CV, correction as CR, correction_phone as PH, lms_zip as LZ
+from . import copy_notes as CN, copy_view as CV, corrected_pdf as CP, correction as CR, correction_phone as PH, lms_zip as LZ
 
 router = APIRouter(prefix="/api/correction")
 MAX_FILE = 40 * 1024 * 1024
@@ -439,6 +439,85 @@ def review_copy(job_id: str, copy_id: str, payload: dict[str, Any] = Body(...)) 
     except (CR.CorrectionError, ValueError, TypeError) as exc:
         raise _err(exc) from exc
     return next(c for c in job["copies"] if c["id"] == copy_id)
+
+
+def _copy(job: dict[str, Any], copy_id: str) -> dict[str, Any]:
+    c = next((c for c in job["copies"] if c["id"] == copy_id), None)
+    if c is None:
+        raise HTTPException(404, "Copie introuvable")
+    return c
+
+
+@router.get("/jobs/{job_id}/copies/{copy_id}/ink")
+def get_ink(job_id: str, copy_id: str) -> dict[str, Any]:
+    """What was drawn on the copy: {"pages": {"1": [stroke]}} (see copy_notes)."""
+    _copy(_job(job_id), copy_id)
+    return {"pages": CN.load_ink(_store().job_dir(job_id), copy_id)}
+
+
+@router.post("/jobs/{job_id}/copies/{copy_id}/ink")
+def save_ink(job_id: str, copy_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """{"ops": [{"page", "add": stroke} | {"page", "remove": id}]}, in order."""
+    c = _copy(_job(job_id), copy_id)
+    try:
+        n = CN.apply_ink(_store().job_dir(job_id), copy_id, len(c.get("pages") or []), payload.get("ops"))
+    except ValueError as exc:
+        raise _err(exc) from exc
+    return {"strokes": n}
+
+
+@router.post("/jobs/{job_id}/copies/{copy_id}/comments")
+def ai_comments(job_id: str, copy_id: str) -> dict[str, Any]:
+    """The AI comments the parts of an exam copy that lost points, as it is graded now. In the background: answers
+    a job id, asked about at GET /bareme/draft/{job}; its result is the copy. The teacher's comments stay."""
+    from . import import_routes as IR
+    s = _enabled()
+    job = _job(job_id)
+    copy = _copy(job, copy_id)
+    if job["kind"] != "exam" or copy.get("status") != "done":
+        raise HTTPException(422, "Cette copie n'a pas encore été lue" if job["kind"] == "exam" else "Pour un examen seulement")
+    ctx = _context(job, s)
+
+    def work() -> dict[str, Any]:
+        try:
+            drafted = CR.comment_again(ctx, job, copy)
+
+            def apply(j: dict[str, Any]) -> None:
+                c = next((c for c in j["copies"] if c["id"] == copy_id), None)
+                if c is None or c.get("status") != "done":
+                    raise CR.CorrectionError("Cette copie a changé pendant la lecture : recommencez")
+                c["ai_comments"] = drafted
+                CN.part_comments(c)
+            return _copy(ctx.store.update(job_id, apply), copy_id)
+        except (CR.CorrectionError, CR.OllamaError) as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    return IR._start(work)
+
+
+@router.get("/jobs/{job_id}/copies/{copy_id}/corrected.pdf")
+def corrected_copy(job_id: str, copy_id: str) -> Response:
+    """The corrected copy to hand back: grade, comments and what was drawn on the pages."""
+    job = _job(job_id)
+    c = _copy(job, copy_id)
+    try:
+        data = CP.corrected_pdf(_store().job_dir(job_id), job, c)
+    except CR.CorrectionError as exc:
+        raise _err(exc) from exc
+    return Response(data, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{CP.file_name(c)}"', "Cache-Control": "no-store"})
+
+
+@router.get("/jobs/{job_id}/corrected.zip")
+def corrected_group(job_id: str, confirmed: bool = False) -> StreamingResponse:
+    """Every corrected copy, one PDF each, with the grades (CSV). confirmed=true: only the copies the teacher confirmed."""
+    job = _job(job_id)
+    copies = [c for c in job["copies"] if c.get("result") and (c.get("confirmed") or not confirmed)]
+    if not copies:
+        raise HTTPException(422, "Aucune copie confirmée" if confirmed else "Aucune copie lue")
+    name = CR.safe_name(job.get("title") or "copies").replace(".", "_") + "_corrige.zip"
+    return StreamingResponse(CP.corrected_zip(_store().job_dir(job_id), job, copies), media_type="application/zip",
+                             headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
 
 
 @router.get("/jobs/{job_id}/pages/{name}")

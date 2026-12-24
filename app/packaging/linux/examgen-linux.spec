@@ -19,7 +19,7 @@ datas = [
 ]
 
 a = Analysis([os.path.join(SPECPATH, "examgen_linux.py")], pathex=[backend], hiddenimports=hidden, datas=datas,
-             excludes=["tkinter", "matplotlib", "numpy", "scipy", "PIL", "pandas", "IPython", "pytest",
+             excludes=["tkinter", "matplotlib", "numpy", "scipy", "pandas", "IPython", "pytest",
                        "gi", "PyQt5", "PySide2", "PySide6", "PyQt6.QtQuick3D", "PyQt6.Qt3DCore",
                        "PyQt6.QtMultimedia", "PyQt6.QtBluetooth", "PyQt6.QtSensors", "PyQt6.QtSerialPort"])
 
