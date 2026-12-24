@@ -66,6 +66,7 @@ jobs:
           xvfb-run -a python update_test.py linux/dist/ExamGen-x86_64.AppImage \
             --same "$RUNNER_TEMP/apps/ExamGen.AppImage" -- "$RUNNER_TEMP/apps/ExamGen.AppImage"
           unset APPIMAGE_EXTRACT_AND_RUN
+          rm -rf ~/.cache/CourseGen   # the next test is another computer: 99.0.0 was never installed there
           deb="$(ls "$PWD"/linux/dist/examgen_*_amd64.deb)"
           sudo apt-get install -y --no-install-recommends "$deb"
           # look older than the package, and answer pkexec's password question
