@@ -173,6 +173,10 @@ def clean_row(rs: dict[str, Any], r: dict[str, Any]) -> dict[str, Any]:
     allowed = {c["key"]: c["points"] for c in columns(rs)}
     if rs["kind"] == "exam":
         allowed |= {f"{q['number']}/*": sum(p["points"] for p in q["parts"]) for qs in (rs.get("versions") or {}).values() for q in qs}
+        if row["version"]:   # question 2 a) is not worth the same in versions made of different questions
+            for q in _version(rs, row["version"]):
+                allowed |= {f"{q['number']}/{p['key']}": p["points"] for p in q["parts"]}
+                allowed[f"{q['number']}/*"] = sum(p["points"] for p in q["parts"])
     scores: dict[str, float] = {}
     for k, v in (r.get("scores") or {}).items():
         x = _num(v)
@@ -418,7 +422,7 @@ def sync_job(rs: dict[str, Any], job: dict[str, Any]) -> bool:
                 continue
             if row is not None:
                 # alone: the name typed in the results stays; a team: the members listed in the correction decide
-                new.update(id=row["id"], group=row.get("group", ""), teacher=row.get("teacher", ""),
+                new.update(id=row["id"], group=row.get("group", ""), teacher=row.get("teacher", ""), da=row.get("da", ""),
                            name=new["name"] if c.get("members") else (row.get("name") or new["name"]))
                 try:
                     rs["students"][rs["students"].index(row)] = clean_row(rs, new)
@@ -428,12 +432,15 @@ def sync_job(rs: dict[str, Any], job: dict[str, Any]) -> bool:
                 same = next((s for s in rs.get("students") or [] if s.get("source") == "manuel"
                              and norm_name(s["name"]) == norm_name(new["name"])), None)
                 if same is not None:   # the teacher had typed this student: the AI correction replaces the points
-                    new.update(id=same["id"], group=same.get("group", ""), teacher=same.get("teacher", ""), name=same["name"])
-                    rs["students"].remove(same)
+                    new.update(id=same["id"], group=same.get("group", ""), teacher=same.get("teacher", ""),
+                               da=same.get("da", ""), name=same["name"])
                 try:
-                    rs.setdefault("students", []).append(clean_row(rs, new))
+                    clean = clean_row(rs, new)
                 except ResultsError:
                     continue
+                if same is not None:
+                    rs["students"].remove(same)
+                rs.setdefault("students", []).append(clean)
             changed = True
     return changed
 

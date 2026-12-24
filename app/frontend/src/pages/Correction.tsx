@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { deletedToast } from '@/lib/undo'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
-  AlertTriangle, ArrowLeft, Bot, Check, CheckCircle2, CircleDashed, Cpu, Download, FileArchive, FileSpreadsheet, FileText, FlaskConical, Footprints,
-  Columns2, ImageIcon, ListChecks, MapPin, Maximize2, Users, Loader2, Pencil, RotateCcw, Smartphone, QrCode, ScanLine, Settings as SettingsIcon, Trash2, Upload, X, XCircle,
+  AlertTriangle, ArrowLeft, Bot, Check, CheckCircle2, CircleDashed, Cpu, Download, FilePlus2, FlaskConical, Footprints,
+  Columns2, ListChecks, MapPin, Maximize2, Users, Loader2, Pencil, RotateCcw, ScanLine, Settings as SettingsIcon, Trash2, X, XCircle,
 } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
@@ -16,14 +16,16 @@ import { Select } from '@/components/ui/select'
 import { Segmented, Switch } from '@/components/ui/switch'
 import { BaremeEditor, emptyKey, keyTotal, toEdit, toKey, type EditKey } from '@/components/BaremeEditor'
 import { BaremeFromExam } from '@/components/BaremeFromExam'
+import { CopyPicker, useCopyPicker } from '@/components/CopyPicker'
 import { anchorLabel, CopyViewer, type CopyNote } from '@/components/CopyViewer'
 import { useStoredState } from '@/lib/nav'
 import {
-  correction, DOCS_URL, gradesUrl, phoneFileUrl, type Anchor, type Copy, type PhoneSession, type CorrectionSources, type CorrectionStatus, type GradedPart, type Job, type JobSummary, type Read,
+  correction, DOCS_URL, gradesUrl, type Anchor, type Copy, type CorrectionSources, type CorrectionStatus, type GradedPart, type Job, type JobSummary, type Read,
 } from '@/lib/correction'
 import { cn } from '@/lib/utils'
 
 const stampFmt = new Intl.DateTimeFormat('fr-CA', { dateStyle: 'medium', timeStyle: 'short' })
+const dayFmt = new Intl.DateTimeFormat('fr-CA', { dateStyle: 'medium' })
 const SUP: Record<string, string> = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' }
 
 /** 32000 with 3 sig. figs -> « 3,20 × 10⁴ »; 12.5 -> « 12,5 ». */
@@ -147,14 +149,6 @@ function SetupCard({ status }: { status: CorrectionStatus }) {
   )
 }
 
-function fileIcon(name: string) {
-  const n = name.toLowerCase()
-  if (/\.(xlsx|xlsm|csv)$/.test(n)) return <FileSpreadsheet className="h-4 w-4 text-success" />
-  if (/\.(png|jpe?g|webp)$/.test(n)) return <ImageIcon className="h-4 w-4 text-primary" />
-  if (n.endsWith('.zip')) return <FileArchive className="h-4 w-4 text-primary" />
-  return <FileText className="h-4 w-4 text-danger" />
-}
-
 /** A lab entry of the sources: the lab and the « travail à remettre » marked, as one select value. */
 const labKey = (l: { id: string; variant: string }) => `${l.id}|${l.variant}`
 /** Points given automatically (exam: answer compared to the key; lab: proposed by the AI), or the teacher gives every point. */
@@ -191,32 +185,10 @@ function NewCorrection() {
   const [confirmReplace, askReplace] = useConfirm()
   const [exam, setExam] = useState('')
   const [lab, setLab] = useState('')
-  const [files, setFiles] = useState<File[]>([])
-  const [drag, setDrag] = useState(false)
   const [busy, setBusy] = useState(false)
-  const input = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
-  const [phone, setPhone] = useState<PhoneSession | null>(null)
-  const [qrOpen, setQrOpen] = useState(false)
-  const phoneId = phone?.id
-  // the phone's copies arrive while the QR code is open, and until the reading is launched
-  useEffect(() => {
-    if (!phoneId) return
-    const t = setInterval(() => {
-      correction.phoneStatus(phoneId).then((p) => setPhone((cur) => {
-        if (cur && p.copies.length > cur.copies.length) toast.success(`Reçu du téléphone : ${p.copies[p.copies.length - 1].name || p.copies[p.copies.length - 1].file}`)
-        return cur ? { ...cur, ...p } : cur
-      })).catch(() => {})
-    }, 2500)
-    return () => clearInterval(t)
-  }, [phoneId])
-  // copies already received survive a change of page: the phone session is found again
-  useEffect(() => {
-    let id = ''
-    try { id = sessionStorage.getItem('correction-phone') ?? '' } catch { /* private mode */ }
-    if (id) correction.phoneStatus(id).then((p) => setPhone((cur) => cur ?? p)).catch(() => { try { sessionStorage.removeItem('correction-phone') } catch { /* */ } })
-  }, [])
-  useEffect(() => { try { if (phoneId) sessionStorage.setItem('correction-phone', phoneId); else sessionStorage.removeItem('correction-phone') } catch { /* */ } }, [phoneId])
+  const picker = useCopyPicker(kind === 'lab' ? 'lab' : 'exam', 'correction-phone')
+  const { files, setFiles, phone, setPhone, setQrOpen, nCopies, nZips } = picker
   async function openPhone(replace?: string) {
     const [course, folder] = exam.split('|')
     try {
@@ -225,21 +197,7 @@ function NewCorrection() {
       setPhone(p); setQrOpen(true)
     } catch (e) { toast.error((e as Error).message) }
   }
-  const phoneCopies = phone?.copies ?? []
   useEffect(() => { correction.sources().then((s) => { setSrc(s); setExam(s.exams[0] ? `${s.exams[0].course}|${s.exams[0].folder}` : ''); setLab(s.labs[0] ? labKey(s.labs[0]) : '') }).catch((e) => toast.error(e.message)) }, [])
-  const accept = (kind !== 'lab' ? '.pdf,.png,.jpg,.jpeg,.webp' : '.pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xlsm,.csv') + ',.zip'
-  const ok = (f: File) => accept.split(',').some((e) => f.name.toLowerCase().endsWith(e))
-  function add(list: FileList | File[]) {
-    const all = Array.from(list)
-    const bad = all.filter((f) => !ok(f))
-    if (bad.length) toast.error(`Ignoré : ${bad.map((f) => f.name).join(', ')}`)
-    setFiles((cur) => [...cur, ...all.filter((f) => ok(f) && !cur.some((c) => c.name === f.name && c.size === f.size))])
-  }
-  // same stem = one student's copy (rapport.pdf + données.xlsx); a Moodle or Omnivox zip: one copy per student,
-  // counted by the server
-  const isZip = (f: File) => f.name.toLowerCase().endsWith('.zip')
-  const zips = files.filter(isZip)
-  const nCopies = new Set(files.filter((f) => !isZip(f)).map((f) => f.name.replace(/\.[^.]+$/, '').toLowerCase())).size + phoneCopies.length
   async function go() {
     setBusy(true)
     try {
@@ -293,100 +251,16 @@ function NewCorrection() {
               : `Les points et les commentaires suivent la grille de ce travail à remettre${chosenLab && !chosenLab.own_grid && chosenLab.variant ? ' (grille générale du labo)' : ''}${chosenLab?.files.length ? ` · fichiers attendus : ${chosenLab.files.map(fileKind).join(', ')}` : ''}.`}>
               <Select value={lab} onChange={setLab} options={labOptions} placeholder="Choisir un laboratoire" />
             </Field>}
-        <div role="button" tabIndex={0} onClick={() => input.current?.click()} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') input.current?.click() }}
-          onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
-          onDrop={(e) => { e.preventDefault(); setDrag(false); add(e.dataTransfer.files) }}
-          className={cn('flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors',
-            drag ? 'border-primary bg-accent' : 'hover:border-primary/50 hover:bg-muted/50')}>
-          <div className="grid h-11 w-11 place-items-center rounded-full bg-accent text-primary"><Upload className="h-5 w-5" /></div>
-          <div className="text-sm font-medium">Déposez les copies ici, ou cliquez pour choisir</div>
-          <div className="text-xs text-muted-foreground">{kind !== 'lab' ? 'PDF numérisés, PDF remplis ou photos (PNG, JPG)' : 'PDF, photos, Excel (.xlsx) ou CSV'}</div>
-          <div className="text-xs text-muted-foreground">ou le <span className="font-medium text-foreground">zip des travaux remis</span> téléchargé de Moodle ou d’Omnivox : une copie par étudiant ou par équipe</div>
-          <input ref={input} type="file" multiple accept={accept} className="hidden" onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = '' }} />
-        </div>
-        <button type="button" onClick={() => (phone?.active ? setQrOpen(true) : openPhone(phone?.id))} disabled={!target}
-          className="flex w-full cursor-pointer items-center gap-3 rounded-xl border bg-card px-4 py-3 text-left transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50">
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-accent text-primary"><Smartphone className="h-5 w-5" /></div>
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-medium">Photographier les copies avec un téléphone</div>
-            <div className="text-xs text-muted-foreground">{phone ? `${phoneCopies.length} copie${phoneCopies.length > 1 ? 's' : ''} reçue${phoneCopies.length > 1 ? 's' : ''} · ${phone.active ? 'code QR actif' : 'code expiré, cliquez pour un nouveau'}` : 'Un code QR ouvre l’appareil photo du téléphone ; les photos arrivent ici, sans passer par la galerie.'}</div>
-          </div>
-          <QrCode className="h-5 w-5 shrink-0 text-muted-foreground" />
-        </button>
-        {!!phoneCopies.length && (
-          <div className="flex max-h-40 flex-wrap gap-1.5 overflow-auto">
-            {phoneCopies.map((c) => (
-              <span key={c.file} className="flex max-w-full items-center gap-1.5 rounded-md border bg-card px-2 py-1 text-xs">
-                <Smartphone className="h-3.5 w-3.5 text-primary" />
-                <a href={phoneFileUrl(phone!.id, c.file)} target="_blank" rel="noreferrer" className="truncate hover:underline">{c.name || c.file}</a>
-                <span className="text-muted-foreground">{c.pages} p.</span>
-                <button aria-label={`Retirer ${c.name || c.file}`} className="cursor-pointer text-muted-foreground hover:text-foreground"
-                  onClick={() => correction.phoneRemove(phone!.id, c.file).then((p) => setPhone({ ...phone!, ...p })).catch((e) => toast.error(e.message))}><X className="h-3 w-3" /></button>
-              </span>
-            ))}
-          </div>
-        )}
-        {phone && <PhoneDialog open={qrOpen} onOpenChange={setQrOpen} phone={phone} onRenew={() => openPhone(phone.id)} />}
-        {!!files.length && (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>{files.length} fichier{files.length > 1 ? 's' : ''}{nCopies ? ` · ${nCopies} copie${nCopies > 1 ? 's' : ''}` : ''}{zips.length ? `${nCopies ? ' + ' : ' · '}les copies du zip, une par remise` : ''}</span>
-              <button className="cursor-pointer hover:text-foreground" onClick={() => setFiles([])}>Tout retirer</button>
-            </div>
-            <div className="flex max-h-48 flex-wrap gap-1.5 overflow-auto">
-              {files.map((f) => (
-                <span key={f.name + f.size} className="flex max-w-full items-center gap-1.5 rounded-md border bg-card px-2 py-1 text-xs">
-                  {fileIcon(f.name)}<span className="truncate">{f.name}</span>
-                  <button aria-label={`Retirer ${f.name}`} className="cursor-pointer text-muted-foreground hover:text-foreground" onClick={() => setFiles(files.filter((x) => x !== f))}><X className="h-3 w-3" /></button>
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
+        <CopyPicker picker={picker} onOpenPhone={openPhone} disabled={!target} />
         <AiPointsField value={aiPoints} onChange={setAiPoints} />
         <div className="flex items-center justify-between gap-3 border-t pt-4">
           <p className="text-xs text-muted-foreground">Les copies restent dans votre bibliothèque (dossier .correction), jamais dans Git.</p>
-          <Button onClick={go} disabled={busy || (!nCopies && !zips.length) || !target}>
+          <Button onClick={go} disabled={busy || (!nCopies && !nZips) || !target}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />}Lancer la lecture
           </Button>
         </div>
       </CardBody>
     </Card>
-  )
-}
-
-function PhoneDialog({ open, onOpenChange, phone, onRenew }: { open: boolean; onOpenChange: (v: boolean) => void; phone: PhoneSession; onRenew: () => void }) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => { if (!open) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [open])
-  const left = Math.max(0, Math.round((new Date(phone.expires_at).getTime() - now) / 1000))
-  const n = phone.copies.length
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange} className="max-w-xl" title="Envoyer les copies avec un téléphone"
-      description="Scannez le code avec l’appareil photo du téléphone. Chaque copie photographiée arrive ici en un PDF.">
-      <div className="grid gap-5 sm:grid-cols-[13rem_1fr]">
-        <div className="space-y-2">
-          <div className={cn('rounded-xl border bg-white p-2', !left && 'opacity-20')} aria-label="Code QR" role="img"
-            dangerouslySetInnerHTML={{ __html: (phone.qr ?? '').replace(/<svg /, '<svg style="width:100%;height:auto" ') }} />
-          <div className="text-center text-xs text-muted-foreground tabular-nums">
-            {left ? `Valide encore ${Math.floor(left / 60)} min ${String(left % 60).padStart(2, '0')} s` : <button className="cursor-pointer font-medium text-primary hover:underline" onClick={onRenew}>Code expiré : nouveau code</button>}
-          </div>
-        </div>
-        <div className="min-w-0 space-y-3 text-sm">
-          <ol className="space-y-2">
-            {['Le téléphone doit être sur le même Wi-Fi que cet ordinateur.', 'Tapez le nom de l’étudiant, photographiez chaque page, puis « Envoyer la copie ».', 'Passez à l’étudiant suivant. Les photos ne restent pas dans la galerie.'].map((t, i) => (
-              <li key={i} className="flex gap-2"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-semibold text-primary">{i + 1}</span><span>{t}</span></li>
-            ))}
-          </ol>
-          <div className="break-all rounded-lg bg-muted px-2.5 py-1.5 font-mono text-[11px] text-muted-foreground">{phone.url}</div>
-          {phone.warning && <div className="rounded-lg bg-warning/10 p-2.5 text-xs text-warning">{phone.warning}</div>}
-          <div className="flex items-center gap-2 rounded-lg border px-3 py-2">
-            {n ? <CheckCircle2 className="h-4 w-4 text-success" /> : <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
-            <span className="min-w-0 flex-1 truncate">{n ? `${n} copie${n > 1 ? 's' : ''} reçue${n > 1 ? 's' : ''} · dernière : ${phone.copies[n - 1].name || phone.copies[n - 1].file}` : 'En attente du téléphone…'}</span>
-          </div>
-        </div>
-      </div>
-      <div className="mt-5 flex justify-end"><Button onClick={() => onOpenChange(false)}>Terminé</Button></div>
-    </Dialog>
   )
 }
 
@@ -457,6 +331,7 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
   const [sel, setSel] = useState<string>('')
   const [confirmDialog, ask] = useConfirm()
   const [keyDialog, setKeyDialog] = useState(false)
+  const [addDialog, setAddDialog] = useState(false)
   const navigate = useNavigate()
   const load = useCallback(() => correction.job(id).then((j) => { setJob(j); setSel((s) => s || (j.copies.find((c) => c.status === 'done' && !c.confirmed) ?? j.copies[0])?.id || '') })
     .catch((e) => { toast.error(e.message); navigate('/correction') }), [id, navigate])
@@ -508,10 +383,13 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
           }} />}
           {!!nErr && !busy && <Button variant="outline" size="sm" onClick={() => rerun()}><RotateCcw className="h-4 w-4" />Relire {nErr} copie{nErr > 1 ? 's' : ''} en erreur</Button>}
           {job.typed_key && <Button variant="outline" size="sm" onClick={() => setKeyDialog(true)} disabled={busy} title={busy ? 'Attendez la fin de la lecture' : undefined}><Pencil className="h-4 w-4" />Barème</Button>}
+          <Button variant="outline" size="sm" onClick={() => setAddDialog(true)} disabled={!status.enabled || !!job.key_error}
+            title="Un étudiant oublié, ou qui a fait l’examen plus tard : les copies déjà corrigées ne changent pas"><FilePlus2 className="h-4 w-4" />Ajouter des copies</Button>
           <a href={gradesUrl(job.id)}><Button variant="outline" size="sm"><Download className="h-4 w-4" />Notes (CSV)</Button></a>
           <Button variant="ghost" size="icon" onClick={remove} aria-label="Supprimer la correction" title="Supprimer"><Trash2 className="h-4 w-4" /></Button>
         </>} />
       {job.typed_key && <KeyDialog open={keyDialog} onOpenChange={setKeyDialog} job={job} onSaved={setJob} />}
+      <AddCopiesDialog open={addDialog} onOpenChange={setAddDialog} job={job} onAdded={setJob} />
       {job.key_error && <div className="mx-4 mt-4 rounded-lg bg-danger/10 p-3 text-sm text-danger sm:mx-6 lg:mx-8">{job.key_error}</div>}
       {job.error && <div className="mx-4 mt-4 rounded-lg bg-warning/10 p-3 text-sm text-warning sm:mx-6 lg:mx-8">{job.error}</div>}
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 p-4 sm:p-6 lg:grid-cols-[15rem_1fr] lg:p-8">
@@ -527,6 +405,7 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
                     <span className="flex items-center gap-1 truncate text-sm font-medium">{c.members?.length ? <Users className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="Équipe" /> : null}<span className="truncate">{c.student || 'Sans nom'}</span></span>
                     {!!c.members?.length && <span className="block truncate text-[11px] text-muted-foreground" title={c.members.join(', ')}>{c.members.join(' · ')}</span>}
                     <span className="block truncate text-[11px] text-muted-foreground">{c.version ? `v${c.version} · ` : ''}{c.files.join(' + ')}</span>
+                    {c.added_at && <span className="block truncate text-[11px] text-muted-foreground">Ajoutée le {dayFmt.format(new Date(c.added_at))}</span>}
                   </span>
                   {c.result && <span className="shrink-0 text-xs font-semibold tabular-nums">{pts(c.result.total)}<span className="font-normal text-muted-foreground">/{pts(c.result.max)}</span></span>}
                 </button>
@@ -569,6 +448,44 @@ function KeyDialog({ open, onOpenChange, job, onSaved }: { open: boolean; onOpen
         <div className="flex justify-end gap-2 border-t pt-4">
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Annuler</Button>
           <Button onClick={save} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Enregistrer et recalculer</Button>
+        </div>
+      </div>
+    </Dialog>
+  )
+}
+
+/** Late copies: a forgotten one, or an exam written at a later date. They are read with this correction's key or grid. */
+function AddCopiesDialog({ open, onOpenChange, job, onAdded }: { open: boolean; onOpenChange: (v: boolean) => void; job: Job; onAdded: (j: Job) => void }) {
+  const picker = useCopyPicker(job.kind, `correction-phone-${job.id}`)
+  const { files, setFiles, phone, setPhone, setQrOpen, nCopies, nZips } = picker
+  const [busy, setBusy] = useState(false)
+  async function openPhone(replace?: string) {
+    try {
+      const p = await correction.phoneStart(job.kind === 'lab' ? { kind: 'lab', lab: job.lab, variant: job.variant || undefined, replace }
+        : job.typed_key ? { kind: 'exam', typed_key: true, title: job.title, replace } : { kind: 'exam', course: job.course, folder: job.folder, replace })
+      setPhone(p); setQrOpen(true)
+    } catch (e) { toast.error((e as Error).message) }
+  }
+  async function add() {
+    setBusy(true)
+    try {
+      const { added, ...j } = await correction.addCopies(job.id, files, phone?.id)
+      setPhone(null); setFiles([])
+      onAdded(j); onOpenChange(false)
+      const n = added.ids.length
+      toast.success(`${n} copie${n > 1 ? 's' : ''} ajoutée${n > 1 ? 's' : ''}, en lecture`, added.n_known ? {
+        description: `Déjà dans cette correction, laissée${added.n_known > 1 ? 's' : ''} telle${added.n_known > 1 ? 's' : ''} quelle${added.n_known > 1 ? 's' : ''} : ${added.known.slice(0, 5).join(', ')}${added.n_known > 5 ? '…' : ''}`,
+      } : undefined)
+    } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
+  }
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} className="max-w-2xl" title="Ajouter des copies"
+      description={`Un étudiant oublié, ou qui a fait ${job.kind === 'lab' ? 'le travail' : 'l’examen'} plus tard. Les nouvelles copies sont lues avec ${job.kind === 'lab' ? 'la même grille' : 'la même clé'} ; les copies déjà corrigées, leurs points et leurs commentaires ne changent pas.`}>
+      <div className="space-y-4">
+        <CopyPicker picker={picker} onOpenPhone={openPhone} />
+        <div className="flex justify-end gap-2 border-t pt-4">
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>Annuler</Button>
+          <Button onClick={add} disabled={busy || (!nCopies && !nZips)}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FilePlus2 className="h-4 w-4" />}Ajouter et lire</Button>
         </div>
       </div>
     </Dialog>

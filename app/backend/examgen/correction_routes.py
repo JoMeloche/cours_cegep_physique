@@ -153,19 +153,29 @@ def list_jobs() -> list[dict[str, Any]]:
 
 
 @router.post("/jobs")
-async def create_job(kind: str = Form(...), course: str = Form(""), folder: str = Form(""), lab: str = Form(""),
+async def create_job(kind: str = Form(""), job: str = Form(""), course: str = Form(""), folder: str = Form(""), lab: str = Form(""),
                      variant: str = Form(""),
                      title: str = Form(""), start: bool = Form(True), phone: str = Form(""), key: str = Form(""),
                      ai_points: bool = Form(True),
                      files: list[UploadFile] = File(default=[])) -> dict[str, Any]:
     """files: uploaded from the computer, or the zip exported by Moodle or Omnivox (one copy per student, see lms_zip);
     phone: id of a phone session whose copies are added (and then cleared).
-    key: the barème typed by the teacher (JSON, see correction.clean_key), for an exam the app did not generate."""
+    key: the barème typed by the teacher (JSON, see correction.clean_key), for an exam the app did not generate.
+    job: id of an existing correction that gets these copies (a late student); its exam or lab, barème and options
+    apply, and its other copies are left as they are. Same address as a new correction, so that the reverse proxy's
+    size limit for a zip covers it too."""
     s = _enabled()
+    late = late_ctx = None
+    if job:
+        late = _job(job)
+        late_ctx = _context(late, s)   # the exam or the lab may be gone: say so before saving anything
+        kind = late["kind"]
     if len(files) > MAX_FILES:
         raise HTTPException(413, f"Au plus {MAX_FILES} fichiers à la fois")
     typed = None
-    if kind == "exam" and key:
+    if late is not None:
+        pass
+    elif kind == "exam" and key:
         try:
             typed = CR.clean_key(key)
         except CR.CorrectionError as exc:
@@ -207,22 +217,29 @@ async def create_job(kind: str = Form(...), course: str = Form(""), folder: str 
         except CR.CorrectionError as exc:
             raise _err(exc) from exc
         data += PH.files_for_job(ph)
+    source = " + ".join(dict.fromkeys(sources))
+    known: list[str] = []
+    ids: list[str] | None = None
     try:
-        job = CR.new_job(_store(), kind=kind, title=title[:160], files=data, course=course, folder=folder, lab=lab,
-                         variant=variant if kind == "lab" else "", key=typed, groups=groups,
-                         source=" + ".join(dict.fromkeys(sources)), ai_points=ai_points)
+        if late is not None:
+            rec, ids, known = CR.add_copies(_store(), late["id"], files=data, groups=groups, source=source)
+        else:
+            rec = CR.new_job(_store(), kind=kind, title=title[:160], files=data, course=course, folder=folder, lab=lab,
+                             variant=variant if kind == "lab" else "", key=typed, groups=groups, source=source,
+                             ai_points=ai_points)
     except CR.CorrectionError as exc:
         raise _err(exc) from exc
     if ph is not None:
         PH.close(ph, delete_files=True)   # the copies now live in the job
-    ctx = _context(job, s)
+    ctx = late_ctx or _context(rec, s)
     if start:
-        CR.start(ctx, job["id"])
-        job = ctx.store.load(job["id"])
-    out = _with_key(job, ctx)
+        CR.start(ctx, rec["id"], ids, join=late is not None)
+        rec = ctx.store.load(rec["id"])
+    out = _with_key(rec, ctx)
     if sources:
-        out["zip"] = {"source": " + ".join(dict.fromkeys(sources)), "copies": len(groups), "skipped": skipped[:50],
-                      "n_skipped": len(skipped)}
+        out["zip"] = {"source": source, "copies": len(groups), "skipped": skipped[:50], "n_skipped": len(skipped)}
+    if ids is not None:
+        out["added"] = {"ids": ids, "known": known[:50], "n_known": len(known)}
     return out
 
 

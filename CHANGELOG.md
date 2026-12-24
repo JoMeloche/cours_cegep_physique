@@ -7,6 +7,11 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté
+- **Correction : ajouter des copies plus tard.** Dans une correction déjà commencée ou terminée, le bouton « Ajouter
+  des copies » reçoit la copie d'un étudiant oublié ou qui a fait l'examen plus tard (fichiers, zip ou téléphone), même
+  pendant une lecture. Elle est lue avec la même clé ou la même grille ; les copies déjà corrigées ne changent pas. Un
+  zip téléchargé de nouveau n'ajoute que les étudiants qui n'ont pas encore de copie.
+  Late copies can join an existing correction without touching the ones already graded.
 - **Correction : les graphiques, zones de texte et images d'un Excel, à leur place.** Le visualiseur du classeur
   montre maintenant, par-dessus les cellules et là où l'étudiant les a mis, ses graphiques (nuage de points, courbe,
   barres, aires, secteurs) dessinés à partir de leurs données, avec titres, axes et courbe de tendance (équation et R²
@@ -25,6 +30,11 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   n'est jamais écrasée. Seul le PDF d'impression (versions en alternance) n'existe qu'en PDF.
   A Word version of every PDF the app makes, with native Word equations, one by one or in a ZIP, also for exams
   already produced; the desktop app never overwrites a version you edited.
+
+### Corrigé
+- **Notes : des copies confirmées n'y arrivaient pas.** Quand les versions d'un examen ont des questions différentes, une
+  copie dont une partie valait plus que la même partie de l'autre version était laissée de côté sans avertissement. Le
+  numéro de DA entré à la main est maintenant gardé aussi quand la copie de l'étudiant est confirmée. Confirmed copies of an exam whose versions differ no longer go missing from the marks.
 
 ## [3.5.0] - 2026-12-22
 

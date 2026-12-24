@@ -19,6 +19,7 @@ from __future__ import annotations
 import base64
 import csv
 import datetime as dt
+import hashlib
 import io
 import json
 import math
@@ -924,11 +925,12 @@ def _team(copy: dict, read: Any) -> dict[str, Any]:
 class Store:
     """<library>/.correction/jobs/<id>/{job.json, files/, pages/}"""
 
+    _lock = threading.RLock()   # shared by every Store: a request and the background reading write the same job.json
+
     def __init__(self, root: Path):
         self.root = Path(root)
         self.dir = base_dir(root) / "jobs"
         self.training = base_dir(root) / "training"
-        self._lock = threading.RLock()
 
     def job_dir(self, job_id: str) -> Path:
         return self.dir / check_id(job_id)
@@ -1036,6 +1038,121 @@ def group_files(names: list[str]) -> list[list[str]]:
     return list(groups.values())
 
 
+def _write_copies(d: Path, allowed: set[str], files: list[tuple[str, bytes]],
+                  groups: list[tuple[str, list[tuple[str, bytes]]]], source: str,
+                  existing: list[str] | None = None) -> list[dict[str, Any]]:
+    """Save the uploaded files in d/files and gather them into copies [{files, student, student_from?}].
+
+    existing: files of the copies already in the correction. A new file never takes the stem of one of them (not
+    only its name): the page images are named after the stem, so « roy.png » would replace the pages of « roy.pdf »."""
+    batch = [n for n, _ in files] + [n for _, g in groups for n, _ in g]
+    bad = next((n for n in batch if Path(safe_name(n)).suffix not in allowed), None)
+    if bad is not None:
+        raise CorrectionError(f"Type de fichier non pris en charge : {bad}")
+    (d / "files").mkdir(parents=True, exist_ok=True)
+    before = {Path(n).stem.lower() for n in existing or []}
+    in_batch = {Path(safe_name(n)).stem.lower() for n in batch}
+    renamed: dict[str, str] = {}    # stem already used in the correction -> the free one its new files share
+    names: list[str] = []
+    student_file: dict[str, str] = {}   # file as written -> the name the student's name is read from
+
+    def free(n: str) -> str:
+        stem, ext = Path(n).stem, Path(n).suffix
+        if stem.lower() not in before:
+            return n
+        if stem.lower() not in renamed:
+            k = 2
+            while f"{stem}_{k}".lower() in before | in_batch:
+                k += 1
+            renamed[stem.lower()] = f"{stem}_{k}"
+        return renamed[stem.lower()] + ext
+
+    def write(name: str, data: bytes, prefix: str = "") -> str:
+        n = safe_name(name)
+        if prefix:   # everyone hands in « rapport.pdf »: the student's name keeps the files apart
+            n = safe_name(f"{prefix}__{Path(n).stem}{Path(n).suffix}")
+        wanted = n
+        n = free(n)
+        base, k = n, 2
+        while n in names:
+            n = f"{Path(base).stem}_{k}{Path(base).suffix}"
+            k += 1
+        (d / "files" / n).write_bytes(data)
+        names.append(n)
+        student_file[n] = wanted if n == base and n != wanted else n
+        return n
+
+    try:
+        loose = [write(name, data) for name, data in files]
+        copies = [{"files": g, "student": name_from_file(student_file[g[0]])} for g in group_files(loose)]
+        for i, (student, gfiles) in enumerate(groups, start=1):
+            if not gfiles:
+                continue
+            written = [write(name, data, prefix=student or f"etudiant{i}") for name, data in gfiles]
+            c: dict[str, Any] = {"files": written, "student": student or name_from_file(gfiles[0][0])}
+            if student:
+                c["student_from"] = source or "zip"
+            copies.append(c)
+    except Exception:
+        for n in names:
+            (d / "files" / n).unlink(missing_ok=True)
+        raise
+    return copies
+
+
+def add_copies(store: Store, job_id: str, *, files: list[tuple[str, bytes]],
+               groups: list[tuple[str, list[tuple[str, bytes]]]] | None = None,
+               source: str = "") -> tuple[dict[str, Any], list[str], list[str]]:
+    """Late copies in an existing correction (forgotten copy, exam written at a later date): (job, ids of the new
+    copies, names left out because they are already there). The other copies, their points and comments do not change.
+
+    Left out: a copy whose files are all identical to files already there, and, from a zip, a student who already has
+    a copy (the platform's zip downloaded again holds the whole group)."""
+    from .results import norm_name
+    ids: list[str] = []
+    known: list[str] = []
+
+    def digest(b: bytes) -> str:
+        return hashlib.sha256(b).hexdigest()
+
+    def apply(job: dict[str, Any]) -> None:
+        d = store.job_dir(job_id)
+        old = job.setdefault("copies", [])
+        have = {f for c in old for f in c.get("files") or []}
+        folder = d / "files"
+        if folder.is_dir():
+            have |= {p.name for p in folder.iterdir()}
+        hashes = {digest((folder / f).read_bytes()) for f in have if (folder / f).is_file()}
+        students = {norm_name(n) for c in old for n in [c.get("student"), *(c.get("members") or [])] if n} - {""}
+        by_stem: dict[str, list[tuple[str, bytes]]] = {}
+        for name, data in files:
+            by_stem.setdefault(Path(safe_name(name)).stem.lower(), []).append((name, data))
+        new_files: list[tuple[str, bytes]] = []
+        for g in by_stem.values():
+            if all(digest(b) in hashes for _, b in g):
+                known.append(g[0][0])
+            else:
+                new_files += g
+        new_groups = []
+        for student, g in groups or []:
+            if not g:
+                continue
+            if (student and norm_name(student) in students) or all(digest(b) in hashes for _, b in g):
+                known.append(student or g[0][0])
+            else:
+                new_groups.append((student, g))
+        if not new_files and not new_groups:
+            raise CorrectionError("Déjà dans cette correction : " + ", ".join(known[:10]) + ("…" if len(known) > 10 else "")
+                                  if known else "Ajoutez au moins une copie")
+        copies = _write_copies(d, EXAM_EXT if job["kind"] == "exam" else LAB_EXT, new_files, new_groups, source, sorted(have))
+        last = max((int(m.group(1)) for c in old if (m := re.fullmatch(r"c(\d+)", str(c.get("id"))))), default=0)
+        now = dt.datetime.now().isoformat(timespec="seconds")
+        for i, c in enumerate(copies, start=last + 1):
+            old.append({"id": f"c{i}", **c, "status": "pending", "confirmed": False, "added_at": now})
+            ids.append(f"c{i}")
+    return store.update(job_id, apply), ids, known
+
+
 def new_job(store: Store, *, kind: str, title: str, files: list[tuple[str, bytes]], course: str = "",
             folder: str = "", lab: str = "", variant: str = "", key: dict[str, Any] | None = None,
             groups: list[tuple[str, list[tuple[str, bytes]]]] | None = None, source: str = "",
@@ -1050,34 +1167,11 @@ def new_job(store: Store, *, kind: str, title: str, files: list[tuple[str, bytes
         raise CorrectionError("Ajoutez au moins une copie")
     job_id = uuid.uuid4().hex[:12]
     d = store.job_dir(job_id)
-    (d / "files").mkdir(parents=True, exist_ok=True)
-    names: list[str] = []
-
-    def write(name: str, data: bytes, prefix: str = "") -> str:
-        n = safe_name(name)
-        if Path(n).suffix not in allowed:
-            shutil.rmtree(d, ignore_errors=True)
-            raise CorrectionError(f"Type de fichier non pris en charge : {name}")
-        if prefix:   # everyone hands in « rapport.pdf »: the student's name keeps the files apart
-            n = safe_name(f"{prefix}__{Path(n).stem}{Path(n).suffix}")
-        base, k = n, 2
-        while n in names:
-            n = f"{Path(base).stem}_{k}{Path(base).suffix}"
-            k += 1
-        (d / "files" / n).write_bytes(data)
-        names.append(n)
-        return n
-
-    loose = [write(name, data) for name, data in files]
-    copies = [{"files": g, "student": name_from_file(g[0])} for g in group_files(loose)]
-    for i, (student, gfiles) in enumerate(groups, start=1):
-        if not gfiles:
-            continue
-        written = [write(name, data, prefix=student or f"etudiant{i}") for name, data in gfiles]
-        c: dict[str, Any] = {"files": written, "student": student or name_from_file(gfiles[0][0])}
-        if student:
-            c["student_from"] = source or "zip"
-        copies.append(c)
+    try:
+        copies = _write_copies(d, allowed, files, groups, source)
+    except Exception:
+        shutil.rmtree(d, ignore_errors=True)
+        raise
     copies = [{"id": f"c{i}", **c, "status": "pending", "confirmed": False} for i, c in enumerate(copies, start=1)]
     job = {"id": job_id, "kind": kind, "title": title, "course": course, "folder": folder, "lab": lab, "variant": variant,
            "created_at": dt.datetime.now().isoformat(timespec="seconds"), "status": "pending", "copies": copies}
@@ -1109,26 +1203,23 @@ _running: set[str] = set()
 _running_lock = threading.Lock()
 
 
-def start(ctx: Context, job_id: str, copy_ids: list[str] | None = None) -> bool:
-    """Read the pending (or given) copies in a background thread. False when this job already runs."""
-    with _running_lock:
-        if job_id in _running:
-            return False
-        _running.add(job_id)
-
+def start(ctx: Context, job_id: str, copy_ids: list[str] | None = None, *, join: bool = False) -> bool:
+    """Read the pending (or given) copies in a background thread. False when this job already runs, unless join:
+    the copies then wait their turn in the reading under way."""
     def mark(job):
         job["status"] = "running"
         job.pop("error", None)
         for c in job["copies"]:
             if (copy_ids and c["id"] in copy_ids) or (not copy_ids and c.get("status") in {"pending", "error"}):
                 c["status"] = "queued"
-    try:
+    with _running_lock:   # held while marking: the reading under way cannot end between the check and the mark
+        running = job_id in _running
+        if running and not join:
+            return False
         ctx.store.update(job_id, mark)
-    except Exception:
-        with _running_lock:
-            _running.discard(job_id)
-        raise
-    threading.Thread(target=_run, args=(ctx, job_id), daemon=True, name=f"correction-{job_id}").start()
+        _running.add(job_id)
+    if not running:
+        threading.Thread(target=_run, args=(ctx, job_id), daemon=True, name=f"correction-{job_id}").start()
     return True
 
 
@@ -1138,12 +1229,19 @@ def is_running(job_id: str) -> bool:
 
 
 def _run(ctx: Context, job_id: str) -> None:
+    def end(fn: Callable[[dict], None]) -> None:   # call with _running_lock held
+        ctx.store.update(job_id, fn)
+        _running.discard(job_id)
     try:
         while True:
             job = ctx.store.load(job_id)
             todo = next((c for c in job["copies"] if c.get("status") == "queued"), None)
             if todo is None:
-                break
+                with _running_lock:
+                    if any(c.get("status") == "queued" for c in ctx.store.load(job_id)["copies"]):
+                        continue   # copies added just now
+                    end(lambda j: j.update(status="done" if not j.get("error") else "error"))
+                return
             ctx.store.update(job_id, lambda j: _set(j, todo["id"], status="running"))
             try:
                 with _queue_lock:
@@ -1156,18 +1254,16 @@ def _run(ctx: Context, job_id: str) -> None:
                         for c in j["copies"]:
                             if c.get("status") == "queued":
                                 c["status"] = "pending"
-                        j["error"] = str(e)
-                    ctx.store.update(job_id, stop)
-                    break
-        ctx.store.update(job_id, lambda j: j.update(status="done" if not j.get("error") else "error"))
+                        j.update(status="error", error=str(e))
+                    with _running_lock:
+                        end(stop)
+                    return
     except Exception as exc:  # noqa: BLE001
-        try:
-            ctx.store.update(job_id, lambda j: j.update(status="error", error=str(exc)))
-        except Exception:  # noqa: BLE001
-            pass
-    finally:
         with _running_lock:
-            _running.discard(job_id)
+            try:
+                end(lambda j: j.update(status="error", error=str(exc)))
+            except Exception:  # noqa: BLE001
+                _running.discard(job_id)
 
 
 def _set(job: dict, copy_id: str, **kw) -> None:

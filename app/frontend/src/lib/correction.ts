@@ -62,6 +62,8 @@ export interface Copy {
   anchors?: Record<string, Anchor>
   /** a copy handed in by a team: each member gets its points */
   members?: string[]; student_from?: string
+  /** a late copy: when it was added to the correction */
+  added_at?: string
 }
 export interface JobSummary {
   id: string; kind: 'exam' | 'lab'; title: string; course: string; folder: string; lab: string; variant?: string
@@ -119,6 +121,14 @@ export const correction = {
     if (p.ai_points === false) fd.append('ai_points', 'false')
     for (const f of p.files) fd.append('files', f)
     return call<Job>('POST', `${base}/jobs`, fd)
+  },
+  /** Late copies: they join this correction; known = names left out because they already have a copy in it. */
+  addCopies: (id: string, files: File[], phone?: string) => {
+    const fd = new FormData()
+    fd.append('job', id)
+    if (phone) fd.append('phone', phone)
+    for (const f of files) fd.append('files', f)
+    return call<Job & { added: { ids: string[]; known: string[]; n_known: number } }>('POST', `${base}/jobs`, fd)
   },
   run: (id: string, copies?: string[]) => call<Job>('POST', `${base}/jobs/${id}/run`, { copies: copies ?? [] }),
   review: (id: string, copy: string, p: Record<string, unknown>) => call<Copy>('PUT', `${base}/jobs/${id}/copies/${copy}`, p),
