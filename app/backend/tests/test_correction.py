@@ -560,6 +560,8 @@ class SloppyOllama(FakeOllama):
 
     def chat(self, model, prompt, *, system="", images=None, schema=None, num_ctx=16384):
         out = super().chat(model, prompt, system=system, images=images, schema=schema, num_ctx=num_ctx)
+        if schema is not CR.READ_SCHEMA:      # the comments drafted once the copy is graded
+            return out
         assert "Démarche de la question 1 a)" in prompt
         for a in out["answers"]:
             if a["question"] == 1 and a["part"] == "a":

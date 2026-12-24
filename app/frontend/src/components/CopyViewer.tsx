@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { BarChart3, FileSpreadsheet, FileText, Loader2, MapPin, MessageSquare, MessageSquareOff, Move, Undo2, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { BarChart3, FileSpreadsheet, FileText, Loader2, MapPin, MessageSquare, MessageSquareOff, MessageSquarePlus, Move, PenLine, Undo2, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { correction, pageUrl, type Anchor, type Copy, type Job, type SheetDrawing, type SheetGrid } from '@/lib/correction'
 import { SheetChart } from '@/components/SheetChart'
+import { InkLayer, InkToolbar, useDrawing } from '@/components/InkLayer'
+import { useInk, type Ink } from '@/lib/ink'
 import { cn } from '@/lib/utils'
 
 /** One comment (lab criterion) or one graded part (exam) as the viewer pins it on the copy. */
@@ -12,7 +14,7 @@ export interface CopyNote {
   label: string
   title: string
   score: string
-  tone: 'ok' | 'partial' | 'wrong' | 'todo'
+  tone: 'ok' | 'partial' | 'wrong' | 'todo' | 'note'
   flagged?: boolean
   text: string
   anchor: Anchor | null
@@ -27,8 +29,9 @@ const TONE: Record<CopyNote['tone'], string> = {
   partial: 'bg-warning text-white ring-warning/30',
   wrong: 'bg-danger text-white ring-danger/30',
   todo: 'bg-muted-foreground text-white ring-muted-foreground/30',
+  note: 'bg-primary text-primary-foreground ring-primary/30',
 }
-const BORDER: Record<CopyNote['tone'], string> = { ok: 'border-l-success', partial: 'border-l-warning', wrong: 'border-l-danger', todo: 'border-l-muted-foreground' }
+const BORDER: Record<CopyNote['tone'], string> = { ok: 'border-l-success', partial: 'border-l-warning', wrong: 'border-l-danger', todo: 'border-l-muted-foreground', note: 'border-l-primary' }
 
 export function anchorLabel(a: Anchor | null | undefined): string {
   if (!a) return ''
@@ -42,14 +45,18 @@ function colLetter(n: number) {
   return s
 }
 
+/** `placing` holds this while the teacher chooses where a new comment goes. */
+export const NEW_NOTE = 'n:+'
+
 /**
  * The student's copy while grading: its pages and its Excel/CSV files, with each comment pinned where it belongs.
+ * The teacher draws on the pages with a pen, a finger or the mouse, and types comments anywhere on the copy.
  * Comments sit in the margin at the height of the work they are about; a pin can be dragged, or placed with a click.
  */
-export function CopyViewer({ job, copy, notes, active, onActive, placing, onPlacing, onPlace, toolbar, wide }: {
+export function CopyViewer({ job, copy, notes, active, onActive, placing, onPlacing, onPlace, onNewNote, toolbar, wide }: {
   job: Job; copy: Copy; notes: CopyNote[]; active: string | null; onActive: (k: string | null) => void
   placing: string | null; onPlacing: (k: string | null) => void; onPlace: (key: string, a: Anchor | null) => void
-  toolbar?: React.ReactNode; wide?: boolean
+  onNewNote: (a: Anchor) => void; toolbar?: React.ReactNode; wide?: boolean
 }) {
   const pages = useMemo(() => copy.pages ?? [], [copy.pages])
   const sheetFiles = useMemo(() => copy.files.filter((f) => SHEET_RE.test(f)), [copy.files])
@@ -57,7 +64,11 @@ export function CopyViewer({ job, copy, notes, active, onActive, placing, onPlac
   const [tab, setTab] = useState(tabs[0] ?? '')
   const [zoom, setZoom] = useState(1)
   const [showNotes, setShowNotes] = useState(true)
+  const [drawing, setDrawing] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
+  const book = useInk(job.id, copy.id)
+  const inking = drawing && tab === 'pages'
+  const pen = useDrawing({ on: inking, book, scroller, zoom, setZoom, onNote: (page, x, y) => onNewNote({ page, x, y }) })
   useEffect(() => { if (!tabs.includes(tab)) setTab(tabs[0] ?? '') }, [tabs, tab])
 
   // a comment chosen in the grading panel: show its file, then scroll to it
@@ -81,13 +92,15 @@ export function CopyViewer({ job, copy, notes, active, onActive, placing, onPlac
 
   const place = useCallback((a: Anchor) => {
     if (!placing) return
+    if (placing === NEW_NOTE) { onNewNote(a); onPlacing(null); return }
     onPlace(placing, a)
     onActive(placing)
     onPlacing(null)
-  }, [placing, onPlace, onActive, onPlacing])
+  }, [placing, onPlace, onNewNote, onActive, onPlacing])
 
   const unplaced = notes.filter((n) => !n.anchor || (n.anchor.page && !pages.length) || (n.anchor.file && !sheetFiles.includes(n.anchor.file)))
   const placingNote = notes.find((n) => n.key === placing)
+  const open = notes.find((n) => n.key === active)
 
   if (!tabs.length) return (
     <Card className="grid place-items-center p-8 text-center text-sm text-muted-foreground">
@@ -95,8 +108,11 @@ export function CopyViewer({ job, copy, notes, active, onActive, placing, onPlac
     </Card>
   )
   return (
-    <Card className={cn('flex min-h-[20rem] flex-col overflow-hidden', wide ? 'max-h-[85vh]' : 'max-h-[80vh]')}>
-      <div className="flex flex-wrap items-center gap-2 border-b px-2 py-1.5 text-xs text-muted-foreground">
+    <Card className={cn('flex min-h-[20rem] flex-col overflow-hidden', wide ? 'max-h-[85vh]' : 'max-h-[80vh]',
+      // on a phone or a tablet, the whole screen is for the copy while drawing
+      inking && 'max-xl:fixed max-xl:inset-0 max-xl:z-30 max-xl:max-h-none max-xl:rounded-none')}>
+      {inking && <InkToolbar d={pen} book={book} onDone={() => setDrawing(false)} />}
+      <div className={cn('flex flex-wrap items-center gap-2 border-b px-2 py-1.5 text-xs text-muted-foreground', inking && 'max-xl:hidden')}>
         <div role="tablist" aria-label="Fichiers de la copie" className="flex min-w-0 flex-wrap gap-1">
           {tabs.map((t) => (
             <button key={t} role="tab" aria-selected={t === tab} onClick={() => setTab(t)}
@@ -106,26 +122,40 @@ export function CopyViewer({ job, copy, notes, active, onActive, placing, onPlac
             </button>
           ))}
         </div>
-        <span className="ml-auto flex items-center gap-1">
+        <span className="ml-auto flex flex-wrap items-center justify-end gap-1">
           {toolbar}
-          <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setShowNotes((v) => !v)} aria-pressed={showNotes}
+          {!inking && <>
+            {pages.length > 0 && (
+              <Button variant="subtle" size="sm" className="h-8 px-2.5 text-xs" onClick={() => { setTab('pages'); onPlacing(null); setDrawing(true) }}
+                title="Écrire sur la copie avec un stylet, un doigt ou la souris"><PenLine className="h-3.5 w-3.5" />Stylo</Button>
+            )}
+            <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" onClick={() => onPlacing(placing === NEW_NOTE ? null : NEW_NOTE)} aria-pressed={placing === NEW_NOTE}
+              title="Taper un commentaire à un endroit de la copie"><MessageSquarePlus className="h-3.5 w-3.5" />Ajouter</Button>
+          </>}
+          <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setShowNotes((v) => !v)} aria-pressed={showNotes} aria-label="Commentaires dans la marge"
             title={showNotes ? 'Cacher les commentaires dans la marge' : 'Afficher les commentaires dans la marge'}>
-            {showNotes ? <MessageSquare className="h-3.5 w-3.5" /> : <MessageSquareOff className="h-3.5 w-3.5" />}Commentaires
+            {showNotes ? <MessageSquare className="h-3.5 w-3.5" /> : <MessageSquareOff className="h-3.5 w-3.5" />}<span className="max-sm:hidden">Commentaires</span>
           </Button>
           {tab === 'pages' && <>
             <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Réduire" onClick={() => setZoom((z) => Math.max(0.5, z - 0.2))}><ZoomOut className="h-3.5 w-3.5" /></Button>
-            <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Agrandir" onClick={() => setZoom((z) => Math.min(3, z + 0.2))}><ZoomIn className="h-3.5 w-3.5" /></Button>
+            <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Agrandir" onClick={() => setZoom((z) => Math.min(5, z + 0.2))}><ZoomIn className="h-3.5 w-3.5" /></Button>
           </>}
         </span>
       </div>
-      {placingNote ? (
+      {placing === NEW_NOTE ? (
+        <div className="flex flex-wrap items-center gap-2 border-b bg-primary/10 px-3 py-2 text-sm text-primary" role="status">
+          <MapPin className="h-4 w-4 shrink-0" />
+          <span className="min-w-0 flex-1">Touchez {tab === 'pages' ? 'la page' : 'la cellule'} où va votre commentaire.</span>
+          <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => onPlacing(null)}><X className="h-3.5 w-3.5" />Annuler</Button>
+        </div>
+      ) : placingNote ? (
         <div className="flex flex-wrap items-center gap-2 border-b bg-primary/10 px-3 py-2 text-sm text-primary" role="status">
           <MapPin className="h-4 w-4 shrink-0" />
           <span className="min-w-0 flex-1">Cliquez sur {tab === 'pages' ? 'la page' : 'la cellule'} où va « {placingNote.title} »{tabs.length > 1 ? ' (changez d’onglet au besoin)' : ''}. Échap pour annuler.</span>
           {placingNote.moved && <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => { onPlace(placingNote.key, null); onPlacing(null) }}><Undo2 className="h-3.5 w-3.5" />Où l’IA l’avait mis</Button>}
           <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => onPlacing(null)}><X className="h-3.5 w-3.5" />Annuler</Button>
         </div>
-      ) : unplaced.length > 0 && (
+      ) : unplaced.length > 0 && !inking && (
         <div className="flex flex-wrap items-center gap-1.5 border-b bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground">
           <span>Sans emplacement sur la copie :</span>
           {unplaced.map((n) => (
@@ -136,22 +166,26 @@ export function CopyViewer({ job, copy, notes, active, onActive, placing, onPlac
           ))}
         </div>
       )}
-      <div ref={scroller} className={cn('min-h-0 flex-1 overflow-auto bg-muted/60', placing && 'cursor-crosshair')}>
+      <div ref={scroller} className={cn('min-h-0 flex-1 overflow-auto bg-muted/60', placing && 'cursor-crosshair', inking && 'touch-none select-none cursor-crosshair [-webkit-touch-callout:none]')}>
         {tab === 'pages'
           ? <PagesView job={job} pages={pages} notes={notes} zoom={zoom} showNotes={showNotes} active={active} onActive={onActive}
-              placing={!!placing} onPlaceAt={place} onMove={onPlace} onPlacing={onPlacing} />
+              placing={!!placing} onPlaceAt={place} onMove={onPlace} onPlacing={onPlacing} ink={book.ink} inking={inking} />
           : <SheetView key={tab} job={job} file={tab} notes={notes} showNotes={showNotes} active={active} onActive={onActive}
               placing={!!placing} onPlaceAt={place} onPlacing={onPlacing} />}
       </div>
+      {/* no room for a margin on a phone: the comment that was touched opens under the copy */}
+      {open && !placing && tab === 'pages' && <div className="max-h-[45dvh] overflow-auto border-t bg-muted/60 p-2 sm:hidden"><Bubble n={open} active onActive={onActive} onPlacing={onPlacing} /></div>}
     </Card>
   )
 }
 
 /* ------------------------------------------------------------------ pages: pins on the image, comments in the margin */
-function PagesView({ job, pages, notes, zoom, showNotes, active, onActive, placing, onPlaceAt, onMove, onPlacing }: {
+function PagesView({ job, pages, notes, zoom, showNotes, active, onActive, placing, onPlaceAt, onMove, onPlacing, ink, inking }: {
   job: Job; pages: string[]; notes: CopyNote[]; zoom: number; showNotes: boolean; active: string | null; onActive: (k: string | null) => void
   placing: boolean; onPlaceAt: (a: Anchor) => void; onMove: (k: string, a: Anchor) => void; onPlacing: (k: string | null) => void
+  ink: Ink; inking: boolean
 }) {
+  const [ratios, setRatios] = useState<Record<number, number>>({})       // height / width of each page, known once loaded
   const [drag, setDrag] = useState<{ key: string; page: number; x: number; y: number } | null>(null)
   return (
     <div className="space-y-4 p-3">
@@ -180,9 +214,10 @@ function PagesView({ job, pages, notes, zoom, showNotes, active, onActive, placi
                 const r = e.currentTarget.getBoundingClientRect()
                 onPlaceAt({ page, x: Math.round(((e.clientX - r.left) / r.width) * 1000) / 1000, y: Math.round(((e.clientY - r.top) / r.height) * 1000) / 1000 })
               }}>
-              <img src={pageUrl(job.id, p)} alt={`Page ${page}`} loading="lazy" draggable={false} className="w-full select-none rounded-md bg-white shadow-sm ring-1 ring-border" />
+              <img src={pageUrl(job.id, p)} alt={`Page ${page}`} loading="lazy" draggable={false} onLoad={(e) => { const { naturalWidth: w, naturalHeight: h } = e.currentTarget; if (w) setRatios((r) => ({ ...r, [page]: h / w })) }} className="block w-full select-none rounded-md bg-white shadow-sm ring-1 ring-border" />
+              {ratios[page] !== undefined && <InkLayer strokes={ink[page]} ratio={ratios[page]} />}
               {placed.map(({ n, y, x }) => (
-                <Pin key={n.key} n={n} active={active === n.key} style={{ top: `${y * 100}%`, ...(x !== undefined ? { left: `${x * 100}%` } : { right: `${0.25 + 1.9 * (shift.get(n.key) ?? 0)}rem` }) }}
+                <Pin key={n.key} n={n} still={inking} active={active === n.key} style={{ top: `${y * 100}%`, ...(x !== undefined ? { left: `${x * 100}%` } : { right: `${0.25 + 1.9 * (shift.get(n.key) ?? 0)}rem` }) }}
                   onClick={() => onActive(active === n.key ? null : n.key)}
                   onDrag={(pos) => setDrag(pos ? { key: n.key, ...pos } : null)}
                   onDrop={(pos) => { setDrag(null); onMove(n.key, pos) }} />
@@ -200,8 +235,8 @@ function PagesView({ job, pages, notes, zoom, showNotes, active, onActive, placi
 }
 
 /** A numbered pin on the page; drag it to move the comment (to another page too). */
-function Pin({ n, active, style, onClick, onDrag, onDrop }: {
-  n: CopyNote; active: boolean; style: React.CSSProperties; onClick: () => void
+function Pin({ n, active, still, style, onClick, onDrag, onDrop }: {
+  n: CopyNote; active: boolean; still: boolean; style: React.CSSProperties; onClick: () => void
   onDrag: (pos: { page: number; x: number; y: number } | null) => void; onDrop: (a: Anchor) => void
 }) {
   const start = useRef<{ x: number; y: number; moved: boolean } | null>(null)
@@ -213,9 +248,9 @@ function Pin({ n, active, style, onClick, onDrag, onDrop }: {
   }
   return (
     <button type="button" data-pin={n.key} style={style}
-      aria-label={`${n.title} : ${n.score}. Glisser pour déplacer`} title={`${n.title} · ${n.score}\n${n.text}`}
+      aria-label={`${n.title}${n.score ? ` : ${n.score}` : ''}. Glisser pour déplacer`} title={`${n.title}${n.score ? ` · ${n.score}` : ''}\n${n.text}`}
       className={cn('absolute z-10 grid h-6 min-w-6 -translate-y-1/2 cursor-grab touch-none place-items-center rounded-full px-1.5 text-[11px] font-semibold shadow-md ring-4 transition-transform active:cursor-grabbing',
-        TONE[n.tone], style.left !== undefined && '-translate-x-1/2', active && 'scale-125 outline-2 outline-offset-2 outline-primary', n.flagged && 'outline-dashed outline-2 outline-warning')}
+        TONE[n.tone], still && 'pointer-events-none opacity-70', style.left !== undefined && '-translate-x-1/2', active && 'scale-125 outline-2 outline-offset-2 outline-primary', n.flagged && 'outline-dashed outline-2 outline-warning')}
       onPointerDown={(e) => { e.stopPropagation(); (e.target as HTMLElement).setPointerCapture(e.pointerId); start.current = { x: e.clientX, y: e.clientY, moved: false } }}
       onPointerMove={(e) => {
         if (!start.current) return
@@ -263,7 +298,7 @@ function Margin({ items, active, onActive, onPlacing }: {
     if (box.current) box.current.style.minHeight = `${bottom}px`
   })
   return (
-    <div ref={box} className="relative w-56 shrink-0 self-stretch">
+    <div ref={box} data-margin className="relative w-56 shrink-0 self-stretch max-sm:hidden">
       {items.map(({ n, y }) => (
         <Bubble key={n.key} n={n} y={y} active={active === n.key} onActive={onActive} onPlacing={onPlacing} />
       ))}

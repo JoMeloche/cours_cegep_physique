@@ -14,6 +14,7 @@ Layout of an archive:
     manifest.json                         what it holds and when it was made
     resultats/<id>.json                   one evaluation (marks of an exam or a lab)
     correction/jobs/<id>/job.json         one Correction assistée (readings, grades, comments, confirmations)
+    correction/jobs/<id>/ink/<copy>.json  what the teacher drew on a copy
     correction/jobs/<id>/files/…          the copies as they were sent       (only with « copies »)
     correction/jobs/<id>/pages/…          their page images                  (only with « copies »)
     correction/training/<kind>.jsonl      the teacher's corrections kept as examples for the models
@@ -45,6 +46,7 @@ _LEAF = r"[A-Za-z0-9_-][A-Za-z0-9._-]{0,200}"
 _ALLOWED = [
     re.compile(rf"^resultats/{_ID}\.json$"),
     re.compile(rf"^correction/jobs/{_ID}/job\.json$"),
+    re.compile(rf"^correction/jobs/{_ID}/ink/c\d{{1,6}}\.json$"),
     re.compile(rf"^correction/jobs/{_ID}/(files|pages)/{_LEAF}$"),
     re.compile(r"^correction/training/[a-z_]{1,40}\.jsonl$"),
 ]
@@ -73,6 +75,7 @@ def entries(root: Path, copies: bool = True) -> list[tuple[str, Path]]:
             if not (j / "job.json").is_file():
                 continue
             out.append((f"correction/jobs/{j.name}/job.json", j / "job.json"))
+            out += [(f"correction/jobs/{j.name}/ink/{p.name}", p) for p in sorted((j / "ink").glob("c*.json"))]
             if copies:
                 for sub in ("files", "pages"):
                     if (j / sub).is_dir():
