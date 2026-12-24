@@ -7,6 +7,13 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 ## [Non publié / Unreleased]
 
 ### Ajouté
+- **Tout est classé par session, puis par cours.** Mes cours, Documents produits, Correction assistée et Notes
+  regroupent leur contenu par session (la plus récente ouverte, les autres repliées), puis par cours. Deux menus,
+  session et cours, limitent l'affichage ; le choix suit d'une page à l'autre, Statistiques comprise. Une correction de
+  laboratoire ou avec un barème se range dans la session (et le cours) de votre choix, au départ ou plus tard, et ses
+  notes suivent. Les corrections déjà faites sont classées d'après leur examen, leur laboratoire ou leur date.
+  Everything is filed by semester, then by course, with one choice shared by every page; a correction can be moved to
+  another semester or course and its marks follow.
 - **Correction : les graphiques, zones de texte et images d'un Excel, à leur place.** Le visualiseur du classeur
   montre maintenant, par-dessus les cellules et là où l'étudiant les a mis, ses graphiques (nuage de points, courbe,
   barres, aires, secteurs) dessinés à partir de leurs données, avec titres, axes et courbe de tendance (équation et R²

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import uuid
 from typing import Any
 
 from fastapi import APIRouter, Body, HTTPException, Query
@@ -102,7 +103,7 @@ def sync_corrections() -> None:
             if job["kind"] == "exam" and job.get("key"):   # barème typed by the teacher
                 if not confirmed and store.find(kind="exam", job=job["id"]) is None:
                     continue
-                session = _session(job.get("created_at"))
+                session = job.get("session") or _session(job.get("created_at"))
                 rs = RS.typed_exam_set(store, job, session=session,
                                        groups=_groups(job["course"], session) if job.get("course") else [])
             elif job["kind"] == "exam":
@@ -115,7 +116,7 @@ def sync_corrections() -> None:
                     rs = RS.new_exam_set(store, _api().lib(), course=job["course"], folder=job["folder"], record=rec,
                                          makeup=False, session=session, groups=_groups(job["course"], session))
             else:
-                session = _session(job.get("created_at"))
+                session = job.get("session") or _session(job.get("created_at"))
                 variant = str(job.get("variant") or "")
                 rs = store.find(kind="lab", lab=job.get("lab"), variant=variant, session=session)
                 if rs is None:
@@ -128,6 +129,47 @@ def sync_corrections() -> None:
             continue
         if RS.sync_job(rs, job):
             store.save(rs)
+
+
+def move_correction(job: dict[str, Any]) -> None:
+    """The teacher put this correction (a lab, or an exam graded with a barème) under another course or session:
+    its marks follow, with the group and teacher typed for each student."""
+    store = _store()
+    session = job["session"]
+    if job["kind"] == "exam":
+        rs = store.find(kind="exam", job=job["id"])
+        if rs is None:
+            return
+        base = f"{job.get('title') or 'Examen'} · "
+        if rs.get("title") == base + str(rs.get("session") or ""):   # not renamed by the teacher
+            rs["title"] = base + session
+        rs["course"], rs["session"] = job.get("course") or "", session
+        rs["groups"] = rs.get("groups") or (_groups(rs["course"], session) if rs["course"] else [])
+        store.save(rs)
+        return
+    prefix = f"correction:{job['id']}/"
+    variant = str(job.get("variant") or "")
+    for old in store.all():
+        if old.get("kind") != "lab" or old.get("lab") != job.get("lab") or old.get("session") == session:
+            continue
+        rows = [s for s in old.get("students") or [] if str(s.get("source", "")).startswith(prefix)]
+        if not rows:
+            continue
+        new = store.find(kind="lab", lab=job["lab"], variant=variant, session=session)
+        if new is None:   # the same evaluation, in the other session
+            title = str(old.get("title") or "")
+            tail = f" · {old.get('session')}"
+            new = {**old, "id": uuid.uuid4().hex[:12], "session": session, "students": [],
+                   "groups": _groups(old.get("course") or "", session),
+                   "title": (title[:-len(tail)] if title.endswith(tail) else title) + f" · {session}",
+                   "created_at": dt.datetime.now().isoformat(timespec="seconds")}
+        new["students"] = [*(new.get("students") or []), *rows]
+        store.save(new)   # written before the old one is emptied: a crash in between loses nothing
+        old["students"] = [s for s in old["students"] if s not in rows]
+        if old["students"]:
+            store.save(old)
+        else:
+            store.delete(old["id"])
 
 
 # ------------------------------------------------------------------ result sets

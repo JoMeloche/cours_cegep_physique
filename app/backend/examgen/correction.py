@@ -1018,8 +1018,9 @@ class Store:
 
 def summary(job: dict[str, Any]) -> dict[str, Any]:
     copies = job.get("copies") or []
-    return {k: job.get(k) for k in ("id", "kind", "title", "course", "folder", "lab", "variant", "created_at", "updated_at",
+    return {k: job.get(k) for k in ("id", "kind", "title", "course", "session", "folder", "lab", "variant", "created_at", "updated_at",
                                      "status", "error")} | {
+        "typed_key": bool(job.get("key")),
         "n_copies": len(copies),
         "n_done": sum(1 for c in copies if c.get("status") == "done"),
         "n_confirmed": sum(1 for c in copies if c.get("confirmed")),
@@ -1039,7 +1040,7 @@ def group_files(names: list[str]) -> list[list[str]]:
 def new_job(store: Store, *, kind: str, title: str, files: list[tuple[str, bytes]], course: str = "",
             folder: str = "", lab: str = "", variant: str = "", key: dict[str, Any] | None = None,
             groups: list[tuple[str, list[tuple[str, bytes]]]] | None = None, source: str = "",
-            ai_points: bool = True) -> dict[str, Any]:
+            ai_points: bool = True, session: str = "") -> dict[str, Any]:
     """files: one by one, same stem = one copy. groups: (student, files) already gathered per student, e.g. from a
     Moodle or Omnivox zip (see lms_zip); the student's name then comes from the platform, not from the AI."""
     if kind not in {"exam", "lab"}:
@@ -1081,6 +1082,8 @@ def new_job(store: Store, *, kind: str, title: str, files: list[tuple[str, bytes
     copies = [{"id": f"c{i}", **c, "status": "pending", "confirmed": False} for i, c in enumerate(copies, start=1)]
     job = {"id": job_id, "kind": kind, "title": title, "course": course, "folder": folder, "lab": lab, "variant": variant,
            "created_at": dt.datetime.now().isoformat(timespec="seconds"), "status": "pending", "copies": copies}
+    if session:
+        job["session"] = session
     if source:
         job["source"] = source
     if not ai_points:

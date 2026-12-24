@@ -17,6 +17,9 @@ import { Segmented, Switch } from '@/components/ui/switch'
 import { BaremeEditor, emptyKey, keyTotal, toEdit, toKey, type EditKey } from '@/components/BaremeEditor'
 import { BaremeFromExam } from '@/components/BaremeFromExam'
 import { anchorLabel, CopyViewer, type CopyNote } from '@/components/CopyViewer'
+import { PlaceGroups, ScopeEmpty, ScopePicker } from '@/components/SessionScope'
+import { PlaceDialog, PlaceFields, type Place } from '@/components/CorrectionPlace'
+import { byPlace, currentScope, inScope, pickInScope, sessionName, thisSession, useScope } from '@/lib/sessions'
 import { useStoredState } from '@/lib/nav'
 import {
   correction, DOCS_URL, gradesUrl, phoneFileUrl, type Anchor, type Copy, type PhoneSession, type CorrectionSources, type CorrectionStatus, type GradedPart, type Job, type JobSummary, type Read,
@@ -62,7 +65,7 @@ function Overview({ status, reload }: { status: CorrectionStatus; reload: () => 
   return (
     <div>
       <PageHeader title="Correction assistée" subtitle="Une IA locale lit les copies ; l'application calcule la note avec la clé de chaque version ; vous confirmez."
-        actions={<ServerBadge status={status} onRefresh={reload} />} />
+        actions={<>{!!jobs?.length && <ScopePicker items={jobs} />}<ServerBadge status={status} onRefresh={reload} /></>} />
       <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 lg:p-8 xl:grid-cols-5">
         {!status.enabled ? <SetupCard status={status} /> : <>
           <div className="space-y-6 xl:col-span-3">
@@ -184,6 +187,10 @@ function NewCorrection() {
   const [kind, setKind] = useState<'exam' | 'lab' | 'typed'>('exam')
   const [aiPoints, setAiPoints] = useStoredState('correction.ai_points', true)
   const [title, setTitle] = useState('')
+  // where a lab or an exam graded with a barème is filed; a produced exam has its own course and session
+  const [place, setPlace] = useState<Place>(() => ({ course: currentScope().course, session: currentScope().session || thisSession() }))
+  const scope = useScope()
+  useEffect(() => { setPlace((p) => ({ course: scope.course || p.course, session: scope.session || p.session })) }, [scope])
   // the barème being typed survives a change of page (draft kept in this browser)
   const [bareme, setBareme] = useState<EditKey>(() => { try { const d = localStorage.getItem('correction-bareme'); if (d) return JSON.parse(d) } catch { /* */ } return emptyKey() })
   useEffect(() => { try { localStorage.setItem('correction-bareme', JSON.stringify(bareme)) } catch { /* private mode */ } }, [bareme])
@@ -226,7 +233,10 @@ function NewCorrection() {
     } catch (e) { toast.error((e as Error).message) }
   }
   const phoneCopies = phone?.copies ?? []
-  useEffect(() => { correction.sources().then((s) => { setSrc(s); setExam(s.exams[0] ? `${s.exams[0].course}|${s.exams[0].folder}` : ''); setLab(s.labs[0] ? labKey(s.labs[0]) : '') }).catch((e) => toast.error(e.message)) }, [])
+  useEffect(() => { correction.sources().then((s) => { setSrc(s); 
+    const e = pickInScope(s.exams), l = s.labs.find((x) => x.course === currentScope().course) ?? s.labs[0]
+    setExam(e ? `${e.course}|${e.folder}` : ''); setLab(l ? labKey(l) : '')
+  }).catch((e) => toast.error(e.message)) }, [])
   const accept = (kind !== 'lab' ? '.pdf,.png,.jpg,.jpeg,.webp' : '.pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xlsm,.csv') + ',.zip'
   const ok = (f: File) => accept.split(',').some((e) => f.name.toLowerCase().endsWith(e))
   function add(list: FileList | File[]) {
@@ -245,8 +255,8 @@ function NewCorrection() {
     try {
       const [course, folder] = exam.split('|')
       const job = await correction.create(kind === 'exam' ? { kind, course, folder, files, phone: phone?.id, ai_points: aiPoints }
-        : kind === 'typed' ? { kind: 'exam', title, key: toKey(bareme), files, phone: phone?.id, ai_points: aiPoints }
-        : { kind, ...labTarget(lab), files, phone: phone?.id, ai_points: aiPoints })
+        : kind === 'typed' ? { kind: 'exam', title, ...place, key: toKey(bareme), files, phone: phone?.id, ai_points: aiPoints }
+        : { kind, ...labTarget(lab), session: place.session, files, phone: phone?.id, ai_points: aiPoints })
       setPhone(null)   // the server moved the phone's copies into the correction
       if (kind === 'typed') { setBareme(emptyKey()); setTitle('') }
       const z = (job as Job & { zip?: { source: string; copies: number; n_skipped: number; skipped: string[] } }).zip
@@ -257,8 +267,8 @@ function NewCorrection() {
       navigate(`/correction/${job.id}`)
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
   }
-  const examOptions = (src?.exams ?? []).map((e) => ({ value: `${e.course}|${e.folder}`, label: `${e.course} · ${e.folder.replace(/_/g, ' ')}${e.n_versions ? ` · ${e.n_versions} version${e.n_versions > 1 ? 's' : ''}` : ''}` }))
-  const labOptions = (src?.labs ?? []).map((l) => ({ value: labKey(l), label: `${l.course} · ${l.number ? `Labo ${l.number} · ` : ''}${l.title}${l.variant ? ` · ${l.variant}` : ''} (/${pts(l.grid_total)})` }))
+  const examOptions = [...(src?.exams ?? [])].sort(byPlace).map((e) => ({ value: `${e.course}|${e.folder}`, group: sessionName(e.session) || 'Sans session', label: `${e.course} · ${e.folder.replace(/_/g, ' ')}${e.n_versions ? ` · ${e.n_versions} version${e.n_versions > 1 ? 's' : ''}` : ''}` }))
+  const labOptions = [...(src?.labs ?? [])].sort(byPlace).map((l) => ({ value: labKey(l), label: `${l.course} · ${l.number ? `Labo ${l.number} · ` : ''}${l.title}${l.variant ? ` · ${l.variant}` : ''} (/${pts(l.grid_total)})` }))
   const chosenLab = (src?.labs ?? []).find((l) => labKey(l) === lab)
   const total = keyTotal(bareme)
   const target = kind === 'exam' ? exam : kind === 'typed' ? (total > 0 ? 'bareme' : '') : lab
@@ -273,6 +283,7 @@ function NewCorrection() {
         {kind === 'typed'
           ? <div className="space-y-4">
               <Field label="Titre de la correction"><Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="ex. Mini-test 2 · Ondes" /></Field>
+              <PlaceFields value={place} onChange={setPlace} />
               <div className="space-y-1.5">
                 <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Barème</div>
                 <p className="text-xs text-muted-foreground">L’IA lit les réponses finales sans voir ce barème. Une valeur numérique est comparée à la réponse de l’étudiant (tolérance des paramètres) ; un critère vous est présenté pour corriger à la main. Vous pourrez modifier le barème après la lecture.</p>
@@ -289,10 +300,11 @@ function NewCorrection() {
           ? <Field label="Examen produit" hint={src && !src.exams.length ? 'Aucun examen produit : générez-en un d’abord, la clé de chaque version vient de là.' : 'La clé de correction de chaque version vient de cet examen.'}>
               <Select value={exam} onChange={setExam} options={examOptions} placeholder="Choisir un examen" />
             </Field>
-          : <Field label="Laboratoire et travail à remettre" hint={src && !src.labs.length ? 'Aucun laboratoire avec une grille d’évaluation : ajoutez une grille dans Laboratoires.'
+          : <div className="space-y-4"><Field label="Laboratoire et travail à remettre" hint={src && !src.labs.length ? 'Aucun laboratoire avec une grille d’évaluation : ajoutez une grille dans Laboratoires.'
               : `Les points et les commentaires suivent la grille de ce travail à remettre${chosenLab && !chosenLab.own_grid && chosenLab.variant ? ' (grille générale du labo)' : ''}${chosenLab?.files.length ? ` · fichiers attendus : ${chosenLab.files.map(fileKind).join(', ')}` : ''}.`}>
               <Select value={lab} onChange={setLab} options={labOptions} placeholder="Choisir un laboratoire" />
-            </Field>}
+            </Field>
+            <PlaceFields value={place} onChange={setPlace} noCourse /></div>}
         <div role="button" tabIndex={0} onClick={() => input.current?.click()} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') input.current?.click() }}
           onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
           onDrop={(e) => { e.preventDefault(); setDrag(false); add(e.dataTransfer.files) }}
@@ -401,13 +413,16 @@ function Progress({ done, total, confirmed, className }: { done: number; total: 
 }
 
 function JobsCard({ jobs }: { jobs: JobSummary[] | null }) {
+  const scope = useScope()
+  const shown = (jobs ?? []).filter((j) => inScope(j, scope))
   return (
     <Card>
       <CardHeader title="Corrections" />
       <CardBody className="space-y-2">
         {jobs === null && <Loader2 className="mx-auto h-4 w-4 animate-spin text-muted-foreground" />}
         {jobs?.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Aucune correction pour l'instant.</p>}
-        {jobs?.map((j) => (
+        {!!jobs?.length && !shown.length && <ScopeEmpty what="Aucune correction" hidden={jobs.length} />}
+        <PlaceGroups id="corrections" dense items={shown} noun={(n) => `${n} correction${n > 1 ? 's' : ''}`} render={(list) => <div className="space-y-2">{list.map((j) => (
           <Link key={j.id} to={`/correction/${j.id}`} className="block rounded-lg border p-3 transition-colors hover:bg-muted">
             <div className="flex items-center gap-2">
               {j.kind === 'exam' ? <ScanLine className="h-4 w-4 shrink-0 text-primary" /> : <FlaskConical className="h-4 w-4 shrink-0 text-primary" />}
@@ -423,7 +438,7 @@ function JobsCard({ jobs }: { jobs: JobSummary[] | null }) {
               <span className="ml-auto">{stampFmt.format(new Date(j.created_at))}</span>
             </div>
           </Link>
-        ))}
+        ))}</div>} />
       </CardBody>
     </Card>
   )
@@ -457,6 +472,7 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
   const [sel, setSel] = useState<string>('')
   const [confirmDialog, ask] = useConfirm()
   const [keyDialog, setKeyDialog] = useState(false)
+  const [placeDialog, setPlaceDialog] = useState(false)
   const navigate = useNavigate()
   const load = useCallback(() => correction.job(id).then((j) => { setJob(j); setSel((s) => s || (j.copies.find((c) => c.status === 'done' && !c.confirmed) ?? j.copies[0])?.id || '') })
     .catch((e) => { toast.error(e.message); navigate('/correction') }), [id, navigate])
@@ -497,6 +513,8 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
       <PageHeader title={job.title}
         subtitle={<span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Link to="/correction" className="inline-flex items-center gap-1 text-primary hover:underline"><ArrowLeft className="h-3.5 w-3.5" />Corrections</Link>
+          {job.kind === 'exam' && !job.typed_key ? <span>{[job.course, sessionName(job.session)].filter(Boolean).join(' · ')}</span>
+            : <button onClick={() => setPlaceDialog(true)} title="Changer le cours ou la session" className="inline-flex cursor-pointer items-center gap-1 hover:text-foreground hover:underline">{[job.course || 'Sans cours', sessionName(job.session)].join(' · ')}<Pencil className="h-3 w-3" aria-hidden /></button>}
           <span>{job.n_done}/{job.n_copies} lues · {job.n_confirmed} confirmée{job.n_confirmed > 1 ? "s" : ""}{job.n_flags ? ` · ${job.n_flags} à vérifier` : ''}</span>
           {avg !== null && <span>Moyenne {(Math.round(avg * 1000) / 10).toLocaleString("fr-CA")} %</span>}
         </span>}
@@ -511,6 +529,7 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
           <a href={gradesUrl(job.id)}><Button variant="outline" size="sm"><Download className="h-4 w-4" />Notes (CSV)</Button></a>
           <Button variant="ghost" size="icon" onClick={remove} aria-label="Supprimer la correction" title="Supprimer"><Trash2 className="h-4 w-4" /></Button>
         </>} />
+      <PlaceDialog open={placeDialog} onOpenChange={setPlaceDialog} job={job} onSaved={setJob} />
       {job.typed_key && <KeyDialog open={keyDialog} onOpenChange={setKeyDialog} job={job} onSaved={setJob} />}
       {job.key_error && <div className="mx-4 mt-4 rounded-lg bg-danger/10 p-3 text-sm text-danger sm:mx-6 lg:mx-8">{job.key_error}</div>}
       {job.error && <div className="mx-4 mt-4 rounded-lg bg-warning/10 p-3 text-sm text-warning sm:mx-6 lg:mx-8">{job.error}</div>}

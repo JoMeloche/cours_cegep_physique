@@ -595,3 +595,82 @@ def test_demarche_job_flow(client, monkeypatch):
     j = client.put(f"/api/correction/jobs/{job['id']}/key", json={"key": new}).json()
     a = j["copies"][0]["result"]["questions"][0]["parts"][0]
     assert a["points"] == 2 and not a["default_steps"]
+
+
+def _graded(root, **kw):
+    """A lab correction with one confirmed copy, as the reading and the teacher leave it."""
+    store = CR.Store(root)
+    job = CR.new_job(store, kind="lab", title="Le pendule", lab=f"{C}/pendule", files=[("tremblay.png", _png())], **kw)
+    crit = [{"index": i + 1, "points": p, "points_max": m} for i, (p, m) in enumerate([(5, 6), (3, 4)])]
+    job["copies"][0].update(status="done", confirmed=True, confirmed_at="2026-10-20T10:00:00", student="Léa Tremblay",
+                            result={"total": 8, "max": 10, "flags": 0, "criteria": crit})
+    store.save(job)
+    return job
+
+
+def test_place_of_a_lab_correction(client, root):
+    """Course and session of each correction; the marks follow when the teacher changes the session."""
+    LabStore(root).save(Lab.from_dict(C, "pendule", {"title": "Le pendule", "grille": {"criteria": [
+        {"criterion": "Mesures", "points": 6}, {"criterion": "Analyse", "points": 4}]}}, "corps"))
+    job = _graded(root)
+    CR.Store(root).update(job["id"], lambda j: j.update(created_at="2026-10-20T09:00:00"))   # made before sessions were kept
+    got = client.get("/api/correction/jobs").json()[0]
+    assert (got["course"], got["session"], got["typed_key"]) == (C, "A26", False)
+    old = client.get("/api/resultats/sets").json()
+    assert [(s["course"], s["session"], s["n_students"]) for s in old] == [(C, "A26", 1)]
+    full = client.get(f"/api/resultats/sets/{old[0]['id']}").json()
+    full["students"][0]["group"] = "3"
+    client.put(f"/api/resultats/sets/{old[0]['id']}", json={"students": full["students"]})
+
+    url = f"/api/correction/jobs/{job['id']}/place"
+    assert client.put(url, json={"session": "automne"}).status_code == 422
+    assert client.put(url, json={"session": ""}).status_code == 422
+    r = client.put(url, json={"session": "h26", "course": ""})
+    assert r.status_code == 200 and (r.json()["course"], r.json()["session"]) == (C, "H26")
+    sets = client.get("/api/resultats/sets").json()
+    assert [(s["session"], s["n_students"], s["title"]) for s in sets] == [("H26", 1, "Laboratoire : Le pendule · H26")]
+    row = client.get(f"/api/resultats/sets/{sets[0]['id']}").json()["students"][0]
+    assert row["name"] == "Léa Tremblay" and row["group"] == "3"
+
+    # a student typed by hand stays in the old session, with their evaluation
+    rows = client.get(f"/api/resultats/sets/{sets[0]['id']}").json()["students"]
+    rows.append({"id": "", "name": "Max Côté", "scores": {"total": 7}, "source": "manuel", "absent": False})
+    assert client.put(f"/api/resultats/sets/{sets[0]['id']}", json={"students": rows}).status_code == 200
+    client.put(url, json={"session": "A26"})
+    sets = client.get("/api/resultats/sets").json()
+    assert {(s["session"], s["n_students"]) for s in sets} == {("A26", 1), ("H26", 1)}
+
+
+def test_place_of_an_exam_graded_with_a_bareme(client, root):
+    store = CR.Store(root)
+    key = CR.clean_key(BAREME)
+    job = CR.new_job(store, kind="exam", title="Mini-test", key=key, files=[("lea.png", _png())])
+    res = CR.grade_exam(CR.typed_key(key)[1], [], {"1/a": 3}, 2, 0.7)
+    job["copies"][0].update(status="done", version=1, confirmed=True, confirmed_at="2026-10-20T10:00:00", result=res)
+    store.save(job)
+    assert client.get("/api/correction/jobs").json()[0]["course"] == ""
+    url = f"/api/correction/jobs/{job['id']}/place"
+    assert client.put(url, json={"course": "999-XXX", "session": "A26"}).status_code == 422
+    r = client.put(url, json={"course": C, "session": "H27"})
+    assert r.status_code == 200 and (r.json()["course"], r.json()["session"]) == (C, "H27")
+    sets = client.get("/api/resultats/sets").json()
+    assert [(s["course"], s["session"], s["title"]) for s in sets] == [(C, "H27", "Mini-test · H27")]
+
+
+def test_place_of_a_produced_exam_is_the_exams(client, exported):
+    L, _ = exported
+    job = CR.new_job(CR.Store(L.root), kind="exam", title="t", course=C, folder="Examen_1_A26", files=[("lea.png", _png())])
+    got = client.get("/api/correction/jobs").json()[0]
+    assert (got["course"], got["session"]) == (C, "A26")
+    assert client.put(f"/api/correction/jobs/{job['id']}/place", json={"course": C, "session": "H27"}).status_code == 422
+
+
+def test_new_correction_keeps_the_course_and_session_chosen(client, monkeypatch):
+    monkeypatch.setattr(CR, "Ollama", FakeOllama)
+    cfg = client.get("/api/config").json()
+    client.put("/api/config", json={"correction": {**cfg["correction"], "url": "http://localhost:11434"}})
+    data = {"kind": "exam", "title": "Mini-test", "key": json.dumps(BAREME), "course": C, "session": "H27", "start": "false"}
+    r = client.post("/api/correction/jobs", data=data, files=[("files", ("a.png", _png(), "image/png"))])
+    assert r.status_code == 200 and (r.json()["course"], r.json()["session"]) == (C, "H27")
+    r = client.post("/api/correction/jobs", data={**data, "course": "999-XXX"}, files=[("files", ("a.png", _png(), "image/png"))])
+    assert r.status_code == 422

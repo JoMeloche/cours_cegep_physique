@@ -12,6 +12,8 @@ import { Field, Input, Textarea } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Segmented, Switch } from '@/components/ui/switch'
 import { fr, notesCsvUrl, omnivoxCsvUrl, omnivoxPreview, pct, results, type OmnivoxOptions, type OmnivoxPreview, type ResultSet, type SetSummary, type Sources, type StudentRow } from '@/lib/results'
+import { PlaceGroups, ScopeEmpty, ScopePicker } from '@/components/SessionScope'
+import { byPlace, currentScope, inScope, sessionChoices, sessionLabel, sessionName, useScope } from '@/lib/sessions'
 import { cn } from '@/lib/utils'
 
 export default function Results() {
@@ -22,11 +24,16 @@ export default function Results() {
 /* ------------------------------------------------------------------ list + new */
 function Overview() {
   const [sets, setSets] = useState<SetSummary[] | null>(null)
+  const scope = useScope()
+  const shown = (sets ?? []).filter((s) => inScope(s, scope))
   useEffect(() => { results.sets().then(setSets).catch((e) => { toast.error(e.message); setSets([]) }) }, [])
   return (
     <div>
       <PageHeader title="Saisie des notes" subtitle="Les notes de chaque examen et laboratoire corrigé : tapées ici, collées depuis Excel ou venues de la Correction assistée."
-        actions={<Link to="/statistiques"><Button variant="outline"><BarChart3 className="h-4 w-4" />Statistiques</Button></Link>} />
+        actions={<>
+          {!!sets?.length && <ScopePicker items={sets} />}
+          <Link to="/statistiques"><Button variant="outline"><BarChart3 className="h-4 w-4" />Statistiques</Button></Link>
+        </>} />
       <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 lg:p-8 xl:grid-cols-5">
         <div className="xl:col-span-2"><NewSet /></div>
         <Card className="xl:col-span-3">
@@ -34,8 +41,9 @@ function Overview() {
           <CardBody className="p-0 sm:p-0">
             {sets === null ? <div className="grid place-items-center p-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
               : !sets.length ? <p className="p-6 text-sm text-muted-foreground">Aucune note pour l'instant. Choisissez un examen produit ou un laboratoire pour commencer.</p>
-              : <ul className="divide-y">
-                {sets.map((s) => (
+              : !shown.length ? <ScopeEmpty what="Aucune note" hidden={sets.length} />
+              : <div className="p-3 sm:p-4"><PlaceGroups id="notes" dense items={shown} noun={(n) => `${n} évaluation${n > 1 ? 's' : ''}`} render={(list) => <ul className="divide-y overflow-hidden rounded-lg border">
+                {list.map((s) => (
                   <li key={s.id}>
                     <Link to={`/resultats/${s.id}`} className="flex items-center gap-4 px-4 py-3 hover:bg-muted/60 sm:px-5">
                       <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent text-primary">
@@ -43,7 +51,7 @@ function Overview() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="truncate font-medium">{s.title}</div>
-                        <div className="truncate text-xs text-muted-foreground">{s.course}{s.professors.length ? ` · ${s.professors.join(', ')}` : ''}</div>
+                        <div className="truncate text-xs text-muted-foreground">{s.professors.length ? s.professors.join(', ') : s.kind === 'exam' ? 'Examen' : 'Laboratoire'}</div>
                       </div>
                       <div className="hidden text-right text-xs text-muted-foreground sm:block">
                         <div>{s.n_graded} copie{s.n_graded > 1 ? 's' : ''}</div>
@@ -53,7 +61,7 @@ function Overview() {
                     </Link>
                   </li>
                 ))}
-              </ul>}
+              </ul>} /></div>}
           </CardBody>
         </Card>
       </div>
@@ -69,7 +77,7 @@ function NewSet() {
   const [lab, setLab] = useState('')
   const [session, setSession] = useState('')
   const [busy, setBusy] = useState(false)
-  useEffect(() => { results.sources().then((s) => { setSrc(s); setSession(s.session) }).catch((e) => toast.error(e.message)) }, [])
+  useEffect(() => { results.sources().then((s) => { setSrc(s); setSession(currentScope().session || s.session) }).catch((e) => toast.error(e.message)) }, [])
   const labKey = (l: Sources['labs'][number]) => `${l.id}|${l.variant}`
   const examKey = (e: Sources['exams'][number]) => `${e.course}|${e.folder}|${e.makeup ? 1 : 0}`
   const create = async () => {
@@ -94,15 +102,15 @@ function NewSet() {
         {!src ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /> : kind === 'exam' ? (
           <Field label="Examen produit" hint={!src.exams.length ? 'Générez d’abord un examen : sa structure (questions, parties, points par version) sert à la saisie.' : undefined}>
             <Select value={exam} onChange={setExam} placeholder="Choisir un examen"
-              options={src.exams.map((e) => ({ value: examKey(e), label: `${e.course} · ${e.label} · ${e.session}${e.n_versions ? ` · ${e.n_versions} versions` : ''}` }))} />
+              options={[...src.exams].sort(byPlace).map((e) => ({ value: examKey(e), group: sessionName(e.session), label: `${e.course} · ${e.label} · ${e.session}${e.n_versions ? ` · ${e.n_versions} versions` : ''}` }))} />
           </Field>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-[1fr_7rem]">
+          <div className="grid gap-4">
             <Field label="Laboratoire" hint={!src.labs.length ? 'Ajoutez une grille d’évaluation à un laboratoire pour saisir ses notes.' : undefined}>
               <Select value={lab} onChange={setLab} placeholder="Choisir un laboratoire"
-                options={src.labs.map((l) => ({ value: labKey(l), label: `${l.course} · ${l.number ? `Labo ${l.number} : ` : ''}${l.title}${l.variant ? ` · ${l.variant}` : ''} (/${String(l.grid_total).replace('.', ',')})` }))} />
+                options={[...src.labs].sort(byPlace).map((l) => ({ value: labKey(l), label: `${l.course} · ${l.number ? `Labo ${l.number} : ` : ''}${l.title}${l.variant ? ` · ${l.variant}` : ''} (/${String(l.grid_total).replace('.', ',')})` }))} />
             </Field>
-            <Field label="Session"><Input value={session} onChange={(e) => setSession(e.target.value.toUpperCase())} placeholder="A26" maxLength={3} /></Field>
+            <Field label="Session"><Select aria-label="Session" value={session} onChange={setSession} options={sessionChoices(session).map((s) => ({ value: s, label: sessionLabel(s) }))} /></Field>
           </div>
         )}
         <Button onClick={create} disabled={busy || (kind === 'exam' ? !exam : !lab || !/^[AHE]\d{2}$/.test(session))}>

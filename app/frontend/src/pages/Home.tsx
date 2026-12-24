@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
-import { ArrowRight, BookOpenCheck, CalendarDays, FlaskConical, GraduationCap, Library as LibraryIcon, ListChecks, Plus, Sparkles, Users } from 'lucide-react'
+import { ArrowRight, BookOpenCheck, CalendarDays, ClipboardList, FileText, FlaskConical, GraduationCap, Library as LibraryIcon, ListChecks, Plus, Sparkles, Users } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
 import { Badge, Card } from '@/components/ui/card'
-import { Select } from '@/components/ui/select'
+import { ScopeEmpty, ScopePicker } from '@/components/SessionScope'
 import { NewTeamDialog } from '@/components/TeamDialogs'
 import { libraryApi, type Course, type ExportItem, type LabSummary, type PlanSummary, type Team } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
-import { useStoredState } from '@/lib/nav'
+import { groupByPlace, inScope, sessionName, setScope, useScope } from '@/lib/sessions'
 import { space, spaceHref } from '@/lib/space'
 import { cn } from '@/lib/utils'
 
@@ -26,15 +26,6 @@ const steps = [
 interface CourseStats { plans: PlanSummary[]; labs: number; quizzes: number | null; exports: ExportItem[] }
 /** A course of one library: the teacher's own bank, or a team's. */
 interface Entry { key: string; team: Team | null; course: Course; stats: CourseStats }
-
-const SEASONS: Record<string, [name: string, order: number]> = { H: ['Hiver', 0], E: ['Été', 1], A: ['Automne', 2] }
-const parse = (code: string) => /^([A-Z])(\d{2})$/.exec(code)
-/** "A26" -> "Automne 2026 (A26)" */
-function sessionLabel(code: string) {
-  const m = parse(code)
-  return m && SEASONS[m[1]] ? `${SEASONS[m[1]][0]} 20${m[2]} (${code})` : code
-}
-const sessionOrder = (code: string) => { const m = parse(code); return m ? Number(m[2]) * 10 + (SEASONS[m[1]]?.[1] ?? 0) : -1 }
 
 async function loadLibrary(team: Team | null): Promise<Entry[]> {
   const lib = libraryApi(team?.id ?? 0)
@@ -58,7 +49,7 @@ async function loadLibrary(team: Team | null): Promise<Entry[]> {
 export default function Home() {
   const { state: auth } = useAuth()
   const [entries, setEntries] = useState<Entry[] | null>(null)
-  const [stored, setSession] = useStoredState('accueil-session', '')
+  const scope = useScope()
   const [newTeam, setNewTeam] = useState(false)
   const teams = auth.teams
 
@@ -80,13 +71,17 @@ export default function Home() {
     return () => { live = false }
   }, [teams])
 
-  const sessions = [...new Set((entries ?? []).flatMap((e) => e.stats.plans.map((p) => p.session ?? '')))].filter(Boolean)
-    .sort((a, b) => sessionOrder(b) - sessionOrder(a) || a.localeCompare(b))
-  const session = sessions.includes(stored) ? stored : ''
-  const shown = !entries || !session ? entries : entries.filter((e) => e.stats.plans.some((p) => p.session === session)).map((e) => ({
-    ...e, stats: { ...e.stats, plans: e.stats.plans.filter((p) => p.session === session), exports: e.stats.exports.filter((x) => x.session === session) },
-  }))
-  const hidden = (entries?.length ?? 0) - (shown?.length ?? 0)
+  // One card per course and session: what a course has in another session is on another card.
+  const cards = (entries ?? []).flatMap((e) => {
+    const sessions = [...new Set([...e.stats.plans, ...e.stats.exports].map((x) => x.session ?? ''))].filter(Boolean)
+    return (sessions.length ? sessions : ['']).map((session) => ({
+      ...e, session, stats: !session ? e.stats : {
+        ...e.stats, plans: e.stats.plans.filter((p) => p.session === session), exports: e.stats.exports.filter((x) => x.session === session),
+      },
+    }))
+  })
+  const shown = cards.filter((c) => inScope({ session: c.session, course: c.course.code }, scope))
+  const places = cards.map((c) => ({ session: c.session, course: c.course.code }))
   const ownPlans = (entries ?? []).filter((e) => !e.team).flatMap((e) => e.stats.plans)
 
   return (
@@ -94,10 +89,7 @@ export default function Home() {
       <PageHeader title="Mes cours"
         subtitle="Tout ce qu’il faut pour une session : échéancier, plan de cours, laboratoires, quiz, examens et cours Moodle."
         actions={<>
-          {sessions.length > 0 && (
-            <Select aria-label="Session affichée" className="w-52" value={session || '__all'} onChange={(v) => setSession(v === '__all' ? '' : v)}
-              options={[{ value: '__all', label: 'Toutes les sessions' }, ...sessions.map((s) => ({ value: s, label: sessionLabel(s) }))]} />
-          )}
+          {!!cards.length && <ScopePicker items={places} />}
           {teams && !space() && <Button variant="outline" onClick={() => setNewTeam(true)} disabled={!entries}><Users className="h-4 w-4" />Donner un cours à plusieurs</Button>}
         </>} />
       {teams && <NewTeamDialog plans={ownPlans} open={newTeam} onOpenChange={setNewTeam} />}
@@ -124,16 +116,26 @@ export default function Home() {
             <h2 id="courses-title" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Cours</h2>
             <Link to="/settings?section=etablissement" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"><Plus className="h-4 w-4" />Ajouter un cours</Link>
           </div>
-          {!shown ? <div className="h-40 animate-pulse rounded-xl bg-muted" /> : <>
-            <div className="grid gap-4 md:grid-cols-2">
-              {shown.map((e) => <CourseCard key={e.key} entry={e} me={auth.user?.name} />)}
-            </div>
-            {hidden > 0 && (
-              <p className="mt-4 text-sm text-muted-foreground">
-                {hidden} cours sans échéancier pour la session {session}. <button className="font-medium text-primary hover:underline cursor-pointer" onClick={() => setSession('')}>Afficher toutes les sessions</button>
-              </p>
-            )}
-          </>}
+          {!entries ? <div className="h-40 animate-pulse rounded-xl bg-muted" />
+            : !shown.length && cards.length ? <Card><ScopeEmpty what="Rien" hidden={cards.length} /></Card>
+            : <div className="space-y-8">
+              {groupByPlace(shown.map((c) => ({ ...c, course: '', entry: c }))).map((g) => (
+                <section key={g.session} aria-label={g.session ? sessionName(g.session) : 'Cours sans échéancier'}>
+                  <h3 className="mb-3 flex items-baseline gap-2 border-b pb-2 text-lg font-semibold">
+                    {g.session ? sessionName(g.session) : 'Pas encore dans une session'}
+                    <span className="ml-auto text-xs font-normal text-muted-foreground">{g.n} cours</span>
+                  </h3>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {g.courses.flatMap((c) => c.items).map(({ entry: e }) => <CourseCard key={`${e.key}/${e.session}`} entry={e} session={e.session} me={auth.user?.name} />)}
+                  </div>
+                </section>
+              ))}
+              {shown.length < cards.length && (
+                <p className="text-sm text-muted-foreground">
+                  {cards.length - shown.length} autre{cards.length - shown.length > 1 ? 's' : ''} cours ou session{cards.length - shown.length > 1 ? 's' : ''}. <button className="font-medium text-primary hover:underline cursor-pointer" onClick={() => setScope({ session: '', course: '' })}>Tout afficher</button>
+                </p>
+              )}
+            </div>}
         </section>
       </div>
     </div>
@@ -145,13 +147,14 @@ function LibraryLink({ team, to, ...rest }: { team: number; to: string; classNam
   return team === space() ? <Link to={to} {...rest} /> : <a href={spaceHref(team, to)} {...rest} />
 }
 
-function CourseCard({ entry: { course: c, stats: s, team }, me }: { entry: Entry; me?: string }) {
+function CourseCard({ entry: { course: c, stats: s, team }, session, me }: { entry: Entry; session: string; me?: string }) {
   const q = `?course=${encodeURIComponent(c.code)}`
+  const here = `${q}&session=${encodeURIComponent(session)}`
   const lib = team?.id ?? 0
   const nQuestions = c.topics.reduce((a, t) => a + t.n_dev + t.n_concept, 0)
   const plan = s.plans[0]
   const planLabel = plan ? (plan.title || plan.name) + (s.plans.length > 1 ? ` (+${s.plans.length - 1})` : '') : null
-  const planLink = plan ? `/echeancier${q}&plan=${encodeURIComponent(plan.name)}` : `/echeancier${q}`
+  const planLink = plan ? `/echeancier${q}&plan=${encodeURIComponent(plan.name)}` : `/echeancier${session ? here : q}`
   const groups = s.plans.flatMap((p) => (p.groups ?? []).map((code, i) => ({ code, teacher: p.teachers?.[i] ?? '' }))).filter((g) => g.code)
   const same = (a: string, b: string) => a.trim().toLocaleLowerCase('fr') === b.trim().toLocaleLowerCase('fr')
   const mine = me ? groups.filter((g) => same(g.teacher, me)).map((g) => g.code) : []
@@ -161,7 +164,11 @@ function CourseCard({ entry: { course: c, stats: s, team }, me }: { entry: Entry
     { to: `/plan-de-cours${q}`, icon: BookOpenCheck, label: 'Plan de cours', value: 'Ouvrir' },
     { to: `/labs${q}`, icon: FlaskConical, label: 'Laboratoires', value: s.labs ? `${s.labs} labo${s.labs > 1 ? 's' : ''}` : 'Aucun', empty: !s.labs },
     { to: `/quiz${q}`, icon: ListChecks, label: 'Quiz', value: s.quizzes != null ? `${s.quizzes} quiz` : plan ? '…' : 'Après l’échéancier', empty: !s.quizzes },
-    { to: `/examens${q}`, icon: Sparkles, label: 'Examens', value: !c.exams.length ? 'Aucun' : `${c.exams.length} examen${c.exams.length > 1 ? 's' : ''} prévu${c.exams.length > 1 ? 's' : ''}${s.exports.length ? ` · ${s.exports.length} produit${s.exports.length > 1 ? 's' : ''}` : ''}`, empty: !c.exams.length },
+    { to: `/examens${q}`, icon: Sparkles, label: 'Examens', value: !c.exams.length ? 'Aucun' : `${c.exams.length} examen${c.exams.length > 1 ? 's' : ''} prévu${c.exams.length > 1 ? 's' : ''}`, empty: !c.exams.length },
+    ...(session ? [
+      { to: `/exports${here}`, icon: FileText, label: 'Documents produits', value: s.exports.length ? `${s.exports.length} examen${s.exports.length > 1 ? 's' : ''}` : 'Aucun', empty: !s.exports.length },
+      { to: `/resultats${here}`, icon: ClipboardList, label: 'Notes', value: 'Ouvrir' },
+    ] : []),
     { to: `/library${q}`, icon: LibraryIcon, label: 'Banque de questions', value: `${nQuestions} question${nQuestions > 1 ? 's' : ''}`, empty: !nQuestions },
   ]
   return (
@@ -171,7 +178,7 @@ function CourseCard({ entry: { course: c, stats: s, team }, me }: { entry: Entry
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-semibold">{c.print_code || c.code}</h3>
             {c.print_code && c.print_code !== c.code && <Badge>{c.code}</Badge>}
-            {plan?.calendar && <Badge tone="primary">{plan.session || plan.calendar}</Badge>}
+            {(session || plan?.calendar) && <Badge tone="primary">{session || plan.calendar}</Badge>}
             {team && <Badge tone="success" title={team.members.map((m) => m.name).join(', ')}><Users className="h-3 w-3" aria-hidden />{team.members.length} enseignant{team.members.length > 1 ? 's' : ''}</Badge>}
           </div>
           <p className="mt-0.5 truncate text-sm text-muted-foreground">{[c.title, c.full_title].filter(Boolean).join(' · ')}</p>

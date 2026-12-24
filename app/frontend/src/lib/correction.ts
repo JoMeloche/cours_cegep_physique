@@ -8,7 +8,7 @@ export interface CorrectionStatus extends CorrectionSettings {
   training: { folder: string; exam_reads: number; lab_feedback: number }
 }
 export interface CorrectionSources {
-  exams: { course: string; folder: string; date?: string; n_versions?: number | null; modified?: string }[]
+  exams: { course: string; session: string; folder: string; date?: string; n_versions?: number | null; modified?: string }[]
   /** one entry per « travail à remettre » with a grid (variant '' = a lab without variants) */
   labs: { id: string; course: string; title: string; number: number | null; variant: string; own_grid: boolean; files: string[]; grid_total: number; n_criteria: number }[]
 }
@@ -64,7 +64,9 @@ export interface Copy {
   members?: string[]; student_from?: string
 }
 export interface JobSummary {
-  id: string; kind: 'exam' | 'lab'; title: string; course: string; folder: string; lab: string; variant?: string
+  id: string; kind: 'exam' | 'lab'; title: string; course: string; session: string; folder: string; lab: string; variant?: string
+  /** graded with a barème typed by the teacher: its course and session are the teacher's choice */
+  typed_key?: boolean
   created_at: string; updated_at?: string; status: string; error?: string; running: boolean
   n_copies: number; n_done: number; n_confirmed: number; n_flags: number; n_errors: number
 }
@@ -82,7 +84,7 @@ export interface TypedQuestion { title: string; type: 'developpement' | 'concept
 export interface BaremeDraft { key: TypedKey; notes: string[]; pages: number; figures: number; source: 'ia' | 'texte' }
 export interface TypedKey { questions: TypedQuestion[] }
 export interface Job extends JobSummary {
-  key?: TypedKey; typed_key?: boolean
+  key?: TypedKey
   /** points given automatically (false: reads, key and comments only; the teacher gives every point) */
   ai_points?: boolean
   copies: Copy[]; versions?: Record<string, KeyQuestion[]>; grid?: { criterion: string; points: number; description?: string }[]
@@ -111,10 +113,10 @@ export const correction = {
   sources: () => call<CorrectionSources>('GET', `${base}/sources`),
   jobs: () => call<JobSummary[]>('GET', `${base}/jobs`),
   job: (id: string) => call<Job>('GET', `${base}/jobs/${id}`),
-  create: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; variant?: string; files: File[]; phone?: string; title?: string; key?: TypedKey; ai_points?: boolean }) => {
+  create: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; variant?: string; session?: string; files: File[]; phone?: string; title?: string; key?: TypedKey; ai_points?: boolean }) => {
     const fd = new FormData()
     fd.append('kind', p.kind)
-    for (const k of ['course', 'folder', 'lab', 'variant', 'phone', 'title'] as const) if (p[k]) fd.append(k, p[k]!)
+    for (const k of ['course', 'session', 'folder', 'lab', 'variant', 'phone', 'title'] as const) if (p[k]) fd.append(k, p[k]!)
     if (p.key) fd.append('key', JSON.stringify(p.key))
     if (p.ai_points === false) fd.append('ai_points', 'false')
     for (const f of p.files) fd.append('files', f)
@@ -136,6 +138,7 @@ export const correction = {
   phoneRemove: (id: string, file: string) => call<PhoneSession>('DELETE', `${base}/phone/${id}/copies/${encodeURIComponent(file)}`),
   phoneClose: (id: string) => call<{ closed: boolean }>('DELETE', `${base}/phone/${id}`),
   options: (id: string, p: { ai_points: boolean }) => call<Job>('PUT', `${base}/jobs/${id}/options`, p),
+  place: (id: string, p: { course: string; session: string }) => call<Job>('PUT', `${base}/jobs/${id}/place`, p),
   sheet: (id: string, file: string) => call<SheetGrid>('GET', `${base}/jobs/${id}/sheets/${encodeURIComponent(file)}`),
   remove: (id: string) => call<{ deleted: boolean; trash_id?: string | null }>('DELETE', `${base}/jobs/${id}`),
 }
