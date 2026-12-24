@@ -321,12 +321,15 @@ def _prepare_windows(setup: Path) -> Callable[[], None]:
     return go
 
 
+# Wait for our process ($1) to end. One that ended but that its parent has not collected (state Z) counts as gone.
+_WAIT = ('while kill -0 "$1" 2>/dev/null; do case "$(ps -o stat= -p "$1" 2>/dev/null)" in Z*) break;; esac; '
+         'sleep 0.2; done\n')
+
 # $1 our pid, $2 the program to open, $3 a folder of the old version to remove
-_REOPEN = 'while kill -0 "$1" 2>/dev/null; do sleep 0.2; done; [ -z "$3" ] || rm -rf "$3"; exec "$2"'
+_REOPEN = _WAIT + '[ -z "$3" ] || rm -rf "$3"; exec "$2"'
 
 # $1 our pid, $2 the installed app, $3 the new one, $4 where the old one waits
-_SWAP = """
-while kill -0 "$1" 2>/dev/null; do sleep 0.2; done
+_SWAP = _WAIT + """
 rm -rf "$4"
 if mv "$2" "$4"; then
   mv "$3" "$2" || mv "$4" "$2"

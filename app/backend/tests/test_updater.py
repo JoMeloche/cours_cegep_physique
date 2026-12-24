@@ -163,3 +163,17 @@ def test_macos_swap_puts_the_old_app_back(tmp_path):
     (new / "v").write_text("2")
     assert swap() == "2" and not new.exists() and not old.exists()
     assert swap() == "2" and not old.exists()       # no new app: the current one stays and opens
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="sh")
+def test_reopens_once_the_app_has_ended(tmp_path):
+    """Also when whoever started the app has not collected it yet (it is then a zombie)."""
+    (tmp_path / "app").write_text(f"#!/bin/sh\necho x > {tmp_path / 'opened'}\n")
+    (tmp_path / "app").chmod(0o755)
+    (tmp_path / "unpacked").mkdir()
+    closing = subprocess.Popen(["sleep", "1"])      # not waited for: a zombie after one second
+    start = time.time()
+    subprocess.run(["/bin/sh", "-c", UP._REOPEN, "sh", str(closing.pid), str(tmp_path / "app"), str(tmp_path / "unpacked")],
+                   check=True, timeout=10)
+    assert time.time() - start > 0.8 and (tmp_path / "opened").exists() and not (tmp_path / "unpacked").exists()
+    closing.wait()
