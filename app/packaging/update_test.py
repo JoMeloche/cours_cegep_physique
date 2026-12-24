@@ -58,8 +58,8 @@ def call(port, path, body=None):
 
 def running(skip=()):
     """(pid, port, health) of the app, once its server answers."""
-    for p in psutil.process_iter(["name"]):
-        if not (p.info["name"] or "").startswith("ExamGen") or p.pid in skip:
+    for p in psutil.process_iter(["name"]):   # « examgen » when started by the .deb's link
+        if not (p.info["name"] or "").lower().startswith("examgen") or p.pid in skip:
             continue
         try:
             ports = [c.laddr.port for c in p.net_connections("tcp") if c.status == psutil.CONN_LISTEN]
@@ -131,7 +131,7 @@ def main():
         log.seek(0)
         print("--- app log\n" + log.read()[-4000:], flush=True)
         for p in psutil.process_iter(["name"]):
-            if (p.info["name"] or "").startswith("ExamGen"):
+            if (p.info["name"] or "").lower().startswith("examgen"):
                 try:
                     p.kill()
                 except psutil.Error:
