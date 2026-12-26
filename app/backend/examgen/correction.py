@@ -65,6 +65,16 @@ class OllamaError(RuntimeError):
     pass
 
 
+class OllamaLoop(OllamaError):
+    """The model repeated the same token without end and Ollama stopped it (HTTP 500, « token repeat limit reached »)."""
+
+
+# The first try is at temperature 0 (the most faithful reading). A model caught in a loop would fall into the same one
+# if asked the same way: each new try leaves it more freedom. The penalties stay light, a number has repeated digits.
+LOOP_RETRIES = ({"temperature": 0.3, "repeat_penalty": 1.05},
+                {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "repeat_penalty": 1.1})
+
+
 _THINK_RE = re.compile(r"<think>.*?</think>\s*", re.S)
 
 
@@ -127,12 +137,23 @@ class Ollama:
             detail = exc.read().decode("utf-8", "replace")[:300]
             if exc.code == 404 and "model" in detail:
                 raise OllamaError(f"Modèle absent du serveur Ollama ({detail}). Faites « ollama pull <modèle> ».") from exc
+            if "repeat limit" in detail.lower():
+                raise OllamaLoop(f"Ollama a arrêté le modèle, qui se répétait sans fin ({detail})") from exc
             raise OllamaError(f"Ollama a répondu {exc.code} : {detail}") from exc
         except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:
             raise OllamaError(f"Serveur Ollama injoignable à {self.url} : {getattr(exc, 'reason', exc)}") from exc
 
     def models(self) -> list[str]:
         return sorted(m.get("name", "") for m in self._call("GET", "/api/tags", timeout=5).get("models") or [])
+
+    def _reply(self, body: dict[str, Any]) -> dict:
+        try:
+            return self._call("POST", "/api/chat", body)
+        except OllamaError as exc:
+            if "think" not in body or "think" not in str(exc).lower():
+                raise
+            body.pop("think")          # a model (or an Ollama) that knows nothing of thinking
+            return self._call("POST", "/api/chat", body)
 
     def chat(self, model: str, prompt: str, *, system: str = "", images: list[bytes] | None = None,
              schema: dict | None = None, num_ctx: int = 16384) -> Any:
@@ -150,16 +171,28 @@ class Ollama:
         if schema:
             body["format"] = schema
         try:
-            reply = self._call("POST", "/api/chat", body)
-        except OllamaError as exc:
-            if "think" not in str(exc).lower():
-                raise
-            body.pop("think")          # a model (or an Ollama) that knows nothing of thinking
-            reply = self._call("POST", "/api/chat", body)
+            reply = self._reply(body)
+        except OllamaLoop:
+            for extra in LOOP_RETRIES:
+                body["options"] = {**body["options"], **extra}
+                try:
+                    reply = self._reply(body)
+                    break
+                except OllamaLoop:
+                    continue
+            else:
+                raise OllamaLoop(f"Le modèle {model} se répète sans fin, même après {len(LOOP_RETRIES) + 1} essais. "
+                                 "Mettez Ollama à jour ou choisissez un autre modèle dans Paramètres.") from None
         content = strip_thinking((reply.get("message") or {}).get("content") or "")
         if not schema:
             return content
         return parse_json(content)
+
+
+UNREAD_TEXT = ("[Page non lue par l'IA : son contenu est inconnu, ne pénalise pas l'étudiant "
+               "pour ce qui pourrait s'y trouver]")
+UNREAD_FIGURES = ("[Figures et graphiques de cette page non lus par l'IA : ne pénalise pas l'étudiant pour ce qui "
+                  "pourrait s'y trouver]")
 
 
 def parse_json(text: str) -> Any:
@@ -1028,7 +1061,7 @@ def summary(job: dict[str, Any]) -> dict[str, Any]:
         "n_copies": len(copies),
         "n_done": sum(1 for c in copies if c.get("status") == "done"),
         "n_confirmed": sum(1 for c in copies if c.get("confirmed")),
-        "n_flags": sum(int((c.get("result") or {}).get("flags") or 0) for c in copies if not c.get("confirmed")),
+        "n_flags": sum(int((c.get("result") or {}).get("flags") or 0) + len(c.get("unread_pages") or []) for c in copies if not c.get("confirmed")),
         "n_errors": sum(1 for c in copies if c.get("status") == "error"),
     }
 
@@ -1339,15 +1372,21 @@ def _process_exam(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
     # Every page is LOOKED at, not only read as text: a typed PDF often carries what its text misses (answers
     # written by hand or with a stylus over the printed questions, a graph, a diagram, a circled letter). The vision
     # model gets the page image, and the page's text when there is one to help it read the typed parts.
+    unread: list[int] = []      # the model looped on these: the others are kept, the teacher reads these
     for i, (t, p) in enumerate(pages, start=1):
-        if p is not None:
-            out = ai.chat(ctx.settings["vision_model"], read_prompt(structure, i, len(pages), t, image=True),
-                          system=READ_SYSTEM, images=[p.read_bytes()], schema=READ_SCHEMA)
-            source = "texte + image" if t else "image"
-        else:   # no image of the page (no PDF renderer): the text alone
-            out = ai.chat(ctx.settings["text_model"], read_prompt(structure, i, len(pages), t), system=READ_SYSTEM,
-                          schema=READ_SCHEMA)
-            source = "texte"
+        source = "texte" if p is None else "texte + image" if t else "image"
+        try:
+            if p is not None:
+                out = ai.chat(ctx.settings["vision_model"], read_prompt(structure, i, len(pages), t, image=True),
+                              system=READ_SYSTEM, images=[p.read_bytes()], schema=READ_SCHEMA)
+            else:   # no image of the page (no PDF renderer): the text alone
+                out = ai.chat(ctx.settings["text_model"], read_prompt(structure, i, len(pages), t), system=READ_SYSTEM,
+                              schema=READ_SCHEMA)
+        except OllamaLoop:
+            unread.append(i)
+            if len(unread) == len(pages):   # nothing was read at all
+                raise
+            continue
         raw_pages.append({"page": i, "source": source, **(out if isinstance(out, dict) else {})})
     reads: dict[tuple[int, str], dict] = {}
     student = ""
@@ -1381,7 +1420,7 @@ def _process_exam(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
     read = {"result": result, "ai_comments": comments, "comments": copy.get("comments")}
     CN.part_comments(read)
     return {"ai_comments": comments, "version": version, "version_source": version_source, "reads": list(reads.values()), "demarche": demarche,
-            "raw": raw_pages, "pages": [p.name for p in images], "overrides": {},
+            "raw": raw_pages, "unread_pages": unread, "pages": [p.name for p in images], "overrides": {},
             "student": (copy.get("student") if copy.get("student_from") else "") or student or copy.get("student") or "",
             "result": result, **_team(copy, team),
             "model": ctx.settings["vision_model"] if images else ctx.settings["text_model"]}
@@ -1397,6 +1436,18 @@ def _process_lab(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
     images: list[Path] = []
     sheets: dict[str, list[str]] = {}
     lines: list[list[tuple[float, float, str]]] = []   # text runs of each page image, to place a quoted comment
+    unread: list[int] = []      # the model looped on these pages: the teacher reads them
+    loop: OllamaLoop | None = None
+
+    def look(prompt: str, image: Path, page: int, unknown: str) -> str:
+        nonlocal loop
+        try:
+            return ai.chat(ctx.settings["vision_model"], prompt, images=[image.read_bytes()])
+        except OllamaLoop as exc:
+            loop = exc
+            unread.append(page)
+            return unknown
+
     for f in copy["files"]:
         ext = Path(f).suffix.lower()
         if ext in {".xlsx", ".xlsm", ".csv", ".txt"}:
@@ -1424,13 +1475,15 @@ def _process_lab(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
             visual = VS.pdf_visual_pages(jd / "files" / f) if ext == ".pdf" else set()
             for i in sorted(visual):
                 if i < len(im):
-                    t = ai.chat(ctx.settings["vision_model"], FIGURES_PROMPT, images=[im[i].read_bytes()])
+                    t = look(FIGURES_PROMPT, im[i], first + i, UNREAD_FIGURES)
                     if t.strip():
                         chunks.append(f"## Figures et graphiques ({f}), Page {first + i}\n{t}")
         else:   # scanned report: the vision model transcribes it first
             for i, p in enumerate(im):
-                t = ai.chat(ctx.settings["vision_model"], TRANSCRIBE_PROMPT, images=[p.read_bytes()])
+                t = look(TRANSCRIBE_PROMPT, p, first + i, UNREAD_TEXT)
                 chunks.append(f"## Rapport ({f}), Page {first + i}\n{t}")
+    if loop is not None and len(unread) == len(images) and not sheets and not any(lines):   # nothing was read at all
+        raise loop
     report = "\n\n".join(chunks)
     out = ai.chat(ctx.settings["text_model"],
                   lab_prompt(lab, report, ctx.store.lab_examples(lab.id, grid=lab.grid), ctx.variant),
@@ -1448,7 +1501,7 @@ def _process_lab(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
     (jd / "text").mkdir(exist_ok=True)
     (jd / "text" / f"{copy['id']}.txt").write_text(report, encoding="utf-8")
     return {"drafted": drafted, "summary": str(out.get("summary") or ""), "summary_auto": str(out.get("summary") or ""),
-            "pages": [p.name for p in images], "sheets": sheets, "overrides": {}, "anchors": {},
+            "pages": [p.name for p in images], "unread_pages": unread, "sheets": sheets, "overrides": {}, "anchors": {},
             "student": (copy.get("student") if copy.get("student_from") else "") or str(out.get("student_name") or "").strip()
             or copy.get("student") or "",
             "result": result, **_team(copy, out.get("team_members")), "model": ctx.settings["text_model"]}

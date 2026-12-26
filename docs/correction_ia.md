@@ -114,6 +114,13 @@ Dans **Paramètres → Correction assistée (IA locale)**, entrez `http://localh
 modèles installés apparaît), choisissez les modèles, puis **Enregistrer**. L'entrée **Correction assistée** apparaît dans
 le menu, sous Évaluations. Si un modèle manque, l'écran de correction affiche la commande `ollama pull` à lancer.
 
+### « Le modèle se répète sans fin » ou « token repeat limit reached »
+
+Le modèle s'est mis à répéter le même mot et Ollama l'a arrêté. CourseGen relit la page jusqu'à deux fois avec d'autres
+réglages. Si rien n'y fait, la page est signalée « non lue par l'IA » et le reste de la copie est corrigé normalement ;
+la copie n'est en erreur que si aucune page n'a pu être lue. Si cela arrive souvent, mettez Ollama à jour ou choisissez
+un autre modèle (`qwen3.5:9b` par défaut), puis cliquez **Relire avec l'IA**.
+
 ## Utiliser l'IA d'un autre ordinateur du réseau
 
 Utile si vous corrigez sur un portable et que le PC avec la carte graphique est ailleurs dans la maison ou au bureau.
