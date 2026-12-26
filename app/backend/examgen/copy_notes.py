@@ -103,20 +103,35 @@ def apply_ink(job_dir: Path, copy_id: str, n_pages: int, ops: Any) -> int:
 
 # ------------------------------------------------------------------ typed notes
 def set_note(copy: dict[str, Any], note: Any, n_pages: int, sheets: dict[str, list[str]]) -> None:
-    """Add a note, or change the one with the same id. An empty text removes it."""
+    """Add a note, or change the one with the same id. "remove" removes it, and so does an empty text unless the
+    note has a recording (see copy_audio)."""
     if not isinstance(note, dict) or not _ID_RE.match(str(note.get("id") or "")):
         raise ValueError("Commentaire illisible")
     notes = list(copy.get("notes") or [])
     old = next((n for n in notes if n["id"] == note["id"]), None)
     text = str(note["text"] if "text" in note else (old or {}).get("text") or "").strip()[:MAX_TEXT]
-    if not text:
+    voice = copy.get("audio") or {}
+    key = f"n:{note['id']}"
+    if note.get("remove") or (not text and not (old and key in voice)):
         copy["notes"] = [n for n in notes if n is not old]
+        if key in voice:
+            copy["audio"] = {k: v for k, v in voice.items() if k != key}
         return
     anchor = CV.clean_anchor(note["anchor"], n_pages, sheets) if "anchor" in note else (old or {}).get("anchor")
     new = {"id": note["id"], "text": text, "anchor": anchor}
     if old is None and len(notes) >= MAX_NOTES:
         raise ValueError(f"Au plus {MAX_NOTES} commentaires par copie")
     copy["notes"] = [new if n is old else n for n in notes] if old else [*notes, new]
+
+
+def add_empty_note(copy: dict[str, Any], note_id: str, anchor: Any, n_pages: int, sheets: dict[str, list[str]]) -> None:
+    """The place of a comment that is only spoken (copy_audio.attach)."""
+    notes = list(copy.get("notes") or [])
+    if not _ID_RE.match(note_id):
+        raise ValueError("Commentaire illisible")
+    if len(notes) >= MAX_NOTES:
+        raise ValueError(f"Au plus {MAX_NOTES} commentaires par copie")
+    copy["notes"] = [*notes, {"id": note_id, "text": "", "anchor": CV.clean_anchor(anchor, n_pages, sheets)}]
 
 
 # ------------------------------------------------------------------ comments of an exam's parts

@@ -23,9 +23,11 @@ import { PlaceGroups, ScopeEmpty, ScopePicker } from '@/components/SessionScope'
 import { PlaceDialog, PlaceFields, type Place } from '@/components/CorrectionPlace'
 import { byPlace, currentScope, inScope, pickInScope, sessionName, thisSession, useScope } from '@/lib/sessions'
 import { newId } from '@/lib/ink'
+import { cancelRecording, onVoiceSaved, useRecorder } from '@/lib/recorder'
+import { VoiceComment, VoicePlayer } from '@/components/VoiceComment'
 import { useStoredState } from '@/lib/nav'
 import {
-  correction, correctedUrl, correctedZipUrl, DOCS_URL, gradesUrl, type Anchor, type Copy, type CorrectionSources, type CorrectionStatus, type GradedPart, type Job, type JobSummary, type Read,
+  correction, correctedUrl, correctedWithVoiceUrl, correctedZipUrl, DOCS_URL, gradesUrl, voiceUrl, type Anchor, type Copy, type CorrectionSources, type CorrectionStatus, type GradedPart, type Job, type JobSummary, type Read,
 } from '@/lib/correction'
 import { cn } from '@/lib/utils'
 
@@ -352,6 +354,8 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
   const [addDialog, setAddDialog] = useState(false)
   const [download, setDownload] = useState(false)
   const navigate = useNavigate()
+  // a recording ends when it ends: its copy may no longer be the one on screen
+  useEffect(() => onVoiceSaved((jobId, c) => setJob((j) => (j?.id === jobId ? { ...j, copies: j.copies.map((x) => (x.id === c.id ? c : x)) } : j))), [])
   const load = useCallback(() => correction.job(id).then((j) => { setJob(j); setSel((s) => s || (j.copies.find((c) => c.status === 'done' && !c.confirmed) ?? j.copies[0])?.id || '') })
     .catch((e) => { toast.error(e.message); navigate('/correction') }), [id, navigate])
   useEffect(() => { load() }, [load])
@@ -461,7 +465,7 @@ function DownloadDialog({ open, onOpenChange, job }: { open: boolean; onOpenChan
   )
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Télécharger les copies corrigées"
-      description="Un ZIP avec un PDF par copie : la note, les points et les commentaires, puis les pages avec ce que vous y avez écrit. Les notes sont jointes en CSV.">
+      description="Un ZIP avec un PDF par copie : la note, les points et les commentaires, puis les pages avec ce que vous y avez écrit. Les commentaires audio sont à côté, en MP3, et les notes en CSV.">
       <div className="grid gap-2">
         {confirmed > 0 && choice(confirmed === read ? 'Toutes les copies' : 'Copies confirmées', confirmed, confirmed < read, true)}
         {confirmed < read && choice('Toutes les copies lues', read, false, !confirmed)}
@@ -564,33 +568,39 @@ function useCopyView(save: (p: Record<string, unknown>) => unknown) {
 }
 
 /** The comments typed anywhere on the copy, as the viewer pins them. A new one is saved once it has a text. */
-function useFreeNotes(copy: Copy, save: (p: Record<string, unknown>) => Promise<Copy | undefined>, view: ReturnType<typeof useCopyView>) {
+function useFreeNotes(job: Job, copy: Copy, save: (p: Record<string, unknown>) => Promise<Copy | undefined>, view: ReturnType<typeof useCopyView>, onChange: (c: Copy) => void) {
   const [draft, setDraft] = useState<{ id: string; anchor: Anchor } | null>(null)
+  const rec = useRecorder()
+  const recording = rec.target?.job === job.id && rec.target.copy === copy.id ? rec.target.key : ''
   const saved = copy.notes ?? []
-  const all = draft && !saved.some((n) => n.id === draft.id) ? [...saved, { ...draft, text: '' }] : saved
+  const isDraft = (id: string) => draft?.id === id && !saved.some((n) => n.id === id)     // a recording saves it too
+  const all = draft && isDraft(draft.id) ? [...saved, { ...draft, text: '' }] : saved
   const commit = async (id: string, text: string) => {
-    if (draft?.id === id) { if (text.trim() && await save({ note: { id, text, anchor: draft.anchor } })) setDraft(null) }
+    if (draft && isDraft(id)) { if (text.trim() && await save({ note: { id, text, anchor: draft.anchor } })) setDraft(null) }
     else await save({ note: { id, text } })
   }
   const notes: CopyNote[] = all.map((n, i) => ({
-    key: `n:${n.id}`, label: `C${i + 1}`, title: 'Commentaire', score: '', tone: 'note', text: n.text, anchor: n.anchor, moved: false,
+    key: `n:${n.id}`, label: `C${i + 1}`, title: 'Commentaire', score: '', tone: 'note', text: n.text, anchor: n.anchor, moved: false, voice: playerOf(job, copy, `n:${n.id}`),
     editor: <>
       <NoteComment value={n.text} label={`commentaire ${i + 1}`} onCommit={(t) => { void commit(n.id, t) }} />
+      <VoiceComment job={job} copy={copy} commentKey={`n:${n.id}`} label={`Commentaire C${i + 1}`} anchor={n.anchor} onChange={onChange} />
       <button className="flex cursor-pointer items-center gap-1 text-[11px] text-danger hover:underline" onMouseDown={(e) => e.preventDefault()}
-        onClick={() => { view.setActive(null); if (draft?.id === n.id) setDraft(null); else void save({ note: { id: n.id, text: '' } }) }}><Trash2 className="h-3 w-3" />Supprimer</button>
+        onClick={() => { view.setActive(null); if (recording === `n:${n.id}`) cancelRecording(); if (isDraft(n.id)) setDraft(null); else void save({ note: { id: n.id, remove: true } }) }}><Trash2 className="h-3 w-3" />Supprimer</button>
     </>,
   }))
   const onNewNote = (anchor: Anchor) => { const id = newId(); setDraft({ id, anchor }); view.setActive(`n:${id}`) }
   const onPlace = (key: string, a: Anchor | null) => {
     if (!key.startsWith('n:')) { view.onPlace(key, a); return }
     const id = key.slice(2)
-    if (draft?.id === id) { if (a) setDraft({ id, anchor: a }) } else void save({ note: { id, anchor: a } })
+    if (isDraft(id)) { if (a) setDraft({ id, anchor: a }) } else void save({ note: { id, anchor: a } })
   }
-  // a new comment left empty goes away
+  // a new comment left empty goes away, unless it is being recorded
   const { active } = view
-  useEffect(() => { if (draft && active !== `n:${draft.id}`) setDraft(null) }, [active]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (draft && active !== `n:${draft.id}` && recording !== `n:${draft.id}`) setDraft(null) }, [active, recording]) // eslint-disable-line react-hooks/exhaustive-deps
   return { notes, onNewNote, onPlace }
 }
+
+const playerOf = (job: Job, copy: Copy, key: string) => copy.audio?.[key] && <VoicePlayer src={voiceUrl(job.id, copy.audio[key].file)} seconds={copy.audio[key].seconds} />
 
 /** « Commentaires de l'IA » of an exam copy: asked in the background, the copy comes back with them. */
 function useAiComments(job: Job, copy: Copy, onChange: (c: Copy) => void) {
@@ -698,7 +708,9 @@ function ReviewFooter({ job, copy, saving, onConfirm, onRerun, children }: { job
       <div className="flex flex-wrap items-center gap-1">
         <Button variant="ghost" size="sm" onClick={onRerun} title="Faire relire cette copie par l'IA"><Bot className="h-4 w-4" />Relire avec l'IA</Button>
         {children}
-        <a href={correctedUrl(job.id, copy.id)}><Button variant="ghost" size="sm" title="La copie corrigée : note, commentaires et ce que vous avez écrit dessus"><Download className="h-4 w-4" />Copie corrigée (PDF)</Button></a>
+        {Object.keys(copy.audio ?? {}).length > 0
+          ? <a href={correctedWithVoiceUrl(job.id, copy.id)}><Button variant="ghost" size="sm" title="Un ZIP : la copie corrigée en PDF et les commentaires audio en MP3"><FileArchive className="h-4 w-4" />Copie corrigée (PDF et audio)</Button></a>
+          : <a href={correctedUrl(job.id, copy.id)}><Button variant="ghost" size="sm" title="La copie corrigée : note, commentaires et ce que vous avez écrit dessus"><Download className="h-4 w-4" />Copie corrigée (PDF)</Button></a>}
       </div>
       <div className="flex items-center gap-3">
         {copy.model && <span className="hidden items-center gap-1 text-[11px] text-muted-foreground sm:flex"><Cpu className="h-3 w-3" />{copy.model}</span>}
@@ -779,7 +791,7 @@ function ExamReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: 
     save({ overrides: o })
   }
   const view = useCopyView(save)
-  const free = useFreeNotes(copy, save, view)
+  const free = useFreeNotes(job, copy, save, view, onChange)
   const ai = useAiComments(job, copy, onChange)
   const [summary, setSummary] = useState(copy.summary ?? '')
   function setComment(key: string, text: string | null) { save({ comments: { [key]: text } }) }
@@ -793,10 +805,11 @@ function ExamReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: 
     return {
       key, label: `${q.number}${p.key}`, title: `Question ${q.number}${p.key ? ` ${p.key})` : ''}`, score: `${todo ? '—' : pts(p.points)}/${pts(p.points_max)}`,
       tone: todo ? 'todo' : tone(p.points, p.points_max), flagged: p.flagged && !todo, text: [...(p.comment ? [p.comment] : []), `Lu : ${read}${expected ? ` · clé : ${expected}` : ''}`, ...p.notes].join('\n'),
-      anchor: copy.anchors?.[key] ?? auto, moved: !!copy.anchors?.[key],
+      anchor: copy.anchors?.[key] ?? auto, moved: !!copy.anchors?.[key], voice: playerOf(job, copy, key),
       editor: <>
         <div className="flex items-center justify-between gap-2 text-xs"><span className="text-muted-foreground">Points</span><PointsInput value={p.points} max={p.points_max} auto={p.points_auto} blank={todo} resetTitle={job.ai_points === false ? 'Retirer votre note' : undefined} onCommit={(v) => setPoints(key, v)} /></div>
         <NoteComment value={p.comment ?? ''} label={`question ${q.number}${p.key}`} autoFocus={false} onCommit={(t) => setComment(key, t)} />
+        <VoiceComment job={job} copy={copy} commentKey={key} label={`Question ${q.number}${p.key ? ` ${p.key})` : ''}`} onChange={onChange} />
       </>,
     }
   }))
@@ -839,13 +852,15 @@ function ExamReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: 
                 ...q.parts.map((p) => (
                   <PartRow key={`${q.number}/${p.key}`} q={q.number} conceptual={q.type === 'conceptuel'} p={p} chip={chip(`${q.number}/${p.key}`)} aiOff={job.ai_points === false}
                     onRead={(patch) => setRead(q.number, p.key, patch)} onPoints={(v) => setPoints(`${q.number}/${p.key}`, v)}
-                    onStep={(step, found) => setStep(q.number, p.key, step, found)} onComment={(t) => setComment(`${q.number}/${p.key}`, t)} />
+                    onStep={(step, found) => setStep(q.number, p.key, step, found)} onComment={(t) => setComment(`${q.number}/${p.key}`, t)}
+                    voice={<VoiceComment job={job} copy={copy} commentKey={`${q.number}/${p.key}`} label={`Question ${q.number}${p.key ? ` ${p.key})` : ''}`} onChange={onChange} />} />
                 )),
               ])}
             </tbody>
           </table>
           <div className="border-t px-4 py-4 sm:px-5">
             <Field label="Commentaire général"><Textarea className="min-h-[52px] text-sm" value={summary} onChange={(e) => setSummary(e.target.value)} onBlur={() => summary !== (copy.summary ?? '') && save({ summary })} /></Field>
+            <VoiceComment job={job} copy={copy} commentKey={'general'} label={'Commentaire général'} onChange={onChange} />
           </div>
         </div>
         <ReviewFooter job={job} copy={copy} saving={saving} onRerun={onRerun} onConfirm={confirmNow}>
@@ -857,8 +872,8 @@ function ExamReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: 
   )
 }
 
-function PartRow({ q, conceptual, p, chip, aiOff, onRead, onPoints, onStep, onComment }: {
-  q: number; conceptual: boolean; p: GradedPart; chip?: React.ReactNode; aiOff?: boolean; onRead: (patch: Partial<Read>) => void; onPoints: (v: number | null) => void
+function PartRow({ q, conceptual, p, chip, voice, aiOff, onRead, onPoints, onStep, onComment }: {
+  q: number; conceptual: boolean; p: GradedPart; chip?: React.ReactNode; voice?: React.ReactNode; aiOff?: boolean; onRead: (patch: Partial<Read>) => void; onPoints: (v: number | null) => void
   onStep: (step: number, found: boolean) => void; onComment: (t: string | null) => void
 }) {
   const [val, setVal] = useState(p.student_raw)
@@ -899,7 +914,7 @@ function PartRow({ q, conceptual, p, chip, aiOff, onRead, onPoints, onStep, onCo
     {steps.length > 0 && <StepsRow q={q} p={p} steps={steps} onStep={onStep} />}
     <tr className={cn('align-top', p.flagged && 'bg-warning/5')}>
       <td />
-      <td colSpan={3} className="px-2 pb-2.5 pr-4 sm:pr-5"><PartComment label={`question ${q}${p.key ? ` ${p.key}` : ''}`} value={p.comment ?? ''} auto={p.comment_auto ?? ''} onCommit={onComment} /></td>
+      <td colSpan={3} className="px-2 pb-2.5 pr-4 sm:pr-5"><PartComment label={`question ${q}${p.key ? ` ${p.key}` : ''}`} value={p.comment ?? ''} auto={p.comment_auto ?? ''} onCommit={onComment} />{voice}</td>
     </tr>
   </>)
 }
@@ -976,17 +991,18 @@ function LabReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: C
   }
   const pending = () => ({ ...(student !== copy.student ? { student } : {}), ...(summary !== (copy.summary ?? '') ? { summary } : {}) })
   const view = useCopyView(save)
-  const free = useFreeNotes(copy, save, view)
+  const free = useFreeNotes(job, copy, save, view, onChange)
   const aiOff = job.ai_points === false
   const notes: CopyNote[] = (copy.result?.criteria ?? []).map((c) => {
     const key = String(c.index)
     return {
       key, label: key, title: c.criterion, score: `${c.graded === false ? '—' : pts(c.points)}/${pts(c.points_max)}`,
       tone: c.graded === false ? 'todo' : tone(c.points, c.points_max), flagged: c.flagged && c.graded !== false,
-      text: c.comment, anchor: copy.anchors?.[key] ?? c.anchor ?? null, moved: !!copy.anchors?.[key],
+      text: c.comment, anchor: copy.anchors?.[key] ?? c.anchor ?? null, moved: !!copy.anchors?.[key], voice: playerOf(job, copy, key),
       editor: <>
         <div className="flex items-center justify-between gap-2 text-xs"><span className="text-muted-foreground">Points</span><PointsInput value={c.points} max={c.points_max} auto={c.points_auto} blank={c.graded === false} resetTitle={aiOff ? 'Retirer votre note' : undefined} onCommit={(v) => setCrit(c.index, { points: v })} /></div>
         <NoteComment value={c.comment} label={c.criterion} onCommit={(t) => setCrit(c.index, { comment: t })} />
+        <VoiceComment job={job} copy={copy} commentKey={key} label={c.criterion} onChange={onChange} />
       </>,
     }
   })
@@ -1010,10 +1026,12 @@ function LabReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: C
         <div className="flex-1 divide-y">
           {copy.result?.criteria?.map((c) => (
             <CriterionRow key={c.index} c={c} aiOff={aiOff} chip={<AnchorChip anchor={notes.find((n) => n.key === String(c.index))?.anchor} moved={!!copy.anchors?.[String(c.index)]}
-              onShow={() => view.focus(String(c.index))} onPlace={() => view.setPlacing(String(c.index))} />} onPoints={(v) => setCrit(c.index, { points: v })} onComment={(t) => setCrit(c.index, { comment: t })} />
+              onShow={() => view.focus(String(c.index))} onPlace={() => view.setPlacing(String(c.index))} />} onPoints={(v) => setCrit(c.index, { points: v })} onComment={(t) => setCrit(c.index, { comment: t })}
+              voice={<VoiceComment job={job} copy={copy} commentKey={String(c.index)} label={c.criterion} onChange={onChange} />} />
           ))}
           <div className="space-y-1.5 px-4 py-4 sm:px-5">
             <Field label="Commentaire général"><Textarea value={summary} onChange={(e) => setSummary(e.target.value)} onBlur={() => summary !== (copy.summary ?? '') && save({ summary })} /></Field>
+            <VoiceComment job={job} copy={copy} commentKey={'general'} label={'Commentaire général'} onChange={onChange} />
           </div>
         </div>
         <ReviewFooter job={job} copy={copy} saving={saving} onRerun={onRerun} onConfirm={() => confirm(pending())} />
@@ -1021,7 +1039,7 @@ function LabReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: C
   )
 }
 
-function CriterionRow({ c, chip, aiOff, onPoints, onComment }: { c: NonNullable<NonNullable<Copy['result']>['criteria']>[number]; chip?: React.ReactNode; aiOff?: boolean; onPoints: (v: number | null) => void; onComment: (t: string) => void }) {
+function CriterionRow({ c, chip, voice, aiOff, onPoints, onComment }: { c: NonNullable<NonNullable<Copy['result']>['criteria']>[number]; chip?: React.ReactNode; voice?: React.ReactNode; aiOff?: boolean; onPoints: (v: number | null) => void; onComment: (t: string) => void }) {
   const [txt, setTxt] = useState(c.comment)
   useEffect(() => setTxt(c.comment), [c.comment])
   return (
@@ -1034,6 +1052,7 @@ function CriterionRow({ c, chip, aiOff, onPoints, onComment }: { c: NonNullable<
         <div className="flex items-center gap-2"><Confidence value={c.confidence} flagged={c.flagged} /><PointsInput value={c.points} max={c.points_max} auto={c.points_auto} blank={c.graded === false} resetTitle={aiOff ? 'Retirer votre note' : undefined} onCommit={onPoints} /></div>
       </div>
       <Textarea aria-label={`Commentaire : ${c.criterion}`} className="min-h-[52px] text-sm" value={txt} onChange={(e) => setTxt(e.target.value)} onBlur={() => txt !== c.comment && onComment(txt)} />
+      {voice}
     </div>
   )
 }

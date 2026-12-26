@@ -48,7 +48,9 @@ export interface GradedPart {
   /** what is said to the student: the teacher's text, else the AI's */
   comment?: string; comment_auto?: string
 }
-/** A comment typed anywhere on the copy. */
+/** A voice comment (MP3); the key of Copy.audio says which comment it belongs to (« 2/a », « 3 », « n:<id> », « general »). */
+export interface Voice { file: string; seconds: number }
+/** A comment typed or recorded anywhere on the copy. */
 export interface FreeNote { id: string; text: string; anchor: Anchor | null }
 /** A line drawn on a page: p = x, y, x, y… as fractions of the page; w = a fraction of its width. */
 export interface Stroke { id: string; t: 'pen' | 'marker'; c: string; w: number; p: number[] }
@@ -71,7 +73,7 @@ export interface Copy {
   members?: string[]; student_from?: string
   /** a late copy: when it was added to the correction */
   added_at?: string
-  notes?: FreeNote[]; comments?: Record<string, string>
+  notes?: FreeNote[]; comments?: Record<string, string>; audio?: Record<string, Voice>
 }
 export interface JobSummary {
   id: string; kind: 'exam' | 'lab'; title: string; course: string; session: string; folder: string; lab: string; variant?: string
@@ -160,6 +162,16 @@ export const correction = {
   sheet: (id: string, file: string) => call<SheetGrid>('GET', `${base}/jobs/${id}/sheets/${encodeURIComponent(file)}`),
   ink: (id: string, copy: string) => call<{ pages: Record<string, Stroke[]> }>('GET', `${base}/jobs/${id}/copies/${copy}/ink`),
   saveInk: (id: string, copy: string, ops: InkOp[]) => call<{ strokes: number }>('POST', `${base}/jobs/${id}/copies/${copy}/ink`, { ops }),
+  /** Puts a recording on a comment; anchor: where a new comment « n:<id> » goes. */
+  saveVoice: (id: string, copy: string, p: { key: string; mp3: Blob; seconds: number; anchor?: Anchor | null }) => {
+    const fd = new FormData()
+    fd.append('key', p.key)
+    fd.append('seconds', String(p.seconds))
+    if (p.anchor) fd.append('anchor', JSON.stringify(p.anchor))
+    fd.append('file', p.mp3, 'commentaire.mp3')
+    return call<Copy>('POST', `${base}/jobs/${id}/copies/${copy}/audio`, fd)
+  },
+  removeVoice: (id: string, copy: string, key: string) => call<Copy>('DELETE', `${base}/jobs/${id}/copies/${copy}/audio?key=${encodeURIComponent(key)}`),
   /** The AI comments the parts that lost points, in the background; poll commentStatus. */
   aiComments: (id: string, copy: string) => call<{ job: string }>('POST', `${base}/jobs/${id}/copies/${copy}/comments`),
   commentStatus: (job: string) => call<{ status: 'running' | 'done' | 'error'; result?: Copy; error?: string }>('GET', `${base}/bareme/draft/${job}`),
@@ -169,4 +181,7 @@ export const pageUrl = (job: string, name: string) => fileUrl(`${base}/jobs/${jo
 export const phoneFileUrl = (id: string, file: string) => fileUrl(`${base}/phone/${id}/files/${encodeURIComponent(file)}`)
 export const gradesUrl = (job: string) => fileUrl(`${base}/jobs/${job}/grades.csv`)
 export const correctedUrl = (job: string, copy: string) => fileUrl(`${base}/jobs/${job}/copies/${copy}/corrected.pdf`)
+/** The corrected copy with its voice comments beside it. */
+export const correctedWithVoiceUrl = (job: string, copy: string) => fileUrl(`${base}/jobs/${job}/copies/${copy}/corrected.zip`)
+export const voiceUrl = (job: string, file: string) => fileUrl(`${base}/jobs/${job}/audio/${encodeURIComponent(file)}`)
 export const correctedZipUrl = (job: string, confirmed: boolean) => fileUrl(`${base}/jobs/${job}/corrected.zip${confirmed ? '?confirmed=true' : ''}`)

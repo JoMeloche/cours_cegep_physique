@@ -98,7 +98,7 @@ if [ -n "${MACOS_SIGN_IDENTITY:-}" ]; then
   # sign nested Mach-O first (TeX binaries), then the app with the hardened runtime
   find "$RES/tinytex/bin" -type f -perm -u+x -exec sh -c 'file -b "$1" | grep -q Mach-O' _ {} \; \
        -exec codesign --force --timestamp --options runtime --sign "$MACOS_SIGN_IDENTITY" {} \;
-  codesign --force --deep --timestamp --options runtime --sign "$MACOS_SIGN_IDENTITY" "$APP"
+  codesign --force --deep --timestamp --options runtime --entitlements "$PKG/entitlements.plist" --sign "$MACOS_SIGN_IDENTITY" "$APP"
 else
   codesign --force --deep --sign - "$APP"
 fi

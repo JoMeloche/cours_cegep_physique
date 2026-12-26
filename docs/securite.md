@@ -16,6 +16,28 @@ L'administrateur peut aussi désactiver ou réactiver un compte, nommer d'autres
 donner un **mot de passe temporaire** (mot de passe oublié) et supprimer un compte refusé.
 Chacun change son mot de passe dans **Paramètres → Mon compte**.
 
+## Comptes étudiants
+
+1. À la création d'un compte, on choisit **Enseignant** ou **Étudiant**. L'étudiant donne son prénom, son nom, son
+   numéro d'admission (DA), son enseignant, un courriel et un mot de passe. Le nom des enseignants de ce serveur est
+   donc visible sans connexion, dans ce formulaire (le nom seulement, pas le courriel).
+2. Le compte s'ouvre, mais il ne montre rien : l'**enseignant choisi** doit accepter la demande dans **Étudiants**, en
+   indiquant le cours et le groupe. Un administrateur ou un collègue ne voit pas ces demandes et ne peut pas les
+   accepter à sa place. Un étudiant qui a plusieurs enseignants fait une demande à chacun.
+3. L'étudiant consulte son horaire, les notes **publiées** (Notes → l'évaluation → *Publier les notes*) et sa copie
+   corrigée, avec ses commentaires audio à écouter sur place. Il ne peut rien modifier, sauf son mot de passe.
+4. L'accès se ferme 30 jours après la fin de la session (période d'examens comprise), ou dès que l'enseignant le
+   retire. Le compte peut servir à la session suivante avec une nouvelle demande. Un compte inutilisé et sans aucun
+   cours ouvert depuis 180 jours est supprimé.
+
+**Ce qui garde chaque étudiant dans ses propres données** : le serveur refuse à un compte étudiant toutes les adresses
+de l'API sauf `/api/etudiant/` et sa session. Ces adresses ne reçoivent jamais de nom ni de DA : la ligne de
+l'étudiant est cherchée à chaque demande dans les évaluations de ses enseignants, par DA, ou par nom complet quand la
+ligne n'a pas de DA et que personne d'autre ne porte ce nom. Le courriel n'étant pas vérifié, c'est l'enseignant qui
+confirme l'identité en acceptant : l'application l'avertit si le nom ou le DA contredit ses notes.
+
+Mot de passe oublié : un administrateur en donne un temporaire (**Utilisateurs → Étudiants**).
+
 ## Premier administrateur
 
 Au choix :
