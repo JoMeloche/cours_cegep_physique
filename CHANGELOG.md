@@ -6,11 +6,13 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
-### Corrigé
-- **Correction : une page où l'IA se répète sans fin ne bloque plus toute la copie** (« Ollama a répondu 500 : prediction
-  aborted, token repeat limit reached »). La page est relue jusqu'à deux fois avec d'autres réglages. Si le modèle se
-  répète encore, le reste de la copie est gardé et la page est signalée, à lire vous-même.
-  A page on which the model loops is retried with other settings, then left to the teacher; the rest of the copy is kept.
+## [3.7.0] - 2026-12-26
+
+Dans l'application web, les étudiants peuvent avoir un compte en lecture seule : horaire, notes, copie corrigée et, si
+l'administrateur l'active, notes de cours. La correction accepte des commentaires audio.
+In the web app, students can have a read-only account: schedule, marks, corrected copy and, when the administrator turns
+them on, course notes. Grading takes voice comments.
+
 ### Ajouté
 - **Correction : des commentaires audio sur les copies.** « Commentaire audio » enregistre votre voix sur une question,
   un critère, un endroit de la copie ou le commentaire général ; vous continuez de défiler et d'écrire sur la copie en
@@ -39,6 +41,12 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 - Une copie confirmée dans la Correction assistée met ses notes à jour aussitôt, sans attendre l'ouverture de Notes. Une
   copie donnée à un autre étudiant ne garde plus le nom, le DA et le groupe du premier.
 - La limite de connexions par adresse IP ne compte que les échecs : une classe entière peut se connecter du cégep.
+
+### Corrigé
+- **Correction : une page où l'IA se répète sans fin ne bloque plus toute la copie** (« Ollama a répondu 500 : prediction
+  aborted, token repeat limit reached »). La page est relue jusqu'à deux fois avec d'autres réglages. Si le modèle se
+  répète encore, le reste de la copie est gardé et la page est signalée, à lire vous-même.
+  A page on which the model loops is retried with other settings, then left to the teacher; the rest of the copy is kept.
 
 ## [3.6.0] - 2026-12-24
 
@@ -869,7 +877,8 @@ Première version publique / First public release.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.6.0...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.7.0...HEAD
+[3.7.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.6.0...v3.7.0
 [3.6.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.5.0...v3.6.0
 [3.5.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.3.0...v3.4.0
