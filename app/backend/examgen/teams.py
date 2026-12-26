@@ -118,7 +118,7 @@ def _check_users(ids: list[int]) -> None:
     if len(ids) > MAX_MEMBERS:
         raise AuthError(400, f"Une équipe compte au plus {MAX_MEMBERS} personnes.")
     marks = ",".join("?" * len(ids))
-    ok = {r[0] for r in auth.store().q(f"SELECT id FROM users WHERE status = 'approved' AND id IN ({marks})", tuple(ids))}
+    ok = {r[0] for r in auth.store().q(f"SELECT id FROM users WHERE status = 'approved' AND role != 'student' AND id IN ({marks})", tuple(ids))}
     if ok != set(ids):
         raise AuthError(400, "Utilisateur inconnu")
 

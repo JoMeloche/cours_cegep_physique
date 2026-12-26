@@ -28,8 +28,8 @@ export function AuthProvider({ children, signedOut }: { children: React.ReactNod
     return () => window.removeEventListener('examgen:signed-out', on)
   }, [refresh])
   useEffect(() => {
-    if (!state?.user?.role || state.user.role !== 'admin') return
-    const t = setInterval(refresh, 60_000)  // pending-request badge stays fresh
+    if (!state?.user?.role || state.user.role === 'student') return
+    const t = setInterval(refresh, 60_000)  // the badges of pending requests (accounts, students) stay fresh
     return () => clearInterval(t)
   }, [state?.user?.role, refresh])
 

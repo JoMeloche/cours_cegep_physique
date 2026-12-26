@@ -8,6 +8,8 @@ export interface SetSummary {
   id: string; kind: Kind; course: string; folder: string; makeup: boolean; lab: string; variant?: string; session: string
   exam_number?: number | string | null; date?: string; title: string; professors: string[]; created_at: string; updated_at?: string
   n_students: number; n_graded: number; n_from_correction: number; mean: number | null
+  /** shown to the students of the course who have an account, with their corrected copy or not */
+  published: boolean; published_copies: boolean
 }
 export interface Column { key: string; short: string; label: string; points: number; number?: number; part?: string }
 export interface StudentRow {
@@ -19,6 +21,8 @@ export interface ResultSet extends SetSummary {
   columns: Column[]; students: StudentRow[]; groups: { code: string; teacher: string }[]; teachers: string[]
   versions?: Record<string, KeyQuestion[]>; criteria?: { index: number; criterion: string; points: number }[]
   results: Record<string, { total: number; max: number; pct: number } | null>
+  /** web app only: how many accepted students of the course have a row surely theirs, and who does not */
+  audience?: { accepted: number; linked: number; unlinked: string[] }
 }
 export interface Sources {
   exams: { course: string; folder: string; makeup: boolean; date?: string; session: string; label: string; n_versions?: number | null; professors: string[] }[]
@@ -68,6 +72,7 @@ export const results = {
   create: (p: { kind: Kind; course?: string; folder?: string; makeup?: boolean; lab?: string; variant?: string; session?: string; professors?: string[] }) =>
     call<ResultSet>('POST', `${base}/sets`, p),
   save: (id: string, p: Partial<Pick<ResultSet, 'title' | 'professors' | 'groups' | 'students'>>) => call<ResultSet>('PUT', `${base}/sets/${id}`, p),
+  publish: (id: string, published: boolean, copies: boolean) => call<ResultSet>('PUT', `${base}/sets/${id}/publication`, { published, copies }),
   importText: (id: string, text: string, replace = false) =>
     call<ResultSet & { imported: number; ignored_columns: string[] }>('POST', `${base}/sets/${id}/import`, { text, replace }),
   remove: (id: string) => call<{ deleted: boolean; trash_id?: string | null }>('DELETE', `${base}/sets/${id}`),

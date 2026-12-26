@@ -1,14 +1,17 @@
-import { useState } from 'react'
-import { CheckCircle2, Eye, EyeOff, GraduationCap, KeyRound, Loader2, LogIn, ShieldCheck, UserPlus } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowLeft, Backpack, CheckCircle2, ChevronRight, Eye, EyeOff, GraduationCap, KeyRound, Loader2, LogIn, ShieldCheck, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody } from '@/components/ui/card'
 import { Field, Input, Textarea } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
 import { Segmented } from '@/components/ui/switch'
 import { authApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { signupTeachers, type TeacherName } from '@/lib/students'
 import { useBranding } from '@/lib/theme'
 
 type Mode = 'login' | 'signup'
+type Who = 'teacher' | 'student'
 
 export function PasswordInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   const [show, setShow] = useState(false)
@@ -60,17 +63,39 @@ function Shell({ children }: { children: React.ReactNode }) {
   )
 }
 
+function WhoCard({ icon: Icon, title, text, onClick }: { icon: typeof GraduationCap; title: string; text: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick}
+      className="group flex flex-col items-start gap-3 rounded-xl border-2 bg-card p-5 text-left transition-colors hover:border-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer">
+      <span className="grid h-11 w-11 place-items-center rounded-xl bg-accent text-primary group-hover:bg-card"><Icon className="h-6 w-6" aria-hidden /></span>
+      <span><span className="flex items-center gap-1 text-lg font-semibold">{title}<ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden /></span>
+        <span className="mt-1 block text-sm text-muted-foreground">{text}</span></span>
+    </button>
+  )
+}
+
 export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const branding = useBranding()
   const [mode, setMode] = useState<Mode>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [who, setWho] = useState<Who | null>(null)   // sign-up: asked first
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
+  const [da, setDa] = useState('')
+  const [teacher, setTeacher] = useState('')
+  const [teachers, setTeachers] = useState<TeacherName[] | null>(null)
   const [name, setName] = useState('')
   const [reason, setReason] = useState('')
   const [website, setWebsite] = useState('')  // honeypot, hidden from people
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [sent, setSent] = useState('')
+
+  const student = mode === 'signup' && who === 'student'
+  useEffect(() => {
+    if (student && !teachers) signupTeachers().then(setTeachers).catch((err) => setError((err as Error).message))
+  }, [student, teachers])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -79,6 +104,9 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
       if (mode === 'login') {
         await authApi.login(email, password)
         onSignedIn()
+      } else if (student) {
+        const r = await authApi.signupStudent({ first_name: firstName, last_name: lastName, da, teacher_id: Number(teacher), email, password, website })
+        setSent(r.message); setPassword('')
       } else {
         const r = await authApi.signup({ name, email, password, reason, website })
         setSent(r.message); setPassword('')
@@ -88,7 +116,8 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
 
   const hint = passwordHint(password)
   const reasonOk = reason.trim().length >= 15
-  const canSubmit = mode === 'login' ? email && password : name.trim().length >= 2 && email && hint.ok && reasonOk
+  const daOk = /^\d{5,10}$/.test(da.replace(/[\s-]/g, ''))
+  const canSubmit = mode === 'login' ? email && password : student ? firstName.trim() && lastName.trim() && daOk && teacher && email && hint.ok : name.trim().length >= 2 && email && hint.ok && reasonOk
 
   return (
     <Shell>
@@ -100,38 +129,61 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
         </div>
         <p className="text-sm text-muted-foreground">{branding?.description}</p>
       </div>
-      <h1 className="text-2xl font-semibold tracking-tight">{mode === 'login' ? 'Connexion' : 'Demander un compte'}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{mode === 'login' ? 'Connexion' : !who ? 'Créer un compte' : student ? 'Compte étudiant' : 'Compte enseignant'}</h1>
       <p className="mt-1 mb-6 text-sm text-muted-foreground">
-        {mode === 'login' ? 'Bon retour ! Entrez vos identifiants.' : 'Chaque demande est examinée par un administrateur avant l\'activation du compte.'}
+        {mode === 'login' ? 'Bon retour ! Entrez vos identifiants.' : !who ? 'Êtes-vous enseignant ou étudiant ?'
+          : student ? 'Pour consulter vos notes, vos copies corrigées et votre horaire. Votre enseignant doit accepter votre demande.' : 'Chaque demande est examinée par un administrateur avant l\'activation du compte.'}
       </p>
-      <Segmented value={mode} onChange={(m) => { setMode(m); setError(''); setSent('') }}
+      <Segmented value={mode} onChange={(m) => { setMode(m); setWho(null); setError(''); setSent('') }}
         options={[{ value: 'login', label: 'Se connecter' }, { value: 'signup', label: 'Créer un compte' }]} />
       {sent ? (
         <Card className="mt-6"><CardBody className="flex gap-3">
           <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />
-          <div className="space-y-2 text-sm"><p className="font-medium">Demande envoyée</p><p className="text-muted-foreground">{sent}</p>
+          <div className="space-y-2 text-sm"><p className="font-medium">{student ? 'Compte étudiant demandé' : 'Demande envoyée'}</p><p className="text-muted-foreground">{sent}</p>
             <Button size="sm" variant="outline" onClick={() => { setSent(''); setMode('login') }}>Retour à la connexion</Button></div>
         </CardBody></Card>
+      ) : mode === 'signup' && !who ? (
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          <WhoCard icon={GraduationCap} title="Enseignant" text="Préparer mes cours, mes examens et corriger." onClick={() => setWho('teacher')} />
+          <WhoCard icon={Backpack} title="Étudiant" text="Voir mes notes, mes copies corrigées et mon horaire." onClick={() => setWho('student')} />
+        </div>
       ) : (
         <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
           {mode === 'signup' && (
+            <button type="button" onClick={() => { setWho(null); setError('') }} className="flex items-center gap-1.5 text-sm font-medium text-primary hover:underline cursor-pointer">
+              <ArrowLeft className="h-4 w-4" aria-hidden />Changer de type de compte
+            </button>
+          )}
+          {student && (<>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Prénom"><Input autoFocus autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} maxLength={60} /></Field>
+              <Field label="Nom"><Input autoComplete="family-name" value={lastName} onChange={(e) => setLastName(e.target.value)} maxLength={60} /></Field>
+            </div>
+            <Field label="Numéro d'admission (DA)" hint="Le numéro de votre carte étudiante et d'Omnivox, 7 chiffres le plus souvent.">
+              <Input inputMode="numeric" autoComplete="off" value={da} onChange={(e) => setDa(e.target.value)} maxLength={14} className="tabular-nums" />
+            </Field>
+            <Field label="Votre enseignant" hint="Vous pourrez en ajouter d'autres ensuite.">
+              <Select value={teacher} onChange={setTeacher} placeholder={teachers ? 'Choisir un enseignant' : 'Chargement…'} options={(teachers ?? []).map((t) => ({ value: String(t.id), label: t.name }))} />
+            </Field>
+          </>)}
+          {mode === 'signup' && !student && (
             <Field label="Nom complet"><Input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Prénom Nom" maxLength={120} /></Field>
           )}
-          <Field label="Courriel"><Input autoFocus type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@cegep.qc.ca" maxLength={320} /></Field>
+          <Field label="Courriel"><Input autoFocus={mode === 'login'} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@cegep.qc.ca" maxLength={320} /></Field>
           <Field label="Mot de passe" hint={mode === 'signup' && <span className={cn(hint.ok && 'text-success')}>{hint.text}</span>}>
             <PasswordInput autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={(e) => setPassword(e.target.value)} maxLength={256} />
           </Field>
           {mode === 'signup' && (<>
-            <Field label="Pourquoi demandez-vous un compte ?" hint={`${reason.trim().length}/15 caractères minimum · ex. « Enseignant en physique au cégep X, je prépare les examens de NYA. »`}>
+            {!student && <Field label="Pourquoi demandez-vous un compte ?" hint={`${reason.trim().length}/15 caractères minimum · ex. « Enseignant en physique au cégep X, je prépare les examens de NYA. »`}>
               <Textarea rows={4} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={2000} placeholder="Votre établissement, vos cours, ce que vous voulez faire avec l'application…" />
-            </Field>
+            </Field>}
             <input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)}
               className="absolute -left-[9999px] h-0 w-0 opacity-0" aria-hidden="true" />
           </>)}
           {error && <div role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</div>}
           <Button type="submit" size="lg" className="w-full" disabled={busy || !canSubmit}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : mode === 'login' ? <LogIn className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
-            {mode === 'login' ? 'Se connecter' : 'Envoyer la demande'}
+            {mode === 'login' ? 'Se connecter' : student ? 'Créer mon compte étudiant' : 'Envoyer la demande'}
           </Button>
           {mode === 'login' && <p className="text-center text-xs text-muted-foreground">Mot de passe oublié ? Un administrateur peut vous en donner un temporaire.</p>}
         </form>

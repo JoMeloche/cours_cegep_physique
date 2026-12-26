@@ -24,6 +24,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import __version__, auth, latex as LX, sharing, values as V
 from .auth_routes import AuthMiddleware, router as auth_router
+from .student_routes import router as student_router
 from .backup_routes import router as backup_router, start_auto as start_auto_backup
 from .correction_routes import router as correction_router
 from .import_routes import router as import_router
@@ -41,7 +42,7 @@ from .model import NAME_RE, VREF_RE, Question, QuestionError, label_key
 from .opener import open_with_os
 from . import course_pack as CP, labs as LB, pdc_templates as PT, plan_cours as PC, planner as PL, slides as SL
 from . import sources as SRC, sync as SY, topic_status as TS
-from . import teams as TM
+from . import students as ST, teams as TM
 from . import update_check as UC
 from . import corbeille as CB
 from . import docx_export as DX
@@ -53,6 +54,7 @@ async def _lifespan(_app):
     LX.RESTRICTED = auth.enabled()
     if auth.enabled():
         auth.store().purge_expired()  # also creates the first admin or prints the setup code
+        ST.purge()                    # student accounts of past semesters
     start_auto_backup()   # desktop app: automatic backups of the marks and corrections, when a folder is chosen
     if auth.desktop_mode():
         start_auto_sync()  # desktop app connected to the cégep's server: synchronise in the background
@@ -66,6 +68,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http
                    allow_methods=["*"], allow_headers=["*"])
 app.add_middleware(AuthMiddleware)
 app.include_router(auth_router)
+app.include_router(student_router)      # comptes étudiants : leurs notes, leurs copies corrigées, leur horaire
 app.include_router(correction_router)   # correction assistée (local AI), off until configured
 app.include_router(phone_router)        # /m/<token>: the phone page that sends copies (token, no account)
 app.include_router(results_router)      # résultats et statistiques

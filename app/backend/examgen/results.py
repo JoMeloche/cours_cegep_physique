@@ -160,7 +160,7 @@ def clean_row(rs: dict[str, Any], r: dict[str, Any]) -> dict[str, Any]:
         "da": clean_da(r.get("da")),
         "absent": bool(r.get("absent")), "source": str(r.get("source") or "manuel"),
     }
-    for k in ("synced", "job"):
+    for k in ("synced", "job", "copy_name"):
         if r.get(k):
             row[k] = r[k]
     if rs["kind"] == "exam":
@@ -355,10 +355,22 @@ def summary(rs: dict[str, Any]) -> dict[str, Any]:
     pcts = [r["pct"] for r in res]
     return {k: rs.get(k) for k in ("id", "kind", "course", "folder", "makeup", "lab", "variant", "session", "exam_number", "date",
                                      "title", "professors", "created_at", "updated_at")} | {
+        "published": bool(rs.get("published")), "published_copies": bool((rs.get("published") or {}).get("copies")),
         "n_students": len(rs.get("students") or []), "n_graded": len(res),
         "n_from_correction": sum(1 for s in rs.get("students") or [] if str(s.get("source", "")).startswith("correction")),
         "mean": round(st.fmean(pcts), 1) if pcts else None,
     }
+
+
+def publish(rs: dict[str, Any], on: bool, copies: bool = True) -> None:
+    """Show this evaluation to the students who have an account (each their own row), with their corrected copy or
+    not. Hidden until the teacher asks: marks being entered are not final."""
+    if not on:
+        rs.pop("published", None)
+        return
+    if not rs.get("course"):
+        raise ResultsError("Choisissez d'abord le cours de cette évaluation (Correction assistée) : c'est lui qui la relie aux étudiants")
+    rs["published"] = {"at": (rs.get("published") or {}).get("at") or dt.datetime.now().isoformat(timespec="seconds"), "copies": bool(copies)}
 
 
 def set_students(rs: dict[str, Any], rows: list[dict[str, Any]]) -> None:
@@ -384,7 +396,7 @@ def copy_rows(job: dict[str, Any], copy: dict[str, Any]) -> list[dict[str, Any]]
     names = copy.get("members") or [copy.get("student") or " + ".join(copy.get("files") or []) or copy["id"]]
     src = f"correction:{job['id']}/{copy['id']}"
     return [{"name": n, "version": copy.get("version"), "scores": dict(scores), "source": src if k == 1 else f"{src}#{k}",
-             "synced": copy.get("confirmed_at") or "", "job": job.get("title") or ""}
+             "copy_name": n, "synced": copy.get("confirmed_at") or "", "job": job.get("title") or ""}
             for k, n in enumerate(names, start=1)]
 
 
@@ -395,6 +407,11 @@ def copy_row(job: dict[str, Any], copy: dict[str, Any]) -> dict[str, Any]:
 def _of_copy(source: str, prefix: str) -> str:
     """« correction:<job>/c3#2 » → « c3 »."""
     return source[len(prefix):].split("#", 1)[0]
+
+
+def _up_to_date(row: dict[str, Any] | None, new: dict[str, Any]) -> bool:
+    """The row holds this confirmation of the copy, and the copy is still the same student's."""
+    return row is not None and row.get("synced") == new["synced"] and row.get("copy_name", new["copy_name"]) == new["copy_name"]
 
 
 def sync_job(rs: dict[str, Any], job: dict[str, Any]) -> bool:
@@ -411,19 +428,22 @@ def sync_job(rs: dict[str, Any], job: dict[str, Any]) -> bool:
                 changed = True
             continue
         news = copy_rows(job, c)
-        if len(mine) == len(news) and all(r.get("synced") == (c.get("confirmed_at") or "") for r in mine.values()):
+        if len(mine) == len(news) and all(_up_to_date(mine.get(n["source"]), n) for n in news):
             continue
         for row in [r for src, r in mine.items() if src not in {n["source"] for n in news}]:   # a member removed
             rs["students"].remove(row)
             changed = True
         for new in news:
             row = mine.get(new["source"])
-            if row is not None and row.get("synced") == new["synced"]:
+            if row is not None and _up_to_date(row, new):
                 continue
             if row is not None:
                 # alone: the name typed in the results stays; a team: the members listed in the correction decide
                 new.update(id=row["id"], group=row.get("group", ""), teacher=row.get("teacher", ""), da=row.get("da", ""),
                            name=new["name"] if c.get("members") else (row.get("name") or new["name"]))
+                if row.get("copy_name") and norm_name(row["copy_name"]) != norm_name(new["copy_name"]):
+                    # the teacher gave this copy to another student: nothing of the first one stays on the row
+                    new.update(name=new["copy_name"], da="", group="", teacher="")
                 try:
                     rs["students"][rs["students"].index(row)] = clean_row(rs, new)
                 except ResultsError:

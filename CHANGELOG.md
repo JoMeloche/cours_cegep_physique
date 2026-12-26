@@ -6,6 +6,22 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté
+- **Application web : comptes étudiants, en lecture seule.** « Créer un compte » demande d'abord *Enseignant* ou
+  *Étudiant*. L'étudiant donne son prénom, son nom, son numéro d'admission (DA) et choisit son enseignant. Celui-ci, et
+  lui seul, accepte chaque étudiant dans son cours et son groupe (menu **Étudiants**), avec un avertissement si le nom
+  ou le DA contredit ses notes. L'étudiant voit alors son horaire (et peut l'ajouter à son agenda), ses notes par
+  question et sa copie corrigée en PDF, jamais rien des autres. L'accès se ferme 30 jours après la fin de la session.
+  Read-only student accounts: each teacher accepts their own students one by one; access ends 30 days after the semester.
+- **Notes : publier une évaluation aux étudiants.** Les notes restent cachées jusqu'à ce que l'enseignant les publie,
+  avec ou sans la copie corrigée. L'application dit quels étudiants acceptés n'ont pas de note reliée à leur compte.
+  Marks stay hidden from students until the teacher publishes them.
+
+### Modifié
+- Une copie confirmée dans la Correction assistée met ses notes à jour aussitôt, sans attendre l'ouverture de Notes. Une
+  copie donnée à un autre étudiant ne garde plus le nom, le DA et le groupe du premier.
+- La limite de connexions par adresse IP ne compte que les échecs : une classe entière peut se connecter du cégep.
+
 ## [3.6.0] - 2026-12-24
 
 Les applications de bureau se mettent à jour elles-mêmes, tout est classé par session puis par cours, et la correction
