@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Badge, Card } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
 import { Field, Textarea } from '@/components/ui/input'
-import { Segmented } from '@/components/ui/switch'
+import { Segmented, Switch } from '@/components/ui/switch'
 import { authApi, type AdminUser, type UserTab } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 
@@ -63,6 +63,7 @@ export default function Admin() {
       <PageHeader title="Utilisateurs" subtitle={tab === 'students' ? 'Chaque étudiant est accepté par son enseignant (menu Étudiants), pas ici.' : 'Approuvez les demandes de compte et gérez les accès.'}
         actions={<Segmented value={tab} onChange={setTab} options={TABS.map((t) => ({ value: t.value, label: <span className="flex items-center gap-1.5">{t.label}{counts && counts[t.value] > 0 && <span className="rounded-full bg-primary/10 px-1.5 text-xs text-primary">{counts[t.value]}</span>}</span> }))} />} />
       <div className="space-y-3 p-4 sm:p-6 lg:p-8">
+        <StudentOptions />
         {!users && <div className="py-20 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" /></div>}
         {users && !users.length && (
           <div className="py-20 text-center text-muted-foreground">
@@ -136,5 +137,27 @@ export default function Admin() {
       </Dialog>
       {confirmDialog}
     </div>
+  )
+}
+
+/** What the administrator turns on for every teacher and student of the server. */
+function StudentOptions() {
+  const { state, refresh } = useAuth()
+  const [busy, setBusy] = useState(false)
+  const on = !!state.course_notes
+  async function change(course_notes: boolean) {
+    if (busy) return
+    setBusy(true)
+    try { await authApi.saveOptions({ course_notes }); await refresh(); toast.success(course_notes ? 'Notes de cours activées' : 'Notes de cours désactivées') }
+    catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
+  }
+  return (
+    <Card className="flex items-start gap-4 p-5">
+      <div className="min-w-0 flex-1">
+        <label htmlFor="option-notes" className="cursor-pointer font-medium">Notes de cours pour les étudiants</label>
+        <p className="mt-0.5 text-sm text-muted-foreground">Les enseignants ajoutent des PDF aux séances de leur échéancier. Leurs étudiants acceptés les voient à la date prévue. Désactiver cache les fichiers sans les supprimer.</p>
+      </div>
+      <Switch id="option-notes" checked={on} onChange={change} className="mt-0.5" />
+    </Card>
   )
 }

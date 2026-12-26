@@ -9,7 +9,7 @@ from fastapi import APIRouter, Body, Request, Response
 from fastapi.responses import JSONResponse
 from starlette.requests import Request as StarletteRequest
 
-from . import auth, sharing, students, teams
+from . import auth, course_notes, sharing, students, teams
 from .auth import AuthError, current_user, limiter
 
 PUBLIC_API = {"/api/health", "/api/auth/state", "/api/auth/login", "/api/auth/signup", "/api/auth/setup",
@@ -123,6 +123,8 @@ class AuthMiddleware:
         try:
             return await self.app(scope, receive, send_team)
         finally:
+            if unsafe and user is not None and not user.is_student:
+                students.class_cache.clear()   # what a teacher just changed shows at once in the student space
             teams.current.reset(in_team)
             current_user.reset(token)
 
@@ -149,7 +151,8 @@ def _state(request: Request, response, user: auth.User | None) -> dict[str, Any]
         return {"enabled": False, "user": None, "library_mode": "local", "sharing": False}
     s = auth.store()
     if user and user.is_student:
-        return {"enabled": True, "user": user.public(), "library_mode": auth.library_mode(), "sharing": False}
+        return {"enabled": True, "user": user.public(), "library_mode": auth.library_mode(), "sharing": False,
+                "course_notes": course_notes.enabled()}
     out: dict[str, Any] = {"enabled": True, "user": user.public() if user else None,
                            "needs_setup": s.admin_count() == 0, "library_mode": auth.library_mode(),
                            # sharing one's own bank is done from it, not from a team's
@@ -157,6 +160,7 @@ def _state(request: Request, response, user: auth.User | None) -> dict[str, Any]
                            "teams": teams.of_user(user) if user and teams.available() else None}
     if user:
         out["student_requests"] = students.pending_count(user)
+        out["course_notes"] = course_notes.enabled()
     if user and user.is_admin:
         out["pending"] = s.count("status = 'pending'")
     if not user:
