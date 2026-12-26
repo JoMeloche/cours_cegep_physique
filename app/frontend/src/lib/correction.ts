@@ -69,6 +69,8 @@ export interface Copy {
   anchors?: Record<string, Anchor>
   /** a copy handed in by a team: each member gets its points */
   members?: string[]; student_from?: string
+  /** pages (1-based) the AI could not read (it repeated itself without end): the teacher reads them */
+  unread_pages?: number[]
   /** a late copy: when it was added to the correction */
   added_at?: string
   notes?: FreeNote[]; comments?: Record<string, string>

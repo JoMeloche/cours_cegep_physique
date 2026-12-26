@@ -339,7 +339,7 @@ function statusIcon(c: Copy) {
   if (c.confirmed) return <CheckCircle2 className="h-4 w-4 text-success" aria-label="Confirmée" />
   if (c.status === 'error') return <XCircle className="h-4 w-4 text-danger" aria-label="Erreur" />
   if (c.status === 'running') return <Loader2 className="h-4 w-4 animate-spin text-primary" aria-label="Lecture" />
-  if (c.status === 'done') return (c.result?.flags ? <AlertTriangle className="h-4 w-4 text-warning" aria-label="À vérifier" /> : <Check className="h-4 w-4 text-primary" aria-label="Lue" />)
+  if (c.status === 'done') return (c.result?.flags || c.unread_pages?.length ? <AlertTriangle className="h-4 w-4 text-warning" aria-label="À vérifier" /> : <Check className="h-4 w-4 text-primary" aria-label="Lue" />)
   return <CircleDashed className="h-4 w-4 text-muted-foreground" aria-label="En attente" />
 }
 
@@ -743,6 +743,17 @@ function TeamField({ copy, save }: { copy: Copy; save: (p: Record<string, unknow
   )
 }
 
+/** Pages the AI could not read: what is on them is not graded until the teacher types it. */
+function UnreadPages({ copy }: { copy: Copy }) {
+  const p = copy.unread_pages ?? []
+  if (!p.length) return null
+  return (
+    <p className="flex items-center gap-2 border-b bg-warning/10 px-4 py-2 text-sm text-warning sm:px-5">
+      <AlertTriangle className="h-4 w-4 shrink-0" />{p.length > 1 ? `Pages ${p.join(', ')} non lues` : `Page ${p[0]} non lue`} par l’IA, qui se répétait sans fin : vérifiez {p.length > 1 ? 'ces pages' : 'cette page'} vous-même.
+    </p>
+  )
+}
+
 function useReview(job: Job, copy: Copy, onChange: (c: Copy) => void, onNext: () => void) {
   const [saving, setSaving] = useState(false)
   const save = useCallback(async (p: Record<string, unknown>) => {
@@ -819,6 +830,7 @@ function ExamReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: 
           </Field>}
           <TeamField copy={copy} save={save} />
         </ScoreHeader>
+        <UnreadPages copy={copy} />
         <div className="min-w-0 flex-1 overflow-x-auto">
           <table className="w-full text-sm">
             <thead><tr className="border-b text-left text-[11px] uppercase tracking-wide text-muted-foreground">
@@ -1002,6 +1014,7 @@ function LabReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: C
           <Field label="Laboratoire"><div className="flex h-9 items-center truncate text-sm" title={job.variant_name ? `Travail à remettre : ${job.variant_name}` : undefined}>{job.lab_title}{job.variant_name ? ` · ${job.variant_name}` : ''}</div></Field>
           <TeamField copy={copy} save={save} />
         </ScoreHeader>
+        <UnreadPages copy={copy} />
         {copy.result?.missing_files?.length ? (
           <p className="flex items-center gap-2 border-b bg-warning/10 px-4 py-2 text-sm text-warning sm:px-5">
             <AlertTriangle className="h-4 w-4 shrink-0" />Fichier attendu absent de cette copie : {copy.result.missing_files.join(', ')}
