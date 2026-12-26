@@ -18,11 +18,13 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
+import threading
+import time
 from collections import Counter
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Callable, Iterator
 
 from . import auth, results as RS, teams
 from .auth import AuthError, User
@@ -32,6 +34,57 @@ KEEP_DAYS = 180          # an account that opens nothing and is not used any mor
 MAX_TEACHERS = 12        # per student
 DA_RE = re.compile(r"^\d{5,10}$")
 _SOURCE_RE = re.compile(r"^correction:([a-f0-9]{12})/([^#/]+)(?:#\d+)?$")
+
+
+# ------------------------------------------------------------------ what a whole class reads
+class ClassCache:
+    """What every student of a class gets alike (its dated schedule, its title), computed once for all of them:
+    reading a teacher's library for each student would hold the server for minutes when 1000 of them open the page.
+
+    Only for data that depends on the class. Who may read it is checked on each request, before asking here. Any
+    change made by a teacher in the app clears it (AuthMiddleware); TTL covers files changed by hand on the server."""
+    TTL = 60.0
+    MAX = 2000
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._making: dict[tuple, threading.Lock] = {}
+        self._kept: dict[tuple, tuple[float, Any]] = {}
+        self._round = 0
+
+    def clear(self) -> None:
+        with self._lock:
+            self._round += 1
+            self._kept.clear()
+
+    def _fresh(self, key: tuple) -> tuple[float, Any] | None:
+        hit = self._kept.get(key)
+        return hit if hit and time.monotonic() - hit[0] < self.TTL else None
+
+    def get(self, key: tuple, make: Callable[[], Any]) -> Any:
+        with self._lock:
+            if hit := self._fresh(key):
+                return hit[1]
+            one = self._making.setdefault(key, threading.Lock())
+        with one:   # the rest of the class waits for the first student's answer
+            with self._lock:
+                if hit := self._fresh(key):
+                    return hit[1]
+                started = self._round
+            try:
+                value = make()
+                with self._lock:
+                    if started == self._round:   # else a teacher saved meanwhile: this may be the old version
+                        if len(self._kept) >= self.MAX:
+                            self._kept.clear()
+                        self._kept[key] = (time.monotonic(), value)
+                return value
+            finally:
+                with self._lock:
+                    self._making.pop(key, None)
+
+
+class_cache = ClassCache()
 
 
 # ------------------------------------------------------------------ people

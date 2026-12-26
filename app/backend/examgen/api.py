@@ -45,6 +45,7 @@ from . import sources as SRC, sync as SY, topic_status as TS
 from . import students as ST, teams as TM
 from . import update_check as UC
 from . import corbeille as CB
+from .course_notes import router as course_notes_router
 from . import docx_export as DX
 from .solve import SolveError, solve_parts
 from .validate import validate_question
@@ -69,6 +70,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http
 app.add_middleware(AuthMiddleware)
 app.include_router(auth_router)
 app.include_router(student_router)      # comptes étudiants : leurs notes, leurs copies corrigées, leur horaire
+app.include_router(course_notes_router)  # notes de cours publiées selon l'échéancier (option de l'administrateur)
 app.include_router(correction_router)   # correction assistée (local AI), off until configured
 app.include_router(phone_router)        # /m/<token>: the phone page that sends copies (token, no account)
 app.include_router(results_router)      # résultats et statistiques

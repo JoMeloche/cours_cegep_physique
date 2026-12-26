@@ -16,8 +16,15 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 - **Notes : publier une évaluation aux étudiants.** Les notes restent cachées jusqu'à ce que l'enseignant les publie,
   avec ou sans la copie corrigée. L'application dit quels étudiants acceptés n'ont pas de note reliée à leur compte.
   Marks stay hidden from students until the teacher publishes them.
+- **Application web : notes de cours publiées selon l'échéancier (option).** Un administrateur l'active dans
+  *Utilisateurs*. Chaque enseignant ajoute alors des PDF (20 Mo au plus) aux séances de son échéancier et choisit quand
+  ils deviennent visibles : tout de suite, avant, le jour du cours ou le lendemain. La date suit celle du groupe, les
+  congés et les changements d'horaire. Les étudiants acceptés les ouvrent dans leur horaire ou dans l'onglet *Notes de
+  cours*. Les notes suivent le cours quand on duplique l'échéancier ou l'exporte (`.cours`).
+  Optional course notes: PDFs attached to a class open to accepted students on its date.
 
 ### Modifié
+- L'accueil et l'horaire des étudiants sont calculés une fois par classe, et non pour chaque étudiant.
 - Une copie confirmée dans la Correction assistée met ses notes à jour aussitôt, sans attendre l'ouverture de Notes. Une
   copie donnée à un autre étudiant ne garde plus le nom, le DA et le groupe du premier.
 - La limite de connexions par adresse IP ne compte que les échecs : une classe entière peut se connecter du cégep.

@@ -304,6 +304,7 @@ class Session:
     extra: dict[str, Any] = field(default_factory=dict)  # other keys (quiz, …), kept as they are
     category: str = ""            # color code (CATEGORIES); "" = found from the séance's text (auto_category)
     simulations: list[str] = field(default_factory=list)  # simulations of the course shown at this séance (slugs)
+    course_notes: list[dict[str, Any]] = field(default_factory=list)  # PDFs students get at its date (course_notes.py)
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "Session":
@@ -336,7 +337,7 @@ class Session:
                    _text_list(d.get("due")), exam, str(d.get("note") or "").strip(), lab, lab_number,
                    str(d.get("remettre") or "").strip(), str(d.get("remettre_text") or "").rstrip(), due,
                    _file_name(d.get("slides")), _file_name(d.get("slides_pdf")), extra, check_category(d.get("category")),
-                   simulations=_sim_slugs(d.get("simulations")))
+                   simulations=_sim_slugs(d.get("simulations")), course_notes=_course_notes(d.get("notes_cours")))
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {"kind": self.kind}
@@ -368,6 +369,8 @@ class Session:
             out["category"] = self.category
         if self.simulations:
             out["simulations"] = self.simulations
+        if self.course_notes:
+            out["notes_cours"] = self.course_notes
         out.update(self.extra)
         return out
 
@@ -392,7 +395,15 @@ class Session:
 
 
 _SESSION_KEYS = {"kind", "topics", "activity", "due", "exam", "note", "lab", "lab_number", "remettre", "remettre_text",
-                 "remettre_date", "slides", "slides_pdf", "category", "simulations"}
+                 "remettre_date", "slides", "slides_pdf", "category", "simulations", "notes_cours"}
+
+
+def _course_notes(v: Any) -> list[dict[str, Any]]:
+    from .course_notes import clean_list
+    try:
+        return clean_list(v)
+    except ValueError as exc:   # SlidesError included: a refused file name
+        raise PlanError(str(exc)) from exc
 
 
 def _sim_slugs(v: Any) -> list[str]:
