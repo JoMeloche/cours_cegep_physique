@@ -6,6 +6,12 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Corrigé
+- **Correction : une page où l'IA se répète sans fin ne bloque plus toute la copie** (« Ollama a répondu 500 : prediction
+  aborted, token repeat limit reached »). La page est relue jusqu'à deux fois avec d'autres réglages. Si le modèle se
+  répète encore, le reste de la copie est gardé et la page est signalée, à lire vous-même.
+  A page on which the model loops is retried with other settings, then left to the teacher; the rest of the copy is kept.
+
 ## [3.6.0] - 2026-12-24
 
 Les applications de bureau se mettent à jour elles-mêmes, tout est classé par session puis par cours, et la correction
