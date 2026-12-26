@@ -367,7 +367,7 @@ function PublishCard({ rs, dirty, onDone }: { rs: ResultSet; dirty: boolean; onD
         {rs.published && fromCorrection && (
           <label className="flex items-start gap-3">
             <Switch className="mt-0.5" checked={rs.published_copies} onChange={(v) => { if (!busy && !dirty) set(true, v) }} aria-label="Publier les copies corrigées" />
-            <span><span className="block text-sm font-medium">Avec la copie corrigée</span><span className="block text-xs text-muted-foreground">Le PDF de la Correction assistée, avec vos traits et vos commentaires, pour les copies confirmées.</span></span>
+            <span><span className="block text-sm font-medium">Avec la copie corrigée</span><span className="block text-xs text-muted-foreground">Le PDF de la Correction assistée, avec vos traits et vos commentaires (audio compris), pour les copies confirmées.</span></span>
           </label>
         )}
         <div className="text-sm text-muted-foreground">

@@ -12,6 +12,12 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
   répète encore, le reste de la copie est gardé et la page est signalée, à lire vous-même.
   A page on which the model loops is retried with other settings, then left to the teacher; the rest of the copy is kept.
 ### Ajouté
+- **Correction : des commentaires audio sur les copies.** « Commentaire audio » enregistre votre voix sur une question,
+  un critère, un endroit de la copie ou le commentaire général ; vous continuez de défiler et d'écrire sur la copie en
+  parlant. Pause, réécoute, reprise et suppression. Un fichier audio (note vocale du téléphone) convient aussi. Les
+  enregistrements sont remis en MP3 avec la copie corrigée, nommés d'après leur pastille, et joints au PDF. Un
+  étudiant qui a un compte les écoute aussi dans son espace, quand sa copie corrigée est publiée.
+  Voice comments on a student's copy, handed back as MP3 files with the corrected PDF.
 - **Application web : comptes étudiants, en lecture seule.** « Créer un compte » demande d'abord *Enseignant* ou
   *Étudiant*. L'étudiant donne son prénom, son nom, son numéro d'admission (DA) et choisit son enseignant. Celui-ci, et
   lui seul, accepte chaque étudiant dans son cours et son groupe (menu **Étudiants**), avec un avertissement si le nom

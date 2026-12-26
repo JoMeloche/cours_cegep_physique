@@ -465,18 +465,31 @@ def _questions(rs: dict[str, Any], items: list[dict[str, Any]]) -> list[dict[str
     return list(out.values())
 
 
+def voices(found: tuple[Path, dict[str, Any], dict[str, Any]] | None) -> list[dict[str, Any]]:
+    """The voice comments of a student's corrected copy (Found.copy), named as in its PDF."""
+    from . import copy_audio as CA, corrected_pdf as CP
+    if found is None or not found[2].get("audio"):
+        return []
+    folder, _, copy = found
+    comments = CP.comments_of(copy)
+    said = {c["key"]: (c["title"], CP._where(c["anchor"])) for c in comments} | {CA.GENERAL: ("Commentaire général", "")}
+    return [{"file": p.name, "seconds": copy["audio"][k]["seconds"], "title": said[k][0], "where": said[k][1]}
+            for k, (_, p) in CA.handed_back(folder, comments, copy).items()]
+
+
 def evaluation_view(f: Found) -> dict[str, Any] | None:
     rs, row = f.rs, f.row
     res = RS.row_result(rs, row)
     if res is None and not row.get("absent"):
         return None          # nothing entered yet for this student
+    copy = f.copy()
     title = str(rs.get("title") or "")
     tail = f" · {rs.get('session')}"
     return {"id": rs["id"], "kind": rs["kind"], "title": title.removesuffix(tail), "course": rs.get("course"),
             "session": rs.get("session"), "date": rs.get("date") or "", "teacher_id": f.enrolment.teacher_id,
             "absent": bool(row.get("absent")), "total": res["total"] if res else None, "max": res["max"] if res else None,
             "pct": res["pct"] if res else None, "questions": _questions(rs, res["items"]) if res else [],
-            "copy": f.copy() is not None, "published_at": rs["published"].get("at")}
+            "copy": copy is not None, "voices": voices(copy), "published_at": rs["published"].get("at")}
 
 
 def find_evaluation(stu: Student, set_id: str) -> Found:

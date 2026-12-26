@@ -25,7 +25,7 @@ Chacun change son mot de passe dans **Paramètres → Mon compte**.
    indiquant le cours et le groupe. Un administrateur ou un collègue ne voit pas ces demandes et ne peut pas les
    accepter à sa place. Un étudiant qui a plusieurs enseignants fait une demande à chacun.
 3. L'étudiant consulte son horaire, les notes **publiées** (Notes → l'évaluation → *Publier les notes*) et sa copie
-   corrigée. Il ne peut rien modifier, sauf son mot de passe.
+   corrigée, avec ses commentaires audio à écouter sur place. Il ne peut rien modifier, sauf son mot de passe.
 4. L'accès se ferme 30 jours après la fin de la session (période d'examens comprise), ou dès que l'enseignant le
    retire. Le compte peut servir à la session suivante avec une nouvelle demande. Un compte inutilisé et sans aucun
    cours ouvert depuis 180 jours est supprimé.

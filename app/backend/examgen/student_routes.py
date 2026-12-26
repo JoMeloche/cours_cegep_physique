@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Body, HTTPException, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 
 from . import auth, course_notes as CN, planner as PL, students as ST
 from .auth import AuthError, limiter
@@ -18,6 +18,7 @@ router = APIRouter()
 SIGNUP_IP = (150, 60 * 60)
 REQUESTS = (10, 60 * 60)        # requests to teachers per student per hour
 PDF = (30, 5 * 60)              # corrected copies made per student per 5 min
+VOICE = (300, 5 * 60)           # requests for voice comments per student per 5 min (a browser may ask a file in pieces)
 
 SIGNED_UP = ("Compte créé. Connectez-vous avec votre courriel et votre mot de passe : vos notes et votre horaire "
              "apparaîtront dès que votre enseignant aura accepté votre demande.")
@@ -123,6 +124,20 @@ def student_copy(set_id: str) -> Response:
         raise HTTPException(404, "Copie corrigée introuvable") from exc
     return Response(data, media_type="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="{CP.file_name(copy)}"', "Cache-Control": "no-store"})
+
+
+@router.get("/api/etudiant/notes/{set_id}/audio/{name}")
+def student_voice(set_id: str, name: str) -> FileResponse:
+    """A voice comment of the student's own corrected copy; any other recording does not exist for them."""
+    from . import copy_audio as CA
+    me = _me()
+    limiter.check(f"student-voice:{me.id}", *VOICE)
+    limiter.hit(f"student-voice:{me.id}")
+    found = ST.find_evaluation(me, set_id).copy()
+    p = CA.path_of(found[0], name) if found and name in {v["file"] for v in ST.voices(found)} else None
+    if p is None:
+        raise HTTPException(404, "Commentaire audio introuvable")
+    return FileResponse(p, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 
 # What a student needs of a row of the échéancier (its other fields name files and items of the teacher's bank).

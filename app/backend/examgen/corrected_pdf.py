@@ -1,5 +1,6 @@
 """The corrected copy as a PDF to hand back: a summary (grade, points and comment per question), then the student's
 pages with the ink drawn on them and the comments in a margin beside, as in the grading screen.
+Voice comments are named where they belong, attached to the PDF, and given beside it as MP3 files in a ZIP.
 
 The pages are the images the teacher drew on, so every stroke and pin falls exactly where it was put.
 """
@@ -12,7 +13,7 @@ from pathlib import Path
 from typing import Any, Iterator
 from xml.sax.saxutils import escape
 
-from . import copy_notes as CN, correction as CR
+from . import copy_audio as CA, copy_notes as CN, correction as CR
 
 PAGE_W = 612.0              # points: a page of the copy is as wide as a letter page
 MARGIN_W = 205.0            # added at the right of a page that has comments
@@ -257,7 +258,7 @@ def _draw_page(cv: Any, image: Path, strokes: list[dict], items: list[dict]) -> 
 
 
 # ------------------------------------------------------------------ the summary
-def _summary(job: dict, copy: dict, comments: list[dict]) -> bytes:
+def _summary(job: dict, copy: dict, comments: list[dict], voice: dict[str, str]) -> bytes:
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import letter
     from reportlab.lib.styles import ParagraphStyle
@@ -305,8 +306,12 @@ def _summary(job: dict, copy: dict, comments: list[dict]) -> bytes:
         story.append(table([[para("", small), para("Où", small), para("Commentaire", small)]]
                            + [[para(c["label"]), para(_where(c["anchor"]) or "—"), para(c["text"])] for c in [*cells, *notes]],
                            [35, 155, 330]))
-    if str(copy.get("summary") or "").strip():
-        story += [para("Commentaire général", h2), para(copy["summary"])]
+    general = "\n".join(x for x in (voice.get(CA.GENERAL), str(copy.get("summary") or "").strip()) if x)
+    if general:
+        story += [para("Commentaire général", h2), para(general)]
+    if voice:
+        story += [Spacer(1, 10), para("Les commentaires audio sont des fichiers MP3 remis avec ce PDF, et joints au PDF "
+                                      "(volet « Pièces jointes » de votre lecteur).", small)]
     buf = io.BytesIO()
     SimpleDocTemplate(buf, pagesize=letter, leftMargin=46, rightMargin=46, topMargin=46, bottomMargin=46,
                       title=f"{job.get('title') or 'Copie'} - {' · '.join(who)}").build(story)
@@ -321,8 +326,12 @@ def corrected_pdf(job_dir: Path, job: dict[str, Any], copy: dict[str, Any]) -> b
         raise CR.CorrectionError("Cette copie n'a pas encore été lue")
     _fonts()
     comments = comments_of(copy)
+    audio = CA.handed_back(job_dir, comments, copy)
+    voice = {k: f"▶ Commentaire audio ({CA.duration(copy['audio'][k]['seconds'])}) : {name}" for k, (name, _) in audio.items()}
+    for c in comments:      # first, so that a margin too short for the whole text still shows it
+        c["text"] = "\n".join(x for x in (voice.get(c["key"]), c["text"]) if x)
     ink = CN.load_ink(job_dir, copy["id"])
-    parts = [_summary(job, copy, comments)]
+    parts = [_summary(job, copy, comments, voice)]
     pages = [job_dir / "pages" / p for p in copy.get("pages") or []]
     if pages:
         buf = io.BytesIO()
@@ -335,6 +344,8 @@ def corrected_pdf(job_dir: Path, job: dict[str, Any], copy: dict[str, Any]) -> b
     out = PdfWriter()
     for data in parts:
         out.append(PdfReader(io.BytesIO(data)))
+    for name, path in audio.values():
+        out.add_attachment(name, path.read_bytes())
     out.add_metadata({"/Title": f"{job.get('title') or 'Copie'} - {copy.get('student') or ''}"})
     final = io.BytesIO()
     out.write(final)
@@ -365,15 +376,16 @@ class _Pipe(io.RawIOBase):
         return data
 
 
-def corrected_zip(job_dir: Path, job: dict[str, Any], copies: list[dict[str, Any]]) -> Iterator[bytes]:
-    """One PDF per copy and the grades, sent as they are made: the download starts at once, even for a large group."""
+def corrected_zip(job_dir: Path, job: dict[str, Any], copies: list[dict[str, Any]], grades: bool = True) -> Iterator[bytes]:
+    """One PDF per copy, its voice comments beside it, and the grades, sent as they are made: the download starts at
+    once, even for a large group. grades=False: what goes to one student."""
     pipe = _Pipe()
     names: set[str] = set()
     errors = []
     now = dt.datetime.now().timetuple()[:6]
     with zipfile.ZipFile(pipe, "w") as z:
-        def add(name: str, data: bytes) -> None:
-            z.writestr(zipfile.ZipInfo(name, date_time=now), data, compress_type=zipfile.ZIP_DEFLATED)
+        def add(name: str, data: bytes, how: int = zipfile.ZIP_DEFLATED) -> None:
+            z.writestr(zipfile.ZipInfo(name, date_time=now), data, compress_type=how)
         for c in copies:
             base = name = file_name(c)
             k = 2
@@ -383,10 +395,13 @@ def corrected_zip(job_dir: Path, job: dict[str, Any], copies: list[dict[str, Any
             names.add(name)
             try:
                 add(name, corrected_pdf(job_dir, job, c))
+                for audio, path in CA.handed_back(job_dir, comments_of(c), c).values():
+                    add(f"{name[:-4]}_{audio}", path.read_bytes(), zipfile.ZIP_STORED)
             except Exception as exc:  # noqa: BLE001 - one unreadable copy does not lose the others
                 errors.append(f"{c.get('student') or c['id']} : {exc}")
             yield pipe.take()
-        add("notes.csv", CR.grades_csv({**job, "copies": copies}).encode("utf-8"))
+        if grades:
+            add("notes.csv", CR.grades_csv({**job, "copies": copies}).encode("utf-8"))
         if errors:
             add("COPIES_MANQUANTES.txt", ("Ces copies n'ont pas pu être produites :\n" + "\n".join(errors)).encode("utf-8"))
     yield pipe.take()

@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { toast } from 'sonner'
-import { BookOpen, CalendarDays, CalendarPlus, ChevronDown, ClipboardList, Clock, FileText, FlaskConical, GraduationCap, Hourglass, Loader2, LogOut, Moon, Send, Sun, UserRound } from 'lucide-react'
+import { BookOpen, CalendarDays, CalendarPlus, ChevronDown, ClipboardList, Clock, FileText, FlaskConical, GraduationCap, Hourglass, Loader2, LogOut, Mic, Moon, Send, Sun, UserRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
+import { VoicePlayer } from '@/components/VoiceComment'
 import { useAuth } from '@/lib/auth'
 import { fr, pct } from '@/lib/results'
 import { sessionName } from '@/lib/sessions'
-import { copyUrl, icsUrl, longDate, noteUrl, studentApi, type StudentNote, type EnrolmentStatus, type Mark, type Schedule, type ScheduleRow, type StudentHome } from '@/lib/students'
+import { copyUrl, icsUrl, longDate, noteUrl, studentApi, studentVoiceUrl, type EnrolmentStatus, type Mark, type Schedule, type ScheduleRow, type StudentHome, type StudentNote } from '@/lib/students'
 import { setDarkMode, useBranding } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { AccountCard } from '@/pages/Settings'
@@ -148,6 +149,19 @@ function MarkRow({ m }: { m: Mark }) {
             </Button>
           )}
         </div>
+      )}
+      {!!m.voices.length && (
+        <section aria-label="Commentaires audio de votre enseignant" className="mt-3 rounded-lg border sm:ml-13">
+          <h2 className="flex items-center gap-1.5 border-b px-3 py-2 text-xs font-medium text-muted-foreground"><Mic className="h-3.5 w-3.5" aria-hidden />Commentaires audio de votre enseignant</h2>
+          <ul className="divide-y">
+            {m.voices.map((v) => (
+              <li key={v.file} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-3 py-2">
+                <span className="min-w-32 flex-1 text-sm font-medium">{v.title}{v.where && <span className="ml-2 text-xs font-normal text-muted-foreground">{v.where}</span>}</span>
+                <div className="w-full sm:w-72"><VoicePlayer src={studentVoiceUrl(m.id, v.file)} seconds={v.seconds} /></div>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {open && (
         <dl className="mt-3 divide-y rounded-lg border text-sm sm:ml-13">

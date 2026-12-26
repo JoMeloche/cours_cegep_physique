@@ -26,6 +26,8 @@ export interface StudentHome {
 export interface Mark {
   id: string; kind: 'exam' | 'lab'; title: string; course: string; session: string; date: string; teacher_id: number
   absent: boolean; total: number | null; max: number | null; pct: number | null; copy: boolean
+  /** the teacher's voice comments on the corrected copy, when it is published */
+  voices: { file: string; seconds: number; title: string; where: string }[]
   questions: { label: string; points: number; max: number; parts: { label: string; points: number; max: number }[] }[]
 }
 export interface ScheduleRow {
@@ -71,6 +73,7 @@ export const studentApi = {
 }
 export const copyUrl = (setId: string) => `/api/etudiant/notes/${setId}/copie.pdf`
 export const noteUrl = (enrolment: number, index: number, file: string) => `/api/etudiant/notes-de-cours/${enrolment}/${index}/${encodeURIComponent(file)}`
+export const studentVoiceUrl = (setId: string, file: string) => `/api/etudiant/notes/${setId}/audio/${encodeURIComponent(file)}`
 export const icsUrl = (enrolment: number, index: number) => `/api/etudiant/horaire/${enrolment}/${index}/calendrier.ics`
 
 /** '2027-01-17' -> « 17 janvier 2027 » */

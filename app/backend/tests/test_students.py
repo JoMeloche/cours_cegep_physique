@@ -391,3 +391,40 @@ def test_desktop_app_has_no_student_accounts(tmp_path, monkeypatch):
         assert c.get(url).status_code == 404
     assert c.get("/api/etudiant/notes").status_code == 403
     assert json.loads(c.get("/api/auth/state").text)["user"] is None
+
+
+def test_voice_comments_of_ones_own_copy(classroom):
+    root, app, admin, marie, _ = classroom
+    job = graded_job(root, ["julie_tremblay", "max_cote"])
+    base = f"/api/correction/jobs/{job['id']}/copies"
+    ids = [c["id"] for c in job["copies"]]
+    mp3 = {i: b"\xff\xf3\x64\xc4" + bytes([n]) * 400 for n, i in enumerate(ids)}
+    for i in ids:
+        for key in ("1/a", "general"):
+            r = admin.post(f"{base}/{i}/audio", data={"key": key, "seconds": "12"}, files={"file": ("x.mp3", mp3[i], "audio/mpeg")},
+                           headers=csrf(admin))
+            assert r.status_code == 200, r.text
+        assert call(admin, "PUT", f"{base}/{i}", {"confirmed": True}).status_code == 200
+    sid = admin.get("/api/resultats/sets").json()[0]["id"]
+    julie, max_ = sign_up(app, "Julie", "Tremblay", "2345678", me(admin)), sign_up(app, "Max", "Cote", "7654321", me(admin))
+    waiting = sign_up(app, "Léa", "Roy", "1111111", me(admin))
+    accept(admin, "Tremblay"), accept(admin, "Cote")
+    files = {i: a["file"] for i in ids for a in [admin.get(f"/api/correction/jobs/{job['id']}").json()["copies"][ids.index(i)]["audio"]["1/a"]]}
+    url = lambda i: f"/api/etudiant/notes/{sid}/audio/{files[i]}"  # noqa: E731
+    assert julie.get(url(ids[0])).status_code == 404                       # not published
+    publish(admin, sid, copies=False)
+    assert marks(julie)[0]["voices"] == [] and julie.get(url(ids[0])).status_code == 404
+    publish(admin, sid)
+    v = marks(julie)[0]["voices"]
+    assert [x["title"] for x in v] == ["Question 1 a)", "Commentaire général"] and v[0]["seconds"] == 12 and v[0]["file"] == files[ids[0]]
+    r = julie.get(url(ids[0]))
+    assert r.content == mp3[ids[0]] and r.headers["content-type"] == "audio/mpeg" and r.headers["cache-control"] == "no-store"
+    assert julie.get(url(ids[0]), headers={"Range": "bytes=0-9"}).status_code == 206      # Safari plays nothing without it
+    assert max_.get(url(ids[1])).content == mp3[ids[1]]
+    # someone else's recording, even with its exact name; the teacher's own address; no account; not accepted
+    assert julie.get(url(ids[1])).status_code == 404 and max_.get(url(ids[0])).status_code == 404
+    assert julie.get(f"/api/correction/jobs/{job['id']}/audio/{files[ids[0]]}").status_code == 403
+    assert new_client(app).get(url(ids[0])).status_code == 401 and waiting.get(url(ids[0])).status_code == 404
+    assert marie.get(url(ids[0])).status_code == 403
+    publish(admin, sid, on=False)
+    assert julie.get(url(ids[0])).status_code == 404
