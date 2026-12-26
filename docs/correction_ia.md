@@ -293,12 +293,29 @@ de ne pas la donner à l'étudiant ; il ne change aucun point. Si vous corrigez 
 - Pour corriger sur un téléphone ou une tablette, ouvrez l'application web dans son navigateur. L'application de bureau
   n'est accessible que sur son ordinateur, écran tactile compris.
 
+### Commentaires audio
+
+**Commentaire audio**, sous un commentaire (question, critère, commentaire ajouté sur la copie, commentaire général),
+enregistre votre voix. Une barre au bas de l'écran montre le temps : **Pause**, **Terminer** ou **Annuler**. Vous pouvez
+défiler, écrire sur la copie ou passer à une autre pendant que vous parlez : l'enregistrement va au commentaire où il a
+commencé. Un enregistrement par commentaire, de 10 minutes au plus (environ 360 Ko par minute).
+
+- Pour parler d'un endroit précis : **Ajouter**, touchez la page, puis **Commentaire audio**. Le texte est facultatif.
+- Le navigateur demande l'accès au micro la première fois. Il ne l'accorde qu'à une page en **https** ou ouverte sur
+  l'ordinateur même (`localhost`). Ailleurs, l'icône de fichier à côté prend un son enregistré autrement, par exemple une
+  note vocale du téléphone.
+- Les sons sont dans `.correction/jobs/<id>/audio/`, compris dans la sauvegarde. Rien n'est envoyé à l'IA.
+
 ### Remettre les copies corrigées
 
 **Copie corrigée (PDF)** donne une copie : un sommaire (note, points et commentaire par question, commentaire général),
 puis les pages avec vos traits et les commentaires dans la marge. **Copies corrigées**, en haut, donne tout le groupe
 dans un ZIP, avec les notes en CSV ; une copie non confirmée porte la mention « Correction provisoire ». La clé n'est pas
 dans ces PDF. Les commentaires sur un fichier Excel sont listés au sommaire avec leur cellule.
+
+Avec des commentaires audio, le bouton devient **Copie corrigée (PDF et audio)** : un ZIP avec le PDF et un MP3 par
+commentaire (`…_audio_Q2a.mp3`, `…_audio_C1.mp3`), nommé dans le PDF à l'endroit visé. Les sons sont aussi joints au PDF :
+Acrobat, Firefox et d'autres lecteurs les montrent dans leurs pièces jointes, mais pas tous ; remettez aussi les MP3.
 
 ## Vie privée (Loi 25)
 

@@ -4,12 +4,12 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from fastapi import APIRouter, Body, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response, StreamingResponse
 
-from . import copy_notes as CN, copy_view as CV, corrected_pdf as CP, correction as CR, correction_phone as PH, lms_zip as LZ
+from . import copy_audio as CA, copy_notes as CN, copy_view as CV, corrected_pdf as CP, correction as CR, correction_phone as PH, lms_zip as LZ
 
 router = APIRouter(prefix="/api/correction")
 MAX_FILE = 40 * 1024 * 1024
@@ -510,6 +510,8 @@ def review_copy(job_id: str, copy_id: str, payload: dict[str, Any] = Body(...)) 
         if c.get("status") != "done":
             raise CR.CorrectionError("Cette copie n'a pas encore été lue")
         CR.review(ctx, j, c, payload)
+        if c.get("audio") is not None:
+            CA.sweep(store.job_dir(job_id), c)      # a comment deleted with its recording
     try:
         job = store.update(job_id, apply)
     except (CR.CorrectionError, ValueError, TypeError) as exc:
@@ -540,6 +542,53 @@ def save_ink(job_id: str, copy_id: str, payload: dict[str, Any] = Body(...)) -> 
     except ValueError as exc:
         raise _err(exc) from exc
     return {"strokes": n}
+
+
+def _change_audio(job_id: str, copy_id: str, change: Callable[[Path, dict, dict], None]) -> dict[str, Any]:
+    d = _store().job_dir(job_id) if CR._ID_RE.match(job_id) else None
+    if d is None:
+        raise HTTPException(404, "Correction introuvable")
+
+    def apply(j: dict[str, Any]) -> None:
+        c = _copy(j, copy_id)
+        if c.get("status") != "done":
+            raise CR.CorrectionError("Cette copie n'a pas encore été lue")
+        change(d, j, c)
+    try:
+        return _copy(_store().update(job_id, apply), copy_id)
+    except (CR.CorrectionError, ValueError) as exc:
+        raise _err(exc) from exc
+
+
+@router.post("/jobs/{job_id}/copies/{copy_id}/audio")
+async def save_audio(job_id: str, copy_id: str, file: UploadFile = File(...), key: str = Form(...),
+                     seconds: float = Form(0), anchor: str = Form("")) -> dict[str, Any]:
+    """A voice comment (MP3) on a comment of the copy, in place of the one it had. anchor (JSON): where a new
+    comment « n:<id> » goes."""
+    data = await file.read(CA.MAX_BYTES + 1)
+    try:
+        where = json.loads(anchor) if anchor else None
+    except ValueError as exc:
+        raise HTTPException(422, "Emplacement illisible") from exc
+    from starlette.concurrency import run_in_threadpool
+
+    def change(d: Path, j: dict, c: dict) -> None:
+        sheets = c.get("sheets") or {f: CV.sheet_names(d / "files" / f) for f in c.get("files") or [] if Path(f).suffix.lower() in CV.SHEET_EXT}
+        CA.attach(d, c, key, data, seconds, where, len(c.get("pages") or []), sheets)
+    return await run_in_threadpool(_change_audio, job_id, copy_id, change)
+
+
+@router.delete("/jobs/{job_id}/copies/{copy_id}/audio")
+def delete_audio(job_id: str, copy_id: str, key: str) -> dict[str, Any]:
+    return _change_audio(job_id, copy_id, lambda d, _j, c: CA.detach(d, c, key))
+
+
+@router.get("/jobs/{job_id}/audio/{name}")
+def play_audio(job_id: str, name: str) -> FileResponse:
+    p = CA.path_of(_store().job_dir(job_id), name) if CR._ID_RE.match(job_id) else None
+    if p is None:
+        raise HTTPException(404, "Enregistrement introuvable")
+    return FileResponse(p, media_type="audio/mpeg", headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.post("/jobs/{job_id}/copies/{copy_id}/comments")
@@ -582,6 +631,17 @@ def corrected_copy(job_id: str, copy_id: str) -> Response:
         raise _err(exc) from exc
     return Response(data, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{CP.file_name(c)}"', "Cache-Control": "no-store"})
+
+
+@router.get("/jobs/{job_id}/copies/{copy_id}/corrected.zip")
+def corrected_copy_audio(job_id: str, copy_id: str) -> StreamingResponse:
+    """The corrected copy and its voice comments, to hand back to the student."""
+    job = _job(job_id)
+    c = _copy(job, copy_id)
+    if not c.get("result"):
+        raise HTTPException(422, "Cette copie n'a pas encore été lue")
+    return StreamingResponse(CP.corrected_zip(_store().job_dir(job_id), job, [c], grades=False), media_type="application/zip",
+                             headers={"Content-Disposition": f'attachment; filename="{CP.file_name(c)[:-4]}.zip"', "Cache-Control": "no-store"})
 
 
 @router.get("/jobs/{job_id}/corrected.zip")

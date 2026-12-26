@@ -47,6 +47,7 @@ _ALLOWED = [
     re.compile(rf"^resultats/{_ID}\.json$"),
     re.compile(rf"^correction/jobs/{_ID}/job\.json$"),
     re.compile(rf"^correction/jobs/{_ID}/ink/c\d{{1,6}}\.json$"),
+    re.compile(rf"^correction/jobs/{_ID}/audio/c\d{{1,6}}_[a-f0-9]{{12}}\.mp3$"),
     re.compile(rf"^correction/jobs/{_ID}/(files|pages)/{_LEAF}$"),
     re.compile(r"^correction/training/[a-z_]{1,40}\.jsonl$"),
 ]
@@ -76,6 +77,7 @@ def entries(root: Path, copies: bool = True) -> list[tuple[str, Path]]:
                 continue
             out.append((f"correction/jobs/{j.name}/job.json", j / "job.json"))
             out += [(f"correction/jobs/{j.name}/ink/{p.name}", p) for p in sorted((j / "ink").glob("c*.json"))]
+            out += [(f"correction/jobs/{j.name}/audio/{p.name}", p) for p in sorted((j / "audio").glob("c*.mp3"))]
             if copies:
                 for sub in ("files", "pages"):
                     if (j / sub).is_dir():

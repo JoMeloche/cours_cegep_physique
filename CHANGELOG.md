@@ -6,6 +6,13 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté
+- **Correction : des commentaires audio sur les copies.** « Commentaire audio » enregistre votre voix sur une question,
+  un critère, un endroit de la copie ou le commentaire général ; vous continuez de défiler et d'écrire sur la copie en
+  parlant. Pause, réécoute, reprise et suppression. Un fichier audio (note vocale du téléphone) convient aussi. Les
+  enregistrements sont remis en MP3 avec la copie corrigée, nommés d'après leur pastille, et joints au PDF.
+  Voice comments on a student's copy, handed back as MP3 files with the corrected PDF.
+
 ## [3.6.0] - 2026-12-24
 
 Les applications de bureau se mettent à jour elles-mêmes, tout est classé par session puis par cours, et la correction

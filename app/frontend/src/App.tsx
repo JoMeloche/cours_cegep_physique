@@ -26,6 +26,7 @@ import { correction } from '@/lib/correction'
 import { useAuth } from '@/lib/auth'
 import { setDarkMode, useBranding } from '@/lib/theme'
 import UpdateBanner from '@/components/UpdateBanner'
+import { RecorderBar } from '@/components/VoiceComment'
 import { lastPage, rememberPage } from '@/lib/nav'
 import { openSpace, space } from '@/lib/space'
 import { Select } from '@/components/ui/select'
@@ -237,6 +238,7 @@ export default function App() {
         </Routes>
       </main>
       {/* On a shared server only the admin can update it, so only the admin hears about new versions. */}
+      <RecorderBar />
       {version && (!auth.user || isAdmin) && <UpdateBanner desktop={desktop} />}
     </div>
   )

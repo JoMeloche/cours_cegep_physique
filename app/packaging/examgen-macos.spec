@@ -33,6 +33,8 @@ app = BUNDLE(
         "CFBundleShortVersionString": version,
         "LSMinimumSystemVersion": "11.0",
         "NSHighResolutionCapable": True,
+        # macOS closes an app that opens the microphone without saying why
+        "NSMicrophoneUsageDescription": "Pour enregistrer vos commentaires audio sur les copies des étudiants.",
         "LSApplicationCategoryType": "public.app-category.education",
     },
 )
