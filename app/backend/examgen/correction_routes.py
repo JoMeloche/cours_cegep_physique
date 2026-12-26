@@ -514,6 +514,8 @@ def review_copy(job_id: str, copy_id: str, payload: dict[str, Any] = Body(...)) 
         job = store.update(job_id, apply)
     except (CR.CorrectionError, ValueError, TypeError) as exc:
         raise _err(exc) from exc
+    from . import results_routes as RR
+    RR.sync_correction(job)   # students may already see these marks: they follow the copy without waiting for Notes
     return next(c for c in job["copies"] if c["id"] == copy_id)
 
 

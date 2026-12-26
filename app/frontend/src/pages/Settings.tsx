@@ -239,7 +239,7 @@ export default function Settings() {
   )
 }
 
-function AccountCard() {
+export function AccountCard({ narrow }: { narrow?: boolean }) {
   const { state } = useAuth()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
@@ -258,13 +258,13 @@ function AccountCard() {
   }
   return (
     <Card className="xl:col-span-2">
-      <CardHeader title="Mon compte" description={`${state.user!.name} · ${state.user!.email}${state.user!.role === 'admin' ? ' · administrateur' : ''}`} />
+      <CardHeader title="Mon compte" description={`${state.user!.name} · ${state.user!.email}${state.user!.role === 'admin' ? ' · administrateur' : state.user!.role === 'student' ? ' · étudiant' : ''}`} />
       <CardBody>
-        <form onSubmit={change} className="grid gap-4 md:grid-cols-4 md:items-end">
+        <form onSubmit={change} className={narrow ? 'grid max-w-sm gap-4' : 'grid gap-4 md:grid-cols-4 md:items-end'}>
           <Field label="Mot de passe actuel"><PasswordInput autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} /></Field>
           <Field label="Nouveau mot de passe" hint={hint.text}><PasswordInput autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} /></Field>
           <Field label="Confirmer" hint={confirm && confirm !== next ? 'Ne correspond pas' : ' '}><PasswordInput autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} /></Field>
-          <Button type="submit" className="md:mb-5" disabled={busy || !current || !hint.ok || next !== confirm}>
+          <Button type="submit" className={narrow ? undefined : 'md:mb-5'} disabled={busy || !current || !hint.ok || next !== confirm}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}Changer le mot de passe
           </Button>
         </form>

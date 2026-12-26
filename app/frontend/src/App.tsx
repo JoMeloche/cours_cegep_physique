@@ -1,5 +1,5 @@
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { BarChart3, Bot, BookOpenCheck, Clapperboard, ClipboardList, CalendarDays, Dumbbell, FileText, FileUp, FlaskConical, GraduationCap, Home as HomeIcon, ListChecks, Library as LibraryIcon, LogOut, Menu, Moon, NotebookPen, PlusCircle, Settings as SettingsIcon, Sun, Sparkles, Trash2, Users, X } from 'lucide-react'
+import { Backpack, BarChart3, Bot, BookOpenCheck, Clapperboard, ClipboardList, CalendarDays, Dumbbell, FileText, FileUp, FlaskConical, GraduationCap, Home as HomeIcon, ListChecks, Library as LibraryIcon, LogOut, Menu, Moon, NotebookPen, PlusCircle, Settings as SettingsIcon, Sun, Sparkles, Trash2, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/api'
@@ -22,6 +22,7 @@ import Stats from '@/pages/Stats'
 import Importer from '@/pages/Importer'
 import Simulations from '@/pages/Simulations'
 import Trash from '@/pages/Trash'
+import Students from '@/pages/Students'
 import { correction } from '@/lib/correction'
 import { useAuth } from '@/lib/auth'
 import { setDarkMode, useBranding } from '@/lib/theme'
@@ -97,7 +98,7 @@ export default function App() {
   }, [menuOpen])
   useEffect(() => {
     const page = nav.find((n) => matches(n, location.pathname))?.label
-      ?? (location.pathname.startsWith('/question/edit') ? 'Modifier une question' : location.pathname === '/admin' ? 'Utilisateurs' : '')
+      ?? (location.pathname.startsWith('/question/edit') ? 'Modifier une question' : location.pathname === '/admin' ? 'Utilisateurs' : location.pathname === '/etudiants' ? 'Étudiants' : '')
     document.title = page ? `${page} · CourseGen` : 'CourseGen'
   }, [location.pathname])
   const branding = useBranding()
@@ -146,6 +147,12 @@ export default function App() {
           })}
         </div>
         <div className="flex flex-col gap-1 border-t pt-3">
+        {auth.user && (
+          <NavLink to="/etudiants" className={linkClass}>
+            <Backpack className="h-4 w-4" aria-hidden />Étudiants
+            {!!auth.student_requests && <span className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary-foreground" aria-label={`${auth.student_requests} étudiant(s) en attente`}>{auth.student_requests}</span>}
+          </NavLink>
+        )}
         <NavLink to="/corbeille" className={linkClass}><Trash2 className="h-4 w-4" aria-hidden />Corbeille</NavLink>
         <NavLink to="/settings" className={linkClass}><SettingsIcon className="h-4 w-4" aria-hidden />Paramètres</NavLink>
         {isAdmin && (
@@ -232,6 +239,7 @@ export default function App() {
           <Route path="/statistiques" element={<Stats />} />
           <Route path="/corbeille" element={<Trash />} />
           <Route path="/settings" element={<Settings />} />
+          {auth.user && <Route path="/etudiants" element={<Students />} />}
           {isAdmin && <Route path="/admin" element={<Admin />} />}
           <Route path="*" element={<NotFound />} />
         </Routes>

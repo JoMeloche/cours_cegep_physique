@@ -9,11 +9,14 @@ from fastapi import APIRouter, Body, Request, Response
 from fastapi.responses import JSONResponse
 from starlette.requests import Request as StarletteRequest
 
-from . import auth, sharing, teams
+from . import auth, sharing, students, teams
 from .auth import AuthError, current_user, limiter
 
 PUBLIC_API = {"/api/health", "/api/auth/state", "/api/auth/login", "/api/auth/signup", "/api/auth/setup",
-              "/api/auth/logout"}
+              "/api/auth/logout", "/api/auth/teachers"}
+# All a student account can reach (students.py). A new route of the app is closed to students unless added here.
+STUDENT_API = PUBLIC_API | {"/api/auth/password"}
+STUDENT_PREFIX = "/api/etudiant/"
 # Signed links students open without an account (the PDF of a class's slides); GET only, see slides.py.
 PUBLIC_PREFIXES = ("/api/public/",)
 
@@ -91,6 +94,8 @@ class AuthMiddleware:
                 return await _json(403, "Jeton de sécurité invalide. Rechargez la page.")(scope, receive, send_with_headers)
         if user is None and path not in PUBLIC_API and not path.startswith(PUBLIC_PREFIXES):
             return await _json(401, "Connexion requise")(scope, receive, send_with_headers)
+        if user is not None and user.is_student and path not in STUDENT_API and not path.startswith((STUDENT_PREFIX, *PUBLIC_PREFIXES)):
+            return await _json(403, "Réservé aux enseignants")(scope, receive, send_with_headers)
         team = 0
         if user is not None:
             try:
@@ -143,11 +148,15 @@ def _state(request: Request, response, user: auth.User | None) -> dict[str, Any]
     if not auth.enabled():
         return {"enabled": False, "user": None, "library_mode": "local", "sharing": False}
     s = auth.store()
+    if user and user.is_student:
+        return {"enabled": True, "user": user.public(), "library_mode": auth.library_mode(), "sharing": False}
     out: dict[str, Any] = {"enabled": True, "user": user.public() if user else None,
                            "needs_setup": s.admin_count() == 0, "library_mode": auth.library_mode(),
                            # sharing one's own bank is done from it, not from a team's
                            "sharing": auth.library_mode() == "per-user" and not teams.current.get(),
                            "teams": teams.of_user(user) if user and teams.available() else None}
+    if user:
+        out["student_requests"] = students.pending_count(user)
     if user and user.is_admin:
         out["pending"] = s.count("status = 'pending'")
     if not user:
@@ -187,6 +196,7 @@ def login(request: Request, payload: dict[str, Any] = Body(...)):
             limiter.hit(f"login-email:{email}")
             raise AuthError(401, "Courriel ou mot de passe incorrect.")
         limiter.clear(f"login-email:{email}")
+        limiter.forgive(f"login-ip:{ip}")   # a class that signs in from the cégep's single address is not an attack
         try:
             if auth.hasher().check_needs_rehash(stored):
                 s.set_password(user.id, pw)
@@ -222,6 +232,9 @@ def signup(request: Request, payload: dict[str, Any] = Body(...)):
             raise AuthError(404, "Comptes désactivés")
         if payload.get("website"):  # honeypot field, hidden in the form
             return JSONResponse({"ok": True}, status_code=202)
+        if payload.get("account") == "etudiant":
+            from .student_routes import signup as student_signup
+            return student_signup(request, payload)
         ip = auth.client_ip(request)
         limiter.check(f"signup-ip:{ip}", *auth.SIGNUP_IP)
         name = _str(payload, "name", 120)
@@ -309,11 +322,13 @@ def change_password(request: Request, payload: dict[str, Any] = Body(...)):
 def admin_users(status: str | None = None):
     try:
         auth.require_admin()
-        if status and status not in auth.STATUSES:
+        if status and status not in (*auth.STATUSES, "students"):
             raise AuthError(400, "Statut invalide")
         s = auth.store()
-        return {"users": [u.admin_view() for u in s.users(status)],
-                "counts": {st: s.count("status = ?", (st,)) for st in auth.STATUSES}}
+        found = s.users(students=True) if status == "students" else s.users(status)
+        return {"users": [u.admin_view() for u in found],
+                "counts": {st: s.count("status = ? AND role != 'student'", (st,)) for st in auth.STATUSES}
+                | {"students": s.count("role = 'student'")}}
     except AuthError as exc:
         return _err(exc)
 
@@ -340,7 +355,8 @@ def admin_action(uid: int, action: str, payload: dict[str, Any] = Body(default={
         extra: dict[str, Any] = {}
         if action == "approve":
             s.update_user(uid, status="approved", note="", **stamp)
-            auth.provision_library(s.user_by_id(uid))  # type: ignore[arg-type]
+            if not u.is_student:
+                auth.provision_library(s.user_by_id(uid))  # type: ignore[arg-type]
         elif action == "reject":
             if u.status != "pending":
                 raise AuthError(400, "Seules les demandes en attente peuvent être refusées.")
@@ -352,8 +368,11 @@ def admin_action(uid: int, action: str, payload: dict[str, Any] = Body(default={
             s.revoke_sessions(uid)
         elif action == "enable":
             s.update_user(uid, status="approved", note="", **stamp)
-            auth.provision_library(s.user_by_id(uid))  # type: ignore[arg-type]
+            if not u.is_student:
+                auth.provision_library(s.user_by_id(uid))  # type: ignore[arg-type]
         elif action in {"make-admin", "make-user"}:
+            if u.is_student:
+                raise AuthError(400, "Un compte étudiant ne peut pas devenir enseignant ou administrateur.")
             if action == "make-user" and (uid == admin.id or _would_remove_last_admin(u)):
                 raise AuthError(400, "Impossible de retirer le dernier administrateur ou vous-même.")
             if u.status != "approved":
