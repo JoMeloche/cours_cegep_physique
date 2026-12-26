@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 
-from . import auth, planner as PL, students as ST
+from . import auth, course_notes as CN, planner as PL, students as ST
 from .auth import AuthError, limiter
 
 router = APIRouter()
@@ -57,28 +60,35 @@ def _me() -> ST.Student:
     return ST.get(u)
 
 
+def _title(teacher: auth.User, space: int, course: str) -> str:
+    def make() -> str:
+        from . import api
+        with ST.as_teacher(teacher, space):
+            return ST.course_title(api.lib().config, course)
+    return ST.class_cache.get(("title", teacher.id, space, course), make)
+
+
 @router.get("/api/etudiant/accueil")
 def student_home() -> dict[str, Any]:
-    from . import api
     me = _me()
-    names = {t["id"]: t["name"] for t in ST.teachers()}
+    people = ST.teachers()
+    names = {t["id"]: t["name"] for t in people}
     out = []
     for e in ST.enrolments(student_id=me.id):
         teacher = ST._teacher(e)
         if teacher is None:
             continue
         active = e.active()
-        classes = []
+        classes, reach = [], ST.spaces(teacher) if active else {}
         for i, c in active:
-            reachable = c["space"] in ST.spaces(teacher)
-            with ST.as_teacher(teacher, c["space"] if reachable else 0):
-                title = ST.course_title(api.lib().config, c["course"])
+            reachable = c["space"] in reach
+            title = _title(teacher, c["space"] if reachable else 0, c["course"])
             classes.append({"index": i, "course": c["course"], "title": title, "group": c["group"], "session": c["session"],
                             "schedule": bool(c["plan"]) and reachable, "until": ST.closes(c)})
         status = "ended" if e.status == "accepted" and not active else e.status
         out.append({"id": e.id, "teacher_id": e.teacher_id, "teacher": names[e.teacher_id], "status": status, "classes": classes})
     return {"student": {"first_name": me.first_name, "last_name": me.last_name, "da": me.da, "email": me.email},
-            "enrolments": out, "teachers": ST.teachers()}
+            "enrolments": out, "teachers": people}
 
 
 @router.post("/api/etudiant/demandes")
@@ -130,16 +140,47 @@ def _plan(c: dict[str, Any]) -> tuple[PL.CoursePlan, PL.Calendar]:
         raise HTTPException(404, "L'horaire de ce cours n'est plus disponible. Parlez-en à votre enseignant.") from exc
 
 
+@dataclass
+class ClassView:
+    """The answer every student of a class gets today, and the course notes they can open: {file name: path}."""
+    schedule: bytes
+    notes: dict[str, Path]
+
+
+def _class_view(teacher: auth.User, c: dict[str, Any]) -> ClassView:
+    today, with_notes = dt.date.today(), CN.enabled()
+
+    def make() -> ClassView:
+        from . import api
+        with ST.as_teacher(teacher, c["space"]):
+            plan, cal = _plan(c)
+            d = PL.schedule_payload(cal, plan, c["session"], labs=api._lab_index())
+            root = api.own_lib().root
+            opened = CN.opened(plan, PL.build_schedule(cal, plan), today, root) if with_notes else {}
+        rows = [{**{k: r[k] for k in _ROW}, "course_notes": opened.pop(r["session"], [])} for r in d["rows"] if r["status"] != "free"]
+        out = {"title": plan.title, "intro": plan.intro, "group": plan.group, "session": d["session"], "today": today.isoformat(),
+               "categories": [{k: x[k] for k in ("key", "label", "color")} for x in d["categories"]], "rows": rows,
+               # those of a séance that has no date this semester, opened from the start
+               "undated_notes": [n for ns in opened.values() for n in ns]}
+        files = [n["file"] for r in rows for n in r["course_notes"]] + [n["file"] for n in out["undated_notes"]]
+        store = CN.NoteStore(root)
+        return ClassView(json.dumps(out, ensure_ascii=False).encode(), {f: store.path(plan.course, f) for f in files})
+    key = ("class", teacher.id, c["space"], c["course"], c["plan"], c["group"], c["session"], today, with_notes)
+    return ST.class_cache.get(key, make)
+
+
 @router.get("/api/etudiant/horaire/{eid}/{index}")
-def student_schedule(eid: int, index: int) -> dict[str, Any]:
-    from . import api
-    teacher, c = ST.find_class(_me(), eid, index)
-    with ST.as_teacher(teacher, c["space"]):
-        plan, cal = _plan(c)
-        d = PL.schedule_payload(cal, plan, c["session"], labs=api._lab_index())
-    return {"title": plan.title, "intro": plan.intro, "group": plan.group, "session": d["session"], "today": dt.date.today().isoformat(),
-            "categories": [{k: x[k] for k in ("key", "label", "color")} for x in d["categories"]],
-            "rows": [{k: r[k] for k in _ROW} for r in d["rows"] if r["status"] != "free"]}
+def student_schedule(eid: int, index: int) -> Response:
+    return Response(_class_view(*ST.find_class(_me(), eid, index)).schedule, media_type="application/json")
+
+
+@router.get("/api/etudiant/notes-de-cours/{eid}/{index}/{name}")
+def student_course_note(request: Request, eid: int, index: int, name: str) -> Response:
+    """A PDF of the course notes, once its date has come: before that, the answer is the same as for no file."""
+    p = _class_view(*ST.find_class(_me(), eid, index)).notes.get(name)
+    if p is None or not p.is_file():
+        raise HTTPException(404, "Ces notes de cours ne sont pas disponibles.")
+    return CN.pdf_response(request, p)
 
 
 @router.get("/api/etudiant/horaire/{eid}/{index}/calendrier.ics")

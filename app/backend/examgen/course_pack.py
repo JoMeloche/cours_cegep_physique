@@ -38,8 +38,8 @@ FORMAT = "examgen-cours"
 VERSION = 1
 EXTENSION = ".cours"
 # Per-course folders of the library packed as they are: <folder>/<course>/**. The lab bank, the quizzes and the
-# slides of the classes (PowerPoint and PDF, see slides.py) live there.
-COURSE_FOLDERS = ("labs", "quizzes", "slides", "simulations")
+# slides of the classes (PowerPoint and PDF, see slides.py) and the course notes (course_notes.py) live there.
+COURSE_FOLDERS = ("labs", "quizzes", "slides", "simulations", "notes_cours")
 FILE_EXTS = {".yaml", ".yml", ".tex", ".png", ".jpg", ".jpeg", ".pdf", ".eps", ".svg", ".csv", ".txt", ".md", ".xml",
              ".pptx", ".ppt", ".ppsx", ".pps", ".odp", ".key", ".html", ".py"}   # .html, .py: simulations
 MAX_FILES = 5000
@@ -161,7 +161,7 @@ def build_pack(L: Library, course: str, name: str, *, author: str = "", include_
                 if p.is_file() and not p.name.startswith(".") and p.suffix.lower() in FILE_EXTS:
                     data = p.read_bytes()
                     files[f"{folder}/{course}/{p.relative_to(d).as_posix()}"] = data
-                    if folder == "slides" or p.suffix in {".yaml", ".yml"}:
+                    if folder in {"slides", "notes_cours"} or p.suffix in {".yaml", ".yml"}:
                         n += 1
                     if p.suffix in {".yaml", ".yml"}:
                         try:

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { toast } from 'sonner'
-import { CalendarDays, CalendarPlus, ChevronDown, ClipboardList, Clock, FileText, FlaskConical, GraduationCap, Hourglass, Loader2, LogOut, Moon, Send, Sun, UserRound } from 'lucide-react'
+import { BookOpen, CalendarDays, CalendarPlus, ChevronDown, ClipboardList, Clock, FileText, FlaskConical, GraduationCap, Hourglass, Loader2, LogOut, Moon, Send, Sun, UserRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/input'
@@ -9,13 +9,14 @@ import { Select } from '@/components/ui/select'
 import { useAuth } from '@/lib/auth'
 import { fr, pct } from '@/lib/results'
 import { sessionName } from '@/lib/sessions'
-import { copyUrl, icsUrl, longDate, studentApi, type EnrolmentStatus, type Mark, type Schedule, type ScheduleRow, type StudentHome } from '@/lib/students'
+import { copyUrl, icsUrl, longDate, noteUrl, studentApi, type StudentNote, type EnrolmentStatus, type Mark, type Schedule, type ScheduleRow, type StudentHome } from '@/lib/students'
 import { setDarkMode, useBranding } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { AccountCard } from '@/pages/Settings'
 
 const tabs = [
   { to: '/notes', label: 'Notes', icon: ClipboardList },
+  { to: '/notes-de-cours', label: 'Notes de cours', icon: BookOpen },
   { to: '/horaire', label: 'Horaire', icon: CalendarDays },
   { to: '/compte', label: 'Mon compte', icon: UserRound },
 ]
@@ -50,11 +51,11 @@ export default function StudentSpace() {
           </Button>
           <Button size="icon" variant="ghost" onClick={logout} aria-label="Se déconnecter" title="Se déconnecter"><LogOut className="h-4 w-4" /></Button>
         </div>
-        <nav aria-label="Navigation principale" className="mx-auto mt-2 flex max-w-4xl gap-1 px-3 sm:px-5">
-          {tabs.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} className={({ isActive }) => cn('-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition-colors',
+        <nav aria-label="Navigation principale" className="mx-auto mt-2 flex max-w-4xl gap-1 px-1 sm:px-5">
+          {tabs.filter((t) => t.to !== '/notes-de-cours' || state.course_notes).map(({ to, label, icon: Icon }) => (
+            <NavLink key={to} to={to} className={({ isActive }) => cn('-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-2 sm:px-3 text-sm font-medium transition-colors',
               isActive ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground')}>
-              <Icon className="h-4 w-4" aria-hidden />{label}
+              <Icon className="hidden h-4 w-4 sm:block" aria-hidden />{label}
             </NavLink>
           ))}
         </nav>
@@ -64,6 +65,7 @@ export default function StudentSpace() {
           {error ? <p role="alert" className="text-sm text-danger">{error} <button className="underline cursor-pointer" onClick={load}>Réessayer</button></p> : !home ? <Wait /> : (
             <Routes>
               <Route path="/notes" element={open ? <Marks home={home} /> : <NotYet home={home} />} />
+              {state.course_notes && <Route path="/notes-de-cours" element={open ? <CourseNotes home={home} /> : <NotYet home={home} />} />}
               <Route path="/horaire" element={open ? <Schedules home={home} /> : <NotYet home={home} />} />
               <Route path="/compte" element={<><Teachers home={home} onChange={setHome} /><AccountCard narrow /></>} />
               <Route path="*" element={<Navigate to="/notes" replace />} />
@@ -163,6 +165,59 @@ function MarkRow({ m }: { m: Mark }) {
   )
 }
 
+/* ------------------------------------------------------------------ course notes */
+function NoteLinks({ notes, link }: { notes: StudentNote[]; link: (file: string) => string }) {
+  return (
+    <ul className="mt-2 flex flex-wrap gap-2">
+      {notes.map((n) => (
+        <li key={n.file} className="min-w-0 max-w-full">
+          <a href={link(n.file)} target="_blank" rel="noreferrer" className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-lg border bg-card px-3 py-1 text-sm font-medium hover:bg-muted">
+            <BookOpen className="h-4 w-4 shrink-0 text-primary" aria-hidden /><span className="min-w-0 break-words">{n.title}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** The course notes already open, the latest class first. */
+function CourseNotes({ home }: { home: StudentHome }) {
+  const classes = home.enrolments.flatMap((e) => e.classes.filter((c) => c.schedule).map((c) => ({ ...c, eid: e.id, teacher: e.teacher })))
+  return <>
+    <h1 className="sr-only">Mes notes de cours</h1>
+    {!classes.length && <Card><CardBody><p className="text-sm text-muted-foreground">Votre enseignant n'a pas mis d'échéancier en ligne pour ce cours.</p></CardBody></Card>}
+    {classes.map((c) => (
+      <Card key={`${c.eid}/${c.index}`}>
+        <CardHeader title={c.title || c.course} description={[c.title && c.course, c.group && `groupe ${c.group}`, sessionName(c.session), c.teacher].filter(Boolean).join(' · ')} />
+        <ClassNotes eid={c.eid} index={c.index} />
+      </Card>
+    ))}
+  </>
+}
+
+function ClassNotes({ eid, index }: { eid: number; index: number }) {
+  const [data, setData] = useState<Schedule | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => { studentApi.schedule(eid, index).then(setData).catch((e) => setError(e.message)) }, [eid, index])
+  if (error) return <CardBody><p role="alert" className="text-sm text-danger">{error}</p></CardBody>
+  if (!data) return <Wait />
+  const rows = data.rows.filter((r) => r.course_notes.length).reverse()
+  const link = (f: string) => noteUrl(eid, index, f)
+  if (!rows.length && !data.undated_notes.length) return <CardBody><p className="text-sm text-muted-foreground">Aucune note de cours pour l'instant. Elles apparaissent ici au fil de la session.</p></CardBody>
+  return (
+    <ul className="divide-y">
+      {!!data.undated_notes.length && <li className="px-4 py-3 sm:px-5"><div className="text-sm font-medium">Pour la session</div><NoteLinks notes={data.undated_notes} link={link} /></li>}
+      {rows.map((r, i) => (
+        <li key={`${r.date}-${i}`} className="px-4 py-3 text-sm sm:px-5">
+          <div className="font-medium">{r.activity || r.topics[0] || r.slot_label}</div>
+          <div className="text-xs text-muted-foreground">{[r.slot_label, r.date_label].filter(Boolean).join(' · ')}</div>
+          <NoteLinks notes={r.course_notes} link={link} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /* ------------------------------------------------------------------ schedule */
 function Schedules({ home }: { home: StudentHome }) {
   const all = home.enrolments.flatMap((e) => e.classes.map((c) => ({ ...c, eid: e.id, teacher: e.teacher, key: `${e.id}/${c.index}` })))
@@ -195,13 +250,13 @@ function Schedules({ home }: { home: StudentHome }) {
       {error ? <CardBody><p role="alert" className="text-sm text-danger">{error}</p></CardBody> : !data ? <Wait /> : <>
         {!!nPast && <div className="border-b px-3 py-2 sm:px-4"><Button size="sm" variant="ghost" onClick={() => setPast(!past)}><Clock className="h-4 w-4" />{past ? 'Cacher les dates passées' : `Voir les ${nPast} dates passées`}</Button></div>}
         {!rows.length && <CardBody><p className="text-sm text-muted-foreground">Plus rien à l'horaire pour cette session.</p></CardBody>}
-        <ol className="divide-y">{rows.map((r, i) => <Day key={`${r.date}-${i}`} r={r} today={r.date === data.today} />)}</ol>
+        <ol className="divide-y">{rows.map((r, i) => <Day key={`${r.date}-${i}`} r={r} today={r.date === data.today} link={(f) => noteUrl(cur.eid, cur.index, f)} />)}</ol>
       </>}
     </Card>
   )
 }
 
-function Day({ r, today }: { r: ScheduleRow; today: boolean }) {
+function Day({ r, today, link }: { r: ScheduleRow; today: boolean; link: (file: string) => string }) {
   const off = r.status === 'off' || r.status === 'cancelled'
   const due = [...r.due, ...r.due_labs]
   const title = r.activity || r.topics[0] || r.slot_label
@@ -219,6 +274,7 @@ function Day({ r, today }: { r: ScheduleRow; today: boolean }) {
           <div className="text-xs text-muted-foreground">{[r.slot_label !== title && r.slot_label, r.start && r.start.replace(':', ' h '), r.hours_label, r.room, r.swap_label].filter(Boolean).join(' · ')}</div>
           {!!more.length && <ul className="mt-1 list-disc pl-4 text-muted-foreground">{more.map((t) => <li key={t}>{t}</li>)}</ul>}
           {r.note && <p className="mt-1 whitespace-pre-wrap">{r.note}</p>}
+          {!!r.course_notes.length && <NoteLinks notes={r.course_notes} link={link} />}
         </>}
         {!!due.length && <p className="mt-1.5"><Badge tone="warning">À remettre</Badge> {due.join(' ; ')}</p>}
       </div>

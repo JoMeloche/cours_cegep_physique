@@ -32,10 +32,15 @@ export interface ScheduleRow {
   date: string; end: string | null; date_label: string; week: number; status: 'class' | 'off' | 'cancelled' | 'final'; kind: string
   slot_label: string; hours: number; hours_label: string; start: string | null; room: string; swap_label: string; label: string
   topics: string[]; activity: string; due: string[]; due_labs: string[]; note: string; category: string; color: string | null
+  /** the course notes already open; the server says nothing of the others */
+  course_notes: StudentNote[]
 }
+export interface StudentNote { file: string; title: string }
 export interface Schedule {
   title: string; intro: string; group: string; session: string; today: string
   categories: { key: string; label: string; color: string }[]; rows: ScheduleRow[]
+  /** notes of a séance that has no date this semester */
+  undated_notes: StudentNote[]
 }
 
 async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
@@ -65,6 +70,7 @@ export const studentApi = {
   schedule: (enrolment: number, index: number) => call<Schedule>('GET', `/api/etudiant/horaire/${enrolment}/${index}`),
 }
 export const copyUrl = (setId: string) => `/api/etudiant/notes/${setId}/copie.pdf`
+export const noteUrl = (enrolment: number, index: number, file: string) => `/api/etudiant/notes-de-cours/${enrolment}/${index}/${encodeURIComponent(file)}`
 export const icsUrl = (enrolment: number, index: number) => `/api/etudiant/horaire/${enrolment}/${index}/calendrier.ics`
 
 /** '2027-01-17' -> « 17 janvier 2027 » */

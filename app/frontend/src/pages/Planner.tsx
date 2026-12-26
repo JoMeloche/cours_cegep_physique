@@ -3,7 +3,7 @@ import { deletedToast } from '@/lib/undo'
 import { Link, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
-  AlertTriangle, ArrowDown, Clapperboard, ArrowUp, CalendarDays, Copy, CopyPlus, Download, ExternalLink, FileArchive, FileDown, FileUp, FlaskConical,
+  AlertTriangle, ArrowDown, BookOpen, Clapperboard, ArrowUp, CalendarDays, Copy, CopyPlus, Download, ExternalLink, FileArchive, FileDown, FileUp, FlaskConical,
   FolderOpen, GraduationCap, ListChecks, Loader2, Plus, Presentation, Save, Share2, Sparkles, Trash2, UserRound, Users, X } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
@@ -22,7 +22,7 @@ import { NewTeamDialog, TeamDialog } from '@/components/TeamDialogs'
 import { useAuth } from '@/lib/auth'
 import { space } from '@/lib/space'
 import {
-  api, courseExportUrl, courseTarget, slidesUrl, type CalendarSummary, type Course, type CoursePlan, type DayOff, type ExamId, type LabSummary, type Meeting,
+  api, courseExportUrl, courseNoteUrl, courseTarget, slidesUrl, type CourseNote, type CalendarSummary, type Course, type CoursePlan, type DayOff, type ExamId, type LabSummary, type Meeting,
   type MeetingKind, type PlanCategory, type PlanCategoryInfo, type PlanGroup, type PlanLabUse, type PlanSession, type PlanSummary, type Schedule, type ScheduleRow, type SemesterCalendar, type SimSummary, type Weekday,
   saveBlob,
 } from '@/lib/api'
@@ -370,6 +370,7 @@ function SessionsEditor({ plan, group, edit, when, exams, labs, labUses, categor
   const examOptions = [{ value: '', label: 'Aucun' }, ...Array.from(new Set<ExamId>([1, 2, 3, ...exams, 'final'])).map((e) => ({ value: String(e), label: examLabel(e) }))]
   const catInfo = (k: string | undefined) => categories.find((c) => c.key === k)
   const dot = (color: string) => <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full align-middle" style={{ background: color }} />
+  const courseNotes = useAuth().state.course_notes
   let n = { theorie: 0, labo: 0 }
 
   return (
@@ -425,6 +426,7 @@ function SessionsEditor({ plan, group, edit, when, exams, labs, labUses, categor
                   : <span className="text-muted-foreground">Pas de quiz</span>}
               </div>
               {s.kind !== 'final' && <SlidesField course={plan.course} s={s} i={i} set={set} converter={converter} />}
+              {courseNotes && <NotesField course={plan.course} s={s} i={i} edit={edit} date={r?.date} />}
               <SimsField course={plan.course} s={s} i={i} set={set} />
             </div>
           </Card>
@@ -486,6 +488,76 @@ function SlidesField({ course, s, i, set, converter }: {
           {busy === 'upload' ? 'téléversement…' : s.slides && !s.slides_pdf ? 'téléverser le PDF' : 'remplacer'}</button>
         <button className="text-xs text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => set(i, { slides: undefined, slides_pdf: undefined })}>retirer</button>
       </>}
+    </div>
+  )
+}
+
+const WHEN: { value: string; label: string }[] = [
+  { value: 'now', label: 'Tout de suite' }, { value: '-7', label: 'Une semaine avant' }, { value: '-2', label: 'Deux jours avant' },
+  { value: '-1', label: 'La veille' }, { value: '0', label: 'Le jour du cours' }, { value: '1', label: 'Le lendemain' },
+]
+/** '2026-09-02', -1 -> « 1 sept. » */
+const openingDay = (date: string, days: number) => {
+  const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate() + days)
+  return d.toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' })
+}
+
+/** The class's course notes: PDFs the accepted students open from their own space, from the chosen day on. */
+function NotesField({ course, s, i, edit, date }: {
+  course: string; s: PlanSession; i: number; edit: (f: (p: CoursePlan) => CoursePlan) => void; date?: string
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  const replacing = useRef('')
+  const [busy, setBusy] = useState(false)
+  const notes = s.notes_cours ?? []
+  const change = (f: (list: CourseNote[]) => CourseNote[]) => edit((p) => ({ ...p, sessions: p.sessions.map((x, j) => {
+    if (j !== i) return x
+    const list = f(x.notes_cours ?? [])
+    return { ...x, notes_cours: list.length ? list : undefined }
+  }) }))
+  const patch = (file: string, v: Partial<CourseNote>) => change((list) => list.map((n) => (n.file === file ? { ...n, ...v } : n)))
+  const pick = (replace = '') => { replacing.current = replace; input.current?.click() }
+  async function onFiles(files: File[]) {
+    if (!files.length) return
+    setBusy(true)
+    try {
+      if (replacing.current) {
+        await api.uploadCourseNote(course, files[0], replacing.current)
+        toast.success('Nouvelle version en ligne')
+      } else {
+        for (const f of files) {
+          const r = await api.uploadCourseNote(course, f)
+          change((list) => (list.some((n) => n.file === r.file) ? list : [...list, { ...r, when: 0 }]))
+        }
+        toast.success("Notes de cours ajoutées. Enregistrez l'échéancier pour les publier à la date prévue.")
+      }
+    } catch (e) { toast.error((e as Error).message) } finally { setBusy(false); if (input.current) input.current.value = '' }
+  }
+  return (
+    <div className="space-y-2 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <BookOpen className="h-4 w-4 text-muted-foreground" aria-hidden />
+        <input ref={input} type="file" className="hidden" multiple accept=".pdf,application/pdf" aria-label="Notes de cours (PDF)" onChange={(e) => onFiles(Array.from(e.target.files ?? []))} />
+        {!!notes.length && <span>Notes de cours :</span>}
+        <button className="text-muted-foreground hover:text-primary cursor-pointer disabled:opacity-50" disabled={busy} onClick={() => pick()}>
+          {busy ? 'Téléversement…' : notes.length ? 'ajouter un PDF…' : 'Ajouter des notes de cours (PDF)…'}</button>
+      </div>
+      {notes.map((n) => {
+        const when = String(n.when)
+        const options = WHEN.some((w) => w.value === when) ? WHEN : [...WHEN, { value: when, label: `${Math.abs(Number(when))} jours ${Number(when) < 0 ? 'avant' : 'après'}` }]
+        return (
+          <div key={n.file} className="flex flex-wrap items-center gap-2 rounded-lg border p-2">
+            <Input aria-label="Titre des notes de cours" className="min-w-40 flex-1" value={n.title} maxLength={150} onChange={(e) => patch(n.file, { title: e.target.value })} />
+            <Select aria-label="Visible par les étudiants" className="w-44" value={when} onChange={(v) => patch(n.file, { when: v === 'now' ? 'now' : Number(v) })} options={options} />
+            <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <span>{n.when === 'now' ? "Visible dès l'enregistrement" : date ? `Visible le ${openingDay(date, n.when)}` : 'Sans date : pas visible'}</span>
+              <a className="font-medium text-primary hover:underline" href={courseNoteUrl(course, n.file)} target="_blank" rel="noreferrer">ouvrir</a>
+              <button className="hover:text-foreground cursor-pointer disabled:opacity-50" disabled={busy} onClick={() => pick(n.file)}>remplacer</button>
+              <button className="hover:text-foreground cursor-pointer" onClick={() => change((list) => list.filter((x) => x.file !== n.file))}>retirer</button>
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }

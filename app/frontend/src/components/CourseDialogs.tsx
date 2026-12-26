@@ -58,7 +58,7 @@ export function DuplicateDialog({ plan, calendars, open, onOpenChange, onDone }:
 function Contents({ s }: { s: CoursePackSummary }) {
   const c = s.contents
   const items: [string, string, number | undefined][] = [['séance', 'séances', c.sessions], ['examen', 'examens', c.exams],
-    ['question', 'questions', c.questions], ['figure', 'figures', c.figures], ['labo', 'labos', c.labs], ['quiz', 'quiz', c.quizzes]]
+    ['question', 'questions', c.questions], ['figure', 'figures', c.figures], ['labo', 'labos', c.labs], ['quiz', 'quiz', c.quizzes], ['notes de cours', 'notes de cours', c.notes_cours]]
   return (
     <div className="flex flex-wrap gap-1.5">
       {items.filter(([, , n]) => n).map(([one, many, n]) => <Badge key={one}>{n} {n! > 1 ? many : one}</Badge>)}
