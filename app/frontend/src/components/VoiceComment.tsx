@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { FileAudio, Loader2, Mic, Pause, Play, RotateCcw, Square, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useConfirm } from '@/components/ui/confirm'
-import { correction, voiceUrl, type Anchor, type Copy, type Job, type Voice } from '@/lib/correction'
+import { correction, voiceUrl, type Anchor, type Copy, type Job } from '@/lib/correction'
 import { addSoundFile, cancelRecording, canRecord, MAX_SECONDS, pauseRecording, save, startRecording, stopRecording, useRecorder } from '@/lib/recorder'
 import { cn } from '@/lib/utils'
 
@@ -14,12 +14,12 @@ export function clock(seconds: number) {
 
 let playing: HTMLAudioElement | null = null      // one voice at a time
 
-export function VoicePlayer({ job, voice, children }: { job: string; voice: Voice; children?: React.ReactNode }) {
+export function VoicePlayer({ src, seconds, children }: { src: string; seconds: number; children?: React.ReactNode }) {
   const audio = useRef<HTMLAudioElement>(null)
   const [on, setOn] = useState(false)
   const [at, setAt] = useState(0)
-  const [len, setLen] = useState(voice.seconds)
-  useEffect(() => { setLen(voice.seconds); setAt(0); setOn(false) }, [voice.file, voice.seconds])
+  const [len, setLen] = useState(seconds)
+  useEffect(() => { setLen(seconds); setAt(0); setOn(false) }, [src, seconds])
   function toggle() {
     const a = audio.current
     if (!a) return
@@ -30,7 +30,7 @@ export function VoicePlayer({ job, voice, children }: { job: string; voice: Voic
   }
   return (
     <div className="flex items-center gap-1.5 rounded-full border bg-muted/50 py-0.5 pl-0.5 pr-2 text-xs">
-      <audio ref={audio} src={voiceUrl(job, voice.file)} preload="none" onPlay={() => setOn(true)} onPause={() => setOn(false)}
+      <audio ref={audio} src={src} preload="none" onPlay={() => setOn(true)} onPause={() => setOn(false)}
         onEnded={() => { setOn(false); setAt(0) }} onTimeUpdate={(e) => setAt(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => { if (Number.isFinite(e.currentTarget.duration)) setLen(e.currentTarget.duration) }} />
       <button type="button" onClick={toggle} aria-label={on ? 'Mettre en pause' : 'Écouter le commentaire audio'}
@@ -87,7 +87,7 @@ export function VoiceComment({ job, copy, commentKey, label, anchor, onChange }:
             : rec.phase === 'failed' ? 'Non enregistré' : <span className="flex items-center gap-1.5 text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" />{rec.phase === 'asking' ? 'Micro…' : 'Sauvegarde…'}</span>}
         </span>
       ) : voice ? (
-        <VoicePlayer job={job.id} voice={voice}>
+        <VoicePlayer src={voiceUrl(job.id, voice.file)} seconds={voice.seconds}>
           <button type="button" onClick={again} disabled={off} title="Recommencer l’enregistrement" aria-label={`Recommencer l’enregistrement : ${label}`} className={cn(icon, 'hover:text-foreground')}><RotateCcw className="h-3 w-3" /></button>
           <button type="button" onClick={remove} disabled={off} title="Supprimer le commentaire audio" aria-label={`Supprimer le commentaire audio : ${label}`} className={cn(icon, 'hover:text-danger')}><Trash2 className="h-3 w-3" /></button>
         </VoicePlayer>

@@ -27,7 +27,7 @@ import { cancelRecording, onVoiceSaved, useRecorder } from '@/lib/recorder'
 import { VoiceComment, VoicePlayer } from '@/components/VoiceComment'
 import { useStoredState } from '@/lib/nav'
 import {
-  correction, correctedUrl, correctedWithVoiceUrl, correctedZipUrl, DOCS_URL, gradesUrl, type Anchor, type Copy, type CorrectionSources, type CorrectionStatus, type GradedPart, type Job, type JobSummary, type Read,
+  correction, correctedUrl, correctedWithVoiceUrl, correctedZipUrl, DOCS_URL, gradesUrl, voiceUrl, type Anchor, type Copy, type CorrectionSources, type CorrectionStatus, type GradedPart, type Job, type JobSummary, type Read,
 } from '@/lib/correction'
 import { cn } from '@/lib/utils'
 
@@ -600,7 +600,7 @@ function useFreeNotes(job: Job, copy: Copy, save: (p: Record<string, unknown>) =
   return { notes, onNewNote, onPlace }
 }
 
-const playerOf = (job: Job, copy: Copy, key: string) => copy.audio?.[key] && <VoicePlayer job={job.id} voice={copy.audio[key]} />
+const playerOf = (job: Job, copy: Copy, key: string) => copy.audio?.[key] && <VoicePlayer src={voiceUrl(job.id, copy.audio[key].file)} seconds={copy.audio[key].seconds} />
 
 /** « Commentaires de l'IA » of an exam copy: asked in the background, the copy comes back with them. */
 function useAiComments(job: Job, copy: Copy, onChange: (c: Copy) => void) {

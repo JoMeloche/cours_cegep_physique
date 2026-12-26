@@ -317,6 +317,9 @@ Avec des commentaires audio, le bouton devient **Copie corrigée (PDF et audio)*
 commentaire (`…_audio_Q2a.mp3`, `…_audio_C1.mp3`), nommé dans le PDF à l'endroit visé. Les sons sont aussi joints au PDF :
 Acrobat, Firefox et d'autres lecteurs les montrent dans leurs pièces jointes, mais pas tous ; remettez aussi les MP3.
 
+Si vos étudiants ont un compte ([Comptes étudiants](securite.md#comptes-étudiants)), publier les notes **avec la copie
+corrigée** suffit : chacun écoute les commentaires de sa propre copie dans son espace, sous sa note.
+
 ## Vie privée (Loi 25)
 
 - Les copies, les images des pages et les notes sont dans le dossier `.correction/` de votre bibliothèque, sur votre
