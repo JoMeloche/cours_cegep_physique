@@ -462,9 +462,11 @@ export class ApiError extends Error {
   constructor(message: string, public status: number, public data: unknown) { super(message) }
 }
 
-export interface AuthUser { id: number; email: string; name: string; role: 'admin' | 'user'; status: string }
+export interface AuthUser { id: number; email: string; name: string; role: 'admin' | 'user' | 'student'; status: string }
 export interface AuthState {
   enabled: boolean; user: AuthUser | null; needs_setup?: boolean; pending?: number
+  /** students waiting for this teacher's answer */
+  student_requests?: number
   library_mode: 'per-user' | 'shared' | 'local'; sharing: boolean
   /** the co-teaching teams of the teacher; absent or null where there are no teams (desktop app, shared bank) */
   teams?: Team[] | null
@@ -473,6 +475,8 @@ export type TeamRole = 'responsable' | 'membre'
 export interface TeamMember extends Person { role: TeamRole }
 /** Teachers who work on the same version of a course, in a library of their own. */
 export interface Team { id: number; name: string; members: TeamMember[]; can_manage: boolean; last_edit: { by: string; at: string } | null }
+/** `students`: the students' accounts, apart from the teachers'. */
+export type UserTab = UserStatus | 'students'
 export type UserStatus = 'pending' | 'approved' | 'rejected' | 'disabled'
 export interface AdminUser extends AuthUser {
   status: UserStatus; reason: string; note: string; created_at: string; decided_at: string | null
@@ -820,10 +824,12 @@ export const authApi = {
   logout: () => req<{ ok: boolean }>('POST', '/api/auth/logout', {}),
   signup: (p: { name: string; email: string; password: string; reason: string; website?: string }) =>
     req<{ ok: boolean; message: string }>('POST', '/api/auth/signup', p),
+  signupStudent: (p: { first_name: string; last_name: string; da: string; teacher_id: number; email: string; password: string; website?: string }) =>
+    req<{ ok: boolean; message: string }>('POST', '/api/auth/signup', { account: 'etudiant', ...p }),
   setup: (p: { token: string; name: string; email: string; password: string }) => req<{ user: AuthUser }>('POST', '/api/auth/setup', p),
   changePassword: (current_password: string, new_password: string) =>
     req<{ ok: boolean }>('POST', '/api/auth/password', { current_password, new_password }),
-  users: (status?: UserStatus) => req<{ users: AdminUser[]; counts: Record<UserStatus, number> }>('GET', `/api/admin/users${status ? `?status=${status}` : ''}`),
+  users: (status?: UserTab) => req<{ users: AdminUser[]; counts: Record<UserTab, number> }>('GET', `/api/admin/users${status ? `?status=${status}` : ''}`),
   act: (id: number, action: 'approve' | 'reject' | 'disable' | 'enable' | 'make-admin' | 'make-user' | 'reset-password', note?: string) =>
     req<{ user: AdminUser; temporary_password?: string }>('POST', `/api/admin/users/${id}/${action}`, note ? { note } : {}),
   remove: (id: number) => req<{ deleted: number }>('DELETE', `/api/admin/users/${id}`),

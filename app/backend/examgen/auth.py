@@ -167,6 +167,12 @@ class RateLimiter:
         with self._lock:
             self._hits[key].append(_now())
 
+    def forgive(self, key: str) -> None:
+        """Take back the last hit: the attempt succeeded."""
+        with self._lock:
+            if self._hits.get(key):
+                self._hits[key].pop()
+
     def clear(self, key: str) -> None:
         with self._lock:
             self._hits.pop(key, None)
@@ -177,7 +183,7 @@ class RateLimiter:
 
 
 limiter = RateLimiter()
-LOGIN_IP = (30, 15 * 60)       # attempts per IP per 15 min
+LOGIN_IP = (30, 15 * 60)       # failed attempts per IP per 15 min
 LOGIN_EMAIL = (8, 15 * 60)     # failed attempts per account per 15 min
 SIGNUP_IP = (5, 60 * 60)       # sign-up requests per IP per hour
 SETUP_IP = (10, 15 * 60)
@@ -203,6 +209,10 @@ class User:
     @property
     def is_admin(self) -> bool:
         return self.role == "admin" and self.status == "approved"
+
+    @property
+    def is_student(self) -> bool:
+        return self.role == "student"
 
     def public(self) -> dict[str, Any]:
         return {"id": self.id, "email": self.email, "name": self.name, "role": self.role, "status": self.status}
@@ -271,6 +281,22 @@ CREATE TABLE IF NOT EXISTS team_edits (   -- who last saved each shared file
   at REAL NOT NULL,
   PRIMARY KEY (team_id, key)
 );
+CREATE TABLE IF NOT EXISTS students (   -- accounts with role 'student' (students.py)
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  first_name TEXT NOT NULL,
+  last_name TEXT NOT NULL,
+  da TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS enrolments (   -- a student and a teacher: the request, then the classes it opens
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  teacher_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'pending',   -- pending | accepted | refused
+  classes TEXT NOT NULL DEFAULT '[]',
+  created_at REAL NOT NULL,
+  decided_at REAL,
+  UNIQUE (student_id, teacher_id)
+);
 """
 _USER_COLS = "id, email, name, role, status, reason, library, created_at, decided_at, decided_by, note, last_login"
 
@@ -315,11 +341,12 @@ class Store:
             return None, None
         return User(*rows[0][:-1]), rows[0][-1]
 
-    def users(self, status: str | None = None) -> list[User]:
+    def users(self, status: str | None = None, *, students: bool = False) -> list[User]:
+        """The teachers' accounts, or the students'."""
+        where, args = f"role {'=' if students else '!='} 'student'", ()
         if status:
-            rows = self.q(f"SELECT {_USER_COLS} FROM users WHERE status = ? ORDER BY created_at DESC", (status,))
-        else:
-            rows = self.q(f"SELECT {_USER_COLS} FROM users ORDER BY created_at DESC")
+            where, args = where + " AND status = ?", (status,)
+        rows = self.q(f"SELECT {_USER_COLS} FROM users WHERE {where} ORDER BY created_at DESC", args)
         return [User(*r) for r in rows]
 
     def count(self, where: str = "1=1", args: tuple = ()) -> int:
@@ -467,6 +494,8 @@ def create_admin(s: Store, email: str, name: str, password: str) -> User:
 # ------------------------------------------------------------------ per-user libraries
 def library_root(user: User | None) -> Path:
     base = base_root()
+    if user is not None and user.is_student:
+        raise AuthError(403, "Réservé aux enseignants")   # a student has no library, and never the common one
     if user is None or library_mode() == "shared" or not user.library:
         return base
     p = (base / user.library).resolve()

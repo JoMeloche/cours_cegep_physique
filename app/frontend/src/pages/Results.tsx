@@ -57,6 +57,7 @@ function Overview() {
                         <div>{s.n_graded} copie{s.n_graded > 1 ? 's' : ''}</div>
                         {!!s.n_from_correction && <div className="inline-flex items-center gap-1"><Bot className="h-3 w-3" />{s.n_from_correction} de l'IA</div>}
                       </div>
+                      {s.published && <Badge tone="success" className="hidden sm:inline-flex">Publié</Badge>}
                       <Badge tone={s.mean === null ? 'default' : 'primary'} className="w-16 justify-center tabular-nums">{pct(s.mean)}</Badge>
                     </Link>
                   </li>
@@ -303,6 +304,7 @@ function SetEditor({ id }: { id: string }) {
             <Button size="sm" variant="ghost" className="text-danger" onClick={remove}><Trash2 className="h-4 w-4" />Supprimer cette évaluation</Button>
           </div>
         </Card>
+        {rs.audience && <PublishCard rs={rs} dirty={dirty} onDone={apply} />}
         {rs.kind === 'exam' && <KeyCard rs={rs} versions={versions} />}
       </div>
       <PasteDialog open={paste} onOpenChange={setPaste} rs={rs} onDone={apply} />
@@ -336,6 +338,43 @@ function KeyCard({ rs, versions }: { rs: ResultSet; versions: string[] }) {
             <div className="text-xs text-muted-foreground">{q.parts.map((p) => `${p.key ? `${p.key}) ` : ''}${fr(p.points, 2)} pt`).join(' · ')}{q.topic ? ` · ${q.topic}` : ''}</div>
           </div>
         ))}
+      </CardBody>
+    </Card>
+  )
+}
+
+/** What the students with an account see of this evaluation: nothing until the teacher turns it on. */
+function PublishCard({ rs, dirty, onDone }: { rs: ResultSet; dirty: boolean; onDone: (r: ResultSet) => void }) {
+  const [busy, setBusy] = useState(false)
+  const a = rs.audience!
+  const set = async (published: boolean, copies: boolean) => {
+    setBusy(true)
+    try {
+      onDone(await results.publish(rs.id, published, copies))
+      toast.success(!published ? 'Notes cachées aux étudiants' : rs.published ? 'Publication mise à jour' : 'Notes publiées')
+    } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
+  }
+  const fromCorrection = rs.students.some((s) => s.source.startsWith('correction'))
+  return (
+    <Card>
+      <CardHeader title="Publication aux étudiants" description="Chaque étudiant accepté dans ce cours voit seulement sa propre note, jamais celles des autres ni la moyenne."
+        action={<Badge tone={rs.published ? 'success' : 'default'}>{rs.published ? 'Publié' : 'Caché'}</Badge>} />
+      <CardBody className="space-y-4">
+        <label className="flex items-start gap-3">
+          <Switch className="mt-0.5" checked={rs.published} onChange={(v) => { if (!busy && !dirty) set(v, rs.published ? rs.published_copies : true) }} aria-label="Publier les notes" />
+          <span><span className="block text-sm font-medium">Publier les notes</span><span className="block text-xs text-muted-foreground">{dirty ? 'Enregistrez d’abord les notes modifiées.' : 'Le total et les points par question ou par critère. Vos changements suivants se voient aussitôt.'}</span></span>
+        </label>
+        {rs.published && fromCorrection && (
+          <label className="flex items-start gap-3">
+            <Switch className="mt-0.5" checked={rs.published_copies} onChange={(v) => { if (!busy && !dirty) set(true, v) }} aria-label="Publier les copies corrigées" />
+            <span><span className="block text-sm font-medium">Avec la copie corrigée</span><span className="block text-xs text-muted-foreground">Le PDF de la Correction assistée, avec vos traits et vos commentaires, pour les copies confirmées.</span></span>
+          </label>
+        )}
+        <div className="text-sm text-muted-foreground">
+          {!a.accepted ? <>Aucun étudiant accepté dans ce cours pour cette session. <Link to="/etudiants" className="font-medium text-primary hover:underline">Voir les demandes</Link></>
+            : <>Notes reliées à un compte étudiant : {a.linked} sur {a.accepted} accepté{a.accepted > 1 ? 's' : ''} dans ce cours.</>}
+          {!!a.unlinked.length && <p className="mt-1 text-warning">Sans note reliée : {a.unlinked.join(', ')}. Inscrivez leur numéro d’admission dans la colonne « No de DA ».</p>}
+        </div>
       </CardBody>
     </Card>
   )
