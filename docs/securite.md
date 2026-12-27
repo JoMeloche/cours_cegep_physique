@@ -16,6 +16,28 @@ L'administrateur peut aussi désactiver ou réactiver un compte, nommer d'autres
 donner un **mot de passe temporaire** (mot de passe oublié) et supprimer un compte refusé.
 Chacun change son mot de passe dans **Paramètres → Mon compte**.
 
+## Comptes étudiants
+
+1. À la création d'un compte, on choisit **Enseignant** ou **Étudiant**. L'étudiant donne son prénom, son nom, son
+   numéro d'admission (DA), son enseignant, un courriel et un mot de passe. Le nom des enseignants de ce serveur est
+   donc visible sans connexion, dans ce formulaire (le nom seulement, pas le courriel).
+2. Le compte s'ouvre, mais il ne montre rien : l'**enseignant choisi** doit accepter la demande dans **Étudiants**, en
+   indiquant le cours et le groupe. Un administrateur ou un collègue ne voit pas ces demandes et ne peut pas les
+   accepter à sa place. Un étudiant qui a plusieurs enseignants fait une demande à chacun.
+3. L'étudiant consulte son horaire, les notes **publiées** (Notes → l'évaluation → *Publier les notes*) et sa copie
+   corrigée, avec ses commentaires audio à écouter sur place. Il ne peut rien modifier, sauf son mot de passe.
+4. L'accès se ferme 30 jours après la fin de la session (période d'examens comprise), ou dès que l'enseignant le
+   retire. Le compte peut servir à la session suivante avec une nouvelle demande. Un compte inutilisé et sans aucun
+   cours ouvert depuis 180 jours est supprimé.
+
+**Ce qui garde chaque étudiant dans ses propres données** : le serveur refuse à un compte étudiant toutes les adresses
+de l'API sauf `/api/etudiant/` et sa session. Ces adresses ne reçoivent jamais de nom ni de DA : la ligne de
+l'étudiant est cherchée à chaque demande dans les évaluations de ses enseignants, par DA, ou par nom complet quand la
+ligne n'a pas de DA et que personne d'autre ne porte ce nom. Le courriel n'étant pas vérifié, c'est l'enseignant qui
+confirme l'identité en acceptant : l'application l'avertit si le nom ou le DA contredit ses notes.
+
+Mot de passe oublié : un administrateur en donne un temporaire (**Utilisateurs → Étudiants**).
+
 ## Premier administrateur
 
 Au choix :
@@ -92,6 +114,7 @@ connexion ; seul un administrateur le modifie. Un logo SVG avec du script est re
 | LaTeX | Le serveur choisit le moteur (le chemin LaTeX des Paramètres est ignoré), pas d'exécution de commandes arbitraires (`shell_escape=p`) et aucune lecture ni écriture hors du dossier de compilation (`openin_any=p`, `openout_any=p`) |
 | Code et documents non fiables | Une scène manim est du code Python (écrit par l'IA ou un enseignant) et un document Office téléversé (.pptx, .odp, .doc, .odt) peut être piégé : ni l'un ni l'autre n'est traité dans le conteneur de l'application. Le service `isolation` de `docker-compose.yml` rend les vidéos et fait les conversions LibreOffice dans un conteneur à part : aucun accès au réseau (réseau Docker interne que seule l'application joint), aucune donnée des enseignants ni des comptes, système en lecture seule, aucun privilège, mémoire (2 Go), processeurs (1 par défaut, `EXAMGEN_ISOLATION_CPUS`) et processus (256) limités. Sans ce service, le mode Vidéo est indisponible et les diapositives se téléversent en PDF |
 | Liens élèves | Signés par le serveur ; ils cessent de fonctionner après la dernière date de l'échéancier (examens finaux compris). Un lien copié hors d'un échéancier suit le dernier échéancier du cours (6 mois s'il n'y en a aucun). Les liens faits avant cette mise à jour n'ont pas de date : supprimez `mes_examens/.slides-secret` pour les annuler tous (les nouveaux liens se régénèrent) |
+| Notes de cours | Désactivées par défaut ; un administrateur les active dans *Utilisateurs* (`.examgen/options.json`). Un PDF ne s'ouvre qu'avec le compte d'un étudiant accepté dans la classe, à partir de sa date (fuseau `TZ` du serveur). Avant, ni le fichier ni son titre ne sont envoyés à l'étudiant. Fichiers dans `notes_cours/<cours>/`, 20 Mo au plus |
 | En-têtes | Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, HSTS en HTTPS ; `Cache-Control: no-store` sur l'API |
 | Conteneur | Processus sans privilèges (utilisateur `examgen`), `no-new-privileges`, port ouvert sur `127.0.0.1` seulement par défaut |
 | Téléversements | Figures limitées à 20 Mo et aux formats png, jpg, pdf, eps |

@@ -283,6 +283,8 @@ export interface SemesterCalendar {
 }
 export interface CalendarSummary { code: string; title?: string; start?: string; end?: string; session?: string; error?: string }
 export interface Meeting { day: Weekday; kind: MeetingKind; start?: string; hours?: number; room?: string }
+/** `when`: days from the date of the séance (0: that day, -1: the day before), or 'now'. */
+export interface CourseNote { file: string; title: string; when: number | 'now' }
 export interface PlanSession {
   kind: MeetingKind | 'final'; topics?: string[]; activity?: string; due?: string[]; exam?: ExamId | null; note?: string
   /** a lab of the bank, "<course>/<name>" */
@@ -295,6 +297,8 @@ export interface PlanSession {
   slides?: string
   /** The same slides as a PDF (converted or uploaded): what students get. */
   slides_pdf?: string
+  /** Course notes (PDFs in notes_cours/<course>/) students get on the séance's date. */
+  notes_cours?: CourseNote[]
   /** Simulations of the course shown at this séance (slugs of simulations/<course>/). */
   simulations?: string[]
   /** Color code of the séance; absent: found from its text (an exam, a lab, a review…). */
@@ -376,6 +380,7 @@ export interface ScheduleRow {
 export interface SlidesUpload { slides: string | null; slides_pdf: string | null; converted: boolean; warning: string | null }
 /** The teacher's own copy of a class's slides (presentation or PDF). */
 export const slidesUrl = (course: string, name: string) => fileUrl(`/api/slides/${encodeURIComponent(course)}/${encodeURIComponent(name)}`)
+export const courseNoteUrl = (course: string, name: string) => fileUrl(`/api/notes-de-cours/${encodeURIComponent(course)}/${encodeURIComponent(name)}`)
 export interface PlanLabUse { number: number | null; sessions: number[]; lab_date: string | null; due_date: string | null; remettre: string }
 export interface Schedule {
   rows: ScheduleRow[]; warnings: string[]; session: string; placement?: PlanPlacement
@@ -462,17 +467,25 @@ export class ApiError extends Error {
   constructor(message: string, public status: number, public data: unknown) { super(message) }
 }
 
-export interface AuthUser { id: number; email: string; name: string; role: 'admin' | 'user'; status: string }
+export interface AuthUser { id: number; email: string; name: string; role: 'admin' | 'user' | 'student'; status: string }
 export interface AuthState {
   enabled: boolean; user: AuthUser | null; needs_setup?: boolean; pending?: number
+  /** students waiting for this teacher's answer */
+  student_requests?: number
   library_mode: 'per-user' | 'shared' | 'local'; sharing: boolean
+  /** the administrator turned on the course notes for students */
+  course_notes?: boolean
   /** the co-teaching teams of the teacher; absent or null where there are no teams (desktop app, shared bank) */
   teams?: Team[] | null
 }
+/** What an administrator turns on for the whole server. */
+export interface ServerOptions { course_notes: boolean }
 export type TeamRole = 'responsable' | 'membre'
 export interface TeamMember extends Person { role: TeamRole }
 /** Teachers who work on the same version of a course, in a library of their own. */
 export interface Team { id: number; name: string; members: TeamMember[]; can_manage: boolean; last_edit: { by: string; at: string } | null }
+/** `students`: the students' accounts, apart from the teachers'. */
+export type UserTab = UserStatus | 'students'
 export type UserStatus = 'pending' | 'approved' | 'rejected' | 'disabled'
 export interface AdminUser extends AuthUser {
   status: UserStatus; reason: string; note: string; created_at: string; decided_at: string | null
@@ -716,6 +729,9 @@ export const api = {
   planPdf: (plan: CoursePlan, calendar?: SemesterCalendar, group?: string, version: 'etudiant' | 'enseignant' = 'etudiant') =>
     req<{ pdf: string }>('POST', '/api/plans/pdf', { plan, calendar, group, version }),
   uploadSlides: (course: string, file: File) => upload<SlidesUpload>(`/api/slides/${encodeURIComponent(course)}`, file),
+  /** `replace`: the file this one is a new version of (it keeps its name). */
+  uploadCourseNote: (course: string, file: File, replace?: string) =>
+    upload<{ file: string; title: string }>(`/api/notes-de-cours/${encodeURIComponent(course)}`, file, replace ? { replace } : {}),
   convertSlides: (course: string, name: string) =>
     req<{ slides_pdf: string; converted: boolean }>('POST', `/api/slides/${encodeURIComponent(course)}/${encodeURIComponent(name)}/convert`, {}),
   moodleCourse: (plan: CoursePlan, options: MoodleCourseOptions, calendar?: SemesterCalendar, group?: string) =>
@@ -820,10 +836,14 @@ export const authApi = {
   logout: () => req<{ ok: boolean }>('POST', '/api/auth/logout', {}),
   signup: (p: { name: string; email: string; password: string; reason: string; website?: string }) =>
     req<{ ok: boolean; message: string }>('POST', '/api/auth/signup', p),
+  signupStudent: (p: { first_name: string; last_name: string; da: string; teacher_id: number; email: string; password: string; website?: string }) =>
+    req<{ ok: boolean; message: string }>('POST', '/api/auth/signup', { account: 'etudiant', ...p }),
   setup: (p: { token: string; name: string; email: string; password: string }) => req<{ user: AuthUser }>('POST', '/api/auth/setup', p),
   changePassword: (current_password: string, new_password: string) =>
     req<{ ok: boolean }>('POST', '/api/auth/password', { current_password, new_password }),
-  users: (status?: UserStatus) => req<{ users: AdminUser[]; counts: Record<UserStatus, number> }>('GET', `/api/admin/users${status ? `?status=${status}` : ''}`),
+  options: () => req<ServerOptions>('GET', '/api/admin/options'),
+  saveOptions: (p: ServerOptions) => req<ServerOptions>('PUT', '/api/admin/options', p),
+  users: (status?: UserTab) => req<{ users: AdminUser[]; counts: Record<UserTab, number> }>('GET', `/api/admin/users${status ? `?status=${status}` : ''}`),
   act: (id: number, action: 'approve' | 'reject' | 'disable' | 'enable' | 'make-admin' | 'make-user' | 'reset-password', note?: string) =>
     req<{ user: AdminUser; temporary_password?: string }>('POST', `/api/admin/users/${id}/${action}`, note ? { note } : {}),
   remove: (id: number) => req<{ deleted: number }>('DELETE', `/api/admin/users/${id}`),

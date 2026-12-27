@@ -164,3 +164,66 @@ def test_many_long_comments_stay_on_the_page():
     out, _ = CP._bubbles(items, 792)
     assert out[0]["top"] >= 0 and out[-1]["top"] + out[-1]["h"] <= 792
     assert all(a["top"] + a["h"] <= b["top"] + 0.01 for a, b in zip(out, out[1:]))
+
+
+# ------------------------------------------------------------------ voice comments
+MP3 = b"\xff\xf3\x64\xc4" + b"\x00" * 400
+
+
+def _say(client, job, key, data=MP3, copy=0, **form):  # noqa: F811
+    c = job["copies"][copy]
+    return client.post(f"/api/correction/jobs/{job['id']}/copies/{c['id']}/audio", data={"key": key, "seconds": "72.4", **form},
+                       files={"file": ("x.mp3", data, "audio/mpeg")})
+
+
+def test_voice_comments(client, job, root):  # noqa: F811
+    folder = root / ".correction" / "jobs" / job["id"] / "audio"
+    cid = job["copies"][0]["id"]
+    url = f"/api/correction/jobs/{job['id']}/copies/{cid}"
+    first = _say(client, job, "1/a").json()["audio"]["1/a"]
+    assert first["seconds"] == 72.4
+    r = client.get(f"/api/correction/jobs/{job['id']}/audio/{first['file']}")
+    assert r.content == MP3 and r.headers["content-type"] == "audio/mpeg"
+    again = _say(client, job, "1/a").json()["audio"]["1/a"]                 # recorded again: the old file goes
+    assert [p.name for p in folder.iterdir()] == [again["file"]] != [first["file"]]
+    # refused: not an MP3, nothing there, a comment that does not exist, a file outside the folder
+    assert _say(client, job, "1/a", b"<html>").status_code == 422
+    assert _say(client, job, "1/a", b"").status_code == 422
+    assert _say(client, job, "9/z").status_code == 404
+    assert _say(client, job, "n:../../x").status_code == 422
+    assert client.get(f"/api/correction/jobs/{job['id']}/audio/..%2Fjob.json").status_code == 404
+    assert len(list(folder.iterdir())) == 1
+    # a comment only spoken, placed on the page; its text can be typed then cleared, and it goes with its recording
+    c = _say(client, job, "n:abcd1234", anchor='{"page": 1, "x": 0.5, "y": 0.3}').json()
+    assert c["notes"] == [{"id": "abcd1234", "text": "", "anchor": {"page": 1, "x": 0.5, "y": 0.3}}]
+    put = lambda note: client.put(url, json={"note": {"id": "abcd1234", **note}}).json()  # noqa: E731
+    assert put({"text": "Voir ici"})["notes"][0]["text"] == "Voir ici"
+    assert put({"text": ""})["notes"][0]["anchor"]["y"] == 0.3
+    assert put({"remove": True})["notes"] == [] and len(list(folder.iterdir())) == 1
+    _say(client, job, "n:abcd1234", anchor='{"page": 1}')
+    c = client.delete(url + "/audio", params={"key": "n:abcd1234"}).json()
+    assert c["notes"] == [] and list(c["audio"]) == ["1/a"] and len(list(folder.iterdir())) == 1
+
+
+def test_voice_comments_are_handed_back(client, job, root):  # noqa: F811
+    from pypdf import PdfReader
+    _say(client, job, "1/a")
+    _say(client, job, "n:abcd1234", anchor='{"page": 1, "x": 0.5, "y": 0.3}')
+    _say(client, job, "general")
+    cid = job["copies"][0]["id"]
+    r = client.get(f"/api/correction/jobs/{job['id']}/copies/{cid}/corrected.zip")
+    z = zipfile.ZipFile(io.BytesIO(r.content))
+    names = sorted(z.namelist())
+    assert [n.split("_corrige", 1)[1] for n in names] == [".pdf", "_audio_C1.mp3", "_audio_Q1a.mp3", "_audio_general.mp3"], names
+    assert z.read(names[1]) == MP3
+    pdf = PdfReader(io.BytesIO(z.read(names[0])))
+    assert sorted(pdf.attachments) == ["audio_C1.mp3", "audio_Q1a.mp3", "audio_general.mp3"]
+    summary, page = (" ".join(p.extract_text().split()) for p in pdf.pages[:2])
+    for name in ("audio_C1.mp3", "audio_Q1a.mp3", "audio_general.mp3"):
+        assert f"Commentaire audio (1:12) : {name}" in summary
+    assert "audio_Q1a.mp3" in page and "audio_C1.mp3" in page and "general" not in page
+    group = zipfile.ZipFile(io.BytesIO(client.get(f"/api/correction/jobs/{job['id']}/corrected.zip").content)).namelist()
+    assert len([n for n in group if n.endswith(".mp3")]) == 3 and "notes.csv" in group
+    # the recordings cannot be made again: every backup has them, even without the copies
+    names = [n for n, _ in BK.entries(root, copies=False)]
+    assert len([n for n in names if "/audio/" in n]) == 3

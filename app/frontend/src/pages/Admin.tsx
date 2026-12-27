@@ -7,15 +7,16 @@ import { Button } from '@/components/ui/button'
 import { Badge, Card } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
 import { Field, Textarea } from '@/components/ui/input'
-import { Segmented } from '@/components/ui/switch'
-import { authApi, type AdminUser, type UserStatus } from '@/lib/api'
+import { Segmented, Switch } from '@/components/ui/switch'
+import { authApi, type AdminUser, type UserTab } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 
-const TABS: { value: UserStatus; label: string }[] = [
+const TABS: { value: UserTab; label: string }[] = [
   { value: 'pending', label: 'En attente' },
   { value: 'approved', label: 'Approuvés' },
   { value: 'rejected', label: 'Refusés' },
   { value: 'disabled', label: 'Désactivés' },
+  { value: 'students', label: 'Étudiants' },
 ]
 
 const fmt = (iso: string | null) => iso ? new Date(iso).toLocaleString('fr-CA', { dateStyle: 'medium', timeStyle: 'short' }) : '—'
@@ -26,10 +27,10 @@ function initials(name: string) {
 
 export default function Admin() {
   const { state, refresh } = useAuth()
-  const [tab, setTab] = useState<UserStatus>('pending')
+  const [tab, setTab] = useState<UserTab>('pending')
   const [confirmDialog, ask] = useConfirm()
   const [users, setUsers] = useState<AdminUser[] | null>(null)
-  const [counts, setCounts] = useState<Record<UserStatus, number> | null>(null)
+  const [counts, setCounts] = useState<Record<UserTab, number> | null>(null)
   const [busy, setBusy] = useState<number | null>(null)
   const [rejecting, setRejecting] = useState<AdminUser | null>(null)
   const [note, setNote] = useState('')
@@ -59,9 +60,10 @@ export default function Admin() {
   const me = state.user?.id
   return (
     <div>
-      <PageHeader title="Utilisateurs" subtitle="Approuvez les demandes de compte et gérez les accès."
+      <PageHeader title="Utilisateurs" subtitle={tab === 'students' ? 'Chaque étudiant est accepté par son enseignant (menu Étudiants), pas ici.' : 'Approuvez les demandes de compte et gérez les accès.'}
         actions={<Segmented value={tab} onChange={setTab} options={TABS.map((t) => ({ value: t.value, label: <span className="flex items-center gap-1.5">{t.label}{counts && counts[t.value] > 0 && <span className="rounded-full bg-primary/10 px-1.5 text-xs text-primary">{counts[t.value]}</span>}</span> }))} />} />
       <div className="space-y-3 p-4 sm:p-6 lg:p-8">
+        <StudentOptions />
         {!users && <div className="py-20 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" /></div>}
         {users && !users.length && (
           <div className="py-20 text-center text-muted-foreground">
@@ -78,6 +80,7 @@ export default function Admin() {
                 <span className="text-sm text-muted-foreground">{u.email}</span>
                 {u.role === 'admin' && <Badge tone="primary"><Shield className="h-3 w-3" />Admin</Badge>}
                 {u.id === me && <Badge>Vous</Badge>}
+                {tab === 'students' && u.status === 'disabled' && <Badge tone="danger">Désactivé</Badge>}
               </div>
               {u.reason && (
                 <blockquote className="rounded-lg border-l-2 border-primary/40 bg-muted/60 px-3 py-2 text-sm whitespace-pre-wrap">{u.reason}</blockquote>
@@ -96,7 +99,7 @@ export default function Admin() {
                 <Button size="sm" variant="outline" onClick={() => { setRejecting(u); setNote('') }} disabled={busy === u.id}><X className="h-3.5 w-3.5" />Refuser</Button>
               </>)}
               {u.status === 'approved' && u.id !== me && (<>
-                {u.role === 'admin'
+                {u.role === 'student' ? null : u.role === 'admin'
                   ? <Button size="sm" variant="ghost" onClick={() => act(u, 'make-user')}><ShieldOff className="h-3.5 w-3.5" />Retirer admin</Button>
                   : <Button size="sm" variant="ghost" onClick={() => act(u, 'make-admin')}><Shield className="h-3.5 w-3.5" />Nommer admin</Button>}
                 <Button size="sm" variant="ghost" onClick={() => act(u, 'reset-password')}><KeyRound className="h-3.5 w-3.5" />Mot de passe</Button>
@@ -134,5 +137,27 @@ export default function Admin() {
       </Dialog>
       {confirmDialog}
     </div>
+  )
+}
+
+/** What the administrator turns on for every teacher and student of the server. */
+function StudentOptions() {
+  const { state, refresh } = useAuth()
+  const [busy, setBusy] = useState(false)
+  const on = !!state.course_notes
+  async function change(course_notes: boolean) {
+    if (busy) return
+    setBusy(true)
+    try { await authApi.saveOptions({ course_notes }); await refresh(); toast.success(course_notes ? 'Notes de cours activées' : 'Notes de cours désactivées') }
+    catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
+  }
+  return (
+    <Card className="flex items-start gap-4 p-5">
+      <div className="min-w-0 flex-1">
+        <label htmlFor="option-notes" className="cursor-pointer font-medium">Notes de cours pour les étudiants</label>
+        <p className="mt-0.5 text-sm text-muted-foreground">Les enseignants ajoutent des PDF aux séances de leur échéancier. Leurs étudiants acceptés les voient à la date prévue. Désactiver cache les fichiers sans les supprimer.</p>
+      </div>
+      <Switch id="option-notes" checked={on} onChange={change} className="mt-0.5" />
+    </Card>
   )
 }

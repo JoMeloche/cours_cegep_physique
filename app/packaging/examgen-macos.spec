@@ -5,7 +5,7 @@ import os
 from PyInstaller.utils.hooks import collect_submodules
 
 backend = os.path.join(SPECPATH, "..", "backend")
-version = os.environ.get("EXAMGEN_VERSION", "3.6.0")
+version = os.environ.get("EXAMGEN_VERSION", "3.7.0")
 hidden = collect_submodules("uvicorn") + collect_submodules("webview.platforms") + [
     "examgen.api", "sympy", "multipart", "webview"]
 datas = [
@@ -33,6 +33,8 @@ app = BUNDLE(
         "CFBundleShortVersionString": version,
         "LSMinimumSystemVersion": "11.0",
         "NSHighResolutionCapable": True,
+        # macOS closes an app that opens the microphone without saying why
+        "NSMicrophoneUsageDescription": "Pour enregistrer vos commentaires audio sur les copies des étudiants.",
         "LSApplicationCategoryType": "public.app-category.education",
     },
 )

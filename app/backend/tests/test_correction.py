@@ -803,3 +803,104 @@ def test_late_copy_replaces_the_absence_in_the_results(client, exported, monkeyp
     assert set(rows) == {"Camille Roy", "Paul Absent"}
     p = rows["Paul Absent"]
     assert not p["absent"] and p["scores"] and (p["da"], p["group"]) == ("2345678", "02")
+
+
+# ------------------------------------------------------------------ a model that repeats itself without end
+LOOP = '{"error":"prediction aborted, token repeat limit reached"}'
+
+
+def _http_500(monkeypatch, answer):
+    """Ollama over HTTP: answer(body) gives the reply's text, or None for the « token repeat limit » error."""
+    import urllib.error
+    sent = []
+
+    def urlopen(rq, timeout=None):
+        body = json.loads(rq.data)
+        sent.append(body)
+        text = answer(body)
+        if text is None:
+            raise urllib.error.HTTPError(rq.full_url, 500, "error", {}, io.BytesIO(LOOP.encode()))
+        return io.BytesIO(json.dumps({"message": {"content": text}}).encode())
+    monkeypatch.setattr(CR.urllib.request, "urlopen", urlopen)
+    return sent
+
+
+def test_loop_is_asked_again_with_other_settings(monkeypatch):
+    sent = _http_500(monkeypatch, lambda b: None if b["options"]["temperature"] < 0.5 else '{"ok": true}')
+    assert CR.Ollama("localhost:11434").chat("qwen4", "p", schema={"type": "object"}) == {"ok": True}
+    assert [b["options"]["temperature"] for b in sent] == [0, 0.3, 0.7]
+    assert all(b["options"]["num_ctx"] == 16384 and b["think"] is False for b in sent)
+
+    sent = _http_500(monkeypatch, lambda b: None)
+    with pytest.raises(CR.OllamaLoop, match="qwen4 se répète sans fin"):
+        CR.Ollama("localhost:11434").chat("qwen4", "p")
+    assert len(sent) == 3
+
+
+def _loop_job(tmp_path, pages):
+    key = CR.clean_key({"questions": [{"title": "Q", "type": "developpement", "points": 5, "parts": [
+        {"label": "v", "value": 3.2, "unit": "m/s", "points": 5}]}]})
+    st = CR.Store(tmp_path)
+    job = CR.new_job(st, kind="exam", title="t", files=[(f"p{i}.png", _png()) for i in range(pages)], key=key)
+    st.update(job["id"], lambda j: j.update(copies=[{**j["copies"][0], "files": [f"p{i}.png" for i in range(pages)]}]))
+    ctx = CR.Context(st, CR.settings({"correction": {"url": "http://localhost:11434"}}), exam=CR.typed_key(key))
+    return st, ctx, job["id"]
+
+
+def _run_now(st, ctx, jid):
+    CR.start(ctx, jid)
+    for _ in range(200):
+        if not CR.is_running(jid):
+            return st.load(jid)
+        time.sleep(0.02)
+    raise AssertionError("never finished")
+
+
+def test_one_looping_page_keeps_the_rest_of_the_copy(tmp_path, monkeypatch):
+    read = json.dumps({"student_name": "Roy", "version": None, "steps": [], "answers": [
+        {"question": 1, "part": "a", "value": "3,2", "unit": "m/s", "choice": "", "confidence": 0.9}]})
+    _http_500(monkeypatch, lambda b: None if "Page 2 de" in b["messages"][-1]["content"] else read)
+    st, ctx, jid = _loop_job(tmp_path, 3)
+    job = _run_now(st, ctx, jid)
+    c = job["copies"][0]
+    assert c["status"] == "done", c.get("error")
+    assert c["unread_pages"] == [2] and len(c["pages"]) == 3 and c["student"] == "Roy"
+    assert c["result"]["total"] == 5
+    assert CR.summary(job)["n_flags"] == c["result"]["flags"] + 1
+    # read again with a model that does not loop: the warning goes away
+    _http_500(monkeypatch, lambda b: read)
+    st.update(jid, lambda j: j["copies"][0].update(status="pending"))
+    assert _run_now(st, ctx, jid)["copies"][0]["unread_pages"] == []
+
+
+def test_every_page_looping_is_an_error(tmp_path, monkeypatch):
+    _http_500(monkeypatch, lambda b: None)
+    st, ctx, jid = _loop_job(tmp_path, 2)
+    c = _run_now(st, ctx, jid)["copies"][0]
+    assert c["status"] == "error" and "se répète sans fin" in c["error"]
+
+
+def test_looping_page_of_a_scanned_lab_report(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    seen = []
+
+    class AI:
+        def chat(self, model, prompt, *, system="", images=None, schema=None, num_ctx=16384):
+            if schema is None:
+                seen.append(1)
+                if len(seen) == 2:
+                    raise CR.OllamaLoop("boucle")
+                return "Transcription"
+            assert CR.UNREAD_TEXT in prompt
+            return {"criteria": [], "summary": ""}
+    monkeypatch.setattr(CR, "_ollama", lambda ctx: AI())
+    monkeypatch.setattr(CR, "lab_prompt", lambda lab, report, *a: report)
+    monkeypatch.setattr(CR, "missing_files", lambda *a: [])
+    monkeypatch.setattr(CR, "grade_lab", lambda *a: {"criteria": [], "total": 0, "max": 0, "flags": 0})
+    st = CR.Store(tmp_path)
+    (tmp_path / "files").mkdir()
+    for n in ("a.png", "b.png"):
+        (tmp_path / "files" / n).write_bytes(_png())
+    ctx = CR.Context(st, CR.settings({"correction": {"url": "http://localhost:11434"}}), lab=SimpleNamespace(id="l", grid=[SimpleNamespace(criterion="Mesures")]))
+    out = CR._process_lab(ctx, tmp_path, {"id": "c1", "files": ["a.png", "b.png"]})
+    assert out["unread_pages"] == [2]

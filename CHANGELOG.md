@@ -6,6 +6,48 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [3.7.0] - 2026-12-26
+
+Dans l'application web, les étudiants peuvent avoir un compte en lecture seule : horaire, notes, copie corrigée et, si
+l'administrateur l'active, notes de cours. La correction accepte des commentaires audio.
+In the web app, students can have a read-only account: schedule, marks, corrected copy and, when the administrator turns
+them on, course notes. Grading takes voice comments.
+
+### Ajouté
+- **Correction : des commentaires audio sur les copies.** « Commentaire audio » enregistre votre voix sur une question,
+  un critère, un endroit de la copie ou le commentaire général ; vous continuez de défiler et d'écrire sur la copie en
+  parlant. Pause, réécoute, reprise et suppression. Un fichier audio (note vocale du téléphone) convient aussi. Les
+  enregistrements sont remis en MP3 avec la copie corrigée, nommés d'après leur pastille, et joints au PDF. Un
+  étudiant qui a un compte les écoute aussi dans son espace, quand sa copie corrigée est publiée.
+  Voice comments on a student's copy, handed back as MP3 files with the corrected PDF.
+- **Application web : comptes étudiants, en lecture seule.** « Créer un compte » demande d'abord *Enseignant* ou
+  *Étudiant*. L'étudiant donne son prénom, son nom, son numéro d'admission (DA) et choisit son enseignant. Celui-ci, et
+  lui seul, accepte chaque étudiant dans son cours et son groupe (menu **Étudiants**), avec un avertissement si le nom
+  ou le DA contredit ses notes. L'étudiant voit alors son horaire (et peut l'ajouter à son agenda), ses notes par
+  question et sa copie corrigée en PDF, jamais rien des autres. L'accès se ferme 30 jours après la fin de la session.
+  Read-only student accounts: each teacher accepts their own students one by one; access ends 30 days after the semester.
+- **Notes : publier une évaluation aux étudiants.** Les notes restent cachées jusqu'à ce que l'enseignant les publie,
+  avec ou sans la copie corrigée. L'application dit quels étudiants acceptés n'ont pas de note reliée à leur compte.
+  Marks stay hidden from students until the teacher publishes them.
+- **Application web : notes de cours publiées selon l'échéancier (option).** Un administrateur l'active dans
+  *Utilisateurs*. Chaque enseignant ajoute alors des PDF (20 Mo au plus) aux séances de son échéancier et choisit quand
+  ils deviennent visibles : tout de suite, avant, le jour du cours ou le lendemain. La date suit celle du groupe, les
+  congés et les changements d'horaire. Les étudiants acceptés les ouvrent dans leur horaire ou dans l'onglet *Notes de
+  cours*. Les notes suivent le cours quand on duplique l'échéancier ou l'exporte (`.cours`).
+  Optional course notes: PDFs attached to a class open to accepted students on its date.
+
+### Modifié
+- L'accueil et l'horaire des étudiants sont calculés une fois par classe, et non pour chaque étudiant.
+- Une copie confirmée dans la Correction assistée met ses notes à jour aussitôt, sans attendre l'ouverture de Notes. Une
+  copie donnée à un autre étudiant ne garde plus le nom, le DA et le groupe du premier.
+- La limite de connexions par adresse IP ne compte que les échecs : une classe entière peut se connecter du cégep.
+
+### Corrigé
+- **Correction : une page où l'IA se répète sans fin ne bloque plus toute la copie** (« Ollama a répondu 500 : prediction
+  aborted, token repeat limit reached »). La page est relue jusqu'à deux fois avec d'autres réglages. Si le modèle se
+  répète encore, le reste de la copie est gardé et la page est signalée, à lire vous-même.
+  A page on which the model loops is retried with other settings, then left to the teacher; the rest of the copy is kept.
+
 ## [3.6.0] - 2026-12-24
 
 Les applications de bureau se mettent à jour elles-mêmes, tout est classé par session puis par cours, et la correction
@@ -835,7 +877,8 @@ Première version publique / First public release.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.6.0...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.7.0...HEAD
+[3.7.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.6.0...v3.7.0
 [3.6.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.5.0...v3.6.0
 [3.5.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.3.0...v3.4.0

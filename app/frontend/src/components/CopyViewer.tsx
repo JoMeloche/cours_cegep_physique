@@ -21,6 +21,8 @@ export interface CopyNote {
   moved: boolean
   /** points and comment, edited right on the copy */
   editor?: React.ReactNode
+  /** the player of its recording, shown even when the comment is not open */
+  voice?: React.ReactNode
 }
 
 const SHEET_RE = /\.(xlsx|xlsm|csv)$/i
@@ -326,7 +328,10 @@ function Bubble({ n, y, active, onActive, onPlacing, className }: {
               <button className="cursor-pointer text-[11px] text-muted-foreground hover:text-foreground" onClick={() => onActive(null)}>Fermer</button>
             </div>
           </div>
-        : n.text && <p className="mt-1 line-clamp-4 whitespace-pre-line text-muted-foreground">{n.text}</p>}
+        : <>
+            {n.voice && <div className="mt-1.5" onClick={(e) => e.stopPropagation()}>{n.voice}</div>}
+            {n.text && <p className="mt-1 line-clamp-4 whitespace-pre-line text-muted-foreground">{n.text}</p>}
+          </>}
     </div>
   )
 }

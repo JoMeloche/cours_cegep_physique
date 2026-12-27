@@ -99,6 +99,7 @@ L'application s'ouvre sur **Mes cours** : les étapes d'une session et une carte
   Avec une heure de début pour chaque période, les cours deviennent des événements à l'heure du Québec avec le local ;
   sinon, des événements d'une journée. Chaque événement liste les notions, l'activité, le travail à remettre, la note et, pour un examen, la matière couverte ; remises et fermetures de quiz ont leurs propres événements. S'importe dans Google Agenda, Apple Calendrier, Outlook et Moodle ; réimporter un fichier modifié met à jour les mêmes événements.
 - **Diapositives de chaque cours** : téléversez le PowerPoint d'une séance (.pptx, .odp, .key…), l'application en fait un PDF avec LibreOffice (ou téléversez le PDF). Les versions enseignant (application, agenda, PDF enseignant) pointent vers le PowerPoint ; les étudiants (PDF de l'échéancier, agenda étudiants, cours Moodle) ne reçoivent que le PDF, par un lien public signé. Sur un serveur, `EXAMGEN_PUBLIC_URL` donne l'adresse utilisée par les étudiants.
+- **Notes de cours pour les étudiants** (application web, option qu'un administrateur active dans *Utilisateurs*) : ajoutez des PDF à une séance ; les étudiants acceptés les ouvrent dans leur espace à partir de la date choisie, calculée selon l'horaire de leur groupe.
 - **Dupliquer** un échéancier pour une autre session ou un autre groupe.
 - **Plusieurs groupes par cours** : un même échéancier sert à tous les groupes (ex. 3 groupes de SN1). Séances, notions, labos, examens et quiz sont communs ; chaque groupe a son horaire de la semaine, ses locaux, ses jours sans cours et donc ses dates. Un sélecteur de groupe montre l'échéancier, le PDF, les remises de labo et le `.ics` de chaque groupe ; les quiz et le cours Moodle reçoivent les dates de chaque groupe (dérogations de groupe dans Moodle).
 - **Dossier du cours** : créer un échéancier crée `Enseignant/Session/Cours/` (ex. `Jo/A26/203-SN3-RE/`) dans les
@@ -169,6 +170,7 @@ L'en-tête imprime le cours en haut à gauche, la session (**A26**) en haut à d
 
 - **Cours complets** : exportez tout un cours dans un fichier `.cours` (échéancier, calendrier, structures d'examen, questions, figures, labos et quiz) et importez-le dans l'application d'un collègue. Une importation n'écrase rien : fichier identique ignoré, question différente ajoutée sous un autre nom.
 - **Version web multi-utilisateur** : n'importe qui peut demander un compte en expliquant pourquoi, un administrateur  approuve. Chaque enseignant a sa banque et partage des questions, des labos ou un cours entier avec tous ou avec des collègues choisis, qui le retrouvent dans « Cours partagés avec moi » et le copient pour l'adapter.
+- **Comptes étudiants** (version web) : l'étudiant s'inscrit avec son nom, son numéro d'admission et son enseignant, qui l'accepte dans son cours. Il consulte ensuite son horaire, les notes que l'enseignant publie et sa copie corrigée, en lecture seule, jusqu'à 30 jours après la session.
 - **Cours donné à plusieurs** : une équipe d'enseignants travaille sur la même version d'un cours (échéancier, examens, questions, labos, quiz), avec un enseignant par groupe. Les notes et les corrections restent propres à chacun.
 - **Historique et corbeille** : chaque enregistrement d'une question garde la version précédente (30 dernières, bouton **Historique** de l'éditeur) ; une question supprimée ou renommée va dans la corbeille, d'où on la remet dans la banque.
 - **Vos données restent chez vous** : tout fonctionne sur votre ordinateur ou votre serveur, sans service externe.
@@ -347,7 +349,7 @@ Vos questions, échéanciers, labos, quiz, examens et PDF sont conservés dans l
 | Arrêter | `docker compose down` |
 | Redémarrer | `docker compose up -d` |
 | Mettre à jour | `docker compose pull && docker compose up -d` (3.0.1 : téléchargez d'abord le nouveau `docker-compose.yml`) |
-| Rester sur une version | `EXAMGEN_VERSION=3.6.0` dans `.env` (par défaut : `latest`) |
+| Rester sur une version | `EXAMGEN_VERSION=3.7.0` dans `.env` (par défaut : `latest`) |
 | Construire depuis le code source | dans un clone du projet : `docker compose up -d --build` |
 | Changer le port ou le dossier de données | copiez `.env.example` en `.env` et modifiez-le |
 
@@ -571,7 +573,7 @@ screen then asks for your institution, professors and courses. Account requests 
 HTTPS deployment and the security model: [docs/securite.md](docs/securite.md) (French).
 Your data lives in the **`mes_examens`** folder next to `docker-compose.yml`.
 Stop: `docker compose down`. Update: `docker compose pull && docker compose up -d`. Pin a version with
-`EXAMGEN_VERSION=3.6.0` in `.env`; build from a source clone with `docker compose up -d --build`.
+`EXAMGEN_VERSION=3.7.0` in `.env`; build from a source clone with `docker compose up -d --build`.
 Port and data folder: copy `.env.example` to `.env`.
 
 **From source**: see [app/README.md](app/README.md). CLI: `examgen generate` (incl. `--exam final`, `--professor` repeated for several teachers), `validate`,

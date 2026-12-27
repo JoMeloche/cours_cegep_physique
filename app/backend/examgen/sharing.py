@@ -73,7 +73,7 @@ def set_share(owner: auth.User, target: str, audience: str, user_ids: list[int])
     if audience == "users":
         if not ids:
             raise auth.AuthError(400, "Choisissez au moins un utilisateur")
-        ok = {r[0] for r in s.q(f"SELECT id FROM users WHERE status = 'approved' AND id IN ({','.join('?' * len(ids))})",
+        ok = {r[0] for r in s.q(f"SELECT id FROM users WHERE status = 'approved' AND role != 'student' AND id IN ({','.join('?' * len(ids))})",
                                 tuple(ids))}
         if ok != set(ids):
             raise auth.AuthError(400, "Utilisateur inconnu")
@@ -140,7 +140,7 @@ def owner_library(owner: auth.User) -> Library:
 
 def directory(viewer: auth.User) -> list[dict[str, Any]]:
     """Approved colleagues a teacher can share with."""
-    rows = auth.store().q("SELECT id, name, email FROM users WHERE status = 'approved' AND id != ? ORDER BY name",
+    rows = auth.store().q("SELECT id, name, email FROM users WHERE status = 'approved' AND role != 'student' AND id != ? ORDER BY name",
                           (viewer.id,))
     return [{"id": i, "name": n, "email": e} for i, n, e in rows]
 

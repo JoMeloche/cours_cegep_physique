@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.responses import Response
 
-from . import correction as CR, results as RS
+from . import auth, correction as CR, results as RS, students as ST
 
 router = APIRouter(prefix="/api/resultats")
 
@@ -98,37 +98,43 @@ def sync_corrections() -> None:
             job = json.loads((d / "job.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        confirmed = any(c.get("confirmed") for c in job.get("copies") or [])
-        try:
-            if job["kind"] == "exam" and job.get("key"):   # barème typed by the teacher
-                if not confirmed and store.find(kind="exam", job=job["id"]) is None:
-                    continue
-                session = job.get("session") or _session(job.get("created_at"))
-                rs = RS.typed_exam_set(store, job, session=session,
-                                       groups=_groups(job["course"], session) if job.get("course") else [])
-            elif job["kind"] == "exam":
-                rs = store.find(kind="exam", course=job.get("course"), folder=job.get("folder"), makeup=False)
-                if rs is None:
-                    if not confirmed:
-                        continue
-                    rec = _record(job["course"], job["folder"], False)
-                    session = _session((rec.get("request") or {}).get("date"))
-                    rs = RS.new_exam_set(store, _api().lib(), course=job["course"], folder=job["folder"], record=rec,
-                                         makeup=False, session=session, groups=_groups(job["course"], session))
-            else:
-                session = job.get("session") or _session(job.get("created_at"))
-                variant = str(job.get("variant") or "")
-                rs = store.find(kind="lab", lab=job.get("lab"), variant=variant, session=session)
-                if rs is None:
-                    if not confirmed:
-                        continue
-                    lab, _ = _api()._get_lab(job["lab"])
-                    rs = RS.new_lab_set(store, lab.for_variant(variant), session=session, variant=variant,
-                                        groups=_groups(lab.course, session))
-        except (HTTPException, RS.ResultsError, KeyError, ValueError, OSError):
-            continue
-        if RS.sync_job(rs, job):
-            store.save(rs)
+        sync_correction(job, store)
+
+
+def sync_correction(job: dict[str, Any], store: RS.Store | None = None) -> None:
+    """Copy the confirmed copies of one correction into its result set."""
+    store = store or _store()
+    confirmed = any(c.get("confirmed") for c in job.get("copies") or [])
+    try:
+        if job["kind"] == "exam" and job.get("key"):   # barème typed by the teacher
+            if not confirmed and store.find(kind="exam", job=job["id"]) is None:
+                return
+            session = job.get("session") or _session(job.get("created_at"))
+            rs = RS.typed_exam_set(store, job, session=session,
+                                   groups=_groups(job["course"], session) if job.get("course") else [])
+        elif job["kind"] == "exam":
+            rs = store.find(kind="exam", course=job.get("course"), folder=job.get("folder"), makeup=False)
+            if rs is None:
+                if not confirmed:
+                    return
+                rec = _record(job["course"], job["folder"], False)
+                session = _session((rec.get("request") or {}).get("date"))
+                rs = RS.new_exam_set(store, _api().lib(), course=job["course"], folder=job["folder"], record=rec,
+                                     makeup=False, session=session, groups=_groups(job["course"], session))
+        else:
+            session = job.get("session") or _session(job.get("created_at"))
+            variant = str(job.get("variant") or "")
+            rs = store.find(kind="lab", lab=job.get("lab"), variant=variant, session=session)
+            if rs is None:
+                if not confirmed:
+                    return
+                lab, _ = _api()._get_lab(job["lab"])
+                rs = RS.new_lab_set(store, lab.for_variant(variant), session=session, variant=variant,
+                                    groups=_groups(lab.course, session))
+    except (HTTPException, RS.ResultsError, KeyError, ValueError, OSError):
+        return
+    if RS.sync_job(rs, job):
+        store.save(rs)
 
 
 def move_correction(job: dict[str, Any]) -> None:
@@ -235,6 +241,9 @@ def _full(rs: dict[str, Any]) -> dict[str, Any]:
             r.pop("items", None)
     if not rs.get("groups"):
         out["groups"] = _groups(rs.get("course") or "", rs.get("session") or "")
+    user = auth.current_user.get() if auth.enabled() else None
+    if user:   # student accounts: web app only
+        out["audience"] = ST.linked(user, rs)
     return out
 
 
@@ -268,11 +277,24 @@ def save_set(set_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]
             for r in payload["students"]:
                 prev = old.get(str(r.get("id") or ""))
                 if prev is not None:   # keep where the row came from (the correction it was confirmed in)
-                    r = {**r, "source": prev.get("source"), "synced": prev.get("synced"), "job": prev.get("job")}
+                    r = {**r, "source": prev.get("source"), "synced": prev.get("synced"), "job": prev.get("job"),
+                         "copy_name": prev.get("copy_name")}
                 rows.append(r)
             RS.set_students(rs, rows)
     try:
         return _full(_store().update(set_id, apply))
+    except RS.ResultsError as exc:
+        raise _err(exc) from exc
+
+
+@router.put("/sets/{set_id}/publication")
+def publish_set(set_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """{published, copies}: show this evaluation to the students accepted in the course, or hide it again."""
+    if not auth.enabled():
+        raise HTTPException(404, "Les comptes étudiants existent dans l'application web seulement")
+    try:
+        return _full(_store().update(set_id, lambda rs: RS.publish(rs, payload.get("published") is True,
+                                                                   payload.get("copies") is not False)))
     except RS.ResultsError as exc:
         raise _err(exc) from exc
 
