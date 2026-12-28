@@ -6,6 +6,13 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+## [3.8.0] - 2026-12-28
+
+Dans l'application web, les étudiants téléchargent leurs devoirs et leurs laboratoires et y déposent leur copie, aussi
+avec leur téléphone. Les reprises d'examen se corrigent avec leur propre corrigé.
+In the web app, students download their homework and lab reports and hand them in, also from their phone. Make-up exams
+are graded with their own key.
+
 ### Ajouté
 - **Application web : les étudiants téléchargent et déposent leurs devoirs et leurs laboratoires.** Dans *Évaluer →
   Travaux à remettre*, l'enseignant publie un travail à ses groupes : énoncé, date de remise, fichiers exigés, retards
@@ -899,7 +906,8 @@ Première version publique / First public release.
 - Les adresses `/api` inconnues répondent 404 au lieu de renvoyer l'interface.
 - Les tests fonctionnent dans un clone neuf, sans préparation.
 
-[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.7.0...HEAD
+[Non publié / Unreleased]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.8.0...HEAD
+[3.8.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.7.0...v3.8.0
 [3.7.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.6.0...v3.7.0
 [3.6.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.5.0...v3.6.0
 [3.5.0]: https://github.com/JoMeloche/cours_cegep_physique/compare/v3.4.0...v3.5.0
