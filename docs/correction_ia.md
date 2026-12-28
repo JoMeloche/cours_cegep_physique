@@ -216,8 +216,20 @@ pendant que d'autres copies sont lues.
 - Dans **Notes**, la copie confirmée remplace l'absence inscrite sous le même nom.
 - Le zip de la plateforme téléchargé de nouveau contient tout le groupe : seuls les étudiants sans copie sont ajoutés, et
   les autres sont nommés. Pour ajouter quand même une nouvelle remise d'un étudiant déjà là, déposez son fichier seul.
-- Une **reprise** générée par l'application a d'autres questions : sa clé n'est pas celle de l'examen régulier, et ses
-  copies ne vont donc pas dans la même correction.
+- La copie d'une **reprise** générée par l'application peut aller dans la même correction : voir ci-dessous.
+
+## Corriger une reprise
+
+Une reprise a d'autres questions que l'examen régulier, donc son propre corrigé. Deux façons de faire :
+
+- **Seule** : dans **Nouvelle correction → Examen produit**, choisissez l'examen suivi de « Reprise ». Toutes les copies
+  sont corrigées avec le corrigé de la reprise.
+- **Avec l'examen régulier** : ajoutez la copie à la correction de l'examen. Le mot « Reprise » imprimé sur la couverture
+  et en bas des pages la fait reconnaître. Sinon, choisissez **Reprise** dans le champ **Version** de la copie, puis
+  **Relire avec l'IA** pour qu'elle soit relue avec les questions de la reprise.
+
+Dans **Notes**, les copies confirmées de la reprise vont dans l'évaluation « Examen 1 (reprise) », séparée de l'examen
+régulier. Une reprise faite en dehors de l'application se corrige comme tout examen fait ailleurs, avec un barème.
 
 ## Corriger un examen qui n'a pas été produit par l'application
 

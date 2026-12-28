@@ -904,3 +904,134 @@ def test_looping_page_of_a_scanned_lab_report(tmp_path, monkeypatch):
     ctx = CR.Context(st, CR.settings({"correction": {"url": "http://localhost:11434"}}), lab=SimpleNamespace(id="l", grid=[SimpleNamespace(criterion="Mesures")]))
     out = CR._process_lab(ctx, tmp_path, {"id": "c1", "files": ["a.png", "b.png"]})
     assert out["unread_pages"] == [2]
+
+
+# ------------------------------------------------------------------ the reprise: its own versions, key and marks
+@pytest.fixture()
+def with_reprise(exported):
+    """The exported exam, and the reprise generated later in the same folder."""
+    L, plan = exported
+    folder = L.exports_dir / C / "Examen_1_A26"
+    req = ExamRequest.from_dict({"course": C, "exam_number": 1, "date": "2026-10-29", "n_versions": 1, "makeup": True, "seed": 7})
+    rep = plan_exam(L, req)
+    (folder / "record_reprise.json").write_text(json.dumps(rep.to_dict(L), default=str), encoding="utf-8")
+    return L, plan, rep
+
+
+class RepriseOllama(FakeOllama):
+    """A cover that says « Reprise », then a perfect page of the questions it was asked about."""
+    makeup = True
+    prompts: list = []
+
+    def chat(self, model, prompt, *, system="", images=None, schema=None, num_ctx=16384):
+        if schema not in (CR.READ_SCHEMA, CR.READ_SCHEMA_MAKEUP):
+            return super().chat(model, prompt, system=system, images=images, schema=schema, num_ctx=num_ctx)
+        RepriseOllama.prompts.append(prompt)
+        answers = []
+        for v, qs in FakeOllama.key.items():
+            if CR.structure_prompt(qs) in prompt:   # it can only answer the questions listed
+                FakeOllama.key, old = {1: qs}, FakeOllama.key
+                answers = super().chat(model, prompt, images=images, schema=schema)["answers"]
+                FakeOllama.key = old
+                break
+        out = {"student_name": "Léa Tremblay", "version": None if self.makeup else 1, "answers": answers, "steps": []}
+        return {**out, "makeup": self.makeup} if schema is CR.READ_SCHEMA_MAKEUP else out
+
+
+def _reprise_job(client, with_reprise, monkeypatch, *, seen=True, **data):
+    L, plan, rep = with_reprise
+    FakeOllama.key = CR.exam_key(L, plan.to_dict(L)) | CR.makeup_key(L, rep.to_dict(L))
+    FakeOllama.calls = []
+    RepriseOllama.prompts = []
+    monkeypatch.setattr(RepriseOllama, "makeup", seen)
+    monkeypatch.setattr(CR, "Ollama", RepriseOllama)
+    cfg = client.get("/api/config").json()
+    client.put("/api/config", json={"correction": {**cfg["correction"], "url": "http://localhost:11434"}})
+    r = client.post("/api/correction/jobs", data={"kind": "exam", "course": C, "folder": "Examen_1_A26", **data},
+                    files=[("files", ("lea.png", _png(), "image/png"))])
+    assert r.status_code == 200, r.text
+    return _wait(client, r.json()["id"])
+
+
+def _all_right(copy):
+    auto = [p for q in copy["result"]["questions"] for p in q["parts"] if p["expected"] not in ("", None)]
+    return bool(auto) and all(p["correct"] for p in auto)
+
+
+def _marks(client, makeup):
+    s = next((s for s in client.get("/api/resultats/sets").json() if bool(s["makeup"]) is makeup), None)
+    return client.get(f"/api/resultats/sets/{s['id']}").json()["students"] if s else []
+
+
+def test_printed_version_of_a_reprise():
+    exam = {1: [], 2: [], 101: []}
+    assert CR.printed_version(["Examen 1\nReprise\n20 octobre 2026"], exam) == 101
+    assert CR.printed_version(["203-SN3-RE · Examen 1 Reprise · Page 1 de 5"], exam) == 101
+    assert CR.printed_version(["Version 2\nLa reprise du moteur est lente."], exam) == 2
+    assert CR.printed_version(["Examen 1", "Forme B 2"], exam, "Forme B") == 2
+    assert CR.printed_version(["Aucune mention"], exam) is None
+    two = {1: [], 101: [], 102: []}
+    assert CR.printed_version(["Reprise 2 · Page 1 de 5"], two) == 102 and CR.printed_version(["Reprise"], two) is None
+    assert [CR.version_name(v) for v in (2, 101, 102)] == ["Version 2", "Reprise", "Reprise 2"]
+
+
+def test_reprise_is_a_choice_with_its_own_key(client, with_reprise, monkeypatch):
+    L, _, rep = with_reprise
+    src = [e for e in client.get("/api/correction/sources").json()["exams"] if e["folder"] == "Examen_1_A26"]
+    assert [(e["makeup"], e["n_versions"], e["date"]) for e in src] == [(False, 2, "2026-10-15"), (True, 1, "2026-10-29")]
+    job = _reprise_job(client, with_reprise, monkeypatch, makeup="true")
+    assert job["makeup"] and job["title"].endswith("(reprise)") and set(job["versions"]) == {"101"}
+    c = job["copies"][0]
+    assert c["version"] == 101 and _all_right(c) and len(RepriseOllama.prompts) == 1
+    assert [q["question_id"] for q in c["result"]["questions"]] == [p.question_id for p in rep.versions[0].placed]
+    client.put(f"/api/correction/jobs/{job['id']}/copies/{c['id']}", json={"confirmed": True})
+    rows = _marks(client, True)
+    assert [(r["name"], r["version"]) for r in rows] == [("Léa Tremblay", 1)] and _marks(client, False) == []
+    assert "Reprise" in client.get(f"/api/correction/jobs/{job['id']}/grades.csv").text
+
+
+def test_reprise_scan_recognized_in_the_regular_correction(client, with_reprise, monkeypatch):
+    job = _reprise_job(client, with_reprise, monkeypatch)
+    assert set(job["versions"]) == {"1", "2", "101"}
+    c = job["copies"][0]
+    assert c["version"] == 101 and c["version_source"] == "ia" and _all_right(c)
+    # read first with the regular questions, then again with those of the reprise
+    assert len(RepriseOllama.prompts) == 2 and "makeup" in RepriseOllama.prompts[0]
+
+
+def test_teacher_moves_a_copy_to_the_reprise(client, with_reprise, monkeypatch):
+    job = _reprise_job(client, with_reprise, monkeypatch, seen=False)
+    url = f"/api/correction/jobs/{job['id']}/copies/{job['copies'][0]['id']}"
+    c = client.put(url, json={"confirmed": True}).json()
+    assert c["version"] == 1 and c["read_version"] == 1 and len(_marks(client, False)) == 1
+    c = client.put(url, json={"version": 101}).json()
+    assert c["version"] == 101 and c["read_version"] == 1
+    assert _marks(client, False) == [] and len(_marks(client, True)) == 1   # the mark changes set with the copy
+    # read again: the teacher's choice is kept, with the questions of the reprise
+    client.post(f"/api/correction/jobs/{job['id']}/run", json={"copies": [c["id"]]})
+    c = _wait(client, job["id"])["copies"][0]
+    assert (c["version"], c["read_version"], c["version_source"]) == (101, 101, "professeur") and _all_right(c)
+
+
+def test_deleted_reprise_never_graded_with_another_key(client, with_reprise, monkeypatch):
+    L, _, _ = with_reprise
+    job = _reprise_job(client, with_reprise, monkeypatch)
+    before = job["copies"][0]["result"]["total"]
+    (L.exports_dir / C / "Examen_1_A26" / "record_reprise.json").unlink()
+    r = client.put(f"/api/correction/jobs/{job['id']}/options", json={"ai_points": False})
+    assert r.status_code == 200 and r.json()["copies"][0]["version"] == 101 and r.json()["copies"][0]["result"]["total"] == before
+    r = client.put(f"/api/correction/jobs/{job['id']}/copies/{job['copies'][0]['id']}", json={"confirmed": True})
+    assert r.status_code == 422 and "Reprise" in r.json()["detail"]
+
+
+def test_reprise_alone_in_its_session(client, exported, monkeypatch):
+    """Written in January: the folder of that session holds only the reprise, here in a teacher's course folder."""
+    L, _ = exported
+    folder = L.exports_dir / C / "H27" / "Marie" / "Examens" / "Examen_1_H27"
+    folder.mkdir(parents=True)
+    req = ExamRequest.from_dict({"course": C, "exam_number": 1, "date": "2027-01-20", "n_versions": 1, "makeup": True, "seed": 7})
+    (folder / "record_reprise.json").write_text(json.dumps(plan_exam(L, req).to_dict(L), default=str), encoding="utf-8")
+    e = next(e for e in client.get("/api/correction/sources").json()["exams"] if e["folder"] == "Examen_1_H27")
+    assert (e["course"], e["makeup"], e["session"]) == (C, True, "H27")
+    r = client.post("/api/correction/phone", json={"kind": "exam", "course": C, "folder": "Examen_1_H27"})
+    assert r.status_code in (404, 409)

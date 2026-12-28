@@ -402,6 +402,29 @@ def exam_key(lib, record: dict[str, Any]) -> dict[int, list[QuestionKey]]:
     return out
 
 
+# ------------------------------------------------------------------ the reprise, next to the regular versions
+# A reprise has its own record, its own questions and its own key, and its versions are numbered from 1 too. In a
+# correction its versions are 101, 102…, so that one correction can hold both.
+MAKEUP_BASE = 100
+
+
+def makeup_key(lib, record: dict[str, Any]) -> dict[int, list[QuestionKey]]:
+    """exam_key of a reprise, with its versions numbered 101, 102…"""
+    return {MAKEUP_BASE + n: qs for n, qs in exam_key(lib, record).items()}
+
+
+def is_makeup(version: Any) -> bool:
+    return isinstance(version, int) and version > MAKEUP_BASE
+
+
+def version_name(version: int, label: str = "Version") -> str:
+    """« Version 2 », « Reprise », « Reprise 2 »: as printed on the copy."""
+    if not is_makeup(version):
+        return f"{label} {version}"
+    n = version - MAKEUP_BASE
+    return "Reprise" + (f" {n}" if n > 1 else "")
+
+
 # ------------------------------------------------------------------ answer key typed by the teacher
 # For an exam made outside the app: the teacher types the barème (questions, parts, expected answers, points)
 # and imports only the students' copies. Same reading, same grading, same review as a generated exam.
@@ -626,6 +649,28 @@ def find_version(texts: list[str], label: str = "Version") -> int | None:
     return None
 
 
+def _makeup_version(exam: dict[int, Any], n: Any) -> int | None:
+    """The version of the reprise printed as « Reprise » (n None) or « Reprise 2 »."""
+    mine = [v for v in exam if is_makeup(v)]
+    if len(mine) == 1:
+        return mine[0]
+    return MAKEUP_BASE + n if isinstance(n, int) and MAKEUP_BASE + n in exam else None
+
+
+def printed_version(texts: list[str], exam: dict[int, Any], label: str = "Version") -> int | None:
+    """The version printed on a typed copy, regular or reprise: the first mention wins (cover, then footers).
+    « Reprise » only with its capital, as the app prints it: a question may speak of « la reprise »."""
+    if not any(is_makeup(v) for v in exam):
+        return find_version(texts, label)
+    pat = re.compile(rf"\b(?:(?i:{re.escape(label)}|Version)\s*[:#]?\s*(?P<v>\d{{1,2}})|(?P<r>Reprise)(?:[ \t]+(?P<n>\d{{1,2}}))?)\b")
+    for t in texts:
+        for m in pat.finditer(t or ""):
+            v = _makeup_version(exam, int(m["n"]) if m["n"] else None) if m["r"] else int(m["v"])
+            if v in exam:
+                return v
+    return None
+
+
 # ------------------------------------------------------------------ prompts
 READ_SYSTEM = ("Tu es un assistant de correction pour un professeur de physique au cégep. Tu transcris fidèlement "
                "ce que l'étudiant a écrit, sans corriger, sans calculer et sans deviner. Si une réponse est absente "
@@ -649,9 +694,12 @@ READ_SCHEMA = {
     },
     "required": ["student_name", "version", "answers", "steps"],
 }
+# when the exam has a reprise: the page also says which of the two it belongs to
+READ_SCHEMA_MAKEUP = {**READ_SCHEMA, "properties": {**READ_SCHEMA["properties"], "makeup": {"type": "boolean"}},
+                      "required": [*READ_SCHEMA["required"], "makeup"]}
 
 
-def read_prompt(structure: str, page: int, n_pages: int, text: str = "", *, image: bool = False) -> str:
+def read_prompt(structure: str, page: int, n_pages: int, text: str = "", *, image: bool = False, makeup: bool = False) -> str:
     if image and text:
         src = ("L'image jointe est la page : regarde-la en entier, y compris ce qui est écrit à la main ou au stylet, "
                "les lettres encerclées, les schémas et les graphiques. Le texte imprimé extrait de la page t'aide à lire "
@@ -674,7 +722,10 @@ def read_prompt(structure: str, page: int, n_pages: int, text: str = "", *, imag
             "false si elle manque ou est fausse) et confidence (ta certitude). Ne juge pas la réponse finale. "
             "Donne aussi student_name (le nom écrit sur la copie, sinon \"\"), team_members (tous les noms d'étudiants "
             "écrits sur la copie si elle est remise en équipe, sinon []) et version (le numéro de version imprimé, "
-            "sinon null).")
+            "sinon null)."
+            + (" Donne enfin makeup : true si le mot « Reprise » est imprimé sur la page (sur la couverture ou en bas "
+               "de la page, à la place de « Version »), sinon false ; version est alors le numéro imprimé après "
+               "« Reprise », sinon null." if makeup else ""))
 
 
 TRANSCRIBE_PROMPT = ("Transcris fidèlement tout le contenu de cette page d'un rapport de laboratoire : texte, tableaux "
@@ -1057,7 +1108,7 @@ def summary(job: dict[str, Any]) -> dict[str, Any]:
     copies = job.get("copies") or []
     return {k: job.get(k) for k in ("id", "kind", "title", "course", "session", "folder", "lab", "variant", "created_at", "updated_at",
                                      "status", "error")} | {
-        "typed_key": bool(job.get("key")),
+        "typed_key": bool(job.get("key")), "makeup": bool(job.get("makeup")),
         "n_copies": len(copies),
         "n_done": sum(1 for c in copies if c.get("status") == "done"),
         "n_confirmed": sum(1 for c in copies if c.get("confirmed")),
@@ -1192,7 +1243,7 @@ def add_copies(store: Store, job_id: str, *, files: list[tuple[str, bytes]],
 def new_job(store: Store, *, kind: str, title: str, files: list[tuple[str, bytes]], course: str = "",
             folder: str = "", lab: str = "", variant: str = "", key: dict[str, Any] | None = None,
             groups: list[tuple[str, list[tuple[str, bytes]]]] | None = None, source: str = "",
-            ai_points: bool = True, session: str = "") -> dict[str, Any]:
+            ai_points: bool = True, session: str = "", makeup: bool = False) -> dict[str, Any]:
     """files: one by one, same stem = one copy. groups: (student, files) already gathered per student, e.g. from a
     Moodle or Omnivox zip (see lms_zip); the student's name then comes from the platform, not from the AI."""
     if kind not in {"exam", "lab"}:
@@ -1211,6 +1262,8 @@ def new_job(store: Store, *, kind: str, title: str, files: list[tuple[str, bytes
     copies = [{"id": f"c{i}", **c, "status": "pending", "confirmed": False} for i, c in enumerate(copies, start=1)]
     job = {"id": job_id, "kind": kind, "title": title, "course": course, "folder": folder, "lab": lab, "variant": variant,
            "created_at": dt.datetime.now().isoformat(timespec="seconds"), "status": "pending", "copies": copies}
+    if makeup:
+        job["makeup"] = True
     if session:
         job["session"] = session
     if source:
@@ -1353,6 +1406,53 @@ def _page_list(texts: list[str], images: list[Path]) -> list[tuple[str, Path | N
     return [(texts[i] if i < len(texts) else "", images[i] if i < len(images) else None) for i in range(n)]
 
 
+def _read_pages(ctx: Context, ai: Ollama, pages: list[tuple[str, Path | None]], version: int | None,
+                makeup: bool) -> tuple[list[dict], list[int], int | None]:
+    """(what was read on each page, pages the model looped on, the version seen when it was not known).
+
+    Every page is LOOKED at, not only read as text: a typed PDF often carries what its text misses (answers written by
+    hand or with a stylus over the printed questions, a graph, a diagram, a circled letter). The vision model gets the
+    page image, and the page's text when there is one to help it read the typed parts.
+    A scan says that it is a reprise only once a page is read (the cover, usually): the pages are then read again with
+    the questions of the reprise, which are not those of the regular exam."""
+    assert ctx.exam
+    schema = READ_SCHEMA_MAKEUP if makeup else READ_SCHEMA
+    asked = version or next(iter(ctx.exam))
+    seen = None
+    raw_pages: list[dict] = []
+    unread: list[int] = []      # the model looped on these: the others are kept, the teacher reads these
+    i = 0
+    while i < len(pages):
+        t, p = pages[i]
+        i += 1
+        structure = structure_prompt(ctx.exam[asked])
+        source = "texte" if p is None else "texte + image" if t else "image"
+        try:
+            if p is not None:
+                out = ai.chat(ctx.settings["vision_model"], read_prompt(structure, i, len(pages), t, image=True, makeup=makeup),
+                              system=READ_SYSTEM, images=[p.read_bytes()], schema=schema)
+            else:   # no image of the page (no PDF renderer): the text alone
+                out = ai.chat(ctx.settings["text_model"], read_prompt(structure, i, len(pages), t, makeup=makeup),
+                              system=READ_SYSTEM, schema=schema)
+        except OllamaLoop:
+            unread.append(i)
+            if len(unread) == len(pages):   # nothing was read at all
+                raise
+            continue
+        out = out if isinstance(out, dict) else {}
+        if version is None and seen is None:
+            n = out.get("version")
+            if makeup and out.get("makeup") is True:
+                seen = _makeup_version(ctx.exam, n)
+            elif isinstance(n, int) and n in ctx.exam and not is_makeup(n):
+                seen = n
+            if is_makeup(seen) and seen != asked:
+                asked, i, raw_pages, unread = seen, 0, [], []
+                continue
+        raw_pages.append({"page": i, "source": source, **out})
+    return raw_pages, unread, seen
+
+
 def _process_exam(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
     assert ctx.exam
     ai = _ollama(ctx)
@@ -1364,38 +1464,22 @@ def _process_exam(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
         texts += t
         images += im
         pages += _page_list(t, im)
-    version = find_version(texts, ctx.version_label) if texts else None
+    with_makeup = any(is_makeup(v) for v in ctx.exam)
+    # the version the teacher chose is kept when the copy is read again
+    chosen = copy.get("version") if copy.get("version_source") == "professeur" and copy.get("version") in ctx.exam else None
+    version = chosen or (printed_version(texts, ctx.exam, ctx.version_label) if texts else None)
     if len(ctx.exam) == 1:
         version = next(iter(ctx.exam))
-    structure = structure_prompt(ctx.exam.get(version or 0) or next(iter(ctx.exam.values())))
-    raw_pages: list[dict] = []
-    # Every page is LOOKED at, not only read as text: a typed PDF often carries what its text misses (answers
-    # written by hand or with a stylus over the printed questions, a graph, a diagram, a circled letter). The vision
-    # model gets the page image, and the page's text when there is one to help it read the typed parts.
-    unread: list[int] = []      # the model looped on these: the others are kept, the teacher reads these
-    for i, (t, p) in enumerate(pages, start=1):
-        source = "texte" if p is None else "texte + image" if t else "image"
-        try:
-            if p is not None:
-                out = ai.chat(ctx.settings["vision_model"], read_prompt(structure, i, len(pages), t, image=True),
-                              system=READ_SYSTEM, images=[p.read_bytes()], schema=READ_SCHEMA)
-            else:   # no image of the page (no PDF renderer): the text alone
-                out = ai.chat(ctx.settings["text_model"], read_prompt(structure, i, len(pages), t), system=READ_SYSTEM,
-                              schema=READ_SCHEMA)
-        except OllamaLoop:
-            unread.append(i)
-            if len(unread) == len(pages):   # nothing was read at all
-                raise
-            continue
-        raw_pages.append({"page": i, "source": source, **(out if isinstance(out, dict) else {})})
+    if version not in ctx.exam:   # nothing printed, or a number this exam does not have
+        version = None
+    raw_pages, unread, seen = _read_pages(ctx, ai, pages, version, with_makeup)
+    version = version or seen
     reads: dict[tuple[int, str], dict] = {}
     student = ""
     team: list[str] = []
     for rp in raw_pages:
         student = student or str(rp.get("student_name") or "").strip()
         team += [str(x) for x in rp.get("team_members") or [] if isinstance(x, str)]
-        if version is None and isinstance(rp.get("version"), int) and rp["version"] in ctx.exam:
-            version = rp["version"]
         for a in rp.get("answers") or []:
             try:
                 k = (int(a.get("question")), str(a.get("part") or "").strip().lower().rstrip(")"))
@@ -1404,7 +1488,7 @@ def _process_exam(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
             a = {**a, "part": k[1], "page": rp["page"], "confidence": max(0.0, min(1.0, float(a.get("confidence") or 0)))}
             if k not in reads or a["confidence"] > reads[k]["confidence"]:
                 reads[k] = a
-    version_source = "texte" if version and texts else ("ia" if version else "")
+    version_source = "professeur" if chosen else "texte" if version and texts else ("ia" if version else "")
     if version is None:
         version = next(iter(ctx.exam))
         version_source = "défaut"
@@ -1419,7 +1503,8 @@ def _process_exam(ctx: Context, jd: Path, copy: dict) -> dict[str, Any]:
         comments = {}
     read = {"result": result, "ai_comments": comments, "comments": copy.get("comments")}
     CN.part_comments(read)
-    return {"ai_comments": comments, "version": version, "version_source": version_source, "reads": list(reads.values()), "demarche": demarche,
+    return {"ai_comments": comments, "version": version, "version_source": version_source,
+            "read_version": version, "reads": list(reads.values()), "demarche": demarche,
             "raw": raw_pages, "unread_pages": unread, "pages": [p.name for p in images], "overrides": {},
             "student": (copy.get("student") if copy.get("student_from") else "") or student or copy.get("student") or "",
             "result": result, **_team(copy, team),
@@ -1629,7 +1714,7 @@ def review(ctx: Context, job: dict, copy: dict, payload: dict[str, Any]) -> dict
         if payload.get("version") is not None:
             v = int(payload["version"])
             if v not in ctx.exam:
-                raise CorrectionError(f"Version {v} inconnue pour cet examen")
+                raise CorrectionError(f"{version_name(v)} inconnue pour cet examen")
             if v != copy.get("version"):
                 copy["version_source"] = "professeur"
             copy["version"] = v
@@ -1646,6 +1731,8 @@ def review(ctx: Context, job: dict, copy: dict, payload: dict[str, Any]) -> dict
         if isinstance(payload.get("overrides"), dict):
             copy["overrides"] = {str(k): float(v) for k, v in payload["overrides"].items() if v is not None}
         version = copy.get("version") or next(iter(ctx.exam))
+        if version not in ctx.exam:   # its record was deleted: never graded with another key
+            raise CorrectionError(f"Le corrigé de « {version_name(version)} » n'existe plus : générez de nouveau l'examen ou choisissez une autre version")
         copy["result"] = grade_exam(ctx.exam[version], copy.get("reads") or [], copy.get("overrides") or {},
                                     ctx.settings["tolerance_pct"], ctx.settings["min_confidence"], copy.get("demarche"),
                                     ctx.ai_points)
@@ -1685,6 +1772,8 @@ def regrade(ctx: Context, job: dict) -> None:
     assert ctx.exam
     for c in job.get("copies") or []:
         if c.get("status") != "done" or c.get("version") is None:
+            continue
+        if is_makeup(c["version"]) and c["version"] not in ctx.exam:   # the reprise's record was deleted
             continue
         v = c["version"] if c["version"] in ctx.exam else next(iter(ctx.exam))
         c["version"] = v
@@ -1793,7 +1882,8 @@ def grades_csv(job: dict) -> str:
         for c in copies:
             per = {q["number"]: q["score"] for q in c["result"]["questions"]}
             for m in members_of(c):
-                w.writerow([m, *team(c), " + ".join(c["files"]), c.get("version", ""),
+                w.writerow([m, *team(c), " + ".join(c["files"]),
+                            version_name(c["version"]) if is_makeup(c.get("version")) else c.get("version", ""),
                             *[_fr(per.get(n, "")) for n in nums], _fr(c["result"]["total"]), _fr(c["result"]["max"]),
                             "oui" if c.get("confirmed") else "non"])
     else:

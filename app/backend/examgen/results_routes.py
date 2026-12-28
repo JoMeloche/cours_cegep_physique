@@ -104,23 +104,18 @@ def sync_corrections() -> None:
 def sync_correction(job: dict[str, Any], store: RS.Store | None = None) -> None:
     """Copy the confirmed copies of one correction into its result set."""
     store = store or _store()
+    if job["kind"] == "exam" and not job.get("key"):   # a produced exam: the regular exam and its reprise are two sets
+        for makeup in (False, True):
+            _sync_produced(RS.part_of(job, makeup), store, makeup)
+        return
     confirmed = any(c.get("confirmed") for c in job.get("copies") or [])
     try:
-        if job["kind"] == "exam" and job.get("key"):   # barème typed by the teacher
+        if job["kind"] == "exam":   # barème typed by the teacher
             if not confirmed and store.find(kind="exam", job=job["id"]) is None:
                 return
             session = job.get("session") or _session(job.get("created_at"))
             rs = RS.typed_exam_set(store, job, session=session,
                                    groups=_groups(job["course"], session) if job.get("course") else [])
-        elif job["kind"] == "exam":
-            rs = store.find(kind="exam", course=job.get("course"), folder=job.get("folder"), makeup=False)
-            if rs is None:
-                if not confirmed:
-                    return
-                rec = _record(job["course"], job["folder"], False)
-                session = _session((rec.get("request") or {}).get("date"))
-                rs = RS.new_exam_set(store, _api().lib(), course=job["course"], folder=job["folder"], record=rec,
-                                     makeup=False, session=session, groups=_groups(job["course"], session))
         else:
             session = job.get("session") or _session(job.get("created_at"))
             variant = str(job.get("variant") or "")
@@ -131,6 +126,23 @@ def sync_correction(job: dict[str, Any], store: RS.Store | None = None) -> None:
                 lab, _ = _api()._get_lab(job["lab"])
                 rs = RS.new_lab_set(store, lab.for_variant(variant), session=session, variant=variant,
                                     groups=_groups(lab.course, session))
+    except (HTTPException, RS.ResultsError, KeyError, ValueError, OSError):
+        return
+    if RS.sync_job(rs, job):
+        store.save(rs)
+
+
+def _sync_produced(job: dict[str, Any], store: RS.Store, makeup: bool) -> None:
+    """The copies of the regular exam, or those of its reprise (RS.part_of), into the matching result set."""
+    try:
+        rs = store.find(kind="exam", course=job.get("course"), folder=job.get("folder"), makeup=makeup)
+        if rs is None:
+            if not any(c.get("confirmed") for c in job["copies"]):
+                return
+            rec = _record(job["course"], job["folder"], makeup)
+            session = _session((rec.get("request") or {}).get("date"))
+            rs = RS.new_exam_set(store, _api().lib(), course=job["course"], folder=job["folder"], record=rec,
+                                 makeup=makeup, session=session, groups=_groups(job["course"], session))
     except (HTTPException, RS.ResultsError, KeyError, ValueError, OSError):
         return
     if RS.sync_job(rs, job):

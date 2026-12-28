@@ -6,6 +6,13 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Corrigé
+- **Correction : les reprises ont enfin leur version.** La reprise d'un examen produit se choisit dans « Examen
+  produit », et « Reprise » fait partie des versions d'une copie dans la correction de l'examen régulier, même déjà
+  commencée. Ses copies sont corrigées avec son propre corrigé et leurs notes vont dans l'évaluation de la reprise. Une copie
+  relue par l'IA garde la version choisie par l'enseignant.
+  Make-up exams can be chosen when grading: their copies are graded with their own key and their marks go to the make-up's results.
+
 ## [3.7.0] - 2026-12-26
 
 Dans l'application web, les étudiants peuvent avoir un compte en lecture seule : horaire, notes, copie corrigée et, si
