@@ -276,7 +276,7 @@ def _summary(job: dict, copy: dict, comments: list[dict], voice: dict[str, str])
     res = copy["result"]
     who = [m for m in CR.members_of(copy) if m] or ["Sans nom"]
     pc = 100 * res["total"] / res["max"] if res["max"] else 0
-    sub = [f"Version {copy['version']}"] if job["kind"] == "exam" and copy.get("version") and not job.get("key") else []
+    sub = [CR.version_name(copy["version"])] if job["kind"] == "exam" and copy.get("version") and not job.get("key") else []
     if not copy.get("confirmed"):
         sub.append("Correction provisoire (non confirmée par l'enseignant)")
     if res.get("to_grade"):

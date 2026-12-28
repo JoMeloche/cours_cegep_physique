@@ -27,7 +27,7 @@ import { cancelRecording, onVoiceSaved, useRecorder } from '@/lib/recorder'
 import { VoiceComment, VoicePlayer } from '@/components/VoiceComment'
 import { useStoredState } from '@/lib/nav'
 import {
-  correction, correctedUrl, correctedWithVoiceUrl, correctedZipUrl, DOCS_URL, gradesUrl, voiceUrl, type Anchor, type Copy, type CorrectionSources, type CorrectionStatus, type GradedPart, type Job, type JobSummary, type Read,
+  correction, correctedUrl, correctedWithVoiceUrl, correctedZipUrl, DOCS_URL, gradesUrl, isMakeup, versionName, voiceUrl, type Anchor, type Copy, type CorrectionSources, type CorrectionStatus, type GradedPart, type Job, type JobSummary, type Read,
 } from '@/lib/correction'
 import { cn } from '@/lib/utils'
 
@@ -158,6 +158,9 @@ function SetupCard({ status }: { status: CorrectionStatus }) {
 
 /** A lab entry of the sources: the lab and the « travail à remettre » marked, as one select value. */
 const labKey = (l: { id: string; variant: string }) => `${l.id}|${l.variant}`
+/** A produced exam or its reprise, as one select value. */
+const examKey = (e: { course: string; folder: string; makeup: boolean }) => `${e.course}|${e.folder}|${e.makeup ? 'reprise' : ''}`
+const examTarget = (v: string) => { const [course = '', folder = '', m] = v.split('|'); return { course, folder, makeup: m === 'reprise' } }
 /** Points given automatically (exam: answer compared to the key; lab: proposed by the AI), or the teacher gives every point. */
 function AiPointsField({ value, onChange, compact }: { value: boolean; onChange: (v: boolean) => void; compact?: boolean }) {
   return (
@@ -201,22 +204,22 @@ function NewCorrection() {
   const picker = useCopyPicker(kind === 'lab' ? 'lab' : 'exam', 'correction-phone')
   const { files, setFiles, phone, setPhone, setQrOpen, nCopies, nZips } = picker
   async function openPhone(replace?: string) {
-    const [course, folder] = exam.split('|')
+    const { course, folder, makeup } = examTarget(exam)
     try {
-      const p = await correction.phoneStart(kind === 'exam' ? { kind, course, folder, replace }
+      const p = await correction.phoneStart(kind === 'exam' ? { kind, course, folder, makeup, replace }
         : kind === 'typed' ? { kind: 'exam', typed_key: true, title, replace } : { kind, ...labTarget(lab), replace })
       setPhone(p); setQrOpen(true)
     } catch (e) { toast.error((e as Error).message) }
   }
   useEffect(() => { correction.sources().then((s) => { setSrc(s); 
     const e = pickInScope(s.exams), l = s.labs.find((x) => x.course === currentScope().course) ?? s.labs[0]
-    setExam(e ? `${e.course}|${e.folder}` : ''); setLab(l ? labKey(l) : '')
+    setExam(e ? examKey(e) : ''); setLab(l ? labKey(l) : '')
   }).catch((e) => toast.error(e.message)) }, [])
   async function go() {
     setBusy(true)
     try {
-      const [course, folder] = exam.split('|')
-      const job = await correction.create(kind === 'exam' ? { kind, course, folder, files, phone: phone?.id, ai_points: aiPoints }
+      const { course, folder, makeup } = examTarget(exam)
+      const job = await correction.create(kind === 'exam' ? { kind, course, folder, makeup, files, phone: phone?.id, ai_points: aiPoints }
         : kind === 'typed' ? { kind: 'exam', title, ...place, key: toKey(bareme), files, phone: phone?.id, ai_points: aiPoints }
         : { kind, ...labTarget(lab), session: place.session, files, phone: phone?.id, ai_points: aiPoints })
       setPhone(null)   // the server moved the phone's copies into the correction
@@ -229,7 +232,8 @@ function NewCorrection() {
       navigate(`/correction/${job.id}`)
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
   }
-  const examOptions = [...(src?.exams ?? [])].sort(byPlace).map((e) => ({ value: `${e.course}|${e.folder}`, group: sessionName(e.session) || 'Sans session', label: `${e.course} · ${e.folder.replace(/_/g, ' ')}${e.n_versions ? ` · ${e.n_versions} version${e.n_versions > 1 ? 's' : ''}` : ''}` }))
+  const examOptions = [...(src?.exams ?? [])].sort(byPlace).map((e) => ({ value: examKey(e), group: sessionName(e.session) || 'Sans session', label: `${e.course} · ${e.folder.replace(/_/g, ' ')}${e.makeup ? ' · Reprise' : ''}${e.n_versions ? ` · ${e.n_versions} version${e.n_versions > 1 ? 's' : ''}` : ''}` }))
+  const hasMakeup = (src?.exams ?? []).some((e) => e.makeup && examKey({ ...e, makeup: false }) === exam)
   const labOptions = [...(src?.labs ?? [])].sort(byPlace).map((l) => ({ value: labKey(l), label: `${l.course} · ${l.number ? `Labo ${l.number} · ` : ''}${l.title}${l.variant ? ` · ${l.variant}` : ''} (/${pts(l.grid_total)})` }))
   const chosenLab = (src?.labs ?? []).find((l) => labKey(l) === lab)
   const total = keyTotal(bareme)
@@ -259,7 +263,7 @@ function NewCorrection() {
               <BaremeEditor value={bareme} onChange={setBareme} />
             </div>
           : kind === 'exam'
-          ? <Field label="Examen produit" hint={src && !src.exams.length ? 'Aucun examen produit : générez-en un d’abord, la clé de chaque version vient de là.' : 'La clé de correction de chaque version vient de cet examen.'}>
+          ? <Field label="Examen produit" hint={src && !src.exams.length ? 'Aucun examen produit : générez-en un d’abord, la clé de chaque version vient de là.' : examTarget(exam).makeup ? 'Toutes les copies sont corrigées avec le corrigé de la reprise.' : hasMakeup ? 'La clé de chaque version vient de cet examen. Une copie de la reprise est reconnue aussi, et corrigée avec son propre corrigé.' : 'La clé de correction de chaque version vient de cet examen.'}>
               <Select value={exam} onChange={setExam} options={examOptions} placeholder="Choisir un examen" />
             </Field>
           : <div className="space-y-4"><Field label="Laboratoire et travail à remettre" hint={src && !src.labs.length ? 'Aucun laboratoire avec une grille d’évaluation : ajoutez une grille dans Laboratoires.'
@@ -432,7 +436,7 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1 truncate text-sm font-medium">{c.members?.length ? <Users className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="Équipe" /> : null}<span className="truncate">{c.student || 'Sans nom'}</span></span>
                     {!!c.members?.length && <span className="block truncate text-[11px] text-muted-foreground" title={c.members.join(', ')}>{c.members.join(' · ')}</span>}
-                    <span className="block truncate text-[11px] text-muted-foreground">{c.version ? `v${c.version} · ` : ''}{c.files.join(' + ')}</span>
+                    <span className="block truncate text-[11px] text-muted-foreground">{c.version && !job.typed_key ? `${versionName(c.version, true)} · ` : ''}{c.files.join(' + ')}</span>
                     {c.added_at && <span className="block truncate text-[11px] text-muted-foreground">Ajoutée le {dayFmt.format(new Date(c.added_at))}</span>}
                   </span>
                   {c.result && <span className="shrink-0 text-xs font-semibold tabular-nums">{pts(c.result.total)}<span className="font-normal text-muted-foreground">/{pts(c.result.max)}</span></span>}
@@ -511,7 +515,7 @@ function AddCopiesDialog({ open, onOpenChange, job, onAdded }: { open: boolean; 
   async function openPhone(replace?: string) {
     try {
       const p = await correction.phoneStart(job.kind === 'lab' ? { kind: 'lab', lab: job.lab, variant: job.variant || undefined, replace }
-        : job.typed_key ? { kind: 'exam', typed_key: true, title: job.title, replace } : { kind: 'exam', course: job.course, folder: job.folder, replace })
+        : job.typed_key ? { kind: 'exam', typed_key: true, title: job.title, replace } : { kind: 'exam', course: job.course, folder: job.folder, makeup: job.makeup, replace })
       setPhone(p); setQrOpen(true)
     } catch (e) { toast.error((e as Error).message) }
   }
@@ -839,11 +843,14 @@ function ExamReview({ job, copy, onChange, onNext, onRerun }: { job: Job; copy: 
         <ScoreHeader copy={copy}>
           <Field label="Étudiant"><Input value={student} onChange={(e) => setStudent(e.target.value)} onBlur={() => student !== copy.student && save({ student })} /></Field>
           {job.typed_key ? <Field label="Barème"><div className="flex h-9 items-center text-sm text-muted-foreground">Saisi dans l’application · {pts(copy.result?.max ?? 0)} points</div></Field> : <Field label={`Version${copy.version_source ? ` · ${copy.version_source === 'professeur' ? 'choisie par vous' : copy.version_source === 'défaut' ? 'non trouvée, à vérifier' : `lue (${copy.version_source})`}` : ''}`}>
-            <Select value={String(copy.version ?? '')} onChange={(v) => save({ version: Number(v) })} options={versions.map((v) => ({ value: v, label: `Version ${v}` }))} />
+            <Select value={String(copy.version ?? '')} onChange={(v) => save({ version: Number(v) })} options={versions.map((v) => ({ value: v, label: versionName(Number(v)) }))} />
           </Field>}
           <TeamField copy={copy} save={save} />
         </ScoreHeader>
         <UnreadPages copy={copy} />
+        {isMakeup(copy.version) !== isMakeup(copy.read_version) && <p className="flex items-center gap-2 border-b bg-warning/10 px-4 py-2 text-sm text-warning sm:px-5">
+          <AlertTriangle className="h-4 w-4 shrink-0" />Cette copie a été lue avec les questions {isMakeup(copy.version) ? 'de l’examen régulier' : 'de la reprise'} : cliquez « Relire avec l’IA » pour la relire avec celles de la version choisie.
+        </p>}
         <div className="min-w-0 flex-1 overflow-x-auto">
           <table className="w-full text-sm">
             <thead><tr className="border-b text-left text-[11px] uppercase tracking-wide text-muted-foreground">
