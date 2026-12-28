@@ -36,6 +36,7 @@
   .sent li:first-child { border-top:0; }
   .toast { position:fixed; left:50%; top:16px; transform:translateX(-50%); background:var(--ok); color:#fff; padding:10px 16px; border-radius:12px; font-weight:600; font-size:.9rem; box-shadow:0 8px 24px rgba(0,0,0,.18); display:none; }
   .toast.err { background:var(--err); }
+  .warn { border:1px solid #f59e0b66; background:#f59e0b1f; border-radius:12px; padding:10px 12px; margin-bottom:8px; font-size:.9rem; }
   .hint { font-size:.8rem; color:var(--muted); margin-top:10px; }
   input[type=file] { display:none; }
   /* In-page camera: the shutter stays open, page after page. */
@@ -76,7 +77,7 @@
   </header>
 
   <section class="card" id="current">
-    <label for="name">Étudiant</label>
+    <label for="name" id="nameLabel">Étudiant</label>
     <input type="text" id="name" placeholder="Nom (facultatif)" autocomplete="off" autocapitalize="words">
     <div class="grid" id="grid"></div>
     <div class="empty" id="empty">Photographiez chaque page de la copie, dans l'ordre.</div>
@@ -84,14 +85,18 @@
       <button class="btn primary" id="shoot" type="button">📷 Photo</button>
       <button class="btn" id="pick" type="button">🖼️ Galerie</button>
     </div>
+    <button class="btn" id="doc" type="button" style="margin-top:8px;display:none">📄 PDF ou autre fichier du cellulaire</button>
+    <input type="file" id="docs" multiple>
     <input type="file" id="cam" accept="image/*" capture="environment">
     <input type="file" id="gal" accept="image/*" multiple>
-    <p class="hint">Les photos prises ici vont directement à l'ordinateur. Posez la feuille à plat, bien éclairée, toute la page dans le cadre.</p>
+    <p class="hint" id="hint">Les photos prises ici vont directement à l'ordinateur. Posez la feuille à plat, bien éclairée, toute la page dans le cadre.</p>
   </section>
 
   <section class="card">
-    <label>Copies envoyées</label>
+    <label id="sentLabel">Copies envoyées</label>
+    <div class="warn" id="missing" role="alert" style="display:none"></div>
     <ul class="sent" id="sent"><li class="sub">Aucune pour l'instant.</li></ul>
+    <a class="btn" id="back" href="/#/travaux" style="margin-top:14px;display:none;text-decoration:none">Retour à mes travaux</a>
   </section>
 </main>
 <div class="bar"><button class="btn primary" id="send" type="button" disabled>Envoyer la copie</button></div>

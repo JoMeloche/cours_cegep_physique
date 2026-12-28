@@ -1,5 +1,5 @@
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { Backpack, BarChart3, Bot, BookOpenCheck, Clapperboard, ClipboardList, CalendarDays, Dumbbell, FileText, FileUp, FlaskConical, GraduationCap, Home as HomeIcon, ListChecks, Library as LibraryIcon, LogOut, Menu, Moon, NotebookPen, PlusCircle, Settings as SettingsIcon, Sun, Sparkles, Trash2, Users, X } from 'lucide-react'
+import { Backpack, BarChart3, Bot, BookOpenCheck, Clapperboard, ClipboardList, CalendarDays, Dumbbell, FileText, FileUp, FlaskConical, GraduationCap, Inbox, Home as HomeIcon, ListChecks, Library as LibraryIcon, LogOut, Menu, Moon, NotebookPen, PlusCircle, Settings as SettingsIcon, Sun, Sparkles, Trash2, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/api'
@@ -17,6 +17,7 @@ import Quizzes from '@/pages/Quizzes'
 import CourseOutline from '@/pages/CourseOutline'
 import OutlineTemplates from '@/pages/OutlineTemplates'
 import Correction from '@/pages/Correction'
+import Remises from '@/pages/Remises'
 import Results from '@/pages/Results'
 import Stats from '@/pages/Stats'
 import Importer from '@/pages/Importer'
@@ -32,7 +33,7 @@ import { lastPage, rememberPage } from '@/lib/nav'
 import { openSpace, space } from '@/lib/space'
 import { Select } from '@/components/ui/select'
 
-type NavItem = { to: string; label: string; icon: typeof HomeIcon; end?: boolean; also?: string[]; ai?: boolean }
+type NavItem = { to: string; label: string; icon: typeof HomeIcon; end?: boolean; also?: string[]; ai?: boolean; accounts?: boolean }
 type Section = NavItem & { tabs?: NavItem[] }
 /** Few entries, each with its tabs: plan the semester, create material from the bank, evaluate, keep the bank. */
 export const sections: Section[] = [
@@ -52,6 +53,7 @@ export const sections: Section[] = [
   ] },
   { to: '/exports', label: 'Évaluer', icon: ClipboardList, tabs: [
     { to: '/exports', label: 'Documents produits', icon: FileText },
+    { to: '/travaux', label: 'Travaux à remettre', icon: Inbox, accounts: true },
     { to: '/correction', label: 'Correction assistée', icon: Bot, ai: true },
     { to: '/resultats', label: 'Notes', icon: ClipboardList },
     { to: '/statistiques', label: 'Statistiques', icon: BarChart3 },
@@ -216,7 +218,7 @@ export default function App() {
         </div>
       )}
       <main className="min-h-0 min-w-0 flex-1 overflow-auto">
-        <SectionTabs path={location.pathname} aiOn={aiOn} />
+        <SectionTabs path={location.pathname} aiOn={aiOn} accounts={!!auth.user} />
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/examens" element={<Generate key="examen" />} />
@@ -233,6 +235,7 @@ export default function App() {
           <Route path="/plan-de-cours" element={<CourseOutline />} />
           <Route path="/plan-de-cours/modeles" element={<OutlineTemplates />} />
           <Route path="/exports" element={<Exports />} />
+          {auth.user && <Route path="/travaux" element={<Remises />} />}
           <Route path="/correction" element={<Correction />} />
           <Route path="/correction/:id" element={<Correction />} />
           <Route path="/resultats" element={<Results />} />
@@ -253,9 +256,9 @@ export default function App() {
 }
 
 /** The tabs of the current section (Créer du matériel › Examen, Quiz, Labo…), above the page. */
-function SectionTabs({ path, aiOn }: { path: string; aiOn: boolean }) {
+function SectionTabs({ path, aiOn, accounts }: { path: string; aiOn: boolean; accounts: boolean }) {
   const sec = sectionOf(path)
-  const tabs = (sec?.tabs ?? []).filter((t) => !t.ai || aiOn || path.startsWith(t.to))
+  const tabs = (sec?.tabs ?? []).filter((t) => (!t.ai || aiOn || path.startsWith(t.to)) && (!t.accounts || accounts))
   if (tabs.length < 2) return null
   return (
     <nav aria-label={sec!.label} className="flex gap-1 overflow-x-auto border-b bg-card/60 px-4 pt-2 sm:px-6 lg:px-8">

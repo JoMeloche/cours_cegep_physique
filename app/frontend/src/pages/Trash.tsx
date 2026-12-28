@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { BarChart3, Bot, BookOpenCheck, CalendarDays, CalendarRange, Clapperboard, FileText, FlaskConical, Library as LibraryIcon, ListChecks, Loader2, RotateCcw, Sparkles, Trash2, type LucideIcon } from 'lucide-react'
+import { BarChart3, Bot, BookOpenCheck, CalendarDays, CalendarRange, Clapperboard, FileText, FlaskConical, Inbox, Library as LibraryIcon, ListChecks, Loader2, RotateCcw, Sparkles, Trash2, type LucideIcon } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
 import { Badge, Card } from '@/components/ui/card'
@@ -14,6 +14,7 @@ const KINDS: Record<Kind, { label: string; icon: LucideIcon }> = {
   exam: { label: 'Structure d’examen', icon: Sparkles },
   export: { label: 'Document produit', icon: FileText },
   correction: { label: 'Correction', icon: Bot },
+  remise: { label: 'Travail à remettre', icon: Inbox },
   results: { label: 'Notes', icon: BarChart3 },
   plan: { label: 'Échéancier', icon: CalendarDays },
   calendar: { label: 'Calendrier', icon: CalendarRange },

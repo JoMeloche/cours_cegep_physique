@@ -1,4 +1,5 @@
-"""Student accounts (web app): read-only access to one's own marks, corrected copies and class schedule.
+"""Student accounts (web app): one's own marks, corrected copies and class schedule,
+read-only, and the « travaux à remettre » of the teacher, where a student hands in their copy (remises.py).
 
 A student signs up with their name, their numéro de demande d'admission (DA) and a teacher. The account opens
 nothing by itself: that teacher, and nobody else, accepts the student into one or more of their classes (an

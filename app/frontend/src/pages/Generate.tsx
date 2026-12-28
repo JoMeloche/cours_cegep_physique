@@ -3,7 +3,7 @@ import { deletedToast } from '@/lib/undo'
 import { toast } from 'sonner'
 import {
   AlertTriangle, ArrowLeftRight, Clock, Download, FileCheck2, FolderOpen, Loader2, Lock, Minus, Plus,
-  Pencil, RefreshCw, Sparkles, Trash2, Unlock, UserPlus, Wand2, X, FilePlus2, GraduationCap,
+  Pencil, RefreshCw, Send, Sparkles, Trash2, Unlock, UserPlus, Wand2, X, FilePlus2, GraduationCap,
 } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { WordButton } from '@/components/WordButton'
@@ -21,6 +21,7 @@ import {
   api, shareApi, exportZipUrl, type Config, type Course, type ExamDef, type ExamId, type ExamRequest, type ExportResult, type Placed, type Plan,
   type ExamSlot, type QType, type QuestionSummary, type Topic,
 } from '@/lib/api'
+import { useAuth } from '@/lib/auth'
 import { cn, durationText, examLabel, fileBaseName, frNumber, isoDate, sessionCode } from '@/lib/utils'
 import { Link, useLocation } from 'react-router-dom'
 import { CopiesCard, CoverageView, DEFAULT_ADAPT, FormulaSheetRow, SeedBadge, SeedField } from '@/components/ExamExtras'
@@ -115,6 +116,7 @@ export default function Generate({ material = 'examen' }: { material?: Material 
   const [adapt, setAdapt] = useState<AdaptOptions>(DEFAULT_ADAPT)
   const [sheetAvailable, setSheetAvailable] = useState<boolean | null>(null)
   const location = useLocation()
+  const { state: auth } = useAuth()
   // « Refaire » in Examens produits: the whole request of an earlier exam, applied once the course is loaded
   const restoring = useRef<ExamRequest | null>((location.state as { request?: ExamRequest } | null)?.request ?? null)
 
@@ -540,6 +542,10 @@ export default function Generate({ material = 'examen' }: { material?: Material 
                     {f.kind !== 'print' && <WordButton pdf={fileUrl(f.url)} name={f.name} />}
                   </div>
                 ))}
+                {material === 'devoir' && auth.user && (
+                  <Link to={`/travaux?devoir=${encodeURIComponent(`${result.course}|${result.name}`)}`} className="flex items-center gap-3 rounded-lg border border-primary/40 bg-accent px-3 py-2.5 text-sm font-medium text-primary hover:opacity-90 sm:col-span-2">
+                    <Send className="h-4 w-4 shrink-0" />Publier aux étudiants, qui déposeront leur copie ici</Link>
+                )}
               </CardBody>
             </Card>
           )}

@@ -218,7 +218,7 @@ export interface ExportItem {
 export interface HistoryEntry { version: string; date: string; author: string; reason: string; title: string }
 export interface TrashEntry extends HistoryEntry { id: string }
 /** Something else deleted (an exam, a document, a correction, notes…), kept in the corbeille for a while. */
-export type TrashKind = 'exam' | 'export' | 'calendar' | 'plan' | 'lab' | 'quiz' | 'pdc_template' | 'correction' | 'results' | 'simulation'
+export type TrashKind = 'exam' | 'export' | 'calendar' | 'plan' | 'lab' | 'quiz' | 'pdc_template' | 'correction' | 'results' | 'remise' | 'simulation'
 export interface TrashItem { id: string; kind: TrashKind; label: string; deleted_at: string; expires_at: string; author: string; size: number; extra: Record<string, unknown> }
 
 /* ---------- plan de cours and competency */

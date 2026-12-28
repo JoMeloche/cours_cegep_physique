@@ -17,6 +17,8 @@ Layout of an archive:
     correction/jobs/<id>/ink/<copy>.json  what the teacher drew on a copy
     correction/jobs/<id>/files/…          the copies as they were sent       (only with « copies »)
     correction/jobs/<id>/pages/…          their page images                  (only with « copies »)
+    correction/remises/<id>/…             the work students hand in from their account: what was asked, who handed
+                                          in what (their files, only with « copies »)
     correction/training/<kind>.jsonl      the teacher's corrections kept as examples for the models
 
 An archive is checked entry by entry before anything is written: only these paths, no "..", sizes bounded.
@@ -49,6 +51,7 @@ _ALLOWED = [
     re.compile(rf"^correction/jobs/{_ID}/ink/c\d{{1,6}}\.json$"),
     re.compile(rf"^correction/jobs/{_ID}/audio/c\d{{1,6}}_[a-f0-9]{{12}}\.mp3$"),
     re.compile(rf"^correction/jobs/{_ID}/(files|pages)/{_LEAF}$"),
+    re.compile(rf"^correction/remises/{_ID}/(remise\.json|enonce-\d{{1,3}}\.pdf|depots/\d{{1,9}}/(depot\.json|files/{_LEAF}))$"),
     re.compile(r"^correction/training/[a-z_]{1,40}\.jsonl$"),
 ]
 _lock = threading.RLock()
@@ -84,6 +87,10 @@ def entries(root: Path, copies: bool = True) -> list[tuple[str, Path]]:
                         for p in sorted((j / sub).iterdir()):
                             if p.is_file():
                                 out.append((f"correction/jobs/{j.name}/{sub}/{p.name}", p))
+    remises = d["correction"] / "remises"
+    if remises.is_dir():
+        out += [(f"correction/remises/{p.relative_to(remises).as_posix()}", p) for p in sorted(remises.rglob("*"))
+                if p.is_file() and (copies or p.parent.name != "files")]
     training = d["correction"] / "training"
     if training.is_dir():
         for p in sorted(training.glob("*.jsonl")):
@@ -309,6 +316,13 @@ def restore(root: Path, src: Path, *, mode: str = "merge") -> dict[str, Any]:
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(j), dest)
                 added["corrections"] += 1
+            # the work asked from students: what is not here is added (in both modes)
+            srem = stage / "correction" / "remises"
+            for j in sorted(srem.iterdir()) if srem.is_dir() else []:
+                dest = d["correction"] / "remises" / j.name
+                if not dest.exists():
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.move(str(j), dest)
             # training examples, joined by id
             strain = stage / "correction" / "training"
             for p in sorted(strain.glob("*.jsonl")) if strain.is_dir() else []:

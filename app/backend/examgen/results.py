@@ -306,7 +306,7 @@ def new_exam_set(store: Store, lib, *, course: str, folder: str, record: dict[st
     profs = rq.get("professors") or ([rq["professor"]] if rq.get("professor") else [])
     rs = {"id": uuid.uuid4().hex[:12], "kind": "exam", "course": course, "folder": folder, "makeup": bool(makeup),
           "lab": "", "session": session, "exam_number": rq.get("exam_number"), "date": str(rq.get("date") or "")[:10],
-          "title": f"{exam_label(rq.get('exam_number'), makeup)} · {session}", "professors": [str(p) for p in profs],
+          "title": f"{'Devoir ' + str(rq.get('exam_number')) if rq.get('material') == 'devoir' else exam_label(rq.get('exam_number'), makeup)} · {session}", "professors": [str(p) for p in profs],
           "groups": groups or [], "versions": exam_structure(lib, record), "students": [],
           "created_at": dt.datetime.now().isoformat(timespec="seconds")}
     return store.save(rs)
@@ -395,8 +395,11 @@ def copy_rows(job: dict[str, Any], copy: dict[str, Any]) -> list[dict[str, Any]]
         scores = {str(c["index"]): c["points"] for c in res.get("criteria") or []}
     names = copy.get("members") or [copy.get("student") or " + ".join(copy.get("files") or []) or copy["id"]]
     src = f"correction:{job['id']}/{copy['id']}"
+    dep = copy.get("deposit")
     return [{"name": n, "version": copy.get("version"), "scores": dict(scores), "source": src if k == 1 else f"{src}#{k}",
-             "copy_name": n, "synced": copy.get("confirmed_at") or "", "job": job.get("title") or ""}
+             "copy_name": n, "synced": copy.get("confirmed_at") or "", "job": job.get("title") or "",
+             # handed in from a student account: the number is sure, for that student only
+             "da": dep.get("da") or "" if dep and norm_name(n) == norm_name(dep.get("name") or "") else ""}
             for k, n in enumerate(names, start=1)]
 
 
@@ -437,13 +440,14 @@ def sync_job(rs: dict[str, Any], job: dict[str, Any]) -> bool:
             row = mine.get(new["source"])
             if row is not None and _up_to_date(row, new):
                 continue
+            sure = new["da"]
             if row is not None:
                 # alone: the name typed in the results stays; a team: the members listed in the correction decide
-                new.update(id=row["id"], group=row.get("group", ""), teacher=row.get("teacher", ""), da=row.get("da", ""),
+                new.update(id=row["id"], group=row.get("group", ""), teacher=row.get("teacher", ""), da=row.get("da") or new["da"],
                            name=new["name"] if c.get("members") else (row.get("name") or new["name"]))
                 if row.get("copy_name") and norm_name(row["copy_name"]) != norm_name(new["copy_name"]):
                     # the teacher gave this copy to another student: nothing of the first one stays on the row
-                    new.update(name=new["copy_name"], da="", group="", teacher="")
+                    new.update(name=new["copy_name"], da=sure, group="", teacher="")
                 try:
                     rs["students"][rs["students"].index(row)] = clean_row(rs, new)
                 except ResultsError:
@@ -453,7 +457,7 @@ def sync_job(rs: dict[str, Any], job: dict[str, Any]) -> bool:
                              and norm_name(s["name"]) == norm_name(new["name"])), None)
                 if same is not None:   # the teacher had typed this student: the AI correction replaces the points
                     new.update(id=same["id"], group=same.get("group", ""), teacher=same.get("teacher", ""),
-                               da=same.get("da", ""), name=same["name"])
+                               da=same.get("da") or sure, name=same["name"])
                 try:
                     clean = clean_row(rs, new)
                 except ResultsError:

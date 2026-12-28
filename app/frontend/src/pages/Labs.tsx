@@ -3,7 +3,7 @@ import { deletedToast } from '@/lib/undo'
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
-  AlertTriangle, Copy, Eye, FlaskConical, ImagePlus, Loader2, Plus, Save, Search, Share2, Trash2, Upload, X, FileUp } from 'lucide-react'
+  AlertTriangle, Copy, Eye, FlaskConical, ImagePlus, Loader2, Plus, Save, Search, Send, Share2, Trash2, Upload, X, FileUp } from 'lucide-react'
 import { PageHeader } from '@/App'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
@@ -265,6 +265,7 @@ export default function Labs() {
           <LabEditor draft={draft} edit={edit} courses={courses} config={config} dirty={dirty} busy={busy}
             preview={preview} setPreview={setPreview} setBusy={setBusy}
             onSave={() => save()} onDelete={remove} onCopy={copyShared} onDuplicate={duplicate}
+            publishTo={auth.user && draft.original_id && !draft.read_only ? `/travaux?labo=${encodeURIComponent(draft.original_id)}` : undefined}
             onShare={auth.sharing && draft.original_id && !draft.read_only ? () => setSharing({ target: `lab:${draft.original_id}`, title: draft.title }) : undefined} />
         )}
       </div>
@@ -275,11 +276,11 @@ export default function Labs() {
   )
 }
 
-function LabEditor({ draft, edit, courses, config, dirty, busy, setBusy, preview, setPreview, onSave, onDelete, onCopy, onDuplicate, onShare }: {
+function LabEditor({ draft, edit, courses, config, dirty, busy, setBusy, preview, setPreview, onSave, onDelete, onCopy, onDuplicate, onShare, publishTo }: {
   draft: Draft; edit: (f: Partial<Draft>) => void; courses: string[]; config: Config | null; dirty: boolean
   busy: 'save' | 'preview' | null; setBusy: (b: 'save' | 'preview' | null) => void
   preview: { pdf: string | null; problems: string[]; log?: string } | null; setPreview: (p: { pdf: string | null; problems: string[]; log?: string } | null) => void
-  onSave: () => void; onDelete: () => void; onCopy: () => void; onDuplicate: () => void; onShare?: () => void
+  onSave: () => void; onDelete: () => void; onCopy: () => void; onDuplicate: () => void; onShare?: () => void; publishTo?: string
 }) {
   const ro = !!draft.read_only
   const [session, setSession] = useState(() => sessionCode(new Date(), config?.sessions))
@@ -327,6 +328,7 @@ function LabEditor({ draft, edit, courses, config, dirty, busy, setBusy, preview
           description={draft.original_id ? `${draft.course}/${draft.name}` : 'Le nom de fichier se déduit du titre.'}
           action={<div className="flex flex-wrap gap-2">
             {onShare && <Button variant="outline" size="sm" onClick={onShare}><Share2 className="h-4 w-4" />{draft.my_share ? 'Partagé' : 'Partager'}</Button>}
+            {publishTo && <Link to={publishTo} className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium hover:bg-muted"><Send className="h-4 w-4" />Publier aux étudiants</Link>}
             {draft.original_id && <Button variant="outline" size="sm" onClick={onDuplicate}><Copy className="h-4 w-4" />Dupliquer</Button>}
             {!ro && <Button size="sm" onClick={onSave} disabled={busy !== null || (!dirty && !!draft.original_id) || !draft.title.trim()}>
               {busy === 'save' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{dirty || !draft.original_id ? 'Enregistrer' : 'Enregistré'}
