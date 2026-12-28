@@ -8,7 +8,7 @@ export interface CorrectionStatus extends CorrectionSettings {
   training: { folder: string; exam_reads: number; lab_feedback: number }
 }
 export interface CorrectionSources {
-  exams: { course: string; session: string; folder: string; date?: string; n_versions?: number | null; modified?: string }[]
+  exams: { course: string; session: string; folder: string; makeup: boolean; date?: string; n_versions?: number | null; modified?: string }[]
   /** one entry per « travail à remettre » with a grid (variant '' = a lab without variants) */
   labs: { id: string; course: string; title: string; number: number | null; variant: string; own_grid: boolean; files: string[]; grid_total: number; n_criteria: number }[]
 }
@@ -31,6 +31,11 @@ export interface SheetGrid {
   sheets: { name: string; rows: string[][]; formulas: Record<string, string>; n_rows: number; n_cols: number; truncated: boolean; drawings?: SheetDrawing[] }[]
   charts: string[]
 }
+const MAKEUP_BASE = 100
+export const isMakeup = (v?: number) => (v ?? 0) > MAKEUP_BASE
+/** « Version 2 », « Reprise », « Reprise 2 »: as printed on the copy. */
+export const versionName = (v: number, short = false) => !isMakeup(v) ? (short ? `v${v}` : `Version ${v}`)
+  : `Reprise${v - MAKEUP_BASE > 1 ? ` ${v - MAKEUP_BASE}` : ''}`
 export type CopyStatus = 'pending' | 'queued' | 'running' | 'done' | 'error'
 /** A step of the démarche: earns partial points when the final answer is wrong. */
 export interface Step { text: string; points: number | string }
@@ -65,7 +70,8 @@ export interface GradedCriterion {
 export interface CopyResult { total: number; max: number; flags: number; ai_points?: boolean; to_grade?: number; missing_files?: string[]; questions?: GradedQuestion[]; criteria?: GradedCriterion[] }
 export interface Copy {
   id: string; files: string[]; student: string; status: CopyStatus; error?: string; confirmed: boolean
-  version?: number; version_source?: string; reads?: Read[]; demarche?: StepJudgment[]; overrides?: Record<string, unknown>
+  /** 101, 102… for the versions of the reprise (see versionName) */
+  version?: number; version_source?: string; read_version?: number; reads?: Read[]; demarche?: StepJudgment[]; overrides?: Record<string, unknown>
   pages?: string[]; result?: CopyResult; summary?: string; model?: string
   /** comments the teacher placed on the copy (key: criterion index, or « 2/a » for an exam part) */
   anchors?: Record<string, Anchor>
@@ -83,6 +89,8 @@ export interface JobSummary {
   id: string; kind: 'exam' | 'lab'; title: string; course: string; session: string; folder: string; lab: string; variant?: string
   /** graded with a barème typed by the teacher: its course and session are the teacher's choice */
   typed_key?: boolean
+  /** the reprise of a produced exam only */
+  makeup?: boolean
   created_at: string; updated_at?: string; status: string; error?: string; running: boolean
   n_copies: number; n_done: number; n_confirmed: number; n_flags: number; n_errors: number
   /** copies waiting for a reading (just handed in by students, for instance) */
@@ -135,9 +143,10 @@ export const correction = {
   sources: () => call<CorrectionSources>('GET', `${base}/sources`),
   jobs: () => call<JobSummary[]>('GET', `${base}/jobs`),
   job: (id: string) => call<Job>('GET', `${base}/jobs/${id}`),
-  create: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; variant?: string; session?: string; files: File[]; phone?: string; title?: string; key?: TypedKey; ai_points?: boolean }) => {
+  create: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; variant?: string; session?: string; files: File[]; phone?: string; title?: string; key?: TypedKey; ai_points?: boolean; makeup?: boolean }) => {
     const fd = new FormData()
     fd.append('kind', p.kind)
+    if (p.makeup) fd.append('makeup', 'true')
     for (const k of ['course', 'session', 'folder', 'lab', 'variant', 'phone', 'title'] as const) if (p[k]) fd.append(k, p[k]!)
     if (p.key) fd.append('key', JSON.stringify(p.key))
     if (p.ai_points === false) fd.append('ai_points', 'false')
@@ -164,7 +173,7 @@ export const correction = {
   },
   draftStatus: (job: string) => call<{ status: 'running' | 'done' | 'error'; elapsed?: number; result?: BaremeDraft; error?: string }>('GET', `${base}/bareme/draft/${job}`),
   setKey: (id: string, key: TypedKey, title?: string) => call<Job>('PUT', `${base}/jobs/${id}/key`, { key, title }),
-  phoneStart: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; variant?: string; replace?: string; typed_key?: boolean; title?: string }) =>
+  phoneStart: (p: { kind: 'exam' | 'lab'; course?: string; folder?: string; lab?: string; variant?: string; replace?: string; typed_key?: boolean; title?: string; makeup?: boolean }) =>
     call<PhoneSession & { url: string; qr: string; warning: string }>('POST', `${base}/phone`, p),
   phoneStatus: (id: string) => call<PhoneSession>('GET', `${base}/phone/${id}`),
   phoneRemove: (id: string, file: string) => call<PhoneSession>('DELETE', `${base}/phone/${id}/copies/${encodeURIComponent(file)}`),

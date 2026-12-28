@@ -45,12 +45,17 @@ def _err(exc: Exception) -> HTTPException:
     return HTTPException(404 if "introuvable" in str(exc) else 422, str(exc))
 
 
-def _record(course: str, folder: str) -> dict[str, Any]:
+def _record(course: str, folder: str, makeup: bool = False) -> dict[str, Any]:
+    """The record of a produced exam, or of its reprise (same folder, other questions, other key)."""
     d = _api()._export_folder(_api().lib(), course, folder)
-    rec = d / "record.json"
+    rec = d / ("record_reprise.json" if makeup else "record.json")
     if not rec.is_file():
         raise HTTPException(404, "Cet examen n'a pas de fiche (record.json) : générez-le de nouveau")
     return json.loads(rec.read_text(encoding="utf-8"))
+
+
+def _exam_title(course: str, folder: str, makeup: bool) -> str:
+    return f"{course} · {folder.replace('_', ' ')}" + (" (reprise)" if makeup else "")
 
 
 def _context(job: dict[str, Any], s: dict[str, Any] | None = None) -> CR.Context:
@@ -59,7 +64,13 @@ def _context(job: dict[str, Any], s: dict[str, Any] | None = None) -> CR.Context
     if job["kind"] == "exam" and job.get("key"):   # barème typed by the teacher: no generated exam behind it
         ctx.exam = CR.typed_key(job["key"])
     elif job["kind"] == "exam":
-        ctx.exam = CR.exam_key(L, _record(job["course"], job["folder"]))
+        # the regular versions, then the reprise when there is one: a late copy may be either
+        ctx.exam = {} if job.get("makeup") else CR.exam_key(L, _record(job["course"], job["folder"]))
+        try:
+            ctx.exam |= CR.makeup_key(L, _record(job["course"], job["folder"], True))
+        except (HTTPException, OSError, ValueError):   # no reprise
+            if job.get("makeup"):
+                raise
         if not ctx.exam:
             raise HTTPException(422, "Cet examen n'a aucune version")
     else:
@@ -92,7 +103,7 @@ def _place(job: dict[str, Any]) -> dict[str, str]:
         if m:
             return {"course": course, "session": m[1]}
         try:
-            date = (_record(course, job["folder"]).get("request") or {}).get("date")
+            date = (_record(course, job["folder"], bool(job.get("makeup"))).get("request") or {}).get("date")
         except (HTTPException, OSError, ValueError):   # the export was deleted
             date = job.get("created_at")
         return {"course": course, "session": RR._session(date)}
@@ -173,11 +184,12 @@ def test_server(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
 
 @router.get("/sources")
 def sources() -> dict[str, Any]:
-    """What can be corrected: generated exams with a record, and labs with a grading grid."""
+    """What can be corrected: generated exams with a record, their reprises, and labs with a grading grid."""
     api = _api()
-    exams = [{"course": e["course"], "session": e.get("session") or "", "folder": e["name"], "date": e.get("date"), "n_versions": e.get("n_versions"),
+    exams = [{"course": e["course"], "session": e.get("session") or "", "folder": e["name"],
+              "makeup": bool(r.get("makeup")), "date": (r.get("request") or {}).get("date"), "n_versions": r.get("n_versions"),
               "modified": e.get("modified")}
-             for e in api.list_exports() if any(not r.get("makeup") for r in e.get("records") or [])]
+             for e in api.list_exports() for r in e.get("records") or []]
     own, _ = api._labs().all()
     # one entry per « travail à remettre » with a grid: a partial report in Excel and a full report in PDF are
     # not marked with the same grid
@@ -196,12 +208,13 @@ def list_jobs() -> list[dict[str, Any]]:
 async def create_job(kind: str = Form(""), job: str = Form(""), course: str = Form(""), folder: str = Form(""), lab: str = Form(""),
                      variant: str = Form(""),
                      title: str = Form(""), start: bool = Form(True), phone: str = Form(""), key: str = Form(""),
-                     ai_points: bool = Form(True), session: str = Form(""),
+                     ai_points: bool = Form(True), session: str = Form(""), makeup: bool = Form(False),
                      files: list[UploadFile] = File(default=[])) -> dict[str, Any]:
     """files: uploaded from the computer, or the zip exported by Moodle or Omnivox (one copy per student, see lms_zip);
     phone: id of a phone session whose copies are added (and then cleared).
     key: the barème typed by the teacher (JSON, see correction.clean_key), for an exam the app did not generate.
     session: A26… for a lab or an exam graded with a barème (default: today's); a produced exam has its own.
+    makeup: the copies are those of the exam's reprise only. Without it, a produced exam also knows its reprise.
     job: id of an existing correction that gets these copies (a late student); its exam or lab, barème and options
     apply, and its other copies are left as they are. Same address as a new correction, so that the reverse proxy's
     size limit for a zip covers it too."""
@@ -225,8 +238,8 @@ async def create_job(kind: str = Form(""), job: str = Form(""), course: str = Fo
         course, session = _clean_place(course, session)
         title = title.strip() or f"Examen corrigé avec un barème · {len(typed['questions'])} questions"
     elif kind == "exam":
-        _record(course, folder)   # 404 early
-        title = title or f"{course} · {folder.replace('_', ' ')}"
+        _record(course, folder, makeup)   # 404 early
+        title = title or _exam_title(course, folder, makeup)
     elif kind == "lab":
         lb, variant = _lab_variant(lab, variant)
         course, session = lb.course, _clean_place("", session)[1]
@@ -269,7 +282,8 @@ async def create_job(kind: str = Form(""), job: str = Form(""), course: str = Fo
         else:
             rec = CR.new_job(_store(), kind=kind, title=title[:160], files=data, course=course, folder=folder, lab=lab,
                              variant=variant if kind == "lab" else "", key=typed, groups=groups, source=source,
-                             ai_points=ai_points, session="" if kind == "exam" and typed is None else session)
+                             ai_points=ai_points, makeup=makeup and kind == "exam" and typed is None,
+                             session="" if kind == "exam" and typed is None else session)
     except CR.CorrectionError as exc:
         raise _err(exc) from exc
     if ph is not None:
@@ -338,8 +352,9 @@ def phone_start(request: Request, payload: dict[str, Any] = Body(...)) -> dict[s
         title = str(payload.get("title") or "").strip()[:160] or "Examen corrigé avec un barème"
         folder = ""
     elif kind == "exam":
-        _record(course, folder)
-        title = f"{course} · {folder.replace('_', ' ')}"
+        makeup = bool(payload.get("makeup"))
+        _record(course, folder, makeup)
+        title = _exam_title(course, folder, makeup)
     elif kind == "lab":
         lb, variant = _lab_variant(lab, variant)
         title = f"{lb.course} · {lb.title}" + (f" · {variant}" if variant else "")

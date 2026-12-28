@@ -879,10 +879,11 @@ def _exam_dirs(L: Library) -> list[tuple[str, Path]]:
             if not d.is_dir():
                 continue
             course = ""
-            try:
-                course = str((json.loads((d / "record.json").read_text(encoding="utf-8")).get("request") or {}).get("course") or "")
-            except (OSError, ValueError):
-                pass
+            for name in ("record.json", "record_reprise.json"):   # a reprise alone in its session has only the second
+                try:
+                    course = course or str((json.loads((d / name).read_text(encoding="utf-8")).get("request") or {}).get("course") or "")
+                except (OSError, ValueError):
+                    pass
             out.append((course or d.parent.parent.name, d))
     return out
 

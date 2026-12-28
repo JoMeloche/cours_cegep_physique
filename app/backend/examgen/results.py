@@ -407,6 +407,20 @@ def copy_row(job: dict[str, Any], copy: dict[str, Any]) -> dict[str, Any]:
     return copy_rows(job, copy)[0]
 
 
+def part_of(job: dict[str, Any], makeup: bool) -> dict[str, Any]:
+    """The correction of a produced exam as its regular result set (or its reprise's) sees it: the copies of the other
+    one count as not confirmed, so that a copy whose version is changed leaves its old set."""
+    from .correction import MAKEUP_BASE, is_makeup
+    copies = []
+    for c in job.get("copies") or []:
+        if is_makeup(c.get("version")) != makeup:
+            c = {**c, "confirmed": False}
+        elif makeup:
+            c = {**c, "version": c["version"] - MAKEUP_BASE}
+        copies.append(c)
+    return {**job, "copies": copies}
+
+
 def _of_copy(source: str, prefix: str) -> str:
     """« correction:<job>/c3#2 » → « c3 »."""
     return source[len(prefix):].split("#", 1)[0]
