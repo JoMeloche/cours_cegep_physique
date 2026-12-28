@@ -128,6 +128,12 @@ def _clean_place(course: str, session: str) -> tuple[str, str]:
 def _with_key(job: dict[str, Any], ctx: CR.Context | None = None) -> dict[str, Any]:
     """The job, plus the answer key per version (exam) or the grid (lab) for the review screen."""
     out = {**job, **CR.summary(job), **_place(job), "running": CR.is_running(job["id"]), "typed_key": bool(job.get("key"))}
+    if job.get("remise"):
+        from . import remises as RM
+        try:
+            out["remise_due"] = RM.last_due(RM.Store(_api().private_root()).load(job["remise"]))
+        except RM.RemiseError:   # the teacher took it back
+            pass
     try:
         ctx = ctx or _context(job)
     except HTTPException as exc:
@@ -433,13 +439,19 @@ def get_job(job_id: str) -> dict[str, Any]:
 
 @router.post("/jobs/{job_id}/run")
 def run_job(job_id: str, payload: dict[str, Any] = Body(default={})) -> dict[str, Any]:
-    """Read again the pending copies, or the given ones (« Relire avec l'IA »)."""
-    s = _enabled()
+    """Read again the pending copies, or the given ones (« Relire avec l'IA »). manual: the teacher marks without the
+    AI: the pages are prepared, nothing is read and no point is given (also without an Ollama server)."""
+    manual = payload.get("manual") is True
+    s = _settings() if manual else _enabled()
     job = _job(job_id)
     ids = [str(x) for x in payload.get("copies") or []] or None
     if ids:
         job = _store().update(job_id, lambda j: [c.update(confirmed=False) for c in j["copies"] if c["id"] in ids])
+    if manual and not CR.is_running(job_id) and not any(c.get("status") == "done" for c in job["copies"]):
+        job = _store().update(job_id, lambda j: j.update(ai_points=False))
     ctx = _context(job, s)
+    if manual:
+        ctx.manual, ctx.ai_points = True, False
     if not CR.start(ctx, job_id, ids):
         raise HTTPException(409, "Cette correction est déjà en cours")
     return _with_key(ctx.store.load(job_id), ctx)

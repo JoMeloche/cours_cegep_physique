@@ -3,7 +3,7 @@ import { deletedToast } from '@/lib/undo'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
-  AlertTriangle, ArrowLeft, Bot, Check, CheckCircle2, CircleDashed, Cpu, Download, FilePlus2, FlaskConical, Footprints, Columns2,
+  AlertTriangle, ArrowLeft, Bot, Check, CheckCircle2, CircleDashed, Cpu, Download, FilePlus2, FlaskConical, Inbox, Footprints, Columns2,
   ListChecks, MapPin, Maximize2, Users, Loader2, Pencil, RotateCcw, ScanLine, Settings as SettingsIcon, Trash2, X, XCircle,
   MessageSquarePlus, MessageSquareText, FileArchive,
 } from 'lucide-react'
@@ -27,8 +27,9 @@ import { cancelRecording, onVoiceSaved, useRecorder } from '@/lib/recorder'
 import { VoiceComment, VoicePlayer } from '@/components/VoiceComment'
 import { useStoredState } from '@/lib/nav'
 import {
-  correction, correctedUrl, correctedWithVoiceUrl, correctedZipUrl, DOCS_URL, gradesUrl, isMakeup, versionName, voiceUrl, type Anchor, type Copy, type CorrectionSources, type CorrectionStatus, type GradedPart, type Job, type JobSummary, type Read,
+  correction, correctedUrl, correctedWithVoiceUrl, correctedZipUrl, DOCS_URL, gradesUrl, isMakeup, pageUrl, versionName, voiceUrl, type Anchor, type Copy, type CorrectionSources, type CorrectionStatus, type GradedPart, type Job, type JobSummary, type Read,
 } from '@/lib/correction'
+import { dueText } from '@/lib/remises'
 import { cn } from '@/lib/utils'
 
 const stampFmt = new Intl.DateTimeFormat('fr-CA', { dateStyle: 'medium', timeStyle: 'short' })
@@ -315,6 +316,7 @@ function JobsCard({ jobs }: { jobs: JobSummary[] | null }) {
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               <span>{j.n_done}/{j.n_copies} lues</span>
               <span>{j.n_confirmed} confirmée{j.n_confirmed > 1 ? 's' : ''}</span>
+              {!!j.n_pending && !j.running && <span className="font-medium text-primary">{j.n_pending} à corriger</span>}
               {!!j.n_flags && <span className="text-warning">{j.n_flags} à vérifier</span>}
               {!!j.n_errors && <span className="text-danger">{j.n_errors} erreur{j.n_errors > 1 ? 's' : ''}</span>}
               <span className="ml-auto">{stampFmt.format(new Date(j.created_at))}</span>
@@ -382,6 +384,12 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
   async function rerun(copies?: string[]) {
     try { setJob(await correction.run(job!.id, copies)) } catch (e) { toast.error((e as Error).message) }
   }
+  /** The copies handed in by the students wait here until the teacher starts: a copy that is read can no longer be replaced. */
+  async function start(manual: boolean, copies?: string[]) {
+    if (job!.remise_due && new Date(job!.remise_due) > new Date() && !(await ask({ title: 'Commencer avant la date de remise ?', danger: false, confirmLabel: 'Commencer',
+      description: `La remise est ouverte jusqu’au ${dueText(job!.remise_due)}. Un étudiant dont la copie est commencée ne peut plus la remplacer.` }))) return
+    try { setJob(await (manual ? correction.runManual : correction.run)(job!.id, copies)) } catch (e) { toast.error((e as Error).message) }
+  }
   async function remove() {
     if (!(await ask({ title: 'Supprimer cette correction ?', description: 'Les copies déposées, les images et les notes vont dans la corbeille, d’où vous pouvez les remettre. Les copies déjà confirmées restent comme exemples d’entraînement (dossier .correction/training).' }))) return
     const id = job!.id
@@ -424,6 +432,16 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
       <DownloadDialog open={download} onOpenChange={setDownload} job={job} />
       {job.key_error && <div className="mx-4 mt-4 rounded-lg bg-danger/10 p-3 text-sm text-danger sm:mx-6 lg:mx-8">{job.key_error}</div>}
       {job.error && <div className="mx-4 mt-4 rounded-lg bg-warning/10 p-3 text-sm text-warning sm:mx-6 lg:mx-8">{job.error}</div>}
+      {!!job.n_pending && !busy && !job.key_error && (
+        <div className="mx-4 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-primary/30 bg-accent px-4 py-3 text-sm sm:mx-6 lg:mx-8">
+          <Inbox className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+          <span className="min-w-48 flex-1"><strong className="font-semibold">{job.n_pending} copie{job.n_pending > 1 ? 's' : ''} {job.remise ? `déposée${job.n_pending > 1 ? 's' : ''} par vos étudiants` : 'en attente'}</strong>, à corriger.</span>
+          <span className="flex flex-wrap gap-2">
+            {status.enabled && <Button size="sm" onClick={() => void start(false)}><Bot className="h-4 w-4" />Lire avec l’IA</Button>}
+            <Button size="sm" variant={status.enabled ? 'outline' : 'default'} onClick={() => void start(true)} title="Ouvrir les copies sans lecture par l’IA ; vous donnez chaque note"><Pencil className="h-4 w-4" />Corriger moi-même</Button>
+          </span>
+        </div>
+      )}
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 p-4 sm:p-6 lg:grid-cols-[15rem_1fr] lg:p-8">
         <Card className="flex max-h-[70vh] flex-col lg:max-h-none">
           <div className="border-b px-3 py-2.5"><Progress done={job.n_done} total={job.n_copies} confirmed={job.n_confirmed} /></div>
@@ -437,6 +455,7 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
                     <span className="flex items-center gap-1 truncate text-sm font-medium">{c.members?.length ? <Users className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="Équipe" /> : null}<span className="truncate">{c.student || 'Sans nom'}</span></span>
                     {!!c.members?.length && <span className="block truncate text-[11px] text-muted-foreground" title={c.members.join(', ')}>{c.members.join(' · ')}</span>}
                     <span className="block truncate text-[11px] text-muted-foreground">{c.version && !job.typed_key ? `${versionName(c.version, true)} · ` : ''}{c.files.join(' + ')}</span>
+                    {c.deposit && <span className={cn('block truncate text-[11px]', c.deposit.late || c.deposit.missing.length ? 'text-warning' : 'text-muted-foreground')}>Déposée {stampFmt.format(new Date(c.deposit.at))}{c.deposit.late ? ' · en retard' : ''}{c.deposit.missing.length ? ` · manque ${c.deposit.missing.join(', ')}` : ''}</span>}
                     {c.added_at && <span className="block truncate text-[11px] text-muted-foreground">Ajoutée le {dayFmt.format(new Date(c.added_at))}</span>}
                   </span>
                   {c.result && <span className="shrink-0 text-xs font-semibold tabular-nums">{pts(c.result.total)}<span className="font-normal text-muted-foreground">/{pts(c.result.max)}</span></span>}
@@ -448,7 +467,7 @@ function JobView({ id, status }: { id: string; status: CorrectionStatus }) {
         <div className="min-w-0">
           {!copy ? null
             : copy.status !== 'done'
-              ? <CopyPending copy={copy} onRetry={() => rerun([copy.id])} />
+              ? <CopyPending copy={copy} job={job.id} onRetry={() => rerun([copy.id])} />
               : job.kind === 'exam'
                 ? <ExamReview key={copy.id} job={job} copy={copy} onChange={replace} onNext={() => next(copy.id)} onRerun={() => rerun([copy.id])} />
                 : <LabReview key={copy.id} job={job} copy={copy} onChange={replace} onNext={() => next(copy.id)} onRerun={() => rerun([copy.id])} />}
@@ -545,7 +564,7 @@ function AddCopiesDialog({ open, onOpenChange, job, onAdded }: { open: boolean; 
   )
 }
 
-function CopyPending({ copy, onRetry }: { copy: Copy; onRetry: () => void }) {
+function CopyPending({ copy, job, onRetry }: { copy: Copy; job: string; onRetry: () => void }) {
   return (
     <Card>
       <CardBody className="flex flex-col items-center gap-3 py-16 text-center">
@@ -553,6 +572,8 @@ function CopyPending({ copy, onRetry }: { copy: Copy; onRetry: () => void }) {
           ? <><XCircle className="h-8 w-8 text-danger" /><div className="font-medium">Lecture impossible</div>
               <p className="max-w-md text-sm text-muted-foreground">{copy.error}</p>
               <Button variant="outline" size="sm" onClick={onRetry}><RotateCcw className="h-4 w-4" />Relire</Button></>
+          : copy.status === 'pending' ? <><Inbox className="h-8 w-8 text-primary" /><div className="font-medium">{copy.student || 'Copie'} : pas encore corrigée</div>
+              <div className="flex flex-wrap justify-center gap-2">{copy.files.map((f) => <a key={f} href={pageUrl(job, f)} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1.5 text-sm hover:bg-muted">{f}</a>)}</div></>
           : <><Loader2 className={cn('h-8 w-8 text-primary', copy.status === 'running' && 'animate-spin')} />
               <div className="font-medium">{copy.status === 'running' ? 'Lecture en cours…' : 'En attente'}</div>
               <p className="text-sm text-muted-foreground">{copy.files.join(' + ')}</p></>}

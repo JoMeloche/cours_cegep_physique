@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { toast } from 'sonner'
-import { BookOpen, CalendarDays, CalendarPlus, ChevronDown, ClipboardList, Clock, FileText, FlaskConical, GraduationCap, Hourglass, Loader2, LogOut, Mic, Moon, Send, Sun, UserRound } from 'lucide-react'
+import { BookOpen, CalendarDays, CalendarPlus, ChevronDown, ClipboardList, Clock, FileText, FlaskConical, GraduationCap, Hourglass, Loader2, LogOut, Mic, Moon, NotebookPen, Send, Sun, UserRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field } from '@/components/ui/input'
@@ -14,8 +14,10 @@ import { copyUrl, icsUrl, longDate, noteUrl, studentApi, studentVoiceUrl, type E
 import { setDarkMode, useBranding } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { AccountCard } from '@/pages/Settings'
+import StudentWork from '@/pages/StudentWork'
 
 const tabs = [
+  { to: '/travaux', label: 'Travaux', icon: NotebookPen },
   { to: '/notes', label: 'Notes', icon: ClipboardList },
   { to: '/notes-de-cours', label: 'Notes de cours', icon: BookOpen },
   { to: '/horaire', label: 'Horaire', icon: CalendarDays },
@@ -27,7 +29,7 @@ const STATUS: Record<EnrolmentStatus, { label: string; tone: 'success' | 'warnin
 }
 const Wait = () => <div className="grid place-items-center p-12"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Chargement" /></div>
 
-/** The whole app of a student: their marks, their corrected copies, their schedule. Nothing to edit but the password. */
+/** The whole app of a student: the work they hand in, their marks, their corrected copies, their schedule. */
 export default function StudentSpace() {
   const { state, logout } = useAuth()
   const branding = useBranding()
@@ -52,9 +54,9 @@ export default function StudentSpace() {
           </Button>
           <Button size="icon" variant="ghost" onClick={logout} aria-label="Se déconnecter" title="Se déconnecter"><LogOut className="h-4 w-4" /></Button>
         </div>
-        <nav aria-label="Navigation principale" className="mx-auto mt-2 flex max-w-4xl gap-1 px-1 sm:px-5">
+        <nav aria-label="Navigation principale" className="mx-auto mt-2 flex max-w-4xl gap-1 overflow-x-auto px-1 sm:px-5">
           {tabs.filter((t) => t.to !== '/notes-de-cours' || state.course_notes).map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} className={({ isActive }) => cn('-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-2 sm:px-3 text-sm font-medium transition-colors',
+            <NavLink key={to} to={to} className={({ isActive }) => cn('-mb-px flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-2 sm:px-3 text-sm font-medium transition-colors',
               isActive ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground')}>
               <Icon className="hidden h-4 w-4 sm:block" aria-hidden />{label}
             </NavLink>
@@ -65,11 +67,12 @@ export default function StudentSpace() {
         <div className="mx-auto max-w-4xl space-y-5 p-4 sm:p-6">
           {error ? <p role="alert" className="text-sm text-danger">{error} <button className="underline cursor-pointer" onClick={load}>Réessayer</button></p> : !home ? <Wait /> : (
             <Routes>
+              <Route path="/travaux" element={open ? <StudentWork home={home} /> : <NotYet home={home} />} />
               <Route path="/notes" element={open ? <Marks home={home} /> : <NotYet home={home} />} />
               {state.course_notes && <Route path="/notes-de-cours" element={open ? <CourseNotes home={home} /> : <NotYet home={home} />} />}
               <Route path="/horaire" element={open ? <Schedules home={home} /> : <NotYet home={home} />} />
               <Route path="/compte" element={<><Teachers home={home} onChange={setHome} /><AccountCard narrow /></>} />
-              <Route path="*" element={<Navigate to="/notes" replace />} />
+              <Route path="*" element={<Navigate to="/travaux" replace />} />
             </Routes>
           )}
         </div>
@@ -85,7 +88,7 @@ function NotYet({ home }: { home: StudentHome }) {
       <Hourglass className="h-8 w-8 text-muted-foreground" aria-hidden />
       {waiting.length ? (<>
         <h1 className="text-lg font-semibold">En attente de votre enseignant</h1>
-        <p className="max-w-md text-sm text-muted-foreground">{waiting.join(', ')} doit accepter votre demande. Vos notes, vos copies corrigées et votre horaire apparaîtront ensuite ici.</p>
+        <p className="max-w-md text-sm text-muted-foreground">{waiting.join(', ')} doit accepter votre demande. Vos travaux à remettre, vos notes, vos copies corrigées et votre horaire apparaîtront ensuite ici.</p>
       </>) : (<>
         <h1 className="text-lg font-semibold">Aucun cours ouvert</h1>
         <p className="max-w-md text-sm text-muted-foreground">Votre demande a été refusée ou la session est terminée. Vous pouvez faire une demande à un enseignant dans « Mon compte ».</p>

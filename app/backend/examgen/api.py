@@ -24,6 +24,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import __version__, auth, latex as LX, sharing, values as V
 from .auth_routes import AuthMiddleware, router as auth_router
+from .remise_routes import router as remise_router
 from .student_routes import router as student_router
 from .backup_routes import router as backup_router, start_auto as start_auto_backup
 from .correction_routes import router as correction_router
@@ -70,6 +71,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http
 app.add_middleware(AuthMiddleware)
 app.include_router(auth_router)
 app.include_router(student_router)      # comptes étudiants : leurs notes, leurs copies corrigées, leur horaire
+app.include_router(remise_router)       # travaux à remettre : publiés aux étudiants, déposés par eux, corrigés ici
 app.include_router(course_notes_router)  # notes de cours publiées selon l'échéancier (option de l'administrateur)
 app.include_router(correction_router)   # correction assistée (local AI), off until configured
 app.include_router(phone_router)        # /m/<token>: the phone page that sends copies (token, no account)

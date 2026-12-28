@@ -1002,7 +1002,7 @@ def members_of(copy: dict[str, Any]) -> list[str]:
 
 def _team(copy: dict, read: Any) -> dict[str, Any]:
     """members from what the AI read, unless the teacher already gave them; only when 2 names or more."""
-    if copy.get("members_from") == "professeur":
+    if copy.get("members_from"):   # the teacher's list, or the one given with the student's deposit
         return {}
     names = clean_members(read if isinstance(read, list) else [])
     return {"members": names} if len(names) > 1 else {}
@@ -1106,7 +1106,7 @@ class Store:
 
 def summary(job: dict[str, Any]) -> dict[str, Any]:
     copies = job.get("copies") or []
-    return {k: job.get(k) for k in ("id", "kind", "title", "course", "session", "folder", "lab", "variant", "created_at", "updated_at",
+    return {k: job.get(k) for k in ("id", "kind", "title", "course", "session", "folder", "lab", "variant", "remise", "created_at", "updated_at",
                                      "status", "error")} | {
         "typed_key": bool(job.get("key")), "makeup": bool(job.get("makeup")),
         "n_copies": len(copies),
@@ -1114,6 +1114,7 @@ def summary(job: dict[str, Any]) -> dict[str, Any]:
         "n_confirmed": sum(1 for c in copies if c.get("confirmed")),
         "n_flags": sum(int((c.get("result") or {}).get("flags") or 0) + len(c.get("unread_pages") or []) for c in copies if not c.get("confirmed")),
         "n_errors": sum(1 for c in copies if c.get("status") == "error"),
+        "n_pending": sum(1 for c in copies if c.get("status") == "pending"),
     }
 
 
@@ -1243,14 +1244,15 @@ def add_copies(store: Store, job_id: str, *, files: list[tuple[str, bytes]],
 def new_job(store: Store, *, kind: str, title: str, files: list[tuple[str, bytes]], course: str = "",
             folder: str = "", lab: str = "", variant: str = "", key: dict[str, Any] | None = None,
             groups: list[tuple[str, list[tuple[str, bytes]]]] | None = None, source: str = "",
-            ai_points: bool = True, session: str = "", makeup: bool = False) -> dict[str, Any]:
+            ai_points: bool = True, session: str = "", makeup: bool = False, empty: bool = False, extra: dict[str, Any] | None = None) -> dict[str, Any]:
     """files: one by one, same stem = one copy. groups: (student, files) already gathered per student, e.g. from a
-    Moodle or Omnivox zip (see lms_zip); the student's name then comes from the platform, not from the AI."""
+    Moodle or Omnivox zip (see lms_zip); the student's name then comes from the platform, not from the AI.
+    empty: no copy yet, they come one by one from the students (put_deposit). extra: other fields of the job."""
     if kind not in {"exam", "lab"}:
         raise CorrectionError("Type de correction inconnu")
     allowed = EXAM_EXT if kind == "exam" else LAB_EXT
     groups = groups or []
-    if not files and not any(g for _, g in groups):
+    if not empty and not files and not any(g for _, g in groups):
         raise CorrectionError("Ajoutez au moins une copie")
     job_id = uuid.uuid4().hex[:12]
     d = store.job_dir(job_id)
@@ -1261,7 +1263,7 @@ def new_job(store: Store, *, kind: str, title: str, files: list[tuple[str, bytes
         raise
     copies = [{"id": f"c{i}", **c, "status": "pending", "confirmed": False} for i, c in enumerate(copies, start=1)]
     job = {"id": job_id, "kind": kind, "title": title, "course": course, "folder": folder, "lab": lab, "variant": variant,
-           "created_at": dt.datetime.now().isoformat(timespec="seconds"), "status": "pending", "copies": copies}
+           "created_at": dt.datetime.now().isoformat(timespec="seconds"), "status": "pending", "copies": copies, **(extra or {})}
     if makeup:
         job["makeup"] = True
     if session:
@@ -1276,7 +1278,44 @@ def new_job(store: Store, *, kind: str, title: str, files: list[tuple[str, bytes
     return job
 
 
+def put_deposit(store: Store, job_id: str, files: list[tuple[str, bytes]], deposit: dict[str, Any]) -> dict[str, Any]:
+    """The copy a student handed in from their account (remises.py): a new copy, or the new version of theirs. It
+    waits (« pending ») for the teacher to launch the reading; what was read or noted on the old version goes away."""
+    def apply(job: dict[str, Any]) -> None:
+        d = store.job_dir(job_id)
+        copies = job.setdefault("copies", [])
+        old = next((c for c in copies if (c.get("deposit") or {}).get("student_id") == deposit["student_id"]), None)
+        if old is not None and old.get("status") in {"queued", "running"}:
+            raise CorrectionError("Votre copie est en cours de lecture. Réessayez dans quelques minutes.")
+        have = {f for c in copies for f in c.get("files") or []}
+        have |= {p.name for p in (d / "files").iterdir()} if (d / "files").is_dir() else set()
+        new = _write_copies(d, EXAM_EXT if job["kind"] == "exam" else LAB_EXT, [], [(deposit["name"], files)], "dépôt", sorted(have))[0]
+        last = max((int(m.group(1)) for c in copies if (m := re.fullmatch(r"c(\d+)", str(c.get("id"))))), default=0)
+        new = {"id": old["id"] if old else f"c{last + 1}", **new, "status": "pending", "confirmed": False,
+               "deposit": {k: deposit.get(k) for k in ("student_id", "name", "da", "at", "late", "missing")}}
+        if deposit.get("team"):
+            new |= {"members": clean_members([deposit["name"], *deposit["team"]]), "members_from": "dépôt"}
+        if old is None:
+            copies.append(new)
+            return
+        for f in old.get("files") or []:
+            (d / "files" / f).unlink(missing_ok=True)
+        for f in old.get("pages") or []:
+            (d / "pages" / f).unlink(missing_ok=True)
+        for p in (d / "ink" / f"{old['id']}.json", d / "text" / f"{old['id']}.txt", *(d / "audio").glob(f"{old['id']}_*")):
+            p.unlink(missing_ok=True)
+        copies[copies.index(old)] = new
+    return store.update(job_id, apply)
+
+
 # ------------------------------------------------------------------ the worker
+class NoAI:
+    """Stands for the AI when the teacher marks without it: the pages are prepared for the viewer, nothing is read."""
+
+    def chat(self, model: str, prompt: str, *, schema: dict | None = None, **_: Any) -> Any:
+        return {} if schema else ""
+
+
 @dataclass
 class Context:
     """What a background run needs: no request, no signed-in user."""
@@ -1287,6 +1326,7 @@ class Context:
     variant: str = ""
     version_label: str = "Version"
     ai_points: bool = True              # points given automatically (off: comments and reads only, the teacher grades)
+    manual: bool = False                # no AI at all: the teacher reads the copies
 
 
 _queue_lock = threading.Lock()          # one copy at a time on the GPU
@@ -1340,8 +1380,11 @@ def _run(ctx: Context, job_id: str) -> None:
                 return
             ctx.store.update(job_id, lambda j: _set(j, todo["id"], status="running"))
             try:
-                with _queue_lock:
-                    result = process_copy(ctx, job, todo)
+                if ctx.manual:
+                    result = {**process_copy(ctx, job, todo), "model": ""}
+                else:
+                    with _queue_lock:
+                        result = process_copy(ctx, job, todo)
                 ctx.store.update(job_id, lambda j: _set(j, todo["id"], status="done", error=None, **result))
             except Exception as exc:  # noqa: BLE001 - shown on the copy, the next one goes on
                 ctx.store.update(job_id, lambda j, e=exc: _set(j, todo["id"], status="error", error=str(e)))
@@ -1372,7 +1415,9 @@ def _set(job: dict, copy_id: str, **kw) -> None:
                     c[k] = v
 
 
-def _ollama(ctx: Context) -> Ollama:
+def _ollama(ctx: Context) -> Any:
+    if ctx.manual:
+        return NoAI()
     return Ollama(ctx.settings["url"], ctx.settings.get("timeout_s", 600))
 
 

@@ -81,6 +81,8 @@ export interface Copy {
   unread_pages?: number[]
   /** a late copy: when it was added to the correction */
   added_at?: string
+  /** handed in by the student from their account */
+  deposit?: { student_id: number; name: string; at: string; late: boolean; missing: string[] }
   notes?: FreeNote[]; comments?: Record<string, string>; audio?: Record<string, Voice>
 }
 export interface JobSummary {
@@ -91,6 +93,10 @@ export interface JobSummary {
   makeup?: boolean
   created_at: string; updated_at?: string; status: string; error?: string; running: boolean
   n_copies: number; n_done: number; n_confirmed: number; n_flags: number; n_errors: number
+  /** copies waiting for a reading (just handed in by students, for instance) */
+  n_pending: number
+  /** the copies come from the students' accounts (« Travaux à remettre ») */
+  remise?: string | null
 }
 export interface PhoneCopy { file: string; name: string; pages: number; received_at: string }
 export interface PhoneSession {
@@ -111,6 +117,8 @@ export interface Job extends JobSummary {
   ai_points?: boolean
   copies: Copy[]; versions?: Record<string, KeyQuestion[]>; grid?: { criterion: string; points: number; description?: string }[]
   lab_title?: string; variant_name?: string; expected_files?: string[]; key_error?: string
+  /** the last due date of the « travail à remettre » */
+  remise_due?: string
 }
 
 async function call<T>(method: string, url: string, body?: unknown | FormData): Promise<T> {
@@ -154,6 +162,8 @@ export const correction = {
     return call<Job & { added: { ids: string[]; known: string[]; n_known: number } }>('POST', `${base}/jobs`, fd)
   },
   run: (id: string, copies?: string[]) => call<Job>('POST', `${base}/jobs/${id}/run`, { copies: copies ?? [] }),
+  /** Open copies without the AI: pages only, the teacher gives every point. */
+  runManual: (id: string, copies?: string[]) => call<Job>('POST', `${base}/jobs/${id}/run`, { copies: copies ?? [], manual: true }),
   review: (id: string, copy: string, p: Record<string, unknown>) => call<Copy>('PUT', `${base}/jobs/${id}/copies/${copy}`, p),
   /** Starts reading the exam's file(s) in the background; poll draftStatus with the job id. */
   draftKey: (files: File[]) => {

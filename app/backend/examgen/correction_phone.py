@@ -1,6 +1,9 @@
 """Send copies from a phone: the Correction screen shows a QR code, the phone opens a small page, takes the photos of
 each student's copy and sends them; they arrive in the teacher's « Nouvelle correction » as one PDF per student.
 
+Students use the same page to hand in their work from their own space (remises.py): it then adds pages to one work of
+one student.
+
 Security: the phone has no account. It holds a random token (192 bits) valid 30 minutes, which allows exactly one
 thing: adding copies to that teacher's pending correction. The token lives in memory only (a restart ends it).
 
@@ -74,11 +77,13 @@ def _purge() -> None:
             del _sessions[k]
 
 
-def create(root: Path, owner: str, kind: str, title: str, target: dict[str, str]) -> PhoneSession:
+def create(root: Path, owner: str, kind: str, title: str, target: dict[str, str], *, folder: bool = True) -> PhoneSession:
+    """folder=False: nothing waits here, the pages go straight to a student's work (kind « travail », remise_routes)."""
     _purge()
     s = PhoneSession(uuid.uuid4().hex[:12], secrets.token_urlsafe(24), Path(root), owner, kind, title, target,
                      time.time() + TTL)
-    s.dir.mkdir(parents=True, exist_ok=True)
+    if folder:
+        s.dir.mkdir(parents=True, exist_ok=True)
     with _lock:
         _sessions[s.id] = s
     return s
@@ -177,6 +182,9 @@ def phone_page(token: str):
 @router.get("/m/{token}/info")
 def phone_info(token: str):
     s = by_token(token)
+    if s.kind == "travail":
+        from . import remise_routes as RR
+        return JSONResponse({"title": s.title, "kind": s.kind, "work": RR.phone_info(s)}, headers=_HEADERS)
     return JSONResponse({"title": s.title, "kind": s.kind, "n_copies": len(s.copies),
                          "expires_in": int(s.expires - time.time()),
                          "names": [c["name"] or c["file"] for c in s.copies][-50:]}, headers=_HEADERS)
@@ -192,7 +200,13 @@ async def phone_copy(token: str, name: str = Form(""), photos: list[UploadFile] 
         b = await f.read(MAX_PHOTO + 1)
         if len(b) > MAX_PHOTO:
             raise HTTPException(413, "Photo trop grosse")
-        data.append(b)
+        data.append((f.filename or "page.jpg", b))
+    if s.kind == "travail":       # a student's own work: photos, or files kept in the phone
+        from starlette.concurrency import run_in_threadpool
+
+        from . import remise_routes as RR
+        return JSONResponse({"ok": True, "work": await run_in_threadpool(RR.phone_deposit, s, data)}, headers=_HEADERS)
+    data = [b for _, b in data]
     c = add_copy(s, name, data)
     return JSONResponse({"ok": True, "copy": c, "n_copies": len(s.copies)}, headers=_HEADERS)
 

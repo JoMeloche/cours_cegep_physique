@@ -6,6 +6,21 @@ All notable changes are listed here, following Keep a Changelog and Semantic Ver
 
 ## [Non publié / Unreleased]
 
+### Ajouté
+- **Application web : les étudiants téléchargent et déposent leurs devoirs et leurs laboratoires.** Dans *Évaluer →
+  Travaux à remettre*, l'enseignant publie un travail à ses groupes : énoncé, date de remise, fichiers exigés, retards
+  acceptés ou non. L'étudiant le trouve dans l'onglet **Travaux** de son espace, dépose ses fichiers et peut les
+  remplacer tant que la correction de sa copie n'est pas commencée. S'il manque un format exigé (PDF, Excel…), il en est
+  averti ; il peut déposer quand même et compléter ensuite. Au laboratoire, une seule copie suffit pour l'équipe.
+  Students download and hand in homework and lab reports in the app, with a warning when a required file is missing.
+- **Dépôt avec le téléphone.** Sur un téléphone, l'étudiant prend ses pages en photo directement ; sur un ordinateur, un
+  code QR ouvre la même page sur son téléphone. Les photos deviennent un seul PDF.
+  Students can photograph their pages with their phone; the photos become one PDF.
+- **Correction : les copies déposées sont déjà là.** Elles arrivent dans la correction du devoir ou du laboratoire, au
+  nom de l'étudiant, avec l'heure du dépôt, le retard et les fichiers manquants. L'enseignant lance la lecture par l'IA
+  ou choisit **Corriger moi-même**, sans IA.
+  Handed-in copies land directly in the grading page, which can now also be used without the AI.
+
 ### Corrigé
 - **Correction : les reprises ont enfin leur version.** La reprise d'un examen produit se choisit dans « Examen
   produit », et « Reprise » fait partie des versions d'une copie dans la correction de l'examen régulier, même déjà
